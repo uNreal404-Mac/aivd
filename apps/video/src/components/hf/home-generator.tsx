@@ -125,6 +125,9 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
   const videoReferencesRef = useRef(videoReferences);
   videoReferencesRef.current = videoReferences;
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [queuedFiles, setQueuedFiles] = useState<{ id: string; files: File[] } | null>(null);
+  const [draggingFiles, setDraggingFiles] = useState(false);
+  const dragDepth = useRef(0);
   const [draftReady, setDraftReady] = useState(false);
   const draftStore = useRef<Storage | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -229,7 +232,9 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
         if (draft) {
           const { saved } = draft;
           const hasLocalFiles = homeDraftReferences(saved).some(item => item.id && !(item.key && item.url));
-          const local = hasLocalFiles ? await listGuestAssets(owner) : [];
+          // Device storage can be unavailable (some Firefox private or privacy
+          // modes): keep restoring the text and every server upload regardless.
+          const local = hasLocalFiles ? await listGuestAssets(owner).catch(() => []) : [];
           const restore = (items: unknown): PickerAsset[] => Array.isArray(items) ? items.flatMap((item) => {
             if (!item || typeof item.id !== "string") return [];
             const guest = local.find((asset) => asset.id === item.id);
@@ -430,6 +435,22 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
     if (owner) sessionStorage.removeItem(`aivd:credit-draft:${target}:${owner}`);
   };
 
+  // A file kept only on this device is uploaded on Generate. Record its
+  // server copy in the draft so coming back restores it from the account,
+  // not from browser storage that some browsers clear or never keep.
+  const rememberUploads = (field: "videoReferences" | "referenceImages", uploads: Map<string, { key: string; url: string }>) => {
+    if (!uploads.size) return;
+    const merge = (item: PickerAsset) => { const done = uploads.get(item.id); return done ? { ...item, key: done.key, url: done.url, size: item.file?.size ?? item.size } : item; };
+    (field === "videoReferences" ? setVideoReferences : setReferenceImages)((current) => current.map(merge));
+    try {
+      const saved = JSON.parse(draftStore.current?.getItem(scopedDraftKey) || "null");
+      if (saved?.owner === owner && Array.isArray(saved[field])) {
+        saved[field] = saved[field].map((ref: PickerAsset) => { const done = uploads.get(ref.id); return done ? { ...ref, key: done.key, url: done.url } : ref; });
+        draftStore.current?.setItem(scopedDraftKey, JSON.stringify(saved));
+      }
+    } catch { /* Draft storage is optional. */ }
+  };
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
@@ -463,13 +484,16 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
       setSubmitting(true);
       try {
         const uploaded = [];
+        const fresh = new Map<string, { key: string; url: string }>();
         for (const item of referenceImages) {
           if (!alive.current) return;
           const result = item.key ? { ok: true as const, key: item.key, url: item.url } : item.file ? await uploadImage(item.file, fetch, session.user.id) : null;
-          if (!result?.ok) { setNotice(uploadErrorText(result ?? "missing_item", zh)); setSubmitting(false); return; }
+          if (!result?.ok) { setNotice(uploadErrorText(result ?? "missing_item", zh)); rememberUploads("referenceImages", fresh); setSubmitting(false); return; }
+          if (!item.key) fresh.set(item.id, { key: result.key, url: result.url });
           uploaded.push({ key: result.key, name: item.name, url: result.url });
         }
         if (!alive.current) return;
+        rememberUploads("referenceImages", fresh);
         clearHandoff("image");
         if (uploaded.length) {
           sessionStorage.setItem("aivd:home-image-reference-owner", session.user.id);
@@ -528,6 +552,7 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
         params.set("input", "keyframes");
       } else if (videoReferences.length) {
         const uploaded: Array<{key: string; name: string; url: string; sourceId?: string; mimeType?: string}> = [];
+        const fresh = new Map<string, { key: string; url: string }>();
         for (const item of videoReferences) {
           if (!alive.current) return;
           if (clipMode) {
@@ -553,9 +578,11 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
             continue;
           }
           const result = item.key ? { ok: true as const, key: item.key, url: item.url } : item.file ? await uploadImage(item.file, fetch, session.user.id) : null;
-          if (!result?.ok) { setNotice(uploadErrorText(result ?? "missing_item", zh)); setSubmitting(false); return; }
+          if (!result?.ok) { setNotice(uploadErrorText(result ?? "missing_item", zh)); rememberUploads("videoReferences", fresh); setSubmitting(false); return; }
+          if (!item.key) fresh.set(item.id, { key: result.key, url: result.url });
           uploaded.push({ key: result.key, name: item.name, url: result.url });
         }
+        rememberUploads("videoReferences", fresh);
         // Uploads done: only now does this task replace what an earlier
         // handoff left in the tab (a failed upload keeps everything as it was).
         if (!alive.current) return;
@@ -680,7 +707,7 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
       </div> : null;
 
   return <div id="home-generator" data-function-menu-open={functionMenuOpen || undefined} className="relative z-20 w-full max-w-[1060px] scroll-mt-24" style={homepage ? { "--du-editor-width": editorSize.width + "px", "--du-editor-height": editorSize.height + "px" } as React.CSSProperties : undefined}>
-    <HomeMediaPicker lang={lang} homepage={homepage} wanVideoOnly={clipMode} acceptedTypes={clipMode ? ["video"] : ["image"]} mentionAnchor={mentionAnchor} initialTab={mentionAnchor ? "elements" : undefined} open={pickerOpen} onClose={() => { setPickerOpen(false); setMentionAnchor(null); }} onMention={mentionAnchor ? (item) => {
+    <HomeMediaPicker lang={lang} homepage={homepage} wanVideoOnly={clipMode} acceptedTypes={clipMode ? ["video"] : ["image"]} mentionAnchor={mentionAnchor} initialTab={mentionAnchor ? "elements" : undefined} open={pickerOpen} queuedFiles={queuedFiles} onQueuedFilesHandled={() => setQueuedFiles(null)} onClose={() => { setPickerOpen(false); setMentionAnchor(null); }} onMention={mentionAnchor ? (item) => {
       const index = references.findIndex((asset) => asset.id === item.id);
       if (index < 0 && references.length >= referenceLimit) return;
       if (index < 0) { const updated = [...references, item]; if (kind === "video") setVideoReferences(updated); else setReferenceImages(updated); }
@@ -707,7 +734,29 @@ function HomeGeneratorForm({ homepage = false, lang, models: serverModels, onMod
       </figure>
     </div> : null}
     {homepage && kind === "video" && speechMode ? <HomeSpeech lang={lang} modeControl={modeControl} onResize={setEditorSize} /> : kind === "video" || kind === "image" ?
-    <form ref={formRef} onSubmit={submit} className={`du-composer${nudge ? " du-composer-nudge" : ""}`} onAnimationEnd={(event) => { if (event.target === event.currentTarget) setNudge(0); }}>
+    <form ref={formRef} onSubmit={submit} className={`du-composer${nudge ? " du-composer-nudge" : ""}`} data-file-drag={draggingFiles || undefined} onDragEnter={(event) => {
+      if (!homepage || !event.dataTransfer.types.includes("Files")) return;
+      event.preventDefault();
+      dragDepth.current++;
+      setDraggingFiles(true);
+    }} onDragLeave={(event) => {
+      if (!homepage || !event.dataTransfer.types.includes("Files")) return;
+      dragDepth.current = Math.max(0, dragDepth.current - 1);
+      if (!dragDepth.current) setDraggingFiles(false);
+    }} onDragOver={(event) => {
+      if (!homepage || !event.dataTransfer.types.includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    }} onDrop={(event) => {
+      if (!homepage || !event.dataTransfer.files.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dragDepth.current = 0;
+      setDraggingFiles(false);
+      setMentionAnchor(null);
+      setQueuedFiles({ id: crypto.randomUUID(), files: Array.from(event.dataTransfer.files) });
+      setPickerOpen(true);
+    }} onAnimationEnd={(event) => { if (event.target === event.currentTarget) setNudge(0); }}>
     {homepage ? <HomeComposerResize zh={zh} onResize={setEditorSize} /> : null}
     <div className="du-composer-prompt-row flex min-h-[84px] items-start gap-3.5">
       {useKeys ? <HomeKeyframes frames={keyframes} lang={lang} duration={duration} userId={owner} onChange={next => {

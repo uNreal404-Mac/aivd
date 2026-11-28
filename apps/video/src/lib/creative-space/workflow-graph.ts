@@ -6,7 +6,8 @@ import { z } from "zod";
 
 export const MAX_CANVAS_NODES = 200;
 export const MAX_CANVAS_EDGES = 400;
-export const MAX_CANVAS_BYTES = 400_000;
+// A canvas can carry up to 60 Agent turns, including their generated prompts.
+export const MAX_CANVAS_BYTES = 1_000_000;
 
 const point = z.object({ x: z.number().finite(), y: z.number().finite() });
 const size = z.number().finite().min(40).max(8000);
@@ -35,6 +36,11 @@ export const workflowGraphSchema = z.object({
   nodes: z.array(node).max(MAX_CANVAS_NODES),
   edges: z.array(edge).max(MAX_CANVAS_EDGES),
   viewport: z.object({ x: z.number().finite(), y: z.number().finite(), zoom: z.number().min(0.1).max(4) }).optional(),
+  agentHistory: z.array(z.object({
+    role: z.enum(["user", "agent"]),
+    text: z.string().max(5000),
+    prompt: z.string().max(5000).optional(),
+  })).max(60).optional(),
 });
 
 export const workflowPayloadSchema = z.object({
