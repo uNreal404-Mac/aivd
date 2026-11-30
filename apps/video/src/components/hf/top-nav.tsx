@@ -448,7 +448,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
     { label: t.billing, href: "/credits", icon: CreditCard },
     { label: t.account, href: "/account", icon: UserRound },
   ];
-  const openMenu = open === "more" ? moreMenu : primaryDropdowns.find((menu) => menu.id === (open === "video-nav" ? "video" : open));
+  const openMenu = open === "more" ? moreMenu : primaryDropdowns.find((menu) => menu.id === open);
   // Menus stay mounted long enough to leave (hooks/use-presence); the panel
   // keeps showing the last menu while it fades out.
   const lastMenu = useRef(openMenu);
@@ -493,18 +493,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
                 {menu.label}
               </Link>
             ))}
-            {/* "Video" opens the same Video menu as "Video Studio", under its own key so only the hovered item lights up. */}
-            <Link
-              href={href("/ai/video")}
-              aria-expanded={open === "video-nav"}
-              aria-haspopup="true"
-              onFocus={(event) => openNow("video-nav", event.currentTarget)}
-              {...triggerKeys("video-nav")}
-              className="hf-item"
-              data-open={open === "video-nav" || undefined}
-              data-active={isActive("/ai/video") || undefined}
-              {...hover("video-nav")}
-            >
+            <Link href={href("/ai/video")} className="hf-item" data-active={isActive("/ai/video") || undefined}>
               {zh ? "视频" : "Video"}
             </Link>
             <Link href={href("/creative-space")} className="hf-item" data-active={pathname === "/creative-space" || undefined}>
@@ -713,7 +702,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
           className="hf-dd"
           data-state={panel.state}
           style={{ ["--dd-x" as string]: `${panelLeft}px` }}
-          {...keepOpen(open === "video-nav" ? "video-nav" : shownMenu.id)}
+          {...keepOpen(shownMenu.id)}
           {...panelKeys}
         >
           {shownMenu.columns.map((column) => (
