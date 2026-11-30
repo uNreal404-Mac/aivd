@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { GallerySection } from "@/components/gallery/gallery-section";
-import { CREATIVE_SKILLS } from "@/lib/creative-skills";
 import { localizedHref } from "@/lib/du-home";
 import {
   AI_CAPABILITY_PILLS,
+  FEATURE_SLIDES,
   HOW_STEPS,
   MEDIA,
   MODEL_GALLERIES,
@@ -20,11 +20,15 @@ import {
   type ShowMedia,
 } from "@/lib/home-showcase";
 import { WallCard } from "@/components/hf/wall-card";
+import { InViewVideo } from "@/components/hf/in-view-video";
+import { useCarousel } from "@/components/hf/use-carousel";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import type { HomeTemplate } from "@/lib/home-templates";
 import { scrollMotion } from "@/lib/reduced-motion";
-import { HomeEnginePanel, HomeLaunchRow, HomeSpotlight, HomeTemplateStage } from "@/components/hf/home-stage";
+import { HomeLaunchRow, HomeSpotlight, HomeStudioPanel, HomeTemplateStage } from "@/components/hf/home-stage";
+import { STUDIO_PANEL, canvasPanel } from "@/lib/home-stage";
 import "./home-showcase.css";
+
 
 type DiscoverTab = "all" | "video" | "image" | "effects";
 
@@ -74,11 +78,36 @@ function mediaColumns<T extends { media: ShowMedia }>(items: readonly T[], count
   return columns;
 }
 
+function Media({ media, className, eager }: { media: ShowMedia; className?: string; eager?: boolean }) {
+  return media.video ? (
+    <InViewVideo className={className} src={media.src} poster={media.poster} documentGallery />
+  ) : (
+    <img className={className} src={media.src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+  );
+}
+
+/** The release caption follows the frame so it never covers the subject. */
+function SlideContent({ slide, eager, t }: { slide: (typeof FEATURE_SLIDES)[number]; eager: boolean; t: (value: Bi) => string }) {
+  return (
+    <>
+      <span className="hs-slide-media">
+        <Media media={slide.media} eager={eager} />
+      </span>
+      <span className="hs-slide-caption">
+        <span className={slide.accent ? "hs-slide-title hs-accent" : "hs-slide-title"}>{t(slide.title)}</span>
+        <span className="hs-slide-body">{t(slide.body)}</span>
+      </span>
+    </>
+  );
+}
+
 export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTemplate: (template: HomeTemplate) => void }) {
   const zh = lang.toLowerCase().startsWith("zh");
   const t = (value: Bi) => (zh ? value.zh : value.en);
   const href = (path: string) => localizedHref(lang, path);
   const [discoverTab, setDiscoverTab] = useState<DiscoverTab>("all");
+  const releaseTrackRef = useRef<HTMLDivElement>(null);
+  const releaseCarousel = useCarousel(releaseTrackRef);
   const [discoveryColumns, setDiscoveryColumns] = useState(4);
   useEffect(() => {
     const mobile = window.matchMedia("(max-width: 767px)");
@@ -94,65 +123,38 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
       ? DISCOVER_ITEMS
       : DISCOVER_ITEMS.filter((item) => item.tab === discoverTab);
 
-  // Four agent briefs that open on the canvas, then two canvas starter boards.
-  const CANVAS_CARDS: { image: string; href: string; title: Bi; body: Bi }[] = [
-    ...CREATIVE_SKILLS.slice(0, 4).map((skill) => ({
-      image: skill.image,
-      href: `/creative-space/canvas?prompt=${encodeURIComponent(zh ? skill.brief.zh : skill.brief.en)}`,
-      title: skill.title,
-      body: skill.description,
-    })),
-    { image: "/canvas/templates/character.webp", href: "/creative-space/canvas", title: { zh: "角色设定板", en: "Character board" }, body: { zh: "同一角色多角度出图，保持一致", en: "One character from every angle, kept consistent" } },
-    { image: "/canvas/templates/three-act.webp", href: "/templates", title: { zh: "三幕短片模板", en: "Three-act short" }, body: { zh: "开场、冲突、结尾三段分镜", en: "Opening, conflict and ending boards" } },
-  ];
 
   return (
     <div className="hs">
       <ScrollReveal />
 
+      <section className="hs-shell hs-releases" aria-label={zh ? "最新功能" : "Featured releases"}>
+        <div className="hs-release-rail">
+          <div className="hs-release-grid" ref={releaseTrackRef}>
+            {FEATURE_SLIDES.map((slide, index) =>
+              slide.media.video ? (
+                <div key={slide.href} className="hs-slide" style={{ "--hs-media-ratio": slide.media.aspectRatio } as CSSProperties} data-video-scope>
+                  <Link href={href(slide.href)} className="hs-slide-link">
+                    <SlideContent slide={slide} eager={index === 0} t={t} />
+                  </Link>
+                </div>
+              ) : (
+                <Link key={slide.href} href={href(slide.href)} className="hs-slide" style={{ "--hs-media-ratio": slide.media.aspectRatio } as CSSProperties}>
+                  <SlideContent slide={slide} eager={index === 0} t={t} />
+                </Link>
+              ),
+            )}
+          </div>
+          <CarouselArrows zh={zh} {...releaseCarousel} />
+        </div>
+      </section>
+
       <div className="hs-shell st-stack">
         <HomeSpotlight lang={lang} />
-        <HomeLaunchRow lang={lang} />
+        <HomeLaunchRow lang={lang} onUseTemplate={onUseTemplate} />
         <HomeTemplateStage lang={lang} onUseTemplate={onUseTemplate} />
-        <HomeEnginePanel lang={lang} />
-        <section className="st-panel" aria-labelledby="st-canvas-title">
-          <div className="st-panel-lead">
-            <span className="st-kicker">{zh ? "无限画布 · AGENT" : "INFINITE CANVAS · AGENT"}</span>
-            <h2 id="st-canvas-title" className="st-panel-title">
-              {zh ? "一块画布，\n串联所有工作流" : "One canvas,\nevery workflow"}
-            </h2>
-            <p className="st-panel-body">
-              {zh
-                ? "整理参考图、拼接视频与 4K 修图节点；说出故事想法，导演 Agent 自动拆好分镜。"
-                : "Organize references and connect video and 4K image nodes; describe a story and the agent plans the shots."}
-            </p>
-            <div className="st-panel-actions">
-              <Link href={href("/creative-space/canvas")} className="st-pill-btn">
-                <Sparkles className="h-4 w-4" aria-hidden="true" />
-                {zh ? "打开无限画布" : "Open Canvas"}
-              </Link>
-              <Link href={href("/creative-space")} className="st-ghost-btn">
-                {zh ? "与 AGENT 对话" : "Chat with AGENT"}
-              </Link>
-            </div>
-          </div>
-          <div className="st-panel-grid">
-            {CANVAS_CARDS.map((card) => (
-              <Link key={card.image} href={href(card.href)} className="st-card">
-                <span className="st-card-media">
-                  <img src={card.image} alt="" loading="lazy" decoding="async" />
-                </span>
-                <span className="st-card-copy">
-                  <span className="st-card-title">
-                    {t(card.title)}
-                    <ArrowUpRight className="st-card-arrow" aria-hidden="true" />
-                  </span>
-                  <span className="st-card-body">{t(card.body)}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <HomeStudioPanel lang={lang} panel={STUDIO_PANEL} />
+        <HomeStudioPanel lang={lang} panel={canvasPanel(zh)} />
       </div>
 
       <div className="hs-shell hs-stack">

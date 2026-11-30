@@ -7,16 +7,16 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { InViewVideo } from "@/components/hf/in-view-video";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { localizedHref } from "@/lib/du-home";
-import { FEATURE_SLIDES, PRODUCT_TILES, type Bi } from "@/lib/home-showcase";
+import { VIRAL_TEMPLATES, type Bi } from "@/lib/home-showcase";
 import {
-  ENGINE_IMAGES,
-  ENGINE_PANEL,
   LAUNCH_ENTRIES,
   LAUNCH_POSTER,
   SPOTLIGHT,
   SPOTLIGHT_TILES,
+  TEMPLATE_STAGE,
   TICKER_WORDS,
   type SpotlightTile,
+  type StudioPanel,
 } from "@/lib/home-stage";
 import { HOME_TEMPLATES, type HomeTemplate } from "@/lib/home-templates";
 import "./home-stage.css";
@@ -77,8 +77,18 @@ export function HomeSpotlight({ lang }: { lang: string }) {
 
 const SLIDE_MS = 6000;
 
-/** 2. Launch row: model poster, an auto-advancing release reel, and quick studio entries. */
-export function HomeLaunchRow({ lang }: { lang: string }) {
+/** The template clips in the reel open like any template: prompt and shape go into the generator. */
+const REEL: HomeTemplate[] = VIRAL_TEMPLATES.map((item) => ({
+  id: item.id,
+  category: "motion",
+  image: item.media.poster ?? item.media.src,
+  title: item.title,
+  prompt: item.prompt,
+  aspect: item.aspect,
+}));
+
+/** 2. Launch row: model poster, an auto-advancing reel of template clips, and quick studio entries. */
+export function HomeLaunchRow({ lang, onUseTemplate }: { lang: string; onUseTemplate: (template: HomeTemplate) => void }) {
   const { zh, t, href } = useCopy(lang);
   const reduced = useReducedMotion();
   const [active, setActive] = useState(0);
@@ -87,12 +97,12 @@ export function HomeLaunchRow({ lang }: { lang: string }) {
 
   useEffect(() => {
     if (!running) return;
-    const timer = window.setTimeout(() => setActive((index) => (index + 1) % FEATURE_SLIDES.length), SLIDE_MS);
+    const timer = window.setTimeout(() => setActive((index) => (index + 1) % VIRAL_TEMPLATES.length), SLIDE_MS);
     return () => window.clearTimeout(timer);
   }, [active, running]);
 
   return (
-    <section className="st-launch" aria-label={zh ? "新功能上线" : "New releases"}>
+    <section className="st-launch" aria-label={zh ? "新模型上线" : "New on aivd"}>
       <Link href={href(LAUNCH_POSTER.href)} className="st-poster">
         <img className="st-poster-art" src={LAUNCH_POSTER.image} alt="" loading="lazy" decoding="async" />
         <span className="st-poster-shade" aria-hidden="true" />
@@ -112,14 +122,14 @@ export function HomeLaunchRow({ lang }: { lang: string }) {
         onFocus={() => setPaused(true)}
         onBlur={() => setPaused(false)}
       >
-        <div className="st-reel-bars" role="tablist" aria-label={zh ? "切换上新内容" : "Choose a release"}>
-          {FEATURE_SLIDES.map((slide, index) => (
+        <div className="st-reel-bars" role="tablist" aria-label={zh ? "切换模板短片" : "Choose a clip"}>
+          {VIRAL_TEMPLATES.map((item, index) => (
             <button
-              key={slide.href}
+              key={item.id}
               type="button"
               role="tab"
               aria-selected={index === active}
-              aria-label={t(slide.title)}
+              aria-label={t(item.title)}
               className="st-reel-bar"
               data-state={index === active ? (running ? "run" : "hold") : index < active ? "done" : "idle"}
               style={{ "--st-slide-ms": `${SLIDE_MS}ms` } as CSSProperties}
@@ -129,30 +139,28 @@ export function HomeLaunchRow({ lang }: { lang: string }) {
             </button>
           ))}
         </div>
-        {FEATURE_SLIDES.map((slide, index) => (
-          <Link
-            key={slide.href}
-            href={href(slide.href)}
+        {VIRAL_TEMPLATES.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
             className="st-reel-slide"
             data-active={index === active || undefined}
             aria-hidden={index !== active}
             tabIndex={index === active ? 0 : -1}
+            onClick={() => onUseTemplate(REEL[index])}
           >
-            {slide.media.video ? (
-              index === active ? (
-                <InViewVideo className="st-reel-media" src={slide.media.src} poster={slide.media.poster} documentGallery />
-              ) : (
-                <img className="st-reel-media" src={slide.media.poster} alt="" loading="lazy" decoding="async" />
-              )
+            {item.media.video && index === active ? (
+              <InViewVideo className="st-reel-media" src={item.media.src} poster={item.media.poster} documentGallery />
             ) : (
-              <img className="st-reel-media" src={slide.media.src} alt="" loading="lazy" decoding="async" />
+              <img className="st-reel-media" src={item.media.poster ?? item.media.src} alt="" loading="lazy" decoding="async" />
             )}
             <span className="st-reel-shade" aria-hidden="true" />
             <span className="st-reel-caption">
-              <span className="st-reel-title">{t(slide.title)}</span>
-              <span className="st-reel-body">{t(slide.body)}</span>
+              <span className="st-reel-tag">{t(item.tag)}</span>
+              <span className="st-reel-title">{t(item.title)}</span>
+              <span className="st-reel-body">{zh ? "点一下，做同款" : "Tap to make one like it"}</span>
             </span>
-          </Link>
+          </button>
         ))}
       </div>
 
@@ -173,36 +181,24 @@ export function HomeLaunchRow({ lang }: { lang: string }) {
   );
 }
 
-/** 3. Template stage: big headline on the left, a drifting wall of one-tap templates on the right. */
+/** 3. Comic template stage: headline left, splash art in the middle, a drifting wall of templates right. */
 export function HomeTemplateStage({ lang, onUseTemplate }: { lang: string; onUseTemplate: (template: HomeTemplate) => void }) {
-  const { zh, t, href } = useCopy(lang);
+  const { t, href } = useCopy(lang);
   const columns = [HOME_TEMPLATES.filter((_, i) => i % 2 === 0), HOME_TEMPLATES.filter((_, i) => i % 2 === 1)];
   const ticker = [...TICKER_WORDS, ...TICKER_WORDS];
 
   return (
     <section className="st-stage" aria-labelledby="st-stage-title">
+      <img className="st-stage-art" src={TEMPLATE_STAGE.art} alt="" loading="lazy" decoding="async" />
       <div className="st-stage-copy">
-        <span className="st-kicker">{zh ? "一键做同款" : "One-tap remakes"}</span>
         <h2 id="st-stage-title" className="st-stage-title">
-          {zh ? (
-            <>
-              爆款模板
-              <br />
-              点一下就开拍
-            </>
-          ) : (
-            <>
-              Viral templates,
-              <br />
-              one tap to shoot
-            </>
-          )}
+          {TEMPLATE_STAGE.title.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
         </h2>
-        <p className="st-stage-body">
-          {zh ? "挑一个画面，提示词和画幅自动填进生成器。" : "Pick a frame; its prompt and shape drop into the generator."}
-        </p>
-        <Link href={href("/templates")} className="st-pill-btn st-pill-btn-accent">
-          {zh ? "浏览全部模板" : "Explore all templates"}
+        <p className="st-stage-body">{t(TEMPLATE_STAGE.body)}</p>
+        <Link href={href("/templates")} className="st-comic-btn">
+          {t(TEMPLATE_STAGE.cta)}
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -244,34 +240,33 @@ export function HomeTemplateStage({ lang, onUseTemplate }: { lang: string; onUse
   );
 }
 
-/** 4. Engines panel: brand copy on the left, the six product tiles as picture cards on the right. */
-export function HomeEnginePanel({ lang }: { lang: string }) {
+/** 4. Studio panel: campaign artwork and a button on the left, six picture cards on the right. */
+export function HomeStudioPanel({ lang, panel }: { lang: string; panel: StudioPanel }) {
   const { t, href } = useCopy(lang);
+  const titleId = `st-panel-${panel.id}`;
   return (
-    <section className="st-panel" aria-labelledby="st-engine-title">
+    <section className="st-panel" data-tone={panel.tone} aria-labelledby={titleId}>
       <div className="st-panel-lead">
-        <span className="st-kicker">{t(ENGINE_PANEL.kicker)}</span>
-        <h2 id="st-engine-title" className="st-panel-title">
-          {t(ENGINE_PANEL.title)}
+        <h2 id={titleId} className="sr-only">
+          {t(panel.title)}
         </h2>
-        <p className="st-panel-body">{t(ENGINE_PANEL.gift)}</p>
-        <Link href={href(ENGINE_PANEL.href)} className="st-pill-btn">
-          {t(ENGINE_PANEL.cta)}
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        <img className="st-panel-art" src={panel.art} alt="" loading="lazy" decoding="async" />
+        <Link href={href(panel.cta.href)} className="st-pill-btn st-panel-btn">
+          {t(panel.cta.label)}
         </Link>
       </div>
       <div className="st-panel-grid">
-        {PRODUCT_TILES.map((tile, index) => (
-          <Link key={tile.href} href={href(tile.href)} className="st-card">
+        {panel.cards.map((card) => (
+          <Link key={card.href + card.image} href={href(card.href)} className="st-card">
             <span className="st-card-media">
-              <img src={ENGINE_IMAGES[index]} alt="" loading="lazy" decoding="async" />
+              <img src={card.image} alt="" loading="lazy" decoding="async" />
             </span>
             <span className="st-card-copy">
               <span className="st-card-title">
-                {typeof tile.title === "string" ? tile.title : t(tile.title)}
+                {t(card.title)}
                 <ArrowUpRight className="st-card-arrow" aria-hidden="true" />
               </span>
-              <span className="st-card-body">{t(tile.body)}</span>
+              <span className="st-card-body">{t(card.body)}</span>
             </span>
           </Link>
         ))}
