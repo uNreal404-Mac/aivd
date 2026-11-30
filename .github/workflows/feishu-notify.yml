@@ -1,7 +1,10 @@
 # Outbound Feishu custom-bot notifications.
-#   - push to main            -> "网站进度" card (deploy)
+#   - push to main            -> "仓库更新" card (repo): commits, who pushed, what changed
+#   - manual run              -> "预览站更新" sample card (sample)
+#   - preview-site deployments are announced by preview-version-notify.yml
 #   - PR opened / ready       -> "新的改动待审核" card (activity)
 #   - issue opened            -> "新的问题 / 报告" card (activity)
+# FEISHU_WEBHOOK_URL may hold several group webhooks (one per line); each gets the card.
 # Missing FEISHU_WEBHOOK_URL skips the step with success (does not fail CI).
 #
 # PR events use pull_request_target so PRs from forks can also read the secret.
@@ -25,18 +28,29 @@ permissions:
 
 jobs:
   deploy:
-    name: Notify Feishu of production deploy
+    name: Notify Feishu of repository update
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Post deploy card
+      - name: Post repository update card
+        if: github.event_name == 'push'
         env:
           FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
           FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
-        run: node scripts/feishu-notify.mjs deploy
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: node scripts/feishu-notify.mjs repo
+
+      - name: Post preview-version sample card
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[feishu-sample]')
+        env:
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+        run: node scripts/feishu-notify.mjs sample
 
   activity:
     name: Notify Feishu of new PR or issue

@@ -703,8 +703,7 @@ mustNotContain("workers/feishu-bot/src/llm.mjs", "gpt-4o-mini", "runtime LLM hel
 mustNotContain("workers/feishu-bot/src/llm.mjs", "sk-", "runtime LLM helper must not contain API key prefixes");
 mustContain("workers/feishu-bot/TEMPLATE.md", "signature", "TEMPLATE documents overridable signature");
 mustContain("workers/feishu-bot/TEMPLATE.md", "allowedChatIds", "TEMPLATE documents 需求 allowlist");
-mustContain("scripts/feishu-notify.mjs", "DEFAULT_SIGNATURE", "notify cards share the bot signature");
-mustContain("scripts/feishu-notify.mjs", "workers/feishu-bot/src/config.mjs", "notify script imports the shared signature");
+mustNotContain("scripts/feishu-notify.mjs", "DEFAULT_SIGNATURE", "notify cards carry no bot signature footer");
 mustContain("scripts/feishu-notify.mjs", "网站进度", "deploy cards use the website-progress title");
 mustContain("workers/feishu-bot/src/site-progress.mjs", "网站进度", "shared progress formatter uses 网站进度");
 mustContain("workers/feishu-bot/src/site-progress.mjs", "还没做", "shared progress formatter has a 还没做 section");
@@ -730,7 +729,8 @@ if (!exists(".github/workflows/feishu-notify.yml")) fail.push("missing .github/w
 else ok.push(".github/workflows/feishu-notify.yml exists");
 mustContain(".github/workflows/feishu-notify.yml", "secrets.FEISHU_WEBHOOK_URL", "workflow reads webhook URL from Actions secret");
 mustContain(".github/workflows/feishu-notify.yml", "secrets.FEISHU_WEBHOOK_SECRET", "workflow reads optional signing secret");
-mustContain(".github/workflows/feishu-notify.yml", "scripts/feishu-notify.mjs deploy", "workflow posts deploy cards via the shared script");
+mustContain(".github/workflows/feishu-notify.yml", "scripts/feishu-notify.mjs repo", "workflow posts repository update cards via the shared script");
+mustContain(".github/workflows/preview-version-notify.yml", "scripts/cf-deploy-watch.mjs", "workflow announces preview-site deployments");
 mustContain("scripts/feishu-notify.mjs", "FEISHU_WEBHOOK_URL", "notify script reads webhook from env");
 mustContain("scripts/feishu-notify.mjs", "createHmac", "notify script supports Feishu HMAC-SHA256 sign");
 mustContain("README.md", "FEISHU_WEBHOOK_URL", "root README documents webhook secret name");
@@ -974,6 +974,17 @@ process.stderr.write(feishuNotifyUnit.stderr || "");
 if (feishuNotifyUnit.status !== 0) {
   console.log("FAIL scripts/test-feishu-notify.mjs");
   process.exit(feishuNotifyUnit.status || 1);
+}
+
+const feishuVersionUnit = spawnSync(process.execPath, [path.join(root, "scripts/test-feishu-version.mjs")], {
+  encoding: "utf8",
+  cwd: root,
+});
+process.stdout.write(feishuVersionUnit.stdout || "");
+process.stderr.write(feishuVersionUnit.stderr || "");
+if (feishuVersionUnit.status !== 0) {
+  console.log("FAIL scripts/test-feishu-version.mjs");
+  process.exit(feishuVersionUnit.status || 1);
 }
 
 const feishuBotTests = fs
