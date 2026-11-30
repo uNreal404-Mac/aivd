@@ -1,4 +1,5 @@
 import { getCanvasSound } from "./canvas-sounds";
+import { sanitizeLook, type VideoLook } from "./video-look";
 
 // Node canvas model for /creative-space/canvas.
 //
@@ -76,6 +77,8 @@ export interface GenerateData extends Pinnable {
   audio?: boolean;
   voice?: string;
   style?: string;
+  /** Video palette, style and camera move picked above the prompt. */
+  look?: VideoLook;
   status: RunStatus;
   resultUuid?: string;
   resultAt?: number;
@@ -532,6 +535,7 @@ export function normalizeData(raw: Record<string, unknown>, unknownRequest: stri
       ...(typeof raw.audio === "boolean" ? { audio: raw.audio } : {}),
       ...(typeof raw.voice === "string" ? { voice: raw.voice } : {}),
       ...(typeof raw.style === "string" ? { style: raw.style } : {}),
+      ...(kind === "video" && sanitizeLook(raw.look) ? { look: sanitizeLook(raw.look) } : {}),
       status,
       ...fields,
       ...(resultUuid && raw.inheritedResult === true ? { inheritedResult: true } : {}),
