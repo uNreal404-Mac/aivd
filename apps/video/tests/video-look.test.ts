@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildRequest } from "@/components/creative-space/canvas/model-options";
 import { normalizeData } from "@/lib/creative-space/canvas-graph";
-import { lookDirections, promptWithLook, sanitizeLook } from "@/lib/creative-space/video-look";
+import { CAMERA_MOVES, lookDirections, PALETTE_PRESETS, promptWithLook, sanitizeLook, STYLE_PRESETS } from "@/lib/creative-space/video-look";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
 
 const video = (look?: GenerateData["look"]): GenerateData => ({
@@ -9,11 +9,25 @@ const video = (look?: GenerateData["look"]): GenerateData => ({
 });
 
 describe("video look", () => {
-  it("appends style, palette and camera directions to the prompt", () => {
+  it("appends the Chinese prompt pack to a Chinese prompt", () => {
     const prompt = promptWithLook("一只猫在屋顶奔跑", { style: "noir", camera: "fpv", palette: { id: "x", name: "x", colors: ["#112233", "#aabbcc"] } });
-    expect(prompt).toContain("一只猫在屋顶奔跑. Visual style: black and white film noir");
-    expect(prompt).toContain("Color palette: grade the video around #112233, #aabbcc.");
-    expect(prompt).toContain("Camera: FPV drone shot");
+    expect(prompt).toContain("一只猫在屋顶奔跑。画面风格：黑白黑色电影");
+    expect(prompt).toContain("调色：以 #112233, #aabbcc 为主色调统一画面色彩。");
+    expect(prompt).toContain("运镜：FPV 穿越机");
+  });
+
+  it("appends the English prompt pack to an English prompt", () => {
+    const prompt = promptWithLook("A cat runs across a roof", { style: "anime", palette: { id: "golden-hour", name: "Golden hour", colors: ["#0f0a03"] } });
+    expect(prompt).toContain("A cat runs across a roof. Visual style: Japanese-style 2D hand-drawn animation");
+    expect(prompt).toContain("Color grade: golden-hour grade: low warm sun");
+    expect(prompt).toContain("key colors #0f0a03.");
+  });
+
+  it("every preset has a prompt pack in both languages", () => {
+    for (const row of [...PALETTE_PRESETS, ...STYLE_PRESETS, ...CAMERA_MOVES]) {
+      expect(row.prompt.length).toBeGreaterThan(40);
+      expect(row.promptZh).toMatch(/[\u4e00-\u9fff]/);
+    }
   });
 
   it("leaves the prompt alone without a look", () => {
@@ -23,7 +37,7 @@ describe("video look", () => {
 
   it("sends the look in the video request", () => {
     const body = buildRequest(video({ camera: "truck-left" }), "A city street.", []).body;
-    expect(body.prompt).toBe("A city street. Camera: Camera trucks smoothly to the left across the scene.");
+    expect(body.prompt).toMatch(/^A city street\. Camera movement: Truck left: the camera slides smoothly from right to left/);
   });
 
   it("drops unknown presets and bad colors when loading a stored canvas", () => {
