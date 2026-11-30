@@ -5,7 +5,6 @@ import { allowedDuration, getMarketModel, marketCredits, marketModelsOf } from "
 import { estimateCredits, STUDIO_MODELS } from "@/lib/ai-video-studio";
 import { maxVideoReferences } from "@/lib/video-references";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
-import { promptWithLook } from "@/lib/creative-space/video-look";
 
 export const IMAGE_MODELS = marketModelsOf("image");
 export const AUDIO_MODELS = marketModelsOf("audio");
@@ -170,7 +169,7 @@ export function buildRequest(data: GenerateData, prompt: string, images: string[
       endpoint: "/api/v1/video/generate",
       body: {
         model: data.modelId,
-        prompt: promptWithLook(prompt, data.look),
+        prompt,
         duration: data.duration,
         aspectRatio: data.aspect,
         quality: data.resolution,
@@ -186,7 +185,7 @@ export function buildRequest(data: GenerateData, prompt: string, images: string[
       endpoint: "/api/v1/media/generate",
       body: {
         model: data.modelId,
-        prompt: promptWithLook(prompt, data.look, "image"),
+        prompt,
         ...(data.aspect ? { aspectRatio: data.aspect } : {}),
         ...(data.resolution ? { resolution: data.resolution } : {}),
         count: data.count ?? 1,
