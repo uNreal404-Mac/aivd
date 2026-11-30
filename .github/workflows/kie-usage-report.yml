@@ -3,7 +3,7 @@
 # day after 09:00 Beijing time, a daily report with the KIE balance and its real
 # drop since the day before.
 #
-# Secrets: CLOUDFLARE_D1_API_TOKEN (or CLOUDFLARE_API_TOKEN) with D1 access, CLOUDFLARE_ACCOUNT_ID,
+# Secrets: CLOUDFLARE_D1_API_TOKEN (or CLOUDFLARE_API_TOKEN) with D1 Read, CLOUDFLARE_ACCOUNT_ID,
 # KIE_API_KEY (balance), FEISHU_KIE_WEBHOOK_URL (or FEISHU_WEBHOOK_URL).
 # Optional: FEISHU_WEBHOOK_SECRET, KIE_D1_DATABASE_ID, KIE_LOW_BALANCE_CREDITS.
 # Without the Cloudflare secrets the job does nothing and succeeds.

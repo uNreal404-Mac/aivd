@@ -9,7 +9,7 @@
  *   add --dry-run to print the card instead of posting it
  *
  * Env (credentials only from env):
- *   CLOUDFLARE_API_TOKEN       token with D1 access on the account (required, else exits 0)
+ *   CLOUDFLARE_API_TOKEN       token with D1 Read on the account (required, else exits 0)
  *   CLOUDFLARE_ACCOUNT_ID      the account that owns the database (required, else exits 0)
  *   KIE_D1_DATABASE_ID         D1 database id (default: dreamutopia-video-preview's, from wrangler.jsonc)
  *   KIE_API_KEY                optional; reads the KIE balance when set
