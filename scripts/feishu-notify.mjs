@@ -9,6 +9,7 @@
  *   node scripts/feishu-notify.mjs deploy --pr 27 --title "feat: foo" --sha 7edc5db --link https://github.com/org/repo/pull/27
  *   node scripts/feishu-notify.mjs acceptance --title "主路径回归" --status pass --summary "健康检查通过" --link https://dreamutopia-clone.pages.dev/api/health
  */
+import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -18,6 +19,9 @@ import {
   buildRepoUpdateCard,
   repoContextFromPushEvent,
   summarizeChangesWithLlm,
+  llmConfigFromEnv,
+  areasFromFiles,
+  commitHeadline,
 } from "./feishu-version-cards.mjs";
 import { fetchWebsiteProgressData } from "../workers/feishu-bot/src/github.mjs";
 import {
@@ -32,7 +36,7 @@ export const SITE_URL = "https://dreamutopia-clone.pages.dev";
 export const WEBHOOK_URL_ENV = "FEISHU_WEBHOOK_URL";
 export const WEBHOOK_SECRET_ENV = "FEISHU_WEBHOOK_SECRET";
 
-const SECRET_ENV_KEYS = [WEBHOOK_URL_ENV, WEBHOOK_SECRET_ENV];
+const SECRET_ENV_KEYS = [WEBHOOK_URL_ENV, WEBHOOK_SECRET_ENV, "DEEPSEEK_API_KEY", "LLM_API_KEY"];
 
 export function buildFeishuSign(timestamp, secret) {
   const stringToSign = `${timestamp}\n${secret}`;
@@ -472,6 +476,57 @@ export const SAMPLE_PREVIEW_VERSION = {
   versionPreviewUrl: "https://8351b822-dreamutopia-video-preview.seedance-lab.workers.dev",
 };
 
+/** Rewrite headlines with the configured model; on any failure keep the original headlines. */
+export async function rewriteChanges(ctx, { env, fetchImpl }) {
+  const config = llmConfigFromEnv(env);
+  if (!config) return { card: {}, status: "未配置大模型，使用原始提交标题" };
+  const rewritten = await summarizeChangesWithLlm(ctx.changes, ctx.areas, { env, fetchImpl });
+  if (!rewritten) {
+    return { card: { summaryFallback: true }, status: `${config.provider} 没有返回，使用原始提交标题` };
+  }
+  return {
+    card: { changes: rewritten, originalChanges: ctx.changes, summaryBy: config.provider },
+    status: `${config.provider} 已改写 ${rewritten.length} 条中文说明`,
+  };
+}
+
+/** Latest commits of the checked-out repository, shaped like a push context (sample cards only). */
+export function repoContextFromGitLog(env = process.env, { count = 5, run = execFileSync } = {}) {
+  try {
+    const out = String(
+      run("git", ["log", `-${count}`, "--name-only", "--pretty=format:%x1e%H%x1f%cI%x1f%s"], { encoding: "utf8" }),
+    );
+    const commits = out
+      .split("\x1e")
+      .map((block) => block.trim())
+      .filter(Boolean)
+      .map((block) => {
+        const [head, ...files] = block.split("\n");
+        const [id, timestamp, subject] = head.split("\x1f");
+        return { id, timestamp, subject, files: files.map((f) => f.trim()).filter(Boolean) };
+      });
+    if (!commits.length) return null;
+    const repo = env.GITHUB_REPOSITORY || "";
+    const server = env.GITHUB_SERVER_URL || "https://github.com";
+    const head = commits[0];
+    return {
+      repo,
+      branch: env.GITHUB_REF_NAME || "main",
+      sha: head.id,
+      commitUrl: repo ? `${server}/${repo}/commit/${head.id}` : "",
+      compareUrl: "",
+      pushedAt: head.timestamp,
+      pusher: env.GITHUB_ACTOR || repo,
+      changes: commits.map((c) => commitHeadline(c.subject)).filter(Boolean),
+      commitCount: commits.length,
+      fileCount: new Set(commits.flatMap((c) => c.files)).size,
+      areas: areasFromFiles(commits.flatMap((c) => c.files)),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function notify(kind, options = {}) {
   const env = options.env || process.env;
   const args = options.args || {};
@@ -525,16 +580,31 @@ export async function notify(kind, options = {}) {
     const githubEvent = readGithubEvent(env, event);
     const ctx = repoContextFromPushEvent(githubEvent || {}, env);
     if (!ctx.commitCount) return { skipped: true, reason: "这次推送没有新提交，跳过通知" };
-    const rewritten = await summarizeChangesWithLlm(ctx.changes, ctx.areas, { env, fetchImpl });
-    const payload = buildRepoUpdateCard(rewritten ? { ...ctx, changes: rewritten } : ctx);
+    const summary = await rewriteChanges(ctx, { env, fetchImpl });
+    const payload = buildRepoUpdateCard({ ...ctx, ...summary.card });
     const result = await postFeishuWebhook(payload, { env, fetchImpl, now });
-    return { ...result, kind, ctx };
+    return { ...result, kind, ctx, llm: summary.status };
   }
 
   if (kind === "sample") {
     const payload = buildPreviewVersionCard(SAMPLE_PREVIEW_VERSION);
     const result = await postFeishuWebhook(payload, { env, fetchImpl, now });
-    return { ...result, kind };
+    // With a model configured, also show what recent commits look like after the Chinese rewrite.
+    let llm = "未配置大模型";
+    if (llmConfigFromEnv(env)) {
+      const ctx = options.gitContext || repoContextFromGitLog(env);
+      if (ctx?.changes?.length) {
+        const summary = await rewriteChanges(ctx, { env, fetchImpl });
+        await postFeishuWebhook(
+          buildRepoUpdateCard({ ...ctx, ...summary.card, sample: true, showOriginal: Boolean(summary.card.summaryBy) }),
+          { env, fetchImpl, now },
+        );
+        llm = summary.status;
+      } else {
+        llm = "没有读到最近的提交，跳过中文样例";
+      }
+    }
+    return { ...result, kind, llm };
   }
 
   throw new Error(`未知通知类型：${kind}（应为 deploy、repo、sample、acceptance 或 activity）`);
@@ -575,6 +645,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
     log(result.reason || "已跳过飞书通知");
     return result;
   }
+  if (result.llm) log(`中文说明：${result.llm}`);
   log(kind === "acceptance" ? "飞书验收通知已发送" : kind === "activity" ? "飞书动态通知已发送" : kind === "repo" ? "飞书仓库更新通知已发送" : kind === "sample" ? "飞书样例卡片已发送" : "飞书生产更新通知已发送");
   return result;
 }
