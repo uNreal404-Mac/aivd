@@ -164,7 +164,7 @@ function jsonResponse(body, status = 200) {
   check(!md.includes("PR #27") && !md.includes("7edc5db"), "deploy card omits PR number and short sha");
   check((md.match(/详情/g) || []).length === 1, "deploy card has at most one 详情 link");
   check(!serialized.includes("查看变更"), "deploy card has no extra action button");
-  check(serialized.includes("Grok Bot · AI视频项目专属机器人 三儿"), "deploy card footer signs as 三儿");
+  check(!serialized.includes("Grok Bot") && !serialized.includes("三儿"), "deploy card has no bot signature footer");
   check(!serialized.includes("老三"), "deploy card omits 老三");
 }
 
@@ -189,7 +189,7 @@ function jsonResponse(body, status = 200) {
   check(pass.card.header.title.content === "验收结果：通过" && pass.card.header.template === "green", "acceptance pass header");
   check(failCard.card.header.title.content === "验收结果：未通过" && failCard.card.header.template === "red", "acceptance fail header");
   check(pass.card.elements[0].text.content.includes("健康检查通过"), "acceptance includes summary");
-  check(JSON.stringify(pass).includes("Grok Bot · AI视频项目专属机器人 三儿"), "acceptance card footer signs as 三儿");
+  check(!JSON.stringify(pass).includes("Grok Bot"), "acceptance card has no bot signature footer");
   check(!JSON.stringify(failCard).includes("老三"), "acceptance card omits 老三");
 }
 

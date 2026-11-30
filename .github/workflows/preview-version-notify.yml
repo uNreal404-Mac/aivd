@@ -1,0 +1,60 @@
+# Announces every deployment of the preview site's Cloudflare Worker in the Feishu group:
+# Git builds, local wrangler uploads and dashboard switches alike, with a version number
+# (vX.Y), the Cloudflare version, who shipped it (GitHub username) and what changed.
+#
+# Secrets: CLOUDFLARE_API_TOKEN (Workers Scripts: Read), CLOUDFLARE_ACCOUNT_ID, FEISHU_WEBHOOK_URL.
+# Optional: FEISHU_UPLOADER_MAP, LLM_BASE_URL / LLM_MODEL / LLM_API_KEY.
+# Without the Cloudflare secrets the job does nothing and succeeds.
+# Only reads from Cloudflare; never deploys or changes the site.
+name: Preview version notify
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-version-notify
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Announce new preview deployments
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Restore last announced version
+        uses: actions/cache/restore@v4
+        with:
+          path: .preview-version-state
+          key: preview-version-state-${{ github.run_id }}
+          restore-keys: preview-version-state-
+
+      - name: Check Cloudflare deployments
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          FEISHU_UPLOADER_MAP: ${{ secrets.FEISHU_UPLOADER_MAP }}
+          LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          PREVIEW_STATE_FILE: .preview-version-state/state.json
+        run: node scripts/cf-deploy-watch.mjs
+
+      - name: Remember last announced version
+        if: always() && hashFiles('.preview-version-state/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .preview-version-state
+          key: preview-version-state-${{ github.run_id }}
