@@ -13,8 +13,12 @@ import {
   CAMERA_SCENE,
   cameraDirection,
   findCamera,
+  findLens,
   findStyle,
+  LENS_PRESETS,
+  lensDirection,
   lookDirections,
+  MAX_CAMERA_MOVES,
   paletteDirection,
   styleDirection,
   PALETTE_PRESETS,
@@ -223,25 +227,61 @@ function StylePanel({ value, zh, pick }: { value?: string; zh: boolean; pick: (i
   );
 }
 
-function CameraPanel({ value, zh, pick }: { value?: string; zh: boolean; pick: (id: string) => void }) {
+/** Camera moves are picked in order (up to MAX_CAMERA_MOVES); each tile shows its place in the sequence. */
+function CameraPanel({ value, zh, pick }: { value?: string[]; zh: boolean; pick: (ids: string[]) => void }) {
+  const chosen = value ?? [];
+  const full = chosen.length >= MAX_CAMERA_MOVES;
+  const toggle = (id: string) => pick(chosen.includes(id) ? chosen.filter((row) => row !== id) : full ? chosen : [...chosen, id]);
   return (
-    <div className="vlk-grid vlk-cameras">
-      {CAMERA_MOVES.map((move, index) => (
-        <div className="vlk-cell" key={move.id} style={{ "--i": index } as CSSProperties}>
-          <button type="button" className="vlk-tile vlk-camera" aria-pressed={value === move.id} aria-label={zh ? move.zh : move.en} onClick={() => pick(move.id)}>
-            <span className="vlk-camera-view"><img src={CAMERA_SCENE} alt="" data-move={move.id} draggable={false} /></span>
+    <>
+      <p className="vlk-hint">{zh
+        ? `可按顺序选择最多 ${MAX_CAMERA_MOVES} 个运镜，生成时依次衔接成一个连续镜头（已选 ${chosen.length}/${MAX_CAMERA_MOVES}）`
+        : `Pick up to ${MAX_CAMERA_MOVES} moves in order; they play one after another in a single shot (${chosen.length}/${MAX_CAMERA_MOVES})`}</p>
+      <div className="vlk-grid vlk-cameras">
+        {CAMERA_MOVES.map((move, index) => {
+          const order = chosen.indexOf(move.id);
+          return (
+            <div className="vlk-cell" key={move.id} style={{ "--i": index } as CSSProperties}>
+              <button type="button" className="vlk-tile vlk-camera" aria-pressed={order >= 0} aria-label={zh ? move.zh : move.en}
+                disabled={full && order < 0} onClick={() => toggle(move.id)}>
+                <span className="vlk-camera-view"><img src={CAMERA_SCENE} alt="" data-move={move.id} draggable={false} /></span>
+                {order >= 0 && <span className="vlk-order" aria-hidden="true">{order + 1}</span>}
+              </button>
+              <span className="vlk-label">{zh ? move.zh : move.en}</span>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function LensPanel({ value, zh, pick }: { value?: string; zh: boolean; pick: (id: string) => void }) {
+  return (
+    <div className="vlk-grid vlk-lenses">
+      {LENS_PRESETS.map((lens, index) => (
+        <div className="vlk-cell" key={lens.id} style={{ "--i": index } as CSSProperties}>
+          <button type="button" className="vlk-tile vlk-lens" aria-pressed={value === lens.id} aria-label={zh ? lens.zh : lens.en} onClick={() => pick(lens.id)}>
+            <span className="vlk-still"><img src={lens.image} alt="" draggable={false} loading="lazy" /></span>
           </button>
-          <span className="vlk-label">{zh ? move.zh : move.en}</span>
+          <span className="vlk-label">{zh ? lens.zh : lens.en}</span>
         </div>
       ))}
     </div>
   );
 }
 
-type Panel = "palette" | "style" | "camera";
+type Panel = "palette" | "style" | "lens" | "camera";
 
-/** The 配色 / 风格 / 运镜 row above a video node's prompt. */
-export function VideoLookBar({ look, zh, onChange }: { look?: VideoLook; zh: boolean; onChange: (look: VideoLook | undefined) => void }) {
+const sameList = (a?: string[], b?: string[]) => (a ?? []).join("|") === (b ?? []).join("|");
+
+/** The 配色 / 风格 / 镜头 / 运镜 row above a generation node's prompt. Image nodes have no camera moves. */
+export function VideoLookBar({ look, zh, onChange, kind = "video" }: {
+  look?: VideoLook;
+  zh: boolean;
+  onChange: (look: VideoLook | undefined) => void;
+  kind?: "video" | "image";
+}) {
   const [open, setOpen] = useState<Panel | null>(null);
   const [draft, setDraft] = useState<VideoLook>({});
   const stylePick = useStablePick(setDraft);
@@ -254,34 +294,40 @@ export function VideoLookBar({ look, zh, onChange }: { look?: VideoLook; zh: boo
   const confirm = () => {
     if (open === "palette") update({ palette: draft.palette });
     if (open === "style") update({ style: draft.style });
-    if (open === "camera") update({ camera: draft.camera });
+    if (open === "lens") update({ lens: draft.lens });
+    if (open === "camera") update({ cameras: draft.cameras?.length ? draft.cameras : undefined });
     setOpen(null);
   };
   const changed = open === "palette" ? draft.palette?.id !== look?.palette?.id
     : open === "style" ? draft.style !== look?.style
-    : open === "camera" ? draft.camera !== look?.camera : false;
+    : open === "lens" ? draft.lens !== look?.lens
+    : open === "camera" ? !sameList(draft.cameras, look?.cameras) : false;
   const style = findStyle(look?.style);
-  const camera = findCamera(look?.camera);
-  const labels = { palette: zh ? "配色" : "Palette", style: zh ? "风格" : "Style", camera: zh ? "运镜" : "Camera" };
+  const lens = findLens(look?.lens);
+  const moves = kind === "video" ? (look?.cameras ?? []).flatMap((id) => findCamera(id) ?? []) : [];
+  const labels = { palette: zh ? "配色" : "Palette", style: zh ? "风格" : "Style", lens: zh ? "镜头" : "Lens", camera: zh ? "运镜" : "Camera" };
   const lang = zh ? "zh" : "en";
-  const pack = lookDirections(look, lang);
+  const pack = lookDirections(look, lang, kind);
   const add = <span className="vlk-add">{zh ? "添加" : "Add"}<Plus size={12} /></span>;
-  const slot = (panel: Panel, icon: ReactNode, value: string | undefined, clear: () => void) => (
+  const slot = (panel: Panel, icon: ReactNode, value: string | undefined, clear: () => void, title?: string) => (
     <div className="vlk-slot" data-filled={value ? "" : undefined}>
-      <button type="button" className="vlk-card" aria-label={labels[panel]} aria-haspopup="dialog" onClick={() => show(panel)}>
+      <button type="button" className="vlk-card" aria-label={labels[panel]} title={title} aria-haspopup="dialog" onClick={() => show(panel)}>
         <span className="vlk-icon">{icon}</span>
         <span className="vlk-text"><small>{labels[panel]}</small>{value ? <b>{value}</b> : add}</span>
       </button>
       {value && <button type="button" className="vlk-clear" aria-label={zh ? `清除${labels[panel]}` : `Clear ${labels[panel]}`} onClick={clear}><X size={12} /></button>}
     </div>
   );
+  const moveNames = moves.map((move) => (zh ? move.zh : move.en));
+  const moveLabel = moveNames.length > 1 ? `${moveNames[0]} +${moveNames.length - 1}` : moveNames[0];
   return (
-    <fieldset className="vlk-bar" aria-label={zh ? "配色、风格与运镜" : "Palette, style and camera"}>
+    <fieldset className="vlk-bar" data-kind={kind} aria-label={kind === "video" ? (zh ? "配色、风格、镜头与运镜" : "Palette, style, lens and camera") : (zh ? "配色、风格与镜头" : "Palette, style and lens")}>
       {slot("palette", look?.palette
         ? <span className="vlk-mini-dots">{look.palette.colors.slice(0, 4).map((color, index) => <i key={`${color}-${index}`} style={{ background: color }} />)}</span>
         : <img src={PALETTE_PRESETS[0].image} alt="" />, look?.palette?.name, () => update({ palette: undefined }))}
       {slot("style", <img src={(style ?? STYLE_PRESETS[0]).image} alt="" />, style ? (zh ? style.zh : style.en) : undefined, () => update({ style: undefined }))}
-      {slot("camera", <img src={CAMERA_SCENE} alt="" data-move={camera?.id} />, camera ? (zh ? camera.zh : camera.en) : undefined, () => update({ camera: undefined }))}
+      {slot("lens", <img src={(lens ?? LENS_PRESETS[0]).image} alt="" />, lens ? (zh ? lens.zh : lens.en) : undefined, () => update({ lens: undefined }))}
+      {kind === "video" && slot("camera", <img src={CAMERA_SCENE} alt="" data-move={moves[0]?.id} />, moveLabel, () => update({ cameras: undefined }), moveNames.join(" → ") || undefined)}
       {pack && (
         <details className="vlk-pack">
           <summary>{zh ? "查看生成时追加的提示词" : "See the prompt added at generation"}</summary>
@@ -297,10 +343,16 @@ export function VideoLookBar({ look, zh, onChange }: { look?: VideoLook; zh: boo
         preview={styleDirection(draft.style, lang)}>
         <StylePanel zh={zh} value={draft.style} pick={stylePick} />
       </LookDialog>
-      <LookDialog open={open === "camera"} onOpenChange={(value) => !value && setOpen(null)} title={labels.camera} zh={zh} canConfirm={changed} onConfirm={confirm}
-        preview={cameraDirection(draft.camera, lang)}>
-        <CameraPanel zh={zh} value={draft.camera} pick={(camera) => setDraft((prev) => ({ ...prev, camera }))} />
+      <LookDialog open={open === "lens"} onOpenChange={(value) => !value && setOpen(null)} title={labels.lens} zh={zh} canConfirm={changed} onConfirm={confirm}
+        preview={lensDirection(draft.lens, lang)}>
+        <LensPanel zh={zh} value={draft.lens} pick={(id) => setDraft((prev) => ({ ...prev, lens: id }))} />
       </LookDialog>
+      {kind === "video" && (
+        <LookDialog open={open === "camera"} onOpenChange={(value) => !value && setOpen(null)} title={labels.camera} zh={zh} canConfirm={changed} onConfirm={confirm}
+          preview={cameraDirection(draft.cameras, lang)}>
+          <CameraPanel zh={zh} value={draft.cameras} pick={(cameras) => setDraft((prev) => ({ ...prev, cameras }))} />
+        </LookDialog>
+      )}
     </fieldset>
   );
 }

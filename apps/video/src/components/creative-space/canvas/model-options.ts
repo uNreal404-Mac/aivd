@@ -180,7 +180,7 @@ export function buildRequest(data: GenerateData, prompt: string, images: string[
       endpoint: "/api/v1/media/generate",
       body: {
         model: data.modelId,
-        prompt,
+        prompt: promptWithLook(prompt, data.look, "image"),
         ...(data.aspect ? { aspectRatio: data.aspect } : {}),
         ...(data.resolution ? { resolution: data.resolution } : {}),
         count: data.count ?? 1,
