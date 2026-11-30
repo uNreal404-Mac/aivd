@@ -13,7 +13,12 @@ import { createHmac } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { DEFAULT_SIGNATURE } from "../workers/feishu-bot/src/config.mjs";
+import {
+  buildPreviewVersionCard,
+  buildRepoUpdateCard,
+  repoContextFromPushEvent,
+  summarizeChangesWithLlm,
+} from "./feishu-version-cards.mjs";
 import { fetchWebsiteProgressData } from "../workers/feishu-bot/src/github.mjs";
 import {
   DEFAULT_PENDING_ITEMS,
@@ -64,7 +69,10 @@ export function redactSecrets(text, env = process.env) {
   for (const key of SECRET_ENV_KEYS) {
     const value = env?.[key];
     if (typeof value === "string" && value.length > 0) {
-      out = out.split(value).join("[redacted]");
+      const parts = [value, ...value.split(/[\s,]+/)].filter((part) => part.length > 0);
+      for (const part of parts.sort((a, b) => b.length - a.length)) {
+        out = out.split(part).join("[redacted]");
+      }
     }
   }
   return out;
@@ -202,12 +210,6 @@ function mdLink(label, url) {
   return `[${label}](${url})`;
 }
 
-function signatureNote(signature = DEFAULT_SIGNATURE) {
-  return {
-    tag: "note",
-    elements: [{ tag: "plain_text", content: signature }],
-  };
-}
 
 export function buildDeployCard(ctx) {
   const doneItems = Array.isArray(ctx.doneItems)
@@ -240,7 +242,6 @@ export function buildDeployCard(ctx) {
           tag: "div",
           text: { tag: "lark_md", content: body },
         },
-        signatureNote(),
       ],
     },
   };
@@ -283,7 +284,7 @@ export function buildAcceptanceCard(ctx) {
         template: passed ? "green" : "red",
         title: { tag: "plain_text", content: `验收结果：${result}` },
       },
-      elements: [...elements, signatureNote()],
+      elements: elements,
     },
   };
 }
@@ -364,7 +365,7 @@ export function buildActivityCard(ctx) {
     card: {
       config: { wide_screen_mode: true },
       header: { template: meta.template, title: { tag: "plain_text", content: meta.header } },
-      elements: [...elements, signatureNote()],
+      elements: elements,
     },
   };
 }
@@ -384,6 +385,11 @@ function webhookUrlFromEnv(env) {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** FEISHU_WEBHOOK_URL may hold several group webhooks, one per line or comma-separated. */
+export function webhookUrlsFromEnv(env) {
+  return [...new Set(webhookUrlFromEnv(env).split(/[\s,]+/).map((v) => v.trim()).filter(Boolean))];
+}
+
 function webhookSecretFromEnv(env) {
   const value = env?.[WEBHOOK_SECRET_ENV];
   return typeof value === "string" ? value.trim() : "";
@@ -397,8 +403,8 @@ export function feishuCode(body) {
 }
 
 export async function postFeishuWebhook(payload, { env = process.env, fetchImpl = globalThis.fetch, now } = {}) {
-  const url = webhookUrlFromEnv(env);
-  if (!url) {
+  const urls = webhookUrlsFromEnv(env);
+  if (!urls.length) {
     return { skipped: true, reason: `未配置 ${WEBHOOK_URL_ENV}，跳过飞书通知` };
   }
   if (typeof fetchImpl !== "function") {
@@ -406,32 +412,65 @@ export async function postFeishuWebhook(payload, { env = process.env, fetchImpl 
   }
 
   const secret = webhookSecretFromEnv(env);
-  const body = attachSignature(payload, { secret, now });
-  let response;
-  try {
-    response = await fetchImpl(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch (error) {
-    throw new Error(redactSecrets(error?.message || error, env));
-  }
+  const results = [];
+  const errors = [];
+  for (const [index, url] of urls.entries()) {
+    const body = attachSignature(payload, { secret, now });
+    const label = urls.length > 1 ? `第 ${index + 1} 个群：` : "";
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    } catch (error) {
+      errors.push(redactSecrets(`${label}${error?.message || error}`, env));
+      continue;
+    }
 
-  const text = await response.text();
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    parsed = null;
+    const text = await response.text();
+    let parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = null;
+    }
+    const code = feishuCode(parsed);
+    if (!response.ok || (code !== undefined && code !== 0)) {
+      const detail = parsed?.msg || parsed?.StatusMessage || text.slice(0, 200);
+      errors.push(redactSecrets(`${label}飞书通知失败：HTTP ${response.status} code=${code ?? "n/a"} ${detail}`, env));
+      continue;
+    }
+    results.push({ status: response.status, body: parsed });
   }
-  const code = feishuCode(parsed);
-  if (!response.ok || (code !== undefined && code !== 0)) {
-    const detail = parsed?.msg || parsed?.StatusMessage || text.slice(0, 200);
-    throw new Error(redactSecrets(`飞书通知失败：HTTP ${response.status} code=${code ?? "n/a"} ${detail}`, env));
-  }
-  return { skipped: false, status: response.status, body: parsed };
+  if (errors.length) throw new Error(errors.join("；"));
+  return { skipped: false, status: results[0]?.status, body: results[0]?.body, sentTo: results.length };
 }
+
+/** The preview site's current version (v1.5), used to show what a 「预览站更新」 card looks like. */
+export const SAMPLE_PREVIEW_VERSION = {
+  sample: true,
+  version: "1.5",
+  previousVersion: "1.4",
+  previousCfNumber: 354,
+  kind: "dashboard",
+  rollback: true,
+  liveAt: "2026-11-30T17:15:00Z",
+  versionCreatedAt: "2026-11-28T21:46:00Z",
+  cfNumber: 341,
+  versionIdShort: "8351b822",
+  uploader: "CharlesHarry7",
+  repo: "CharlesHarry7/aivd",
+  changes: [
+    "顶部导航「视频」悬停弹出面板：创建视频、编辑视频、延长视频，右侧是模型列表",
+    "面板里先放上重构画面、放大、去背景、补帧入口（标着 Soon）",
+    "导航改为 首页 | 图像 | 视频 | AGENT | 画布 | 我的作品",
+    "去掉单独的「视频工作室」入口和「动作控制」",
+  ],
+  siteUrl: "https://aivd-preview.pages.dev",
+  versionPreviewUrl: "https://8351b822-dreamutopia-video-preview.seedance-lab.workers.dev",
+};
 
 export async function notify(kind, options = {}) {
   const env = options.env || process.env;
@@ -482,7 +521,23 @@ export async function notify(kind, options = {}) {
     return { ...result, kind, ctx };
   }
 
-  throw new Error(`未知通知类型：${kind}（应为 deploy、acceptance 或 activity）`);
+  if (kind === "repo") {
+    const githubEvent = readGithubEvent(env, event);
+    const ctx = repoContextFromPushEvent(githubEvent || {}, env);
+    if (!ctx.commitCount) return { skipped: true, reason: "这次推送没有新提交，跳过通知" };
+    const rewritten = await summarizeChangesWithLlm(ctx.changes, ctx.areas, { env, fetchImpl });
+    const payload = buildRepoUpdateCard(rewritten ? { ...ctx, changes: rewritten } : ctx);
+    const result = await postFeishuWebhook(payload, { env, fetchImpl, now });
+    return { ...result, kind, ctx };
+  }
+
+  if (kind === "sample") {
+    const payload = buildPreviewVersionCard(SAMPLE_PREVIEW_VERSION);
+    const result = await postFeishuWebhook(payload, { env, fetchImpl, now });
+    return { ...result, kind };
+  }
+
+  throw new Error(`未知通知类型：${kind}（应为 deploy、repo、sample、acceptance 或 activity）`);
 }
 
 export function usage() {
@@ -490,6 +545,8 @@ export function usage() {
   node scripts/feishu-notify.mjs deploy [--pr N] [--title 标题] [--sha sha] [--link URL]
   node scripts/feishu-notify.mjs acceptance --title 标题 --status pass|fail [--summary 摘要] [--link URL]
   node scripts/feishu-notify.mjs activity   （在 GitHub Actions 里读取 PR / Issue 事件）
+  node scripts/feishu-notify.mjs repo       （在 GitHub Actions 里读取 push 事件，发「仓库更新」卡片）
+  node scripts/feishu-notify.mjs sample     （发一张「预览站更新」样例卡片）
 
 凭据只从环境变量读取：${WEBHOOK_URL_ENV}（必填才能发送）、${WEBHOOK_SECRET_ENV}（可选签名）。
 未设置 ${WEBHOOK_URL_ENV} 时以成功状态跳过，不发送请求。`;
@@ -518,7 +575,7 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
     log(result.reason || "已跳过飞书通知");
     return result;
   }
-  log(kind === "acceptance" ? "飞书验收通知已发送" : kind === "activity" ? "飞书动态通知已发送" : "飞书生产更新通知已发送");
+  log(kind === "acceptance" ? "飞书验收通知已发送" : kind === "activity" ? "飞书动态通知已发送" : kind === "repo" ? "飞书仓库更新通知已发送" : kind === "sample" ? "飞书样例卡片已发送" : "飞书生产更新通知已发送");
   return result;
 }
 
