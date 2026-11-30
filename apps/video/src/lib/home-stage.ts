@@ -4,6 +4,7 @@
 // same studio routes the earlier homepage sections used.
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { navModelHref } from "@/lib/nav-models";
+import { CREATIVE_SKILLS } from "@/lib/creative-skills";
 import type { Bi } from "@/lib/home-showcase";
 
 const stage = (name: string) => `/home/stage/${name}.webp`;
@@ -57,26 +58,70 @@ export const LAUNCH_ENTRIES: { title: Bi; image: string; href: string }[] = [
   { title: { zh: "爆款模板", en: "Viral Templates" }, image: stage("entry-templates"), href: "/templates" },
 ];
 
-/** The engines panel: one picture per product tile, in PRODUCT_TILES order. */
-export const ENGINE_IMAGES = [
-  stage("engine-seedance"),
-  stage("engine-kling"),
-  stage("engine-agent"),
-  stage("engine-banana"),
-  stage("engine-voice"),
-  stage("engine-gpt-image"),
-];
-
-export const ENGINE_PANEL = {
-  kicker: { zh: "aivd 创作引擎", en: "aivd engines" },
-  title: { zh: "不止生成，\n开始创作", en: "More than generating,\nstart creating" },
-  gift: {
-    zh: `注册即送 ${NEW_USER_GIFT.credits} 积分`,
-    en: `${NEW_USER_GIFT.credits} free credits on sign-up`,
-  },
-  cta: { zh: "免费开始", en: "Start free" },
-  href: "/pricing",
+/** Comic template stage. The title is the site's own wordmark, so it is not translated. */
+export const TEMPLATE_STAGE = {
+  art: stage("comic-splash"),
+  title: ["AIVD", "REMIX"],
+  body: { zh: "挑一个爆款画面，提示词和画幅自动填进生成器。", en: "Pick a hit; its prompt and shape drop into the generator." },
+  cta: { zh: "浏览全部模板", en: "Explore all templates" },
 } as const;
+
+export type StudioCard = { title: Bi; body: Bi; image: string; href: string };
+export type StudioPanel = {
+  id: string;
+  /** Campaign palette: "lilac" (studio) or "mono" (canvas). */
+  tone: "lilac" | "mono";
+  title: Bi;
+  /** Campaign artwork with the panel's lettering. */
+  art: string;
+  cta: { label: Bi; href: string };
+  cards: StudioCard[];
+};
+
+/** The engines panel: the six product tiles as picture cards. */
+export const STUDIO_PANEL: StudioPanel = {
+  id: "studio",
+  tone: "lilac",
+  title: { zh: "aivd studio：不止生成，开始创作", en: "aivd studio: more than generating, start creating" },
+  art: stage("lead-studio"),
+  cta: {
+    label: { zh: `免费开始 · 送 ${NEW_USER_GIFT.credits} 积分`, en: `Start free · ${NEW_USER_GIFT.credits} credits` },
+    href: "/pricing",
+  },
+  cards: [
+    { title: { zh: "Seedance 2.5", en: "Seedance 2.5" }, body: { zh: "新一代视频模型，1080P 画面配同步声音。", en: "The new video model: 1080p picture with synced sound." }, image: stage("card-video"), href: navModelHref("video", "bytedance/seedance-2-5") },
+    { title: { zh: "Kling 4.0", en: "Kling 4.0" }, body: { zh: "参考图生成，同一个角色每个镜头都一致。", en: "Reference-driven: the same character in every shot." }, image: stage("card-character"), href: navModelHref("video", "kling/v4-reference-to-video") },
+    { title: { zh: "AGENT", en: "AGENT" }, body: { zh: "对话构思创意，自动拆好分镜和提示词。", en: "Chat through the idea; it plans shots and prompts." }, image: stage("card-agent"), href: "/creative-space" },
+    { title: { zh: "Nano Banana Pro", en: "Nano Banana Pro" }, body: { zh: "出色的 4K 图像模型，细节和文字都清楚。", en: "A 4K image model with crisp detail and text." }, image: stage("card-image"), href: navModelHref("image", "nano-banana-pro") },
+    { title: { zh: "Eleven v3", en: "Eleven v3" }, body: { zh: "富有表现力的 AI 配音，多种音色可选。", en: "Expressive AI voiceover in many voices." }, image: stage("card-voice"), href: navModelHref("audio", "elevenlabs-v3") },
+    { title: { zh: "GPT Image 2.6", en: "GPT Image 2.6" }, body: { zh: "品质出众，局部编辑精准。", en: "Outstanding quality with precise edits." }, image: stage("card-edit"), href: navModelHref("image", "gpt-image-2-6-sunburst") },
+  ],
+};
+
+const canvasBrief = (brief: string) => `/creative-space/canvas?prompt=${encodeURIComponent(brief)}`;
+
+/** The canvas panel: agent briefs that open on the canvas, plus two starter boards. */
+export function canvasPanel(zh: boolean): StudioPanel {
+  const briefs = CREATIVE_SKILLS.slice(0, 4);
+  const images = [stage("mono-story"), stage("mono-love"), stage("mono-adventure"), stage("mono-scifi")];
+  return {
+    id: "canvas",
+    tone: "mono",
+    title: { zh: "无限画布：一块画布，串联所有工作流", en: "Infinite canvas: one canvas, every workflow" },
+    art: stage("lead-canvas"),
+    cta: { label: { zh: "打开无限画布", en: "Open the canvas" }, href: "/creative-space/canvas" },
+    cards: [
+      ...briefs.map((skill, index) => ({
+        title: skill.title,
+        body: skill.description,
+        image: images[index],
+        href: canvasBrief(zh ? skill.brief.zh : skill.brief.en),
+      })),
+      { title: { zh: "角色设定板", en: "Character board" }, body: { zh: "同一角色多角度出图，保持一致。", en: "One character from every angle, kept consistent." }, image: stage("mono-character"), href: "/creative-space/canvas" },
+      { title: { zh: "三幕短片模板", en: "Three-act short" }, body: { zh: "开场、冲突、结尾三段分镜。", en: "Opening, conflict and ending boards." }, image: stage("mono-threeact"), href: "/templates" },
+    ],
+  };
+}
 
 /** Names that run along the bottom of the template stage. */
 export const TICKER_WORDS: Bi[] = [

@@ -51,6 +51,23 @@
   --du-save-bg: rgba(16, 185, 129, 0.16);
   --du-save-text: #34d399;
   --du-badge-hot: #f43f5e;
+
+  /* Homepage stage panels: each panel keeps its own campaign palette. */
+  --du-stage-night: #18161d;
+  --du-stage-tile: #26232c;
+  --du-stage-glow: #66ffff;
+  --du-stage-plum: #2d2330;
+  --du-stage-plum-deep: #21142a;
+  --du-stage-pink-soft: #ffd6f1;
+  --du-stage-pink: #ffb8e8;
+  --du-stage-ink: #0e0e0e;
+  --du-stage-comic: #ffd93d;
+  --du-stage-comic-red: #ff4d2e;
+  --du-stage-lilac: #b9b4f2;
+  --du-stage-periwinkle: #7b7fd6;
+  --du-stage-indigo: #2c2a6b;
+  --du-stage-graphite: #171717;
+  --du-stage-card: #000000;
 }
 
 .du-glass {
