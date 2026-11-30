@@ -19,7 +19,7 @@ import { useCarousel } from "@/components/hf/use-carousel";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import type { HomeTemplate } from "@/lib/home-templates";
 import { scrollMotion } from "@/lib/reduced-motion";
-import { HomeCanvasSpot, HomeEngines, HomeFeatured, HomeFilmRow, HomeLaunchRow, HomePosterWall, HomeSpotlight, HomeTemplateStage } from "@/components/hf/home-stage";
+import { HomeCanvasSpot, HomeCharacter, HomeEngines, HomeModelWall, HomeFeatured, HomeFilmRow, HomeLaunchRow, HomePosterWall, HomeSpotlight, HomeTemplateStage } from "@/components/hf/home-stage";
 import "./home-showcase.css";
 
 
@@ -84,7 +84,9 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
         <HomeTemplateStage lang={lang} onUseTemplate={onUseTemplate} />
         <HomeFeatured lang={lang} />
         <HomeEngines lang={lang} />
+        <HomeModelWall lang={lang} />
         <HomeCanvasSpot lang={lang} />
+        <HomeCharacter lang={lang} />
         <HomeFilmRow lang={lang} onUseTemplate={onUseTemplate} />
         <HomePosterWall lang={lang} />
       </div>

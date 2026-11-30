@@ -5,7 +5,7 @@
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { navModelHref } from "@/lib/nav-models";
 import { CREATIVE_SKILLS } from "@/lib/creative-skills";
-import type { Bi } from "@/lib/home-showcase";
+import { MEDIA, type Bi } from "@/lib/home-showcase";
 
 const stage = (name: string) => `/home/stage/${name}.webp`;
 
@@ -194,22 +194,23 @@ export const POSTER_CARDS: PosterCard[] = [
   poster("summit", "2 / 3", ["复古旅行海报：扁平插画雪山，红色缆车，日出渐变，粗体复古字", "Retro travel poster: flat snowy peaks, a red cable car, sunrise gradient, bold retro type"]),
 ];
 
-/**
- * "核心创作引擎": the welcome-credits card and the six model entries that sat on
- * the homepage before the redesign, kept with their links and now given pictures.
- */
-export const ENGINE_WELCOME_ART = stage("engine-welcome");
-export const ENGINE_TILE_ART: Record<string, string> = {
-  film: stage("card-video"),
-  orbit: stage("card-character"),
-  spark: stage("card-agent"),
-  image: stage("card-image"),
-  wave: stage("card-voice"),
-  layers: stage("card-edit"),
+/** "核心创作引擎": the poster art behind the new-user credits banner. */
+export const ENGINE_PROMO_ART = stage("engine-promo");
+
+/** The Seedance wall: two vertical clips around a wide one (none repeat elsewhere on the page). */
+export const SEEDANCE_WALL = {
+  href: navModelHref("video", "bytedance/seedance-2-5"),
+  media: [MEDIA.dragon, MEDIA.showcase3, MEDIA.dress] as const,
 };
 
-/** The infinite-canvas spotlight: two reference pictures and the @canvas brief. */
+/** The infinite-canvas banner: two cards floating on the board. */
 export const CANVAS_SPOT = {
   href: "/creative-space/canvas",
-  frames: [stage("canvas-ref-portrait"), stage("canvas-ref-street")],
+  frames: [stage("canvas-card-portrait"), stage("canvas-card-product")],
+};
+
+/** "不同场景，同一主角": one character in three scenes. */
+export const CHARACTER_SPOT = {
+  href: navModelHref("video", "kling/v4-reference-to-video"),
+  frames: [stage("cast-1"), stage("cast-2"), stage("cast-3")],
 };
