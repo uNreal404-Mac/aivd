@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { Camera, ChevronRight, Clapperboard, CloudRain, Footprints, LayoutGrid, Repeat2, Sparkles, type LucideIcon } from "lucide-react";
 
 import { HomeGenerator, type HomeGeneratorPreset } from "@/components/hf/home-generator";
@@ -22,7 +22,8 @@ type HomeVideoModel = {
 
 const noop = () => {};
 
-export function DuHome({ lang, models }: { lang: string; models: HomeVideoModel[] }) {
+/** `beforePricing` renders between the showcase and pricing, so pricing closes the page. */
+export function DuHome({ lang, models, beforePricing }: { lang: string; models: HomeVideoModel[]; beforePricing?: ReactNode }) {
   const isChinese = lang.toLowerCase().startsWith("zh");
   const [preset, setPreset] = useState<HomeGeneratorPreset | null>(null);
   const glowRef = useRef<HTMLDivElement>(null);
@@ -121,6 +122,7 @@ export function DuHome({ lang, models }: { lang: string; models: HomeVideoModel[
 
       {/* 2. Frameless, Unified Gallery-First Showcase */}
       <HomeShowcase lang={lang} onUseTemplate={applyTemplate} />
+      {beforePricing}
       {/* 3. Pricing */}
       <HomePricing lang={lang} />
       <BackToCreate lang={lang} anchorId="home-generator" />

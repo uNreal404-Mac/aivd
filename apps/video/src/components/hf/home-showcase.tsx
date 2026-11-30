@@ -25,7 +25,7 @@ import { useCarousel } from "@/components/hf/use-carousel";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import type { HomeTemplate } from "@/lib/home-templates";
 import { scrollMotion } from "@/lib/reduced-motion";
-import { HomeLaunchRow, HomeSpotlight, HomeStudioPanel, HomeTemplateStage } from "@/components/hf/home-stage";
+import { HomeFeatured, HomeFilmRow, HomeLaunchRow, HomePosterWall, HomeSpotlight, HomeStudioPanel, HomeTemplateStage } from "@/components/hf/home-stage";
 import { STUDIO_PANEL, canvasPanel } from "@/lib/home-stage";
 import "./home-showcase.css";
 
@@ -153,8 +153,11 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
         <HomeSpotlight lang={lang} />
         <HomeLaunchRow lang={lang} onUseTemplate={onUseTemplate} />
         <HomeTemplateStage lang={lang} onUseTemplate={onUseTemplate} />
+        <HomeFeatured lang={lang} />
         <HomeStudioPanel lang={lang} panel={STUDIO_PANEL} />
         <HomeStudioPanel lang={lang} panel={canvasPanel(zh)} />
+        <HomeFilmRow lang={lang} onUseTemplate={onUseTemplate} />
+        <HomePosterWall lang={lang} />
       </div>
 
       <div className="hs-shell hs-stack">
