@@ -70,7 +70,7 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
     </InspectorMenu>;
   };
   return <InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
-    {isVideo && <VideoLookBar zh={zh} look={data.look} onChange={look => patch({ look })}/>}
+    {(isVideo || data.kind === "image") && <VideoLookBar zh={zh} kind={isVideo ? "video" : "image"} look={data.look} onChange={look => patch({ look })}/>}
     {isVideo && <div className="nci-top nci-modes">
       <div className="nci-segment"><button type="button" aria-pressed={!referenceMode} disabled={choices.requiresImage} onClick={() => { actions.detachImageReferences(id); setSelectReference(false); }}>{zh ? "文生视频" : "Text to video"}</button>
         {choices.maxImages > 0 && <button type="button" aria-pressed={referenceMode} onClick={() => setSelectReference(true)}>{zh ? "图片参考" : "Image reference"}</button>}</div>
