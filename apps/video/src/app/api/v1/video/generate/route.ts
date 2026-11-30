@@ -26,6 +26,7 @@ const generateSchema = z.object({
   prompt: z.string().max(10000),
   model: z.string().min(1),
   duration: z.number().optional(),
+  outputFormat: z.enum(["mp4", "mov"]).optional(),
   aspectRatio: z.string().optional(),
   quality: z.string().optional(),
   imageUrl: imageRefSchema.optional(),
@@ -64,6 +65,11 @@ export async function POST(request: NextRequest) {
     const idempotencyKey = generationRequestKey(request, data.idempotencyKey);
     const replay = await readGenerationReplay(user.id, idempotencyKey);
     if (replay) return apiSuccess(replay);
+    if (data.model === VIDEO_MOTION_MODEL) {
+      return apiError("Motion Control is no longer available.", 410, {
+        code: "VIDEO_TOOL_REMOVED",
+      });
+    }
     if (!canGenerateInPreview(user)) {
       return apiError(
         "Video generation is coming soon — this preview does not run real video generation. No credits were used.",
@@ -110,6 +116,7 @@ export async function POST(request: NextRequest) {
       prompt: data.prompt,
       model: data.model,
       duration: data.duration,
+      outputFormat: data.outputFormat,
       aspectRatio: data.aspectRatio,
       quality: data.quality,
       imageUrl: data.imageUrl,
