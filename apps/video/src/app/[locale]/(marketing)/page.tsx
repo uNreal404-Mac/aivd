@@ -75,8 +75,8 @@ export default async function HomePage({ params }: HomePageProps) {
           durations,
           aspects: aspectRatios.filter((aspect) => aspect !== "Auto"),
         }))}
-        beforePricing={<HomeFaq lang={locale} />}
       />
+      <HomeFaq lang={locale} />
     </>
   );
 }

@@ -2,14 +2,31 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Play } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  AudioLines,
+  ChevronLeft,
+  ChevronRight,
+  Film,
+  Image as ImageIcon,
+  Layers,
+  Orbit,
+  Play,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 
 import { InViewVideo } from "@/components/hf/in-view-video";
 import { useCarousel } from "@/components/hf/use-carousel";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 import { localizedHref } from "@/lib/du-home";
-import { VIRAL_TEMPLATES, withPrompt, type Bi } from "@/lib/home-showcase";
+import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { PRODUCT_TILES, VIRAL_TEMPLATES, withPrompt, type Bi } from "@/lib/home-showcase";
 import {
+  CANVAS_SPOT,
+  ENGINE_TILE_ART,
+  ENGINE_WELCOME_ART,
   FEATURED_CARDS,
   FILM_CARDS,
   LAUNCH_ENTRIES,
@@ -392,6 +409,117 @@ export function HomePosterWall({ lang }: { lang: string }) {
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+const TILE_ICONS: Record<(typeof PRODUCT_TILES)[number]["icon"], LucideIcon> = {
+  film: Film,
+  spark: Sparkles,
+  image: ImageIcon,
+  wave: AudioLines,
+  layers: Layers,
+  orbit: Orbit,
+};
+
+/** "核心创作引擎": the new-user credits card beside the six model entries. */
+export function HomeEngines({ lang }: { lang: string }) {
+  const { zh, t, href } = useCopy(lang);
+  const credits = NEW_USER_GIFT.credits;
+  return (
+    <section className="st-engines" aria-labelledby="st-engines-title">
+      <div className="st-row-head">
+        <div>
+          <h2 id="st-engines-title" className="st-row-title">
+            {zh ? "核心创作引擎" : "Core creative engines"}
+          </h2>
+          <p className="st-engines-sub">
+            {zh ? "聚合全球一线视频、图像、音频模型，按次透明计费，失败自动退积分。" : "Frontier video, image, and audio models in one workspace with transparent per-run credits."}
+          </p>
+        </div>
+        <Link href={href("/pricing")} className="st-engines-link">
+          {zh ? "查看积分定价" : "View pricing"}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="st-engines-grid">
+        <Link href={href("/pricing")} className="st-welcome">
+          <img className="st-welcome-art" src={ENGINE_WELCOME_ART} alt="" loading="lazy" decoding="async" />
+          <span className="st-welcome-shade" aria-hidden="true" />
+          <span className="st-welcome-copy">
+            <span className="st-welcome-kicker">{zh ? "新用户礼遇" : "Welcome gift"}</span>
+            <span className="st-welcome-num">+{credits}</span>
+            <span className="st-welcome-title">{zh ? `注册即送 ${credits} 积分` : `${credits} free credits`}</span>
+            <span className="st-welcome-body">{zh ? "可免费体验第一条 1080P 有声视频" : "Generate your first 1080p audio clip free"}</span>
+            <span className="st-pill-btn st-welcome-btn">
+              {zh ? "免费开始" : "Start free"}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </span>
+        </Link>
+        <div className="st-engine-tiles">
+          {PRODUCT_TILES.map((tile) => {
+            const Icon = TILE_ICONS[tile.icon];
+            return (
+              <Link key={tile.href} href={href(tile.href)} className="st-engine">
+                <img className="st-engine-art" src={ENGINE_TILE_ART[tile.icon]} alt="" loading="lazy" decoding="async" />
+                <span className="st-engine-shade" aria-hidden="true" />
+                <span className="st-engine-top">
+                  <span className="st-engine-icon" aria-hidden="true">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <ArrowUpRight className="st-engine-arrow" aria-hidden="true" />
+                </span>
+                <span className="st-engine-copy">
+                  <span className="st-engine-title">
+                    {typeof tile.title === "string" ? tile.title : t(tile.title)}
+                    {tile.tag ? <span className="st-engine-tag">{tile.tag}</span> : null}
+                  </span>
+                  <span className="st-engine-body">{t(tile.body)}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** "无限画布": copy and button on the left, two reference frames and the @canvas brief on the right. */
+export function HomeCanvasSpot({ lang }: { lang: string }) {
+  const { zh, href } = useCopy(lang);
+  return (
+    <section className="st-canvas" aria-labelledby="st-canvas-title">
+      <div className="st-canvas-copy">
+        <span className="st-canvas-kicker">{zh ? "无限画布 · CANVAS" : "INFINITE CANVAS"}</span>
+        <h2 id="st-canvas-title" className="st-canvas-title">
+          {zh ? "一块画布，" : "One canvas,"}
+          <br />
+          {zh ? "串联所有工作流" : "every workflow"}
+        </h2>
+        <p className="st-canvas-body">
+          {zh
+            ? "在同一块无界画布上整理参考图、拼接视频与 4K 修图节点，用 @ 随时召唤 Agent 协同创作。"
+            : "Organize references, connect video and 4K image nodes, and @mention the Agent in one continuous space."}
+        </p>
+        <Link href={href(CANVAS_SPOT.href)} className="st-pill-btn">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          {zh ? "打开无限画布" : "Open Canvas"}
+        </Link>
+      </div>
+      <div className="st-canvas-visual" aria-hidden="true">
+        <div className="st-canvas-pair">
+          {CANVAS_SPOT.frames.map((src) => (
+            <figure key={src} className="st-canvas-frame">
+              <img src={src} alt="" loading="lazy" decoding="async" />
+            </figure>
+          ))}
+        </div>
+        <span className="st-canvas-pill">
+          <span className="st-canvas-at">@{zh ? "画布" : "canvas"}</span> {zh ? "将这两张参考图合成为 8 秒电影运镜视频" : "Blend these references into an 8s cinema shot"}
+        </span>
       </div>
     </section>
   );
