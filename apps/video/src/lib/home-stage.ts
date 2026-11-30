@@ -193,3 +193,23 @@ export const POSTER_CARDS: PosterCard[] = [
   poster("tea", "1 / 1", ["中式茶饮海报：宣纸上的红山茶与青瓷茶杯，书法标题和印章，大量留白", "Chinese tea poster: a red camellia and a celadon cup on rice paper, calligraphy title and a seal, lots of space"]),
   poster("summit", "2 / 3", ["复古旅行海报：扁平插画雪山，红色缆车，日出渐变，粗体复古字", "Retro travel poster: flat snowy peaks, a red cable car, sunrise gradient, bold retro type"]),
 ];
+
+/**
+ * "核心创作引擎": the welcome-credits card and the six model entries that sat on
+ * the homepage before the redesign, kept with their links and now given pictures.
+ */
+export const ENGINE_WELCOME_ART = stage("engine-welcome");
+export const ENGINE_TILE_ART: Record<string, string> = {
+  film: stage("card-video"),
+  orbit: stage("card-character"),
+  spark: stage("card-agent"),
+  image: stage("card-image"),
+  wave: stage("card-voice"),
+  layers: stage("card-edit"),
+};
+
+/** The infinite-canvas spotlight: two reference pictures and the @canvas brief. */
+export const CANVAS_SPOT = {
+  href: "/creative-space/canvas",
+  frames: [stage("canvas-ref-portrait"), stage("canvas-ref-street")],
+};
