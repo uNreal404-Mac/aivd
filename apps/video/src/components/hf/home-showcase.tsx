@@ -3,24 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import {
-  ArrowRight,
-  ArrowUp,
-  ArrowUpRight,
-  AudioLines,
-  ChevronLeft,
-  ChevronRight,
-  Film,
-  Image as ImageIcon,
-  Layers,
-  Orbit,
-  Sparkles,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUp, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { GallerySection } from "@/components/gallery/gallery-section";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
-import { CREATIVE_SKILLS } from "@/lib/creative-skills";
 import { localizedHref } from "@/lib/du-home";
 import {
   AI_CAPABILITY_PILLS,
@@ -28,7 +13,6 @@ import {
   HOW_STEPS,
   MEDIA,
   MODEL_GALLERIES,
-  PRODUCT_TILES,
   SAMPLE_PROMPTS,
   withExamplePrompt,
   withPrompt,
@@ -41,16 +25,10 @@ import { useCarousel } from "@/components/hf/use-carousel";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import type { HomeTemplate } from "@/lib/home-templates";
 import { scrollMotion } from "@/lib/reduced-motion";
+import { HomeFeatured, HomeFilmRow, HomeLaunchRow, HomePosterWall, HomeSpotlight, HomeStudioPanel, HomeTemplateStage } from "@/components/hf/home-stage";
+import { STUDIO_PANEL, canvasPanel } from "@/lib/home-stage";
 import "./home-showcase.css";
 
-const TILE_ICONS: Record<(typeof PRODUCT_TILES)[number]["icon"], LucideIcon> = {
-  film: Film,
-  spark: Sparkles,
-  image: ImageIcon,
-  wave: AudioLines,
-  layers: Layers,
-  orbit: Orbit,
-};
 
 type DiscoverTab = "all" | "video" | "image" | "effects";
 
@@ -145,7 +123,6 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
       ? DISCOVER_ITEMS
       : DISCOVER_ITEMS.filter((item) => item.tab === discoverTab);
 
-  const agentCases = CREATIVE_SKILLS.slice(0, 4);
 
   return (
     <div className="hs">
@@ -171,6 +148,17 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
           <CarouselArrows zh={zh} {...releaseCarousel} />
         </div>
       </section>
+
+      <div className="hs-shell st-stack">
+        <HomeSpotlight lang={lang} />
+        <HomeLaunchRow lang={lang} onUseTemplate={onUseTemplate} />
+        <HomeTemplateStage lang={lang} onUseTemplate={onUseTemplate} />
+        <HomeFeatured lang={lang} />
+        <HomeStudioPanel lang={lang} panel={STUDIO_PANEL} />
+        <HomeStudioPanel lang={lang} panel={canvasPanel(zh)} />
+        <HomeFilmRow lang={lang} onUseTemplate={onUseTemplate} />
+        <HomePosterWall lang={lang} />
+      </div>
 
       <div className="hs-shell hs-stack">
         {/* 2. Pure Frameless Edge-to-Edge Discovery Gallery (Jimeng × Higgsfield Visual Immersion) */}
@@ -236,156 +224,6 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
               {zh ? "探索全部社区作品" : "Explore full community gallery"}
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Link>
-          </div>
-        </section>
-
-        {/* 3. Quiet Matte Studio Suite (Linear × Krea Restraint — zero cartoon arcs or glowing borders) */}
-        <section className="hs-section" aria-labelledby="hs-suite-title">
-          <div className="hs-head">
-            <div>
-              <h2 id="hs-suite-title" className="hs-title">
-                {zh ? "核心创作引擎" : "Core Creative Engines"}
-              </h2>
-              <p className="hs-sub">
-                {zh ? "聚合全球一线视频、图像、音频模型，按次透明计费，失败自动退积分。" : "Frontier video, image, and audio models in one workspace with transparent per-run credits."}
-              </p>
-            </div>
-            <Link href={href("/pricing")} className="hs-quiet-link">
-              {zh ? "查看积分定价" : "View pricing"}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="hs-suite-grid">
-            <Link href={href("/pricing")} className="hs-welcome-card">
-              <span className="hs-welcome-kicker">{zh ? "新用户礼遇" : "WELCOME GIFT"}</span>
-              <span className="hs-welcome-num">+{NEW_USER_GIFT.credits}</span>
-              <span className="hs-welcome-title">{zh ? `注册即送 ${NEW_USER_GIFT.credits} 积分` : `${NEW_USER_GIFT.credits} free credits`}</span>
-              <span className="hs-welcome-body">{zh ? "可免费体验第一条 1080P 有声视频" : "Generate your first 1080p audio clip free"}</span>
-              <span className="hs-welcome-cta">
-                {zh ? "免费开始" : "Start free"}
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-            </Link>
-
-            <div className="hs-tiles">
-              {PRODUCT_TILES.map((tile) => {
-                const Icon = TILE_ICONS[tile.icon];
-                return (
-                  <Link key={tile.href} href={href(tile.href)} className="hs-tile">
-                    <span className="hs-tile-top">
-                      <span className="hs-tile-icon-box" aria-hidden="true">
-                        <Icon className="hs-tile-icon" />
-                      </span>
-                      <ArrowUpRight className="hs-tile-arrow" aria-hidden="true" />
-                    </span>
-                    <span className="hs-tile-copy">
-                      <span className="hs-tile-title">
-                        {typeof tile.title === "string" ? tile.title : t(tile.title)}
-                        {tile.tag ? <span className="hs-tile-tag">{tile.tag}</span> : null}
-                      </span>
-                      <span className="hs-tile-body">{t(tile.body)}</span>
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Two Clean Architectural Spotlights: Infinite Canvas & Director Agent */}
-        <section className="hs-spotlights" aria-label={zh ? "核心工作流" : "Core workflows"}>
-          <div className="hs-spot">
-            <div className="hs-spot-copy">
-              <span className="hs-spot-kicker">{zh ? "无限画布 · CANVAS" : "INFINITE CANVAS"}</span>
-              <h2 className="hs-spot-title">
-                {zh ? (
-                  <>
-                    一块画布，
-                    <br />
-                    串联所有工作流
-                  </>
-                ) : (
-                  <>
-                    One canvas,
-                    <br />
-                    every workflow
-                  </>
-                )}
-              </h2>
-              <p className="hs-spot-body">
-                {zh
-                  ? "在同一块无界画布上整理参考图、拼接视频与 4K 修图节点，用 @ 随时召唤 Agent 协同创作。"
-                  : "Organize references, connect video and 4K image nodes, and @mention the Agent in one continuous space."}
-              </p>
-              <div className="hs-spot-actions">
-                <Link href={href("/creative-space/canvas")} className="hs-btn hs-btn-light">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {zh ? "打开无限画布" : "Open Canvas"}
-                </Link>
-              </div>
-            </div>
-            <div className="hs-spot-visual hs-spot-canvas-visual" aria-hidden="true">
-              <div className="hs-spot-pair">
-                <figure className="hs-spot-frame">
-                  <img src="/canvas/templates/character.webp" alt="" loading="lazy" />
-                </figure>
-                <figure className="hs-spot-frame">
-                  <img src="/canvas/templates/three-act.webp" alt="" loading="lazy" />
-                </figure>
-              </div>
-              <span className="hs-spot-prompt-pill">
-                <span className="hs-accent">@画布</span> {zh ? "将这两张参考图合成为 8 秒电影运镜视频" : "Blend these references into an 8s cinema shot"}
-              </span>
-            </div>
-          </div>
-
-          <div className="hs-spot">
-            <div className="hs-spot-copy">
-              <span className="hs-spot-kicker">AGENT</span>
-              <h2 className="hs-spot-title">
-                {zh ? (
-                  <>
-                    一句话，
-                    <br />
-                    自动拆解分镜成片
-                  </>
-                ) : (
-                  <>
-                    One prompt,
-                    <br />
-                    a full storyboard
-                  </>
-                )}
-              </h2>
-              <p className="hs-spot-body">
-                {zh
-                  ? "只需描述你的故事想法，导演 Agent 自动规划镜头脚本、分镜画面与运镜提示词，确认后一键生成。"
-                  : "Describe your story once. The agent drafts shot lists, keyframes, and camera prompts before rendering."}
-              </p>
-              <div className="hs-spot-actions">
-                <Link href={href("/creative-space")} className="hs-btn hs-btn-accent">
-                  {zh ? "与 AGENT 对话" : "Chat with AGENT"}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-                <Link href={href("/templates")} className="hs-btn hs-btn-ghost">
-                  {zh ? "浏览模板" : "Templates"}
-                </Link>
-              </div>
-            </div>
-            <div className="hs-spot-quad">
-              {agentCases.map((skill) => (
-                <Link
-                  key={skill.id}
-                  href={href(`/creative-space/canvas?prompt=${encodeURIComponent(zh ? skill.brief.zh : skill.brief.en)}`)}
-                  className="hs-spot-quad-item"
-                >
-                  <img src={skill.image} alt="" loading="lazy" />
-                  <span className="hs-spot-quad-shade" aria-hidden="true" />
-                  <span className="hs-spot-quad-label">{zh ? skill.title.zh : skill.title.en}</span>
-                </Link>
-              ))}
-            </div>
           </div>
         </section>
 
