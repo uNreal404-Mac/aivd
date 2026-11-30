@@ -25,8 +25,9 @@ import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { PRODUCT_TILES, VIRAL_TEMPLATES, withPrompt, type Bi } from "@/lib/home-showcase";
 import {
   CANVAS_SPOT,
-  ENGINE_TILE_ART,
-  ENGINE_WELCOME_ART,
+  CHARACTER_SPOT,
+  ENGINE_PROMO_ART,
+  SEEDANCE_WALL,
   FEATURED_CARDS,
   FILM_CARDS,
   LAUNCH_ENTRIES,
@@ -423,7 +424,7 @@ const TILE_ICONS: Record<(typeof PRODUCT_TILES)[number]["icon"], LucideIcon> = {
   orbit: Orbit,
 };
 
-/** "核心创作引擎": the new-user credits card beside the six model entries. */
+/** "核心创作引擎": a poster-style credits banner beside six icon tiles. */
 export function HomeEngines({ lang }: { lang: string }) {
   const { zh, t, href } = useCopy(lang);
   const credits = NEW_USER_GIFT.credits;
@@ -444,15 +445,14 @@ export function HomeEngines({ lang }: { lang: string }) {
         </Link>
       </div>
       <div className="st-engines-grid">
-        <Link href={href("/pricing")} className="st-welcome">
-          <img className="st-welcome-art" src={ENGINE_WELCOME_ART} alt="" loading="lazy" decoding="async" />
-          <span className="st-welcome-shade" aria-hidden="true" />
-          <span className="st-welcome-copy">
-            <span className="st-welcome-kicker">{zh ? "新用户礼遇" : "Welcome gift"}</span>
-            <span className="st-welcome-num">+{credits}</span>
-            <span className="st-welcome-title">{zh ? `注册即送 ${credits} 积分` : `${credits} free credits`}</span>
-            <span className="st-welcome-body">{zh ? "可免费体验第一条 1080P 有声视频" : "Generate your first 1080p audio clip free"}</span>
-            <span className="st-pill-btn st-welcome-btn">
+        <Link href={href("/pricing")} className="st-promo">
+          <img className="st-promo-art" src={ENGINE_PROMO_ART} alt="" loading="lazy" decoding="async" />
+          <span className="st-promo-copy">
+            <span className="st-promo-kicker">{zh ? "新用户礼遇" : "Welcome gift"}</span>
+            <span className="st-promo-num">+{credits}</span>
+            <span className="st-promo-title">{zh ? `注册即送 ${credits} 积分` : `${credits} free credits`}</span>
+            <span className="st-promo-body">{zh ? "可免费体验第一条 1080P 有声视频" : "Generate your first 1080p audio clip free"}</span>
+            <span className="st-promo-btn">
               {zh ? "免费开始" : "Start free"}
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </span>
@@ -463,18 +463,16 @@ export function HomeEngines({ lang }: { lang: string }) {
             const Icon = TILE_ICONS[tile.icon];
             return (
               <Link key={tile.href} href={href(tile.href)} className="st-engine">
-                <img className="st-engine-art" src={ENGINE_TILE_ART[tile.icon]} alt="" loading="lazy" decoding="async" />
-                <span className="st-engine-shade" aria-hidden="true" />
                 <span className="st-engine-top">
                   <span className="st-engine-icon" aria-hidden="true">
                     <Icon className="h-4 w-4" />
                   </span>
-                  <ArrowUpRight className="st-engine-arrow" aria-hidden="true" />
+                  {tile.badge ? <span className="st-engine-badge">{t(tile.badge)}</span> : tile.tag ? <span className="st-engine-badge">{tile.tag}</span> : null}
                 </span>
                 <span className="st-engine-copy">
                   <span className="st-engine-title">
                     {typeof tile.title === "string" ? tile.title : t(tile.title)}
-                    {tile.tag ? <span className="st-engine-tag">{tile.tag}</span> : null}
+                    <ArrowUpRight className="st-engine-arrow" aria-hidden="true" />
                   </span>
                   <span className="st-engine-body">{t(tile.body)}</span>
                 </span>
@@ -487,13 +485,53 @@ export function HomeEngines({ lang }: { lang: string }) {
   );
 }
 
-/** "无限画布": copy and button on the left, two reference frames and the @canvas brief on the right. */
+/** Model wall: a loud model name, one line, then a wall of its sample clips. */
+export function HomeModelWall({ lang }: { lang: string }) {
+  const { zh, href } = useCopy(lang);
+  const [tallLeft, wide, tallRight] = SEEDANCE_WALL.media;
+  return (
+    <section className="st-mwall" aria-labelledby="st-mwall-title">
+      <div className="st-row-head">
+        <div>
+          <h2 id="st-mwall-title" className="st-row-title st-row-title-loud">
+            SEEDANCE 2.5
+          </h2>
+          <p className="st-engines-sub">{zh ? "新一代 AI 视频模型：画面、声音、运镜一次生成。" : "The new AI video model: picture, sound and camera in one pass."}</p>
+        </div>
+      </div>
+      <div className="st-mwall-grid">
+        <div className="st-mwall-tile st-mwall-tall" data-video-scope>
+          <InViewVideo className="st-mwall-media" src={tallLeft.src} poster={tallLeft.poster} documentGallery />
+        </div>
+        <div className="st-mwall-mid">
+          <div className="st-mwall-tile st-mwall-wide" data-video-scope>
+            <InViewVideo className="st-mwall-media" src={wide.src} poster={wide.poster} documentGallery />
+          </div>
+          <Link href={href(SEEDANCE_WALL.href)} className="st-mwall-cta">
+            <span className="st-mwall-cta-kicker">{zh ? "1080P · 有声 · 最长 15 秒" : "1080p · with sound · up to 15s"}</span>
+            <span className="st-mwall-cta-title">{zh ? "用一句话，拍一段有声大片" : "One line, a film with sound"}</span>
+            <span className="st-pill-btn st-mwall-cta-btn">
+              {zh ? "用 Seedance 2.5 生成" : "Create with Seedance 2.5"}
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+        <div className="st-mwall-tile st-mwall-tall" data-video-scope>
+          <InViewVideo className="st-mwall-media" src={tallRight.src} poster={tallRight.poster} documentGallery />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** "无限画布": a gradient banner whose right side looks like a live canvas. */
 export function HomeCanvasSpot({ lang }: { lang: string }) {
   const { zh, href } = useCopy(lang);
+  const [portrait, product] = CANVAS_SPOT.frames;
   return (
     <section className="st-canvas" aria-labelledby="st-canvas-title">
       <div className="st-canvas-copy">
-        <span className="st-canvas-kicker">{zh ? "无限画布 · CANVAS" : "INFINITE CANVAS"}</span>
+        <span className="st-canvas-kicker">{zh ? "无限画布" : "Infinite canvas"}</span>
         <h2 id="st-canvas-title" className="st-canvas-title">
           {zh ? "一块画布，" : "One canvas,"}
           <br />
@@ -504,22 +542,58 @@ export function HomeCanvasSpot({ lang }: { lang: string }) {
             ? "在同一块无界画布上整理参考图、拼接视频与 4K 修图节点，用 @ 随时召唤 Agent 协同创作。"
             : "Organize references, connect video and 4K image nodes, and @mention the Agent in one continuous space."}
         </p>
-        <Link href={href(CANVAS_SPOT.href)} className="st-pill-btn">
+        <Link href={href(CANVAS_SPOT.href)} className="st-pill-btn st-canvas-btn">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           {zh ? "打开无限画布" : "Open Canvas"}
         </Link>
       </div>
-      <div className="st-canvas-visual" aria-hidden="true">
-        <div className="st-canvas-pair">
-          {CANVAS_SPOT.frames.map((src) => (
-            <figure key={src} className="st-canvas-frame">
-              <img src={src} alt="" loading="lazy" decoding="async" />
-            </figure>
-          ))}
-        </div>
-        <span className="st-canvas-pill">
-          <span className="st-canvas-at">@{zh ? "画布" : "canvas"}</span> {zh ? "将这两张参考图合成为 8 秒电影运镜视频" : "Blend these references into an 8s cinema shot"}
+      <div className="st-canvas-board" aria-hidden="true">
+        <span className="st-canvas-note">
+          {zh ? "帮我给新款球鞋做一组上新海报，配一条 8 秒短片" : "Make a launch poster set for the new sneaker, plus an 8s clip"}
         </span>
+        <figure className="st-canvas-card st-canvas-card-a">
+          <img src={portrait} alt="" loading="lazy" decoding="async" />
+          <span className="st-canvas-chip">{zh ? "角色参考" : "Character ref"}</span>
+        </figure>
+        <figure className="st-canvas-card st-canvas-card-b">
+          <img src={product} alt="" loading="lazy" decoding="async" />
+          <span className="st-canvas-chip">{zh ? "产品图 · 4K" : "Product · 4K"}</span>
+        </figure>
+        <span className="st-canvas-bubble st-canvas-bubble-a">{zh ? "不错，再亮一点" : "Nice, a bit brighter"}</span>
+        <span className="st-canvas-bubble st-canvas-bubble-b">
+          <span className="st-canvas-at">@Agent</span> {zh ? "把这两张合成 8 秒运镜视频" : "turn these two into an 8s camera move"}
+        </span>
+        <svg className="st-canvas-wire" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path d="M38 34 C 52 34, 50 62, 64 62" />
+        </svg>
+      </div>
+    </section>
+  );
+}
+
+/** "不同场景，同一主角": one character across three scenes, for reference-driven video. */
+export function HomeCharacter({ lang }: { lang: string }) {
+  const { zh, href } = useCopy(lang);
+  return (
+    <section className="st-cast" aria-labelledby="st-cast-title">
+      <div className="st-cast-copy">
+        <h2 id="st-cast-title" className="st-cast-title">
+          {zh ? "不同场景，" : "New scene,"}
+          <br />
+          {zh ? "同一主角" : "same lead"}
+        </h2>
+        <p className="st-cast-body">{zh ? "上传一张角色图，Kling 4.0 让 TA 在每个镜头里都长一个样。" : "Upload one character; Kling 4.0 keeps them the same in every shot."}</p>
+        <Link href={href(CHARACTER_SPOT.href)} className="st-pill-btn">
+          {zh ? "试试参考图生成" : "Try reference video"}
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="st-cast-fan" aria-hidden="true">
+        {CHARACTER_SPOT.frames.map((src) => (
+          <figure key={src} className="st-cast-card">
+            <img src={src} alt="" loading="lazy" decoding="async" />
+          </figure>
+        ))}
       </div>
     </section>
   );
