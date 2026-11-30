@@ -5,11 +5,9 @@
 // drag-and-drop / paste hook for uploads.
 import { failureReason } from "@/lib/failure-reason";
 import { generationDetails } from "@/lib/generation-details";
-import { generatedDownloadUrl } from "@/lib/generated-download";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Images, Pause, Play, RotateCcw, SlidersHorizontal, X } from "lucide-react";
-import { CanvasImportAction } from "@/components/creative-space/canvas-import-action";
 import "./studio-results.css";
 
 /** Result media fades in once it has something to show, instead of popping
@@ -185,12 +183,13 @@ export function CopyImageButton({ uuid, index, zh, className = "sr-icon" }: {
   </button>;
 }
 
-export function DownloadLink({ url, zh, className = "sr-icon", label = false, sourceUuid, sourceIndex = 0 }: { url: string; zh: boolean; className?: string; label?: boolean; sourceUuid?: string; sourceIndex?: number }) {
-  const href = sourceUuid ? generatedDownloadUrl(sourceUuid, sourceIndex) : url;
+export function DownloadLink({ url, zh, className = "sr-icon", label = false }: { url: string; zh: boolean; className?: string; label?: boolean }) {
   return (
     <a
-      href={href}
+      href={url}
       download
+      target="_blank"
+      rel="noreferrer"
       className={className}
       title={zh ? "下载" : "Download"}
       aria-label={zh ? "下载" : "Download"}
@@ -227,7 +226,6 @@ export function MediaViewer({
   onReuse,
   onReuseParameters,
   onToVideo,
-  userId,
 }: {
   items: ViewerItem[];
   index: number;
@@ -237,7 +235,6 @@ export function MediaViewer({
   onReuse?: (item: ViewerItem) => void;
   onReuseParameters?: (item: ViewerItem) => void;
   onToVideo?: (item: ViewerItem) => void;
-  userId?: string;
 }) {
   const item = items[index];
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -306,7 +303,6 @@ export function MediaViewer({
           </section>
         ) : null}
         <div className="sr-viewer-actions">
-          {item.sourceUuid && <CanvasImportAction source={{ type: "generation", uuid: item.sourceUuid, index: item.sourceIndex ?? 0 }} locale={zh ? "zh" : "en"} userId={userId} className="sr-pill" label />}
           {onReuse ? (
             <button
               type="button"
@@ -342,7 +338,7 @@ export function MediaViewer({
           ) : null}
           {item.prompt ? <CopyPromptButton prompt={item.prompt} zh={zh} className="sr-pill" /> : null}
           {item.kind === "image" && item.sourceUuid !== undefined ? <CopyImageButton uuid={item.sourceUuid} index={item.sourceIndex ?? 0} zh={zh} className="sr-pill" /> : null}
-          <DownloadLink url={item.url} zh={zh} className="sr-pill" label sourceUuid={item.sourceUuid} sourceIndex={item.sourceIndex} />
+          <DownloadLink url={item.url} zh={zh} className="sr-pill" label />
         </div>
         <p className="sr-viewer-keys">{zh ? "← → 切换 · Esc 关闭" : "← → to browse · Esc to close"}</p>
       </aside>
