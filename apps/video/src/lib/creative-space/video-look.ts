@@ -1,8 +1,7 @@
 // Palette, style and camera-move choices for canvas video nodes. A choice is
-// stored on the node and turned into an English direction that is appended
-// to the prompt when the request is built, so it works with every model.
-
-import { VIDEO_PRESETS, type VideoPreset } from "@/lib/video-presets";
+// stored on the node; each preset carries a prompt pack in Chinese and English,
+// and the pack in the prompt's language is appended when the request is built,
+// so it works with every model.
 
 export interface VideoLookPalette {
   /** Preset id, or "custom" for a palette taken from the user's image. */
@@ -17,57 +16,143 @@ export interface VideoLook {
   camera?: string;
 }
 
-export type PalettePreset = { id: string; zh: string; en: string; colors: string[] };
+export type PalettePreset = { id: string; zh: string; en: string; colors: string[]; image: string; prompt: string; promptZh: string };
 
+const L = (path: string) => `/canvas-looks/${path}.webp`;
+
+// Colors are taken from each palette's still (8 per palette, darkest first).
 export const PALETTE_PRESETS: PalettePreset[] = [
-  { id: "teal-orange", zh: "青橙电影", en: "Teal & orange", colors: ["#0f3b4c", "#1f6f7a", "#e0a45a", "#f2c48d", "#2b1d14"] },
-  { id: "golden-hour", zh: "黄金时刻", en: "Golden hour", colors: ["#3d2314", "#9c4a1a", "#e8872e", "#f6c35b", "#fbe7b5"] },
-  { id: "neon-night", zh: "霓虹夜色", en: "Neon night", colors: ["#0b0820", "#2a0e5c", "#ff2e88", "#19d3ff", "#9b5cff"] },
-  { id: "misty-forest", zh: "雾林", en: "Misty forest", colors: ["#1d2b24", "#3e5a48", "#7c9a84", "#c6d3c4", "#eef1ea"] },
-  { id: "pastel-dream", zh: "粉彩梦境", en: "Pastel dream", colors: ["#f7d6e0", "#f2b5d4", "#b8e0d2", "#d6eadf", "#eac4d5"] },
-  { id: "noir", zh: "黑白高反差", en: "High-contrast noir", colors: ["#0a0a0a", "#2e2e2e", "#6b6b6b", "#bdbdbd", "#f4f4f4"] },
-  { id: "desert", zh: "沙漠暖调", en: "Desert warmth", colors: ["#5a3a22", "#a86b3c", "#d9a066", "#ecd2a8", "#7d9bb0"] },
-  { id: "arctic", zh: "冰川冷调", en: "Arctic cool", colors: ["#0e2236", "#24507a", "#5b9bd5", "#b4d6ef", "#f1f7fc"] },
-  { id: "vintage-film", zh: "复古胶片", en: "Vintage film", colors: ["#3b302a", "#7a5c45", "#b89b72", "#d8c9a7", "#5f7468"] },
-  { id: "candy-pop", zh: "糖果撞色", en: "Candy pop", colors: ["#ff5d8f", "#ffd23f", "#3bceac", "#0ead69", "#540d6e"] },
-  { id: "moody-wine", zh: "酒红暗调", en: "Moody wine", colors: ["#1a0b10", "#4a1426", "#8c2a3c", "#c96b6b", "#e9c3a3"] },
+  { id: "teal-orange", zh: "青橙电影色调", en: "Teal & orange", image: L("palette/teal-orange"), colors: ["#191f1c", "#233432", "#394c4b", "#606863", "#7d7266", "#9a7964", "#73837d", "#c38d66"],
+    prompt: "teal-and-orange cinematic grade: cool teal shadows and backgrounds, warm orange skin tones and highlights, soft dusk light, gentle contrast, slightly muted saturation, fine film grain",
+    promptZh: "青橙电影调色：阴影和背景偏冷青色，肤色与高光偏暖橙色，黄昏柔光，对比柔和，饱和度略低，细腻胶片颗粒" },
+  { id: "golden-hour", zh: "黄金时刻色调", en: "Golden hour", image: L("palette/golden-hour"), colors: ["#0f0a03", "#432a11", "#564030", "#7c4d26", "#a96b39", "#e1a36c", "#e1b388", "#dfc0a3"],
+    prompt: "golden-hour grade: low warm sun, amber and honey highlights, long soft shadows, backlit rim light with a gentle lens flare, rich warm midtones, slightly lifted blacks",
+    promptZh: "黄金时刻调色：低角度暖阳，琥珀色与蜂蜜色高光，长而柔的影子，逆光轮廓光和轻微镜头光晕，中间调温暖饱满，暗部微微抬起" },
+  { id: "neon-night", zh: "霓虹夜雨色调", en: "Neon rain", image: L("palette/neon-night"), colors: ["#1a141b", "#40152a", "#752044", "#2a3b51", "#b7316d", "#3b6b86", "#cb6fac", "#f3daec"],
+    prompt: "neon night grade: deep violet-black shadows, saturated magenta and cyan neon light, glossy reflections on wet surfaces, high contrast, light haze in the air",
+    promptZh: "霓虹夜雨调色：深紫黑色暗部，高饱和洋红与青色霓虹光，潮湿地面上的光亮反射，高对比，空气中有轻微雾气" },
+  { id: "misty-forest", zh: "雾林灰绿色调", en: "Misty forest", image: L("palette/misty-forest"), colors: ["#131410", "#2f3531", "#444b49", "#535b59", "#606868", "#747c7e", "#90969a", "#bfc2c7"],
+    prompt: "misty forest grade: soft grey-green tones, low contrast, diffused overcast light, layered fog fading into the distance, desaturated greens, a cool and quiet mood",
+    promptZh: "雾林灰绿调色：柔和的灰绿色调，低对比，阴天漫射光，层层雾气向远处淡出，绿色去饱和，清冷安静的氛围" },
+  { id: "pastel-dream", zh: "粉彩甜品色调", en: "Pastel parlor", image: L("palette/pastel-dream"), colors: ["#261c11", "#6f5643", "#99766b", "#899183", "#ad8d85", "#b6a99f", "#c7bfb7", "#f5f4f1"],
+    prompt: "pastel grade: soft pink, mint and cream tones, bright airy exposure, gentle diffused window light, low contrast, creamy highlights, a sweet and light mood",
+    promptZh: "粉彩甜品调色：柔粉、薄荷绿和奶油色，明亮通透的曝光，柔和的窗光漫射，低对比，奶油般的高光，甜美轻盈" },
+  { id: "noir", zh: "黑白高反差", en: "High-contrast noir", image: L("palette/noir"), colors: ["#060606", "#1c1c1c", "#2e2e2e", "#464646", "#5f5f5f", "#8f8f8f", "#b5b5b5", "#fcfcfc"],
+    prompt: "high-contrast black and white: no color at all, deep crushed blacks, bright specular highlights, a single hard light source, strong shadow shapes, visible grain",
+    promptZh: "黑白高反差：完全无色彩，暗部深黑，高光明亮，单一硬光源，强烈的阴影造型，明显颗粒" },
+  { id: "desert", zh: "沙丘暖金色调", en: "Dune gold", image: L("palette/desert"), colors: ["#44362a", "#96673a", "#af7b44", "#c6914f", "#829dad", "#b9a384", "#99acb5", "#aeb9b8"],
+    prompt: "dune gold grade: warm ochre and sand-gold land against a pale dusty blue sky, clean hard sunlight, crisp shadows, dry warm air, a faint heat haze",
+    promptZh: "沙丘暖金调色：赭石与沙金色的大地衬着浅淡的灰蓝天空，干净的硬质阳光，清晰的阴影，干燥温暖，轻微热浪扭曲" },
+  { id: "arctic", zh: "冰川冷蓝色调", en: "Glacier blue", image: L("palette/arctic"), colors: ["#1b3f5b", "#385464", "#416b82", "#3c7597", "#587c93", "#558fb0", "#7bafce", "#a6cae5"],
+    prompt: "glacier blue grade: cold cyan and steel-blue tones, bright white highlights, translucent glowing ice, cool shadows, crisp clean air, at most one small warm accent",
+    promptZh: "冰川冷蓝调色：冷青色与钢蓝色调，明亮的白色高光，冰体透光发亮，阴影偏冷，空气清冽，最多保留一点小面积暖色点缀" },
+  { id: "vintage-film", zh: "七十年代胶片", en: "70s film", image: L("palette/vintage-film"), colors: ["#201513", "#392519", "#483422", "#5b4226", "#6a523e", "#8e7964", "#baa47f", "#d6c4a3"],
+    prompt: "1970s film stock look: warm faded browns, olive and mustard tones, slightly lifted blacks, soft halation around highlights, gentle grain, warm window light",
+    promptZh: "七十年代胶片质感：暖调褪色的棕色、橄榄绿与芥末黄，黑位略微抬起，高光有柔和光晕，细颗粒，温暖的窗光" },
+  { id: "candy-pop", zh: "复古糖果色调", en: "Retro candy", image: L("palette/candy-pop"), colors: ["#1f160c", "#854040", "#52675e", "#896341", "#a77d66", "#879fa4", "#c7b29d", "#d5b563"],
+    prompt: "retro candy grade: bright cheerful pink, lemon yellow and teal, clean even daylight, saturated but soft colors, glossy surfaces, a playful 1960s mood",
+    promptZh: "复古糖果调色：明快的粉色、柠檬黄和青绿色，均匀干净的日光，饱和而柔和的色彩，光亮的表面，俏皮的六十年代气息" },
+  { id: "moody-wine", zh: "酒红爵士色调", en: "Wine jazz", image: L("palette/moody-wine"), colors: ["#150c09", "#2e100c", "#491510", "#671d17", "#683a1f", "#844e2d", "#a57751", "#cc9e70"],
+    prompt: "wine and amber grade: deep burgundy shadows, a warm amber spotlight on the subject, surroundings falling off to black, smoky air, rich low-key contrast",
+    promptZh: "酒红爵士调色：深酒红色暗部，主体被暖琥珀色聚光照亮，四周暗到接近全黑，烟雾弥漫，浓郁的低调对比" },
 ];
 
-export type StylePreset = {
-  id: string;
-  zh: string;
-  en: string;
-  prompt: string;
-  /** Placeholder cover: one of the site's own sample stills with a CSS filter. */
-  image: string;
-  filter?: string;
-};
-
-const S = (name: string) => `/home/samples/${name}.webp`;
+export type StylePreset = { id: string; zh: string; en: string; prompt: string; promptZh: string; image: string };
 
 export const STYLE_PRESETS: StylePreset[] = [
-  { id: "cinematic", zh: "电影写实", en: "Cinematic realism", prompt: "cinematic live-action realism, anamorphic lens, shallow depth of field, film grain", image: S("rain-couple") },
-  { id: "anime", zh: "日系动画", en: "Anime", prompt: "Japanese 2D anime style, clean line art, cel shading, vivid sky", image: S("dreaming"), filter: "saturate(1.6) contrast(1.1)" },
-  { id: "3d-cartoon", zh: "3D 卡通", en: "3D cartoon", prompt: "stylized 3D animated feature look, soft global illumination, rounded shapes", image: S("boy-and-dog"), filter: "saturate(1.4) brightness(1.08)" },
-  { id: "noir", zh: "黑白胶片", en: "Black & white film", prompt: "black and white film noir, hard key light, deep shadows, heavy grain", image: S("tomb-light"), filter: "grayscale(1) contrast(1.35)" },
-  { id: "cyberpunk", zh: "赛博朋克", en: "Cyberpunk", prompt: "cyberpunk city aesthetic, neon signage, rain-soaked reflections, magenta and cyan light", image: S("mech-warrior"), filter: "hue-rotate(250deg) saturate(1.6)" },
-  { id: "watercolor", zh: "水彩", en: "Watercolor", prompt: "hand-painted watercolor animation, soft bleeding edges, paper texture", image: S("mountain-valley"), filter: "saturate(.75) brightness(1.15) contrast(.9)" },
-  { id: "vintage", zh: "复古 VHS", en: "Retro VHS", prompt: "1990s VHS home video look, chromatic aberration, scan lines, washed colors", image: S("autumn-walk"), filter: "sepia(.55) saturate(1.3) contrast(.9)" },
-  { id: "documentary", zh: "纪录片", en: "Documentary", prompt: "observational documentary style, natural light, handheld realism", image: S("studio-room"), filter: "saturate(.85)" },
-  { id: "fantasy", zh: "奇幻史诗", en: "Epic fantasy", prompt: "epic fantasy film look, volumetric god rays, painterly atmosphere", image: S("cosmic-bloom") },
-  { id: "claymation", zh: "黏土定格", en: "Claymation", prompt: "stop-motion claymation, handmade clay textures, slightly jittery frame rate", image: S("dancer"), filter: "saturate(1.3) contrast(1.15) blur(.4px)" },
+  { id: "cinematic", zh: "电影写实", en: "Cinematic realism", 
+    prompt: "cinematic live-action realism, shot on a cinema camera with anamorphic lenses, shallow depth of field, motivated natural lighting, realistic skin and fabric texture, subtle film grain, natural 24fps motion blur",
+    promptZh: "电影级真人写实，电影摄影机配变形宽银幕镜头，浅景深，有光源依据的自然布光，真实的皮肤与布料质感，轻微胶片颗粒，24 帧的自然动态模糊",
+    image: L("style/cinematic") },
+  { id: "anime", zh: "日系动画", en: "Anime", 
+    prompt: "Japanese-style 2D hand-drawn animation, clean line art, cel shading with two-tone shadows, painted backgrounds, vivid skies with big clouds, expressive character animation",
+    promptZh: "日系 2D 手绘动画，干净的线稿，赛璐璐上色和两层阴影，手绘背景，鲜艳的天空和大朵云彩，角色动作富有表现力",
+    image: L("style/anime") },
+  { id: "3d-cartoon", zh: "3D 动画电影", en: "3D animated feature", 
+    prompt: "stylized 3D animated feature look, soft global illumination, rounded friendly shapes, subsurface scattering on skin, clean materials, bright appealing colors, smooth character animation",
+    promptZh: "风格化 3D 动画电影质感，柔和的全局光照，圆润可爱的造型，皮肤有次表面散射，材质干净，色彩明亮讨喜，角色动作流畅",
+    image: L("style/3d-cartoon") },
+  { id: "noir", zh: "黑白黑色电影", en: "Film noir", 
+    prompt: "black and white film noir, hard low-key lighting, slatted window shadows, deep blacks, wet streets, smoke and fog, heavy film grain, a tense mood",
+    promptZh: "黑白黑色电影，低调硬光，百叶窗投影，深黑的暗部，湿漉漉的街道，烟雾弥漫，厚重的胶片颗粒，紧张压抑的气氛",
+    image: L("style/noir") },
+  { id: "cyberpunk", zh: "赛博霓虹", en: "Cyberpunk", 
+    prompt: "cyberpunk city aesthetic, dense neon signage, rain-soaked reflections, magenta and cyan light, holographic screens, haze and steam, futuristic street-level detail",
+    promptZh: "赛博朋克城市美学，密集的霓虹招牌，雨水浸湿的地面反光，洋红与青色光线，全息屏幕，薄雾与蒸汽，充满未来感的街头细节",
+    image: L("style/cyberpunk") },
+  { id: "watercolor", zh: "手绘水彩", en: "Watercolor", 
+    prompt: "hand-painted watercolor animation, soft bleeding edges, visible paper texture, transparent layered washes, gentle pastel light, loose brushwork, calm painterly motion",
+    promptZh: "手绘水彩动画，边缘柔和晕染，可见纸张纹理，透明的层层罩染，柔和淡彩的光线，笔触松弛，动态安静有画意",
+    image: L("style/watercolor") },
+  { id: "vintage", zh: "九十年代录像带", en: "90s VHS", 
+    prompt: "1990s VHS home video look, consumer camcorder feel, chromatic aberration, soft scan lines, washed-out colors, slight tracking noise, auto-exposure shifts, no on-screen text",
+    promptZh: "九十年代 VHS 家庭录像质感，家用摄像机的感觉，色差错位，柔和扫描线，褪色发灰的色彩，轻微磁带噪点，自动曝光的明暗波动，画面中不出现文字",
+    image: L("style/vhs") },
+  { id: "documentary", zh: "纪实纪录片", en: "Documentary", 
+    prompt: "observational documentary style, natural available light, handheld camera, real locations, unposed moments, true-to-life color, slight focus breathing",
+    promptZh: "观察式纪录片风格，现场自然光，手持拍摄，真实场景，不摆拍的瞬间，真实还原的色彩，轻微的对焦呼吸",
+    image: L("style/documentary") },
+  { id: "fantasy", zh: "奇幻史诗", en: "Epic fantasy", 
+    prompt: "epic fantasy film look, sweeping landscapes, volumetric god rays, painterly atmosphere, ancient architecture, floating dust and magic particles, a grand sense of scale",
+    promptZh: "史诗奇幻电影质感，壮阔的风景，体积光与丁达尔光束，油画般的氛围，古老建筑，漂浮的尘埃与魔法粒子，宏大的尺度感",
+    image: L("style/fantasy") },
+  { id: "claymation", zh: "黏土定格", en: "Claymation", 
+    prompt: "stop-motion claymation, handmade clay characters with visible fingerprints, miniature sets, soft studio lighting, a slightly jittery stop-motion frame rate, tactile textures",
+    promptZh: "黏土定格动画，手工黏土角色带有可见指纹，微缩场景，柔和的棚拍布光，略带顿挫的定格帧率，可触摸般的材质",
+    image: L("style/claymation") },
 ];
 
-export type CameraMove = Pick<VideoPreset, "id" | "zh" | "en" | "prompt" | "image" | "motion">;
+/** One still of one subject in one set; every camera tile animates it. */
+export const CAMERA_SCENE = L("camera/scene");
 
-/** The studio's camera presets plus a few more moves for the canvas. */
+export type CameraMove = { id: string; zh: string; en: string; prompt: string; promptZh: string };
+
 export const CAMERA_MOVES: CameraMove[] = [
-  { id: "front-follow", zh: "迎面跟拍", en: "Leading shot", prompt: "Camera moves backward in front of the subject, keeping them centered as they walk toward it.", image: S("dreaming"), motion: "pull" },
-  { id: "truck-left", zh: "镜头左移", en: "Truck left", prompt: "Camera trucks smoothly to the left across the scene.", image: S("mountain-wind"), motion: "pan" },
-  { id: "rush-in", zh: "急速推进", en: "Rapid push-in", prompt: "Camera rushes forward fast toward the subject, with a sense of speed.", image: S("planet-impact"), motion: "push" },
-  { id: "fpv", zh: "FPV 穿越机", en: "FPV drone", prompt: "FPV drone shot flying fast and low through the scene, banking through gaps.", image: S("cosmic-bloom"), motion: "drift" },
-  { id: "one-take", zh: "一镜到底", en: "One continuous take", prompt: "One continuous take with no cuts, the camera gliding from one area to the next.", image: S("red-carpet"), motion: "drift" },
-  ...VIDEO_PRESETS.map(({ id, zh, en, prompt, image, motion }) => ({ id, zh, en, prompt, image, motion })),
+  { id: "front-follow", zh: "迎面跟拍", en: "Leading shot", 
+    prompt: "Leading shot: the camera moves backward in front of the subject at their walking pace, keeping them centered in a medium shot as they walk toward the lens; smooth stabilized motion, the background flowing past behind them.",
+    promptZh: "迎面跟拍：镜头在主体正前方以相同步速后退，主体朝镜头走来，始终保持在画面中心的中景；运动平稳，背景在其身后流动。" },
+  { id: "side-follow", zh: "侧面跟拍", en: "Side tracking", 
+    prompt: "Side tracking shot: the camera travels sideways alongside the subject at the same speed, level and at a constant distance, filming them in profile; foreground objects pass between camera and subject with parallax.",
+    promptZh: "侧面跟拍：镜头在主体侧面同速平行移动，高度和距离保持不变，拍摄侧面；前景物体在镜头与主体之间掠过，形成视差。" },
+  { id: "truck-left", zh: "镜头左移", en: "Truck left", 
+    prompt: "Truck left: the camera slides smoothly from right to left on a straight track at a slow, steady speed, parallel to the scene; no rotation and no zoom, the background shifting with natural parallax.",
+    promptZh: "镜头左移：镜头沿直线轨道从右向左平稳慢速横移，与场景平行；不旋转、不变焦，背景随之产生自然视差。" },
+  { id: "truck-right", zh: "镜头右移", en: "Truck right", 
+    prompt: "Truck right: the camera slides smoothly from left to right on a straight track at a slow, steady speed, parallel to the scene; no rotation and no zoom, the background shifting with natural parallax.",
+    promptZh: "镜头右移：镜头沿直线轨道从左向右平稳慢速横移，与场景平行；不旋转、不变焦，背景随之产生自然视差。" },
+  { id: "crane-up", zh: "镜头上移", en: "Pedestal up", 
+    prompt: "Pedestal up: the camera rises vertically in one smooth, slow move from eye level to a high angle, keeping the subject in frame and gradually revealing the surroundings below.",
+    promptZh: "镜头上移：镜头从平视高度一镜缓慢平稳地垂直升起到高角度，主体始终在画面内，逐渐展现下方的环境。" },
+  { id: "crane-down", zh: "镜头下移", en: "Pedestal down", 
+    prompt: "Pedestal down: the camera descends vertically in one smooth, slow move from a high angle to near the ground, ending at the subject's eye level.",
+    promptZh: "镜头下移：镜头从高处一镜缓慢平稳地垂直下降到贴近地面，最后停在与主体平视的高度。" },
+  { id: "rush-in", zh: "急速推进", en: "Rapid push-in", 
+    prompt: "Rapid push-in: the camera accelerates forward toward the subject, going from a wide shot to a tight close-up within a second or two, with a strong sense of speed and slight motion blur, then settles.",
+    promptZh: "急速推进：镜头加速冲向主体，一两秒内从全景推到近景特写，速度感强烈，带轻微动态模糊，随后稳住。" },
+  { id: "rush-out", zh: "急速后移", en: "Rapid pull-back", 
+    prompt: "Rapid pull-back: the camera starts close on the subject and pulls back fast, quickly widening to reveal the whole space around them, with a burst of speed and slight motion blur, then settles.",
+    promptZh: "急速后移：镜头从主体近景开始快速后撤，迅速拉开展现周围的完整空间，带爆发般的速度感和轻微动态模糊，随后稳住。" },
+  { id: "fpv", zh: "FPV 穿越机", en: "FPV drone", 
+    prompt: "FPV drone shot: a small agile drone flies fast and low through the scene, banking and weaving through gaps and skimming close past surfaces, in fluid continuous motion with an immersive feel.",
+    promptZh: "FPV 穿越机：小型穿越机在场景中低空高速飞行，倾斜转弯、穿过缝隙，贴着物体表面掠过，动作连贯流畅，沉浸感很强。" },
+  { id: "one-take", zh: "一镜到底", en: "One continuous take", 
+    prompt: "One continuous take with no cuts: the camera glides through the space from one area to the next, following the action and changing height and direction fluidly, all in a single unbroken shot.",
+    promptZh: "一镜到底：全程不切镜头，镜头在空间中从一处平滑滑行到另一处，跟随动作推进，高度和方向流畅变化，始终是一个连续镜头。" },
+  { id: "orbit", zh: "环绕主体", en: "Orbit", 
+    prompt: "Orbit shot: the camera circles smoothly around the subject at a constant distance and height, keeping them centered while the background turns behind them, in a slow, steady arc.",
+    promptZh: "环绕主体：镜头以固定的距离和高度围绕主体平稳环绕，主体始终居中，背景在其身后转动，弧线缓慢稳定。" },
+  { id: "push-in", zh: "缓慢推近", en: "Slow push-in", 
+    prompt: "Slow push-in: the camera dollies forward very slowly and steadily toward the subject, from a medium shot to a close-up, building quiet intensity; a physical move, not a zoom.",
+    promptZh: "缓慢推近：镜头非常缓慢、稳定地向主体推进，从中景推到近景，逐渐积蓄情绪张力；是机位移动，不是变焦。" },
+  { id: "pull-out", zh: "拉远揭示", en: "Pull-out reveal", 
+    prompt: "Pull-out reveal: the camera starts on a close-up of the subject and slowly dollies backward, widening steadily to reveal the larger scene around them.",
+    promptZh: "拉远揭示：镜头从主体近景开始缓慢向后拉，画面平稳展开，逐步揭示周围更大的场景。" },
+  { id: "handheld", zh: "手持纪实", en: "Handheld", 
+    prompt: "Handheld camera: an operator holds the camera at shoulder height, with natural slight sway and micro-shake and small reactive reframing as the subject moves, giving documentary immediacy.",
+    promptZh: "手持纪实：摄影师肩扛手持拍摄，有自然的轻微晃动和细小抖动，随主体移动做小幅度的即时构图调整，带有纪录片般的现场感。" },
+  { id: "dolly-zoom", zh: "希区柯克变焦", en: "Dolly zoom", 
+    prompt: "Dolly zoom: the camera dollies toward the subject while zooming out at the same rate, so the subject stays the same size in frame while the background stretches and warps behind them, a dizzy, unsettling effect.",
+    promptZh: "希区柯克变焦：镜头一边向主体推进一边同步向外变焦，主体在画面中大小不变，背景却在其身后被拉伸变形，产生眩晕不安的效果。" },
 ];
 
 export const findStyle = (id?: string) => (id ? STYLE_PRESETS.find((row) => row.id === id) : undefined);
@@ -96,24 +181,49 @@ export function sanitizeLook(raw: unknown): VideoLook | undefined {
   return look.palette || look.style || look.camera ? look : undefined;
 }
 
-/** The English directions a look adds to the prompt, or "" for none. */
-export function lookDirections(look?: VideoLook): string {
-  if (!look) return "";
-  const parts: string[] = [];
-  const style = findStyle(look.style);
-  if (style) parts.push(`Visual style: ${style.prompt}.`);
-  if (look.palette?.colors.length) parts.push(`Color palette: grade the video around ${look.palette.colors.join(", ")}.`);
-  const camera = findCamera(look.camera);
-  if (camera) parts.push(`Camera: ${camera.prompt}`);
-  return parts.join(" ");
+export type LookLang = "zh" | "en";
+
+export const findPalettePreset = (id?: string) => (id ? PALETTE_PRESETS.find((row) => row.id === id) : undefined);
+
+/** Chinese when the prompt is written in Chinese, otherwise English. */
+export const promptLang = (prompt: string): LookLang => (/[\u3400-\u9fff]/.test(prompt) ? "zh" : "en");
+
+/** The prompt pack one palette adds: the preset's grade, or the custom palette's colors. */
+export function paletteDirection(palette: VideoLookPalette | undefined, lang: LookLang): string {
+  if (!palette?.colors.length) return "";
+  const preset = findPalettePreset(palette.id);
+  const colors = palette.colors.slice(0, 6).join(", ");
+  if (preset) return lang === "zh" ? `${preset.promptZh}，主色参考 ${colors}。` : `Color grade: ${preset.prompt}; key colors ${colors}.`;
+  return lang === "zh" ? `调色：以 ${colors} 为主色调统一画面色彩。` : `Color grade: build the whole grade around ${colors}.`;
 }
 
-/** The user's prompt followed by the look's directions. */
+export function styleDirection(id: string | undefined, lang: LookLang): string {
+  const style = findStyle(id);
+  if (!style) return "";
+  return lang === "zh" ? `画面风格：${style.promptZh}。` : `Visual style: ${style.prompt}.`;
+}
+
+export function cameraDirection(id: string | undefined, lang: LookLang): string {
+  const camera = findCamera(id);
+  if (!camera) return "";
+  return lang === "zh" ? `运镜：${camera.promptZh}` : `Camera movement: ${camera.prompt}`;
+}
+
+/** The prompt pack a look adds to the prompt, or "" for none. */
+export function lookDirections(look?: VideoLook, lang: LookLang = "en"): string {
+  if (!look) return "";
+  const parts = [styleDirection(look.style, lang), paletteDirection(look.palette, lang), cameraDirection(look.camera, lang)];
+  return parts.filter(Boolean).join(lang === "zh" ? "" : " ");
+}
+
+/** The user's prompt followed by the look's prompt pack, in the prompt's language. */
 export function promptWithLook(prompt: string, look?: VideoLook): string {
   const text = prompt.trim();
-  const extra = lookDirections(look);
+  const lang = promptLang(text);
+  const extra = lookDirections(look, lang);
   if (!extra) return text;
   if (!text) return extra;
+  if (lang === "zh") return /[。！？.!?]$/.test(text) ? `${text}${extra}` : `${text}。${extra}`;
   const joiner = /[.!?。！？]$/.test(text) ? " " : ". ";
   return `${text}${joiner}${extra}`;
 }

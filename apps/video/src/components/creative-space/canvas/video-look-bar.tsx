@@ -1,17 +1,22 @@
 "use client";
 
-import { Check, ImagePlus, Loader2, Plus, X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { EffectCoverflow, Keyboard, Mousewheel, Pagination } from "swiper/modules";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ChevronLeft, ChevronRight, Loader2, Plus, SwatchBook, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { Swiper as SwiperInstance } from "swiper";
+import { EffectCoverflow, Keyboard, Mousewheel } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import "swiper/css/effect-coverflow";
-import "swiper/css/pagination";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   CAMERA_MOVES,
+  CAMERA_SCENE,
+  cameraDirection,
   findCamera,
   findStyle,
+  lookDirections,
+  paletteDirection,
+  styleDirection,
   PALETTE_PRESETS,
   rgbToHex,
   STYLE_PRESETS,
@@ -22,7 +27,10 @@ import "./video-look.css";
 
 const SAVED_KEY = "aivd.canvas.palettes";
 
-function readSaved(): VideoLookPalette[] {
+/** A palette the user made, with a small preview of its source image (kept in this browser only). */
+type SavedPalette = VideoLookPalette & { thumb?: string };
+
+function readSaved(): SavedPalette[] {
   try {
     const rows = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]");
     return Array.isArray(rows) ? rows.filter((row) => row && Array.isArray(row.colors)).slice(0, 12) : [];
@@ -31,73 +39,82 @@ function readSaved(): VideoLookPalette[] {
   }
 }
 
-function writeSaved(rows: VideoLookPalette[]) {
+function writeSaved(rows: SavedPalette[]) {
   try {
     localStorage.setItem(SAVED_KEY, JSON.stringify(rows.slice(0, 12)));
   } catch {
-    /* storage unavailable: the palette still applies to this node */
+    /* storage full or blocked: the palette still applies to this node */
   }
 }
 
-/** Five dominant colors of an image file, via Color Thief. */
-async function paletteFromFile(file: File): Promise<string[]> {
-  const { default: ColorThief } = (await import("colorthief/dist/color-thief.mjs")) as {
-    default: new () => { getPalette(img: HTMLImageElement, count?: number, quality?: number): [number, number, number][] | null };
-  };
+/** Eight dominant colors of an image file (Color Thief) and a small preview of it. */
+async function paletteFromFile(file: File): Promise<{ colors: string[]; thumb: string }> {
+  const { default: ColorThief } = await import("colorthief/dist/color-thief.mjs");
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.decoding = "async";
     img.src = url;
     await img.decode();
-    const colors = new ColorThief().getPalette(img, 5, 5) ?? [];
-    return colors.map(rgbToHex);
+    const colors = (new ColorThief().getPalette(img, 8, 5) ?? []).map(rgbToHex);
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 360 / img.naturalWidth);
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return { colors, thumb: canvas.toDataURL("image/jpeg", 0.72) };
   } finally {
     URL.revokeObjectURL(url);
   }
 }
 
-function Swatches({ colors, className = "" }: { colors: string[]; className?: string }) {
+/** A pill for the first color, then a dot for each of the rest. */
+function ColorDots({ colors }: { colors: string[] }) {
   return (
-    <span className={`vlk-swatches ${className}`} aria-hidden="true">
-      {colors.map((color, index) => <i key={`${color}-${index}`} style={{ background: color }} />)}
+    <span className="vlk-dots" aria-hidden="true">
+      {colors.slice(0, 6).map((color, index) => <i key={`${color}-${index}`} style={{ background: color }} />)}
     </span>
   );
 }
 
-function LookMenu({ label, trigger, children, wide, filled, onClear, zh }: {
-  label: string;
-  trigger: ReactNode;
-  children: (close: () => void) => ReactNode;
-  wide?: boolean;
-  filled: boolean;
-  onClear: () => void;
+/** The large centred window each picker opens in, with a confirm button. */
+function LookDialog({ open, onOpenChange, title, zh, canConfirm, onConfirm, children, wide, preview }: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
   zh: boolean;
+  canConfirm: boolean;
+  onConfirm: () => void;
+  children: ReactNode;
+  wide?: boolean;
+  /** The prompt pack the current choice adds, shown above the confirm button. */
+  preview?: string;
 }) {
-  const [open, setOpen] = useState(false);
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <div className="vlk-slot" data-filled={filled || undefined}>
-        <PopoverTrigger asChild>
-          <button type="button" className="vlk-card" aria-label={label} title={label}>{trigger}</button>
-        </PopoverTrigger>
-        {filled && (
-          <button type="button" className="vlk-clear" aria-label={zh ? `清除${label}` : `Clear ${label}`} onClick={onClear}><X size={12} /></button>
-        )}
-      </div>
-      <PopoverContent side="top" align="start" sideOffset={8} collisionPadding={12}
-        className={`vlk-pop nodrag nopan nowheel${wide ? " vlk-pop-wide" : ""}`} aria-label={label}
-        onKeyDown={(event) => { if (event.key !== "Escape" && event.key !== "Tab") event.stopPropagation(); }}>
-        <header className="vlk-head"><strong>{label}</strong>
-          <button type="button" className="vlk-x" aria-label={zh ? "关闭" : "Close"} onClick={() => setOpen(false)}><X size={16} /></button></header>
-        {children(() => setOpen(false))}
-      </PopoverContent>
-    </Popover>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="vlk-overlay" />
+        <DialogPrimitive.Content className={`vlk-modal nodrag nopan nowheel${wide ? " vlk-modal-wide" : ""}`} aria-describedby={undefined}
+          onKeyDown={(event) => { if (event.key !== "Escape" && event.key !== "Tab") event.stopPropagation(); }}>
+          <header className="vlk-head">
+            <DialogPrimitive.Title className="vlk-title">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Close className="vlk-x" aria-label={zh ? "关闭" : "Close"}><X /></DialogPrimitive.Close>
+          </header>
+          <div className="vlk-body">{children}</div>
+          <footer className="vlk-foot">
+            <p className="vlk-preview" aria-live="polite" key={preview || "none"}>
+              {preview ? <><b>{zh ? "提示词" : "Prompt"}</b>{preview}</> : <span>{zh ? "选中后，这里会显示生成时追加的提示词" : "Pick one to see the prompt it adds"}</span>}
+            </p>
+            <button type="button" className="vlk-confirm" disabled={!canConfirm} onClick={onConfirm}>{zh ? "确认" : "Confirm"}</button>
+          </footer>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
 
-function PalettePanel({ value, zh, set }: { value?: VideoLookPalette; zh: boolean; set: (palette: VideoLookPalette) => void }) {
-  const [saved, setSaved] = useState<VideoLookPalette[]>([]);
+function PalettePanel({ value, zh, pick }: { value?: VideoLookPalette; zh: boolean; pick: (palette: VideoLookPalette) => void }) {
+  const [saved, setSaved] = useState<SavedPalette[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
@@ -107,13 +124,13 @@ function PalettePanel({ value, zh, set }: { value?: VideoLookPalette; zh: boolea
     setBusy(true);
     setError("");
     try {
-      const colors = await paletteFromFile(file);
+      const { colors, thumb } = await paletteFromFile(file);
       if (!colors.length) throw new Error("empty");
-      const palette = { id: `custom-${Date.now()}`, name: zh ? `我的配色 ${saved.length + 1}` : `My palette ${saved.length + 1}`, colors };
+      const palette: SavedPalette = { id: `custom-${Date.now()}`, name: zh ? `我的配色 ${saved.length + 1}` : `My palette ${saved.length + 1}`, colors, thumb };
       const next = [palette, ...saved];
       setSaved(next);
       writeSaved(next);
-      set(palette);
+      pick({ id: palette.id, name: palette.name, colors });
     } catch {
       setError(zh ? "没能从这张图里取出颜色，换一张试试" : "Couldn't read colors from that image; try another");
     } finally {
@@ -126,23 +143,30 @@ function PalettePanel({ value, zh, set }: { value?: VideoLookPalette; zh: boolea
     setSaved(next);
     writeSaved(next);
   };
-  const presets: VideoLookPalette[] = PALETTE_PRESETS.map((row) => ({ id: row.id, name: zh ? row.zh : row.en, colors: row.colors }));
+  const rows: (SavedPalette & { image?: string })[] = [
+    ...saved.map((row) => ({ ...row, image: row.thumb })),
+    ...PALETTE_PRESETS.map((row) => ({ id: row.id, name: zh ? row.zh : row.en, colors: row.colors, image: row.image })),
+  ];
   return (
     <>
       <div className="vlk-grid vlk-palettes">
-        <button type="button" className="vlk-tile vlk-create" disabled={busy} onClick={() => input.current?.click()}>
-          <span className="vlk-create-box">{busy ? <Loader2 className="nc-spin" /> : <ImagePlus />}</span>
-          <span className="vlk-name">{zh ? "创建配色" : "Create palette"}</span>
-          <small>{zh ? "上传图片，自动提取色卡" : "Extract colors from an image"}</small>
-        </button>
-        {[...saved, ...presets].map((palette) => (
-          <div className="vlk-tile-wrap" key={palette.id}>
-            <button type="button" className="vlk-tile" aria-pressed={value?.id === palette.id} onClick={() => set(palette)}>
-              <Swatches colors={palette.colors} className="vlk-swatches-lg" />
-              <span className="vlk-name">{palette.name}{value?.id === palette.id && <Check size={13} />}</span>
+        <div className="vlk-cell" style={{ "--i": 0 } as CSSProperties}>
+          <button type="button" className="vlk-tile vlk-create" disabled={busy} onClick={() => input.current?.click()} aria-label={zh ? "创建配色：上传图片提取色卡" : "Create palette from an image"}>
+            <span className="vlk-create-icon">{busy ? <Loader2 className="nc-spin" /> : <SwatchBook />}</span>
+            <small>{zh ? "上传图片，自动提取色卡" : "Upload an image to extract colors"}</small>
+          </button>
+          <span className="vlk-label">{zh ? "创建配色" : "Create palette"}</span>
+        </div>
+        {rows.map((palette, index) => (
+          <div className="vlk-cell" key={palette.id} style={{ "--i": index + 1 } as CSSProperties}>
+            <button type="button" className="vlk-tile vlk-palette" aria-pressed={value?.id === palette.id} aria-label={palette.name}
+              onClick={() => pick({ id: palette.id, name: palette.name, colors: palette.colors })}>
+              <span className="vlk-still">{palette.image ? <img src={palette.image} alt="" draggable={false} loading="lazy" /> : null}</span>
+              <ColorDots colors={palette.colors} />
             </button>
+            <span className="vlk-label">{palette.name}</span>
             {palette.id.startsWith("custom-") && (
-              <button type="button" className="vlk-remove" aria-label={zh ? `删除 ${palette.name}` : `Delete ${palette.name}`} onClick={() => remove(palette.id)}><X size={11} /></button>
+              <button type="button" className="vlk-remove" aria-label={zh ? `删除 ${palette.name}` : `Delete ${palette.name}`} onClick={() => remove(palette.id)}><X size={12} /></button>
             )}
           </div>
         ))}
@@ -153,104 +177,138 @@ function PalettePanel({ value, zh, set }: { value?: VideoLookPalette; zh: boolea
   );
 }
 
-function StylePanel({ value, zh, set }: { value?: string; zh: boolean; set: (id: string) => void }) {
+function StylePanel({ value, zh, pick }: { value?: string; zh: boolean; pick: (id: string) => void }) {
   const chosen = STYLE_PRESETS.findIndex((row) => row.id === value);
-  // Open in the middle of the stack so cards show on both sides.
-  const start = chosen >= 0 ? chosen : 2;
-  const [active, setActive] = useState(start);
-  const current = STYLE_PRESETS[active];
+  const [active, setActive] = useState(chosen >= 0 ? chosen : 0);
+  const swiper = useRef<SwiperInstance | null>(null);
+  // Browsing selects: the centred card is the one Confirm applies.
+  useEffect(() => pick(STYLE_PRESETS[active].id), [active, pick]);
   return (
     <div className="vlk-styles">
       <Swiper
-        modules={[EffectCoverflow, Pagination, Keyboard, Mousewheel]}
+        modules={[EffectCoverflow, Keyboard, Mousewheel]}
         effect="coverflow"
         centeredSlides
         slidesPerView="auto"
-        initialSlide={start}
+        initialSlide={active}
+        speed={520}
         grabCursor
         keyboard={{ enabled: true }}
         mousewheel={{ forceToAxis: true }}
-        pagination={{ clickable: true }}
-        coverflowEffect={{ rotate: 0, stretch: 40, depth: 160, modifier: 1, scale: 0.86, slideShadows: false }}
-        onSlideChange={(swiper) => setActive(swiper.activeIndex)}
+        coverflowEffect={{ rotate: 38, stretch: 0, depth: 220, modifier: 1, scale: 0.9, slideShadows: false }}
+        onSwiper={(instance) => { swiper.current = instance; }}
+        onSlideChange={(instance) => setActive(instance.activeIndex)}
         className="vlk-swiper"
       >
         {STYLE_PRESETS.map((style, index) => (
           <SwiperSlide key={style.id} className="vlk-slide">
-            {({ isActive }) => (
-              <button type="button" className="vlk-style-card" aria-pressed={value === style.id}
-                aria-label={zh ? style.zh : style.en} tabIndex={isActive ? 0 : -1}
-                onClick={(event) => {
-                  const swiper = (event.currentTarget.closest(".swiper") as HTMLElement & { swiper?: { slideTo(i: number): void } } | null)?.swiper;
-                  if (isActive) set(style.id);
-                  else swiper?.slideTo(index);
-                }}>
-                <img src={style.image} alt="" style={style.filter ? { filter: style.filter } : undefined} draggable={false} />
-                <span className="vlk-style-name">{zh ? style.zh : style.en}{value === style.id && <Check size={14} />}</span>
-              </button>
-            )}
+            <button type="button" className="vlk-style-card" aria-label={zh ? style.zh : style.en} aria-current={index === active}
+              tabIndex={index === active ? 0 : -1} onClick={() => swiper.current?.slideTo(index)}>
+              <img src={style.image} alt="" draggable={false} />
+            </button>
           </SwiperSlide>
         ))}
       </Swiper>
-      <div className="vlk-style-foot">
-        <span>{zh ? "左右滑动浏览，点击中间卡片使用" : "Swipe to browse; click the center card to use it"}</span>
-        <button type="button" className="vlk-apply" onClick={() => set(current.id)}>
-          {value === current.id ? (zh ? "已使用" : "In use") : zh ? `使用「${current.zh}」` : `Use ${current.en}`}
-        </button>
-      </div>
+      <p className="vlk-style-name" aria-live="polite" key={STYLE_PRESETS[active].id}>{zh ? STYLE_PRESETS[active].zh : STYLE_PRESETS[active].en}</p>
+      <nav className="vlk-pager" aria-label={zh ? "切换风格" : "Browse styles"}>
+        <button type="button" className="vlk-arrow" aria-label={zh ? "上一个" : "Previous"} disabled={active === 0} onClick={() => swiper.current?.slidePrev()}><ChevronLeft /></button>
+        <span className="vlk-bullets">
+          {STYLE_PRESETS.map((style, index) => (
+            <button type="button" key={style.id} aria-label={zh ? style.zh : style.en} aria-current={index === active} onClick={() => swiper.current?.slideTo(index)} />
+          ))}
+        </span>
+        <button type="button" className="vlk-arrow" aria-label={zh ? "下一个" : "Next"} disabled={active === STYLE_PRESETS.length - 1} onClick={() => swiper.current?.slideNext()}><ChevronRight /></button>
+      </nav>
     </div>
   );
 }
 
-function CameraPanel({ value, zh, set }: { value?: string; zh: boolean; set: (id: string) => void }) {
+function CameraPanel({ value, zh, pick }: { value?: string; zh: boolean; pick: (id: string) => void }) {
   return (
     <div className="vlk-grid vlk-cameras">
-      {CAMERA_MOVES.map((move) => (
-        <button type="button" key={move.id} className="vlk-tile vlk-camera" aria-pressed={value === move.id} onClick={() => set(move.id)}>
-          <span className="vlk-camera-thumb"><img src={move.image} alt="" data-motion={move.motion} draggable={false} /></span>
-          <span className="vlk-name">{zh ? move.zh : move.en}{value === move.id && <Check size={13} />}</span>
-        </button>
+      {CAMERA_MOVES.map((move, index) => (
+        <div className="vlk-cell" key={move.id} style={{ "--i": index } as CSSProperties}>
+          <button type="button" className="vlk-tile vlk-camera" aria-pressed={value === move.id} aria-label={zh ? move.zh : move.en} onClick={() => pick(move.id)}>
+            <span className="vlk-camera-view"><img src={CAMERA_SCENE} alt="" data-move={move.id} draggable={false} /></span>
+          </button>
+          <span className="vlk-label">{zh ? move.zh : move.en}</span>
+        </div>
       ))}
     </div>
   );
 }
 
+type Panel = "palette" | "style" | "camera";
+
 /** The 配色 / 风格 / 运镜 row above a video node's prompt. */
 export function VideoLookBar({ look, zh, onChange }: { look?: VideoLook; zh: boolean; onChange: (look: VideoLook | undefined) => void }) {
+  const [open, setOpen] = useState<Panel | null>(null);
+  const [draft, setDraft] = useState<VideoLook>({});
+  const stylePick = useStablePick(setDraft);
   const update = (changes: Partial<VideoLook>) => {
     const next: VideoLook = { ...look, ...changes };
     for (const key of Object.keys(next) as (keyof VideoLook)[]) if (next[key] === undefined) delete next[key];
     onChange(Object.keys(next).length ? next : undefined);
   };
+  const show = (panel: Panel) => { setDraft(look ?? {}); setOpen(panel); };
+  const confirm = () => {
+    if (open === "palette") update({ palette: draft.palette });
+    if (open === "style") update({ style: draft.style });
+    if (open === "camera") update({ camera: draft.camera });
+    setOpen(null);
+  };
+  const changed = open === "palette" ? draft.palette?.id !== look?.palette?.id
+    : open === "style" ? draft.style !== look?.style
+    : open === "camera" ? draft.camera !== look?.camera : false;
   const style = findStyle(look?.style);
   const camera = findCamera(look?.camera);
-  const paletteLabel = zh ? "配色" : "Palette";
-  const styleLabel = zh ? "风格" : "Style";
-  const cameraLabel = zh ? "运镜" : "Camera";
+  const labels = { palette: zh ? "配色" : "Palette", style: zh ? "风格" : "Style", camera: zh ? "运镜" : "Camera" };
+  const lang = zh ? "zh" : "en";
+  const pack = lookDirections(look, lang);
   const add = <span className="vlk-add">{zh ? "添加" : "Add"}<Plus size={12} /></span>;
+  const slot = (panel: Panel, icon: ReactNode, value: string | undefined, clear: () => void) => (
+    <div className="vlk-slot" data-filled={value ? "" : undefined}>
+      <button type="button" className="vlk-card" aria-label={labels[panel]} aria-haspopup="dialog" onClick={() => show(panel)}>
+        <span className="vlk-icon">{icon}</span>
+        <span className="vlk-text"><small>{labels[panel]}</small>{value ? <b>{value}</b> : add}</span>
+      </button>
+      {value && <button type="button" className="vlk-clear" aria-label={zh ? `清除${labels[panel]}` : `Clear ${labels[panel]}`} onClick={clear}><X size={12} /></button>}
+    </div>
+  );
   return (
     <fieldset className="vlk-bar" aria-label={zh ? "配色、风格与运镜" : "Palette, style and camera"}>
-      <LookMenu zh={zh} label={paletteLabel} wide filled={Boolean(look?.palette)} onClear={() => update({ palette: undefined })}
-        trigger={<>
-          <span className="vlk-icon vlk-icon-palette">{look?.palette ? <Swatches colors={look.palette.colors} /> : <Swatches colors={["#2b3a4a", "#5d7488", "#9fb3c4", "#d9e2ea"]} />}</span>
-          <span className="vlk-text"><small>{paletteLabel}</small>{look?.palette ? <b>{look.palette.name}</b> : add}</span>
-        </>}>
-        {(close) => <PalettePanel zh={zh} value={look?.palette} set={(palette) => { update({ palette }); close(); }} />}
-      </LookMenu>
-      <LookMenu zh={zh} label={styleLabel} wide filled={Boolean(style)} onClear={() => update({ style: undefined })}
-        trigger={<>
-          <span className="vlk-icon">{<img src={(style ?? STYLE_PRESETS[0]).image} alt="" style={style?.filter ? { filter: style.filter } : undefined} />}</span>
-          <span className="vlk-text"><small>{styleLabel}</small>{style ? <b>{zh ? style.zh : style.en}</b> : add}</span>
-        </>}>
-        {(close) => <StylePanel zh={zh} value={look?.style} set={(id) => { update({ style: id }); close(); }} />}
-      </LookMenu>
-      <LookMenu zh={zh} label={cameraLabel} wide filled={Boolean(camera)} onClear={() => update({ camera: undefined })}
-        trigger={<>
-          <span className="vlk-icon">{<img src={(camera ?? CAMERA_MOVES[0]).image} alt="" />}</span>
-          <span className="vlk-text"><small>{cameraLabel}</small>{camera ? <b>{zh ? camera.zh : camera.en}</b> : add}</span>
-        </>}>
-        {(close) => <CameraPanel zh={zh} value={look?.camera} set={(id) => { update({ camera: id }); close(); }} />}
-      </LookMenu>
+      {slot("palette", look?.palette
+        ? <span className="vlk-mini-dots">{look.palette.colors.slice(0, 4).map((color, index) => <i key={`${color}-${index}`} style={{ background: color }} />)}</span>
+        : <img src={PALETTE_PRESETS[0].image} alt="" />, look?.palette?.name, () => update({ palette: undefined }))}
+      {slot("style", <img src={(style ?? STYLE_PRESETS[0]).image} alt="" />, style ? (zh ? style.zh : style.en) : undefined, () => update({ style: undefined }))}
+      {slot("camera", <img src={CAMERA_SCENE} alt="" data-move={camera?.id} />, camera ? (zh ? camera.zh : camera.en) : undefined, () => update({ camera: undefined }))}
+      {pack && (
+        <details className="vlk-pack">
+          <summary>{zh ? "查看生成时追加的提示词" : "See the prompt added at generation"}</summary>
+          <p>{pack}</p>
+          <small>{zh ? "按你写的提示词语言自动用中文或英文" : "Added in Chinese or English to match your prompt"}</small>
+        </details>
+      )}
+      <LookDialog open={open === "palette"} onOpenChange={(value) => !value && setOpen(null)} title={labels.palette} zh={zh} canConfirm={changed} onConfirm={confirm}
+        preview={paletteDirection(draft.palette, lang)}>
+        <PalettePanel zh={zh} value={draft.palette} pick={(palette) => setDraft((prev) => ({ ...prev, palette }))} />
+      </LookDialog>
+      <LookDialog open={open === "style"} onOpenChange={(value) => !value && setOpen(null)} title={labels.style} zh={zh} canConfirm={changed} onConfirm={confirm} wide
+        preview={styleDirection(draft.style, lang)}>
+        <StylePanel zh={zh} value={draft.style} pick={stylePick} />
+      </LookDialog>
+      <LookDialog open={open === "camera"} onOpenChange={(value) => !value && setOpen(null)} title={labels.camera} zh={zh} canConfirm={changed} onConfirm={confirm}
+        preview={cameraDirection(draft.camera, lang)}>
+        <CameraPanel zh={zh} value={draft.camera} pick={(camera) => setDraft((prev) => ({ ...prev, camera }))} />
+      </LookDialog>
     </fieldset>
   );
+}
+
+/** A stable setter for the style carousel, which reports the centred card on every change. */
+function useStablePick(setDraft: (update: (prev: VideoLook) => VideoLook) => void) {
+  const ref = useRef<(id: string) => void>(() => {});
+  ref.current = (id: string) => setDraft((prev) => (prev.style === id ? prev : { ...prev, style: id }));
+  const [pick] = useState(() => (id: string) => ref.current(id));
+  return pick;
 }
