@@ -1,4 +1,5 @@
 import { getCanvasSound } from "./canvas-sounds";
+import { sanitizeLook, type VideoLook } from "./video-look";
 
 // Node canvas model for /creative-space/canvas.
 //
@@ -76,6 +77,8 @@ export interface GenerateData extends Pinnable {
   audio?: boolean;
   voice?: string;
   style?: string;
+  /** Video palette, style and camera move picked above the prompt. */
+  look?: VideoLook;
   status: RunStatus;
   resultUuid?: string;
   resultAt?: number;
@@ -458,6 +461,13 @@ function num(value: unknown): number | undefined {
 }
 
 /** Reads one stored node's data defensively (stored JSON is user-controlled). */
+/** Video nodes keep every look field; image nodes keep all but the camera moves. */
+function lookFor(kind: string, raw: unknown): { look?: VideoLook } {
+  if (kind !== "video" && kind !== "image") return {};
+  const look = sanitizeLook(kind === "image" && raw && typeof raw === "object" ? { ...raw, cameras: undefined, camera: undefined } : raw);
+  return look ? { look } : {};
+}
+
 export function normalizeData(raw: Record<string, unknown>, unknownRequest: string): CanvasData | null {
   const rawPins = raw.pins;
   const pins = Array.isArray(rawPins) ? PIN_COLORS.filter((color) => rawPins.includes(color)) : [];
@@ -532,6 +542,7 @@ export function normalizeData(raw: Record<string, unknown>, unknownRequest: stri
       ...(typeof raw.audio === "boolean" ? { audio: raw.audio } : {}),
       ...(typeof raw.voice === "string" ? { voice: raw.voice } : {}),
       ...(typeof raw.style === "string" ? { style: raw.style } : {}),
+      ...lookFor(kind, raw.look),
       status,
       ...fields,
       ...(resultUuid && raw.inheritedResult === true ? { inheritedResult: true } : {}),

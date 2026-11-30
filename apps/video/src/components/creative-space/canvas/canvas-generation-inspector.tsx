@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowUp, Camera, Check, ChevronRight, Sparkle, ExternalLink, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square, WandSparkles } from "lucide-react";
+import { ArrowUp, Check, ChevronRight, Sparkle, ExternalLink, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square, WandSparkles } from "lucide-react";
 import { useState } from "react";
-import { VIDEO_PRESETS } from "@/lib/video-presets";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
 import type { CanvasActions } from "./canvas-nodes";
 import { CanvasPrompt } from "./canvas-prompt";
+import { VideoLookBar } from "./video-look-bar";
 import { InspectorReferences } from "./inspector-references";
 import { InspectorFrame, InspectorMenu, InspectorOptions } from "./inspector-controls";
 import { choicesFor, followsReferenceAspect, modelsFor, withModel } from "./model-options";
@@ -73,13 +73,11 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
     </InspectorMenu>;
   };
   return <InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
+    {(isVideo || data.kind === "image") && <VideoLookBar zh={zh} kind={isVideo ? "video" : "image"} look={data.look} onChange={look => patch({ look })}/>}
     {isVideo && <div className="nci-top nci-modes">
       <div className="nci-segment"><button type="button" aria-pressed={!referenceMode} disabled={choices.requiresImage} onClick={() => { actions.detachImageReferences(id); setSelectReference(false); }}>{zh ? "文生视频" : "Text to video"}</button>
         {choices.maxImages > 0 && <button type="button" aria-pressed={referenceMode} onClick={() => setSelectReference(true)}>{zh ? "图片参考" : "Image reference"}</button>}</div>
       <a className="nci-chip" href={`/${zh ? "zh" : "en"}/ai/video?mode=extend`} target="_blank" rel="noreferrer" title={zh ? "在工作室延长视频" : "Extend a video in the studio"}>{zh ? "视频延长" : "Extend video"}<ExternalLink/></a>
-      <InspectorMenu label={zh ? "运镜" : "Camera movement"} button={<><Camera/>{zh ? "运镜" : "Camera"}</>}>
-        {close => VIDEO_PRESETS.map(preset => <button type="button" className="nci-row" key={preset.id} onClick={() => { addPrompt(preset.prompt); close(); }}>{zh ? preset.zh : preset.en}</button>)}
-      </InspectorMenu>
     </div>}
     {(!isVideo || referenceMode) && <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading} onAttach={() => setSelectReference(true)}
       onMention={(ref, role) => setMention({ text: role ? `${role} @${ref.token}${zh ? "。" : "."}` : `@${ref.token} `, nonce: Date.now() })}/>}
