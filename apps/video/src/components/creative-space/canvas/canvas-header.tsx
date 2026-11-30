@@ -8,7 +8,6 @@ import {
   CloudCheck,
   Coins,
   Ellipsis,
-  FolderOpen,
   Layers,
   LayoutGrid,
   Link2,
@@ -45,7 +44,6 @@ interface Props {
   onDelete: () => void;
   onDeleteCanvas: (id: string) => void;
   onHome: () => void;
-  onImport: () => void;
   canUndo: boolean;
   canRedo: boolean;
   undo: () => void;
@@ -99,13 +97,9 @@ export function CanvasHeader(p: Props) {
         <PreviewBadge lang={p.zh ? "zh" : "en"} />
       </button>
       <div className="nc-project-chip">
-        <Link
-          aria-label={l("返回创作空间", "Back to Creative Space")}
-          title={l("返回创作空间", "Back to Creative Space")}
-          href={p.back}
-        >
+        <span className="nc-project-mark" aria-hidden="true">
           <Layers size={18} />
-        </Link>
+        </span>
         {renaming ? (
           <input
             ref={name}
@@ -132,7 +126,7 @@ export function CanvasHeader(p: Props) {
             <ChevronDown size={14} />
           </button>
         )}
-        <button type="button" className="nc-rename-canvas" onClick={() => { setOpen(null); setRenaming(true); }} aria-label={l("重命名画布", "Rename canvas")} title={l("重命名画布", "Rename canvas")}><Pencil size={15} /></button>
+        <button type="button" className="nc-rename-canvas" onClick={() => { setOpen(null); setRenaming(true); }} aria-label={l("重命名画布", "Rename canvas")} title={l("重命名画布", "Rename canvas")}><Pencil size={14} /></button>
         <output className="nc-status-icon" aria-label={p.save} title={p.save}>
           <Status size={15} />
         </output>
@@ -216,10 +210,6 @@ export function CanvasHeader(p: Props) {
               <MapIcon size={16} />
               {l("小地图", "Minimap")}
               {p.mapOn && <Check size={14} />}
-            </button>
-            <button type="button" onClick={() => act(p.onImport)}>
-              <FolderOpen size={16} />
-              {l("导入站内素材", "Import site media")}
             </button>
             {p.account && (
               <Link href={p.creditsHref}>
