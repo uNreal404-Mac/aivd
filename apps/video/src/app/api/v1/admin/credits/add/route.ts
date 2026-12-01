@@ -19,25 +19,27 @@
  * - 需要 ADMIN 权限
  */
 
-import { requireAdmin } from "@/lib/api/auth";
+import { ApiError } from "@/lib/api/error";
+import { assertAdminOrigin, getAdminPrincipal } from "@/lib/admin/session";
 import { apiSuccess, handleApiError } from "@/lib/api/response";
 import { creditService } from "@/services/credit";
 import { CreditTransType } from "@/db/schema";
 
 export async function POST(request: Request) {
   try {
-    const admin = await requireAdmin(request);
+    if (!await getAdminPrincipal(request.headers)) throw new ApiError("Unauthorized", 401);
+    if (!assertAdminOrigin(request)) throw new ApiError("Invalid request origin", 403);
 
     const body = await request.json();
     const { userId, credits, expiryDays, remark } = body;
 
     // 验证必填字段
-    if (typeof credits !== "number" || credits <= 0) {
+    if (!Number.isSafeInteger(credits) || credits <= 0 || credits > 100_000) {
       return apiSuccess({ error: "Invalid credits value" }, 400);
     }
 
-    // 使用当前用户或指定的用户
-    const targetUserId = userId || admin.id;
+    if (typeof userId !== "string" || !userId.trim()) return apiSuccess({ error: "userId is required" }, 400);
+    const targetUserId = userId;
 
     // 添加积分
     const result = await creditService.recharge({

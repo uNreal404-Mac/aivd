@@ -120,7 +120,7 @@ export function ExtendDialog({
   const choice = { prompt, duration, resolution, audio };
   const latestPrompt = useRef(prompt);
   latestPrompt.current = prompt;
-  const free = freeGeneration ?? (process.env.NEXT_PUBLIC_IS_PREVIEW === "true" && session?.user?.isAdmin === true && session.user.isSuperAccount === true);
+  const free = freeGeneration ?? (session?.user?.isSuperAccount === true);
   const credits = free ? 0 : extendPrice({ duration, resolution, audio });
   const available = session && balance ? balance.availableCredits : null;
   const shortBy = available !== null && available < credits ? credits - available : 0;

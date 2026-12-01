@@ -3,6 +3,7 @@
 import { ArrowUp, Bot, ChevronLeft, Loader2, Sparkles } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { AgentCanvasMessage } from "@/lib/creative-space/agent-canvas-handoff";
+import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
 type Message = AgentCanvasMessage;
 
@@ -15,6 +16,7 @@ export function CanvasAgentSidebar({ zh, hidden, messages, onMessages, onClose, 
   onSend: (question: string, history: Message[]) => Promise<{ reply: string; prompt: string }>;
   onApply: (prompt: string) => void;
 }) {
+  const overlayRef = useFixedOverlayWheel<HTMLElement>();
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +36,7 @@ export function CanvasAgentSidebar({ zh, hidden, messages, onMessages, onClose, 
       setError(cause instanceof Error ? cause.message : zh ? "Agent 暂时不可用，请重试" : "Agent is unavailable. Try again.");
     } finally { setBusy(false); }
   };
-  return <aside hidden={hidden} className="nc-agent-sidebar" aria-label={zh ? "画布 Agent 对话" : "Canvas Agent chat"}>
+  return <aside ref={overlayRef} hidden={hidden} className="nc-agent-sidebar" aria-label={zh ? "画布 Agent 对话" : "Canvas Agent chat"}>
     <div className="nc-agent-sidebar-head"><span><Bot size={19} />Agent <small>DeepSeek Flash</small></span></div>
     <div className="nc-agent-messages" role="log" aria-live="polite">
       {messages.length === 0 && <div className="nc-agent-empty"><Sparkles size={25}/><strong>{zh ? "一起构思画布" : "Create together"}</strong>

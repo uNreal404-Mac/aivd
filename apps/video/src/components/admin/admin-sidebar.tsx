@@ -1,105 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { localizedHref } from "@/lib/locale-path";
 import { usePathname } from "next/navigation";
+import { LayoutDashboard, Users, Clapperboard, Layers3, BarChart3, Settings, ArrowLeft } from "lucide-react";
+import { localizedHref } from "@/lib/locale-path";
 
-import { cn } from "@/components/ui";
-import {
-  LayoutDashboard,
-  Users,
-  BarChart3,
-  Settings,
-  ArrowLeft,
-} from "@/components/ui/icons";
-
-interface AdminSidebarProps {
-  locale: string;
-}
-
-interface NavItem {
-  title: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const navItems: NavItem[] = [
-  {
-    title: "Dashboard",
-    href: "/admin",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Users",
-    href: "/admin/users",
-    icon: Users,
-  },
-  {
-    title: "Analytics",
-    href: "/admin/analytics",
-    icon: BarChart3,
-  },
-  {
-    title: "Settings",
-    href: "/admin/settings",
-    icon: Settings,
-  },
+const items = [
+  { label: "概览", href: "/admin", icon: LayoutDashboard },
+  { label: "用户", href: "/admin/users", icon: Users },
+  { label: "生成记录", href: "/admin/creations", icon: Clapperboard },
+  { label: "画布", href: "/admin/canvases", icon: Layers3 },
+  { label: "数据分析", href: "/admin/analytics", icon: BarChart3 },
+  { label: "设置", href: "/admin/settings", icon: Settings },
 ];
 
-export function AdminSidebar({ locale }: AdminSidebarProps) {
-  const pathname = usePathname();
-
-  return (
-    <aside className="w-64 border-r bg-card">
-      <div className="flex h-full flex-col">
-        {/* Brand */}
-        <div className="flex h-16 items-center border-b px-6">
-          <Link href={localizedHref(locale, "/admin")} className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-              <span className="text-sm font-bold text-primary-foreground">A</span>
-            </div>
-            <span className="text-lg font-semibold">Admin</span>
-          </Link>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 space-y-1 p-4">
-          {navItems.map((item) => {
-            // 规范化路径进行比较（移除尾部斜杠）
-            const normalizedPathname = pathname.replace(/\/$/, "");
-            const normalizedHref = localizedHref(locale, item.href).replace(/\/$/, "");
-            const isActive = normalizedPathname === normalizedHref || normalizedPathname.startsWith(`${normalizedHref}/`);
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.href}
-                href={localizedHref(locale, item.href)}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                <Icon className="h-4 w-4" />
-                {item.title}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Back to App */}
-        <div className="border-t p-4">
-          <Link
-            href={localizedHref(locale, "/dashboard")}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to App
-          </Link>
-        </div>
-      </div>
-    </aside>
-  );
+export function AdminSidebar({ locale }: { locale: string }) {
+  const pathname = usePathname().replace(/\/$/, "");
+  return <aside className="flex w-56 shrink-0 flex-col border-r border-border bg-card max-md:w-16">
+    <div className="flex h-16 items-center border-b border-border px-5 font-bold max-md:justify-center max-md:px-0"><span className="max-md:hidden">AIVD Admin</span><span className="md:hidden">A</span></div>
+    <nav className="flex-1 space-y-1 p-3">{items.map(item => {
+      const href = localizedHref(locale, item.href);
+      const active = item.href === "/admin" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+      const Icon = item.icon;
+      return <Link key={item.href} href={href} title={item.label} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}><Icon size={18} /><span className="max-md:hidden">{item.label}</span></Link>;
+    })}</nav>
+    <Link href={localizedHref(locale, "/")} className="m-3 flex items-center gap-3 rounded-xl px-3 py-3 text-sm text-muted-foreground hover:bg-muted"><ArrowLeft size={18}/><span className="max-md:hidden">返回网站</span></Link>
+  </aside>;
 }

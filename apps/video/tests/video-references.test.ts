@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { maxVideoReferences, prepareVideoReferencePrompt, removeVideoReferenceToken } from "@/lib/video-references";
+import { hasVideoImageMention, maxVideoReferences, prepareVideoReferencePrompt, removeVideoReferenceToken } from "@/lib/video-references";
 
 describe("homepage video references", () => {
   it("uses the selected model's reference limit", () => {
@@ -12,6 +12,9 @@ describe("homepage video references", () => {
   });
 
   it("maps Chinese and English @ references to the uploaded image order", () => {
+    expect(hasVideoImageMention("以 @图片1 作为素材生成视频")).toBe(true);
+    expect(hasVideoImageMention("@视频1 作为动作参考")).toBe(false);
+    expect(prepareVideoReferencePrompt("以 @图片1 作为素材", 1, "image", "bytedance/seedance-2-5")).toEqual({ ok: true, prompt: "以 @Image1 作为素材" });
     expect(prepareVideoReferencePrompt("让 @图片2 跟随 @Image1", 2)).toEqual({
       ok: true,
       prompt: "让 image 2 跟随 image 1",

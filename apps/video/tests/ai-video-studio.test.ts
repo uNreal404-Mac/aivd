@@ -232,6 +232,19 @@ describe("buildGenerateRequest", () => {
     }
   });
 
+  it("sends a mentioned single image as a reference instead of a first frame", () => {
+    const settings = { ...defaultSettings(WAN), modelId: "bytedance/seedance-2-5", prompt: "Use image 1 as a style reference" };
+    const result = buildGenerateRequest(settings, "key-ref", "uploads/u/one.png", [], undefined, true);
+    expect(result).toMatchObject({ ok: true, body: { mode: "reference-to-video", imageUrls: ["uploads/u/one.png"] } });
+    if (result.ok) expect(result.body.imageUrl).toBeUndefined();
+
+    const start = buildGenerateRequest(settings, "key-frame", "uploads/u/one.png");
+    expect(start).toMatchObject({ ok: true, body: { mode: "image-to-video", imageUrl: "uploads/u/one.png" } });
+
+    expect(buildGenerateRequest({ ...defaultSettings(WAN), prompt: "image 1" }, "wan-ref", "uploads/u/one.png", [], undefined, true))
+      .toEqual({ ok: false, reason: "unsupported-image-reference" });
+  });
+
   it("sets body.model to the selected model id for every available model", () => {
     for (const model of STUDIO_MODELS.filter((item) => item.available)) {
       const result = buildGenerateRequest(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { appendCanvasMention } from "./canvas-mentions";
 
 export interface CanvasReference {
   id: string;
@@ -34,7 +35,7 @@ export function CanvasPrompt({ value, label, placeholder, zh, list, attach, chan
   useEffect(() => {
     if (!insert || lastInsert.current === insert.nonce) return;
     lastInsert.current = insert.nonce;
-    const next = [draft.trim(), insert.text].filter(Boolean).join("\n");
+    const next = appendCanvasMention(draft, insert.text);
     if (next.length > 5000) return;
     setDraft(next);
     change(next);

@@ -13,11 +13,16 @@ export function maxVideoReferences(modelId: string): number {
 
 const REFERENCE_TOKEN = /@(图片|image|视频|video)(\d+)(?!\d)/gi;
 
+/** An @ mention is a semantic reference, never a request to use frame one. */
+export function hasVideoImageMention(prompt: string): boolean {
+  return /@(图片|image)\d+(?!\d)/i.test(prompt);
+}
+
 export function prepareVideoReferencePrompt(prompt: string, count: number, kind: "image" | "video" = "image", modelId?: string):
   | { ok: true; prompt: string }
   | { ok: false; index: number } {
   let invalidIndex: number | null = null;
-  const seedanceTags = kind === "image" && count > 1 && (modelId?.startsWith("bytedance/seedance-2") || modelId === "seedance-2-5-flash");
+  const seedanceTags = kind === "image" && count > 0 && (modelId?.startsWith("bytedance/seedance-2") || modelId === "seedance-2-5-flash");
   const prepared = prompt.replace(REFERENCE_TOKEN, (_token, label: string, number: string) => {
     const index = Number(number);
     const tokenKind = /^(video|视频)$/i.test(label) ? "video" : "image";

@@ -13,6 +13,7 @@ import { HomeMediaPicker } from "@/components/hf/home-media-picker";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useCreditsShortfall } from "@/components/upgrade/credits-shortfall";
 import { useSession } from "@/lib/auth/client";
+import { trackClientEvent } from "@/lib/analytics-client";
 import { getMarketModel, imageResolution, marketCredits, marketModelsOf } from "@/ai/kie-market";
 import { uploadErrorText, uploadImage, validateImageFile } from "@/lib/image-to-video";
 import { submitMedia, useMediaJobs } from "@/lib/media-studio";
@@ -76,8 +77,7 @@ function AiImageStudioForm({
   const signIn = useSigninModal();
   const { data: session, isPending: sessionLoading } = useSession();
   const draftScope = session?.user?.id ? `image:${session.user.id}` : sessionLoading ? "image:loading" : "image";
-  const internalFree = process.env.NEXT_PUBLIC_IS_PREVIEW === "true" &&
-    session?.user?.isAdmin === true && session.user.isSuperAccount === true;
+  const internalFree = session?.user?.isSuperAccount === true;
   const [modelId, setModelId] = useState(getMarketModel(initialModel)?.kind === "image" ? initialModel : DEFAULT_IMAGE_MODEL.id);
   const model = getMarketModel(modelId) ?? IMAGE_MODELS[0];
   const options = model.options;
@@ -259,6 +259,7 @@ function AiImageStudioForm({
   const chooseModel = (id: string) => {
     const next = getMarketModel(id);
     if (!next) return;
+    if (id !== modelId) trackClientEvent("model_selected", { media_type: "image", model: id });
     setModelId(id);
     setAspect((current) => (next.options.aspects?.includes(current) ? current : (next.options.aspects?.[0] ?? "1:1")));
     setResolution((current) => imageResolution(next, current) ?? "");

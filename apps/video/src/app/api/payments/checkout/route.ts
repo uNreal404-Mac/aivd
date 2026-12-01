@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { safeReturnTo } from "@/lib/credit-return";
+import { recordAnalyticsEvent } from "@/lib/analytics-events";
 
 import { getProductById } from "@/config/credits";
 import { getCurrentUser } from "@/lib/auth";
@@ -96,5 +97,6 @@ export const POST = async (req: NextRequest) => {
     return NextResponse.json({ error: "checkout_failed" }, { status: 502 });
   }
 
+  await recordAnalyticsEvent({ name: "checkout_started", userId: user.id, eventKey: `checkout:${session.id}`, properties: { source: product.id } }).catch(() => undefined);
   return NextResponse.json({ url: session.url });
 };

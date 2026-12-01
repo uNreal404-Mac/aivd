@@ -4,6 +4,7 @@ import { Bookmark, Crosshair, Folder, FolderInput, History, Magnet, Music2, Plus
 import type { CanvasKind } from "@/lib/creative-space/canvas-graph";
 import { KIND_LABEL, kindIcon } from "./canvas-nodes";
 import { CanvasFloatingPanel } from "./canvas-floating-panel";
+import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
 export type CanvasPanel = "add" | "assets" | "history" | "sounds" | "locate" | "settings";
 const tools = [
@@ -37,12 +38,13 @@ export function CanvasDock({
   onTemplates: () => void;
   onImport: () => void;
 }) {
+  const overlayRef = useFixedOverlayWheel<HTMLDivElement>();
   const done = (action: () => void) => {
     onPanel(null);
     action();
   };
   return (
-    <div className="nc-dock-wrap">
+    <div ref={overlayRef} className="nc-dock-wrap">
       {open === "add" && (
         <CanvasFloatingPanel id="nc-add-elements" title={zh ? "添加元素" : "Add elements"} onClose={() => onPanel(null)} className="nc-add-floating" width={280}>
           {(["text", "image", "video", "audio", "agent", "group"] as const).map((kind) => {

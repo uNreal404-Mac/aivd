@@ -27,6 +27,12 @@
       "database_name": "dreamutopia-video-preview",
       "database_id": "2d38ed50-8b20-4d9e-bd2a-5b805762b8fa",
       "migrations_dir": "src/db/migrations"
+    },
+    {
+      "binding": "ADMIN_DB",
+      "database_name": "aivd-admin-preview",
+      "database_id": "8851d506-337c-402d-80a7-8053a736d660",
+      "migrations_dir": "src/db/admin-migrations"
     }
   ],
   "workers_dev": true,

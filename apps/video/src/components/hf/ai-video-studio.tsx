@@ -18,6 +18,7 @@ import { HomeMediaPicker } from "@/components/hf/home-media-picker";
 import { EFFECT_TEMPLATES, labelFor } from "@/lib/effects-data";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useSession } from "@/lib/auth/client";
+import { trackClientEvent } from "@/lib/analytics-client";
 import { errorMessage } from "@/lib/media-studio";
 import { useCreditsShortfall } from "@/components/upgrade/credits-shortfall";
 import { useCreditsStore } from "@/stores/credits-store";
@@ -50,7 +51,7 @@ import { findNavModel } from "@/lib/nav-models";
 import { findVideoPreset } from "@/lib/video-presets";
 import { marketImageNotice, marketInputNotice } from "@/lib/market-input-check";
 import { promptWithPreset } from "@/lib/video-presets";
-import { MAX_HOME_REFERENCES, maxVideoReferences, prepareVideoReferencePrompt, removeVideoReferenceToken, type UploadedVideoReference } from "@/lib/video-references";
+import { MAX_HOME_REFERENCES, hasVideoImageMention, maxVideoReferences, prepareVideoReferencePrompt, removeVideoReferenceToken, type UploadedVideoReference } from "@/lib/video-references";
 import { MediaViewer, useImageDrop, type ViewerItem } from "@/components/hf/studio-results";
 import { PresetCard, PresetLibrary } from "@/components/hf/video-studio/presets";
 import { ReferenceBlock, referenceToken, type ReferenceThumb } from "@/components/hf/video-studio/reference-block";
@@ -117,8 +118,7 @@ function AiVideoStudioForm({
   const { data: session, isPending: sessionLoading } = useSession();
   const draftScope = session?.user?.id ? `video:${session.user.id}` : sessionLoading ? "video:loading" : "video";
   const signedOut = !sessionLoading && !session;
-  const internalFree = process.env.NEXT_PUBLIC_IS_PREVIEW === "true" &&
-    session?.user?.isAdmin === true && session.user.isSuperAccount === true;
+  const internalFree = session?.user?.isSuperAccount === true;
   const canUseGeneration = generationEnabled || internalFree;
   const copy = isChinese
     ? {
@@ -306,13 +306,13 @@ function AiVideoStudioForm({
     if (next !== "create")
       setVisitedTools((previous) => (previous.includes(next) ? previous : [...previous, next]));
   }
-  function chooseMode(next: typeof tool, extend = extendMode) {
+  function chooseMode(next: typeof tool, extend = false) {
     visit(next);
     setExtendMode(extend);
     setPresetsOpen(false);
     setMediaPickerOpen(false);
     const url = new URL(window.location.href);
-    const mode = next === "create" ? (extend ? "extend" : "") : next;
+    const mode = extend ? "extend" : next === "edit" ? "edit" : "";
     url.searchParams.delete("mode");
     if (mode) url.searchParams.set("tool", mode);
     else url.searchParams.delete("tool");
@@ -331,8 +331,8 @@ function AiVideoStudioForm({
     const restoreMode = () => {
       const search = currentSearch();
       const mode = search.get("tool") ?? search.get("mode");
-      visit(mode === "edit" ? mode : "create");
-      if (mode !== "edit") setExtendMode(mode === "extend");
+      visit(mode === "edit" || mode === "extend" ? "edit" : "create");
+      setExtendMode(mode === "extend");
       setPresetsOpen(false);
       setMediaPickerOpen(false);
     };
@@ -674,6 +674,7 @@ function AiVideoStudioForm({
 
   function switchModel(id: string) {
     if (keyframeMode && id !== KLING_KEYFRAME_MODEL) return;
+    if (id !== catalogModelId) trackClientEvent("model_selected", { media_type: "video", model: id });
     if (id !== catalogModelId) mediaSelectionRevision.current += 1;
     if (id !== "wan2.6" && videoInput) { clearSelectedMedia(); setVideoInput(false); }
     setUpcoming(undefined);
@@ -806,9 +807,10 @@ function AiVideoStudioForm({
     // may already have created instead of charging a second time.
     const requestedSettings = videoInput ? { ...settings, audio: true, aspect: undefined } : settings;
     const keyframeKeys = keyframeMode ? frameKeys(frames) : undefined;
+    const referencedImage = !keyframeMode && !videoInput && hasVideoImageMention(settings.prompt);
     const signature = keyframeKeys
       ? JSON.stringify([settings.modelId, settings.duration, settings.resolution, settings.preset, preparedPrompt.prompt, keyframeKeys])
-      : JSON.stringify([requestedSettings, preparedPrompt.prompt, homeReferences.map((item) => item.key), imageKey, videoInput]);
+      : JSON.stringify([requestedSettings, preparedPrompt.prompt, homeReferences.map((item) => item.key), imageKey, videoInput, referencedImage]);
     try {
       // Keep the exact role assignment and normalized settings on a manual refresh after a lost answer.
       if (keyframeKeys && session?.user?.id) {
@@ -840,7 +842,7 @@ function AiVideoStudioForm({
       const keys = homeReferences.map(item => item.key);
       const result = await submitGeneration(
         { ...settings, prompt: preparedPrompt.prompt }, idempotencyKey, fetch,
-        keyframeMode || videoInput ? null : keys.length ? keys : imageKey, videoInput ? keys : [], session?.user?.id, keyframeKeys,
+        keyframeMode || videoInput ? null : keys.length ? keys : imageKey, videoInput ? keys : [], session?.user?.id, keyframeKeys, referencedImage,
       );
       // A rejection during recovery cannot tell us what happened to the original attempt.
       if (result.ok || (!recoveringRequest && result.code && result.code !== "NETWORK")) sessionStorage.removeItem(storageKey);
@@ -875,7 +877,7 @@ function AiVideoStudioForm({
       const submitted = buildGenerateRequest(
         { ...settings, prompt: preparedPrompt.prompt }, idempotencyKey,
         keyframeMode || videoInput ? null : keys.length ? keys : imageKey,
-        videoInput ? keys : [], keyframeKeys,
+        videoInput ? keys : [], keyframeKeys, referencedImage,
       );
       const submittedParameters = submitted.ok
         ? Object.fromEntries(Object.entries(submitted.body).filter(([key]) => key !== "prompt" && key !== "idempotencyKey"))
@@ -1221,20 +1223,20 @@ function AiVideoStudioForm({
       />
       <aside aria-label={copy.settings} className="vst-panel">
         <div className="vst-panel-head">
-          <div className="vtool-tabs" role="group" aria-label={isChinese ? "视频工作流" : "Video workflow"}>
+          <fieldset className="vtool-tabs" aria-label={isChinese ? "视频工作流" : "Video workflow"}>
             {([
               ["create", isChinese ? "创建视频" : "Create video"],
               ["edit", isChinese ? "编辑视频" : "Edit video"],
             ] as const).map(([mode, label]) => (
-              <button type="button" key={mode} aria-pressed={tool === mode} onClick={() => chooseMode(mode)}>
+              <button type="button" key={mode} aria-pressed={tool === mode} onClick={() => chooseMode(mode, false)}>
                 {label}
               </button>
             ))}
-          </div>
+          </fieldset>
         </div>
         <div className="vst-panel-scroll">
           {(["edit"] as const).filter((item) => visitedTools.includes(item)).map((item) => (
-            <div key={item} className="vtool-mode-pane" hidden={tool !== item}>
+            <div key={item} className="vtool-mode-pane" hidden={tool !== item || extendMode}>
               <VideoToolPanel
                 kind={item}
                 active={tool === item}
@@ -1242,7 +1244,7 @@ function AiVideoStudioForm({
                 owner={session?.user?.id}
                 enabled={canUseGeneration}
                 free={internalFree}
-                onExtend={() => chooseMode("create", true)}
+                onExtend={() => chooseMode("edit", true)}
                 onPending={trackToolPending}
                 onStarted={(uuid, prompt) => {
                   if (!mounted.current) return;
@@ -1253,6 +1255,16 @@ function AiVideoStudioForm({
               />
             </div>
           ))}
+          {extendMode && tool === "edit" ? <div className="vtool-extend-body"><ExtendPanel
+            key={session?.user?.id ?? "guest"}
+            locale={locale} source={extendSource} onSource={changeExtendSource} generationEnabled={canUseGeneration} freeGeneration={internalFree}
+            onPending={trackToolPending}
+            onStarted={job => {
+              setResults(previous => [{ id: job.uuid, videoUuid: job.uuid, status: "queued", prompt: job.prompt, createdAt: Date.now() }, ...previous]);
+              setActiveTab("History");
+              clearFilters();
+            }}
+          /></div> : null}
           <div className="vtool-create-body" hidden={tool !== "create"}>
           {extendMode ? (
             <div className="vst-preset-card vst-extend-cover">
@@ -1275,20 +1287,6 @@ function AiVideoStudioForm({
             onToggle={() => setPresetsOpen((open) => !open)}
           />
           )}
-        <fieldset className="vst-create-mode" aria-label={isChinese ? "视频工具" : "Video tool"}>
-          <button type="button" aria-pressed={!extendMode} onClick={() => chooseMode("create",false)}>{isChinese ? "全能参考" : "References"}</button>
-          <button type="button" disabled={uploading || submitting} aria-pressed={extendMode} onClick={() => chooseMode("create",true)}>{isChinese ? "延长视频" : "Extend video"}</button>
-        </fieldset>
-        <div className="vtool-extend-body" hidden={!extendMode}><ExtendPanel
-          key={session?.user?.id ?? "guest"}
-          locale={locale} source={extendSource} onSource={changeExtendSource} generationEnabled={canUseGeneration} freeGeneration={internalFree}
-          onPending={trackToolPending}
-          onStarted={job => {
-            setResults(previous => [{ id: job.uuid, videoUuid: job.uuid, status: "queued", prompt: job.prompt, createdAt: Date.now() }, ...previous]);
-            setActiveTab("History");
-            clearFilters();
-          }}
-        /></div>
         {!extendMode && <>
           {catalogModelId === "wan2.6" ? (
             <fieldset className="vst-reference-modes" aria-label={isChinese ? "参考素材类型" : "Reference type"}>
@@ -1481,7 +1479,7 @@ function AiVideoStudioForm({
               onClick={startGenerate}
               aria-busy={submitting || undefined}
               className="vst-generate"
-              title={internalFree ? (isChinese ? "内部测试账号免费" : "Free for internal test account") : selectedModelConnected ? copy.creditCostNote : copy.creditEstimateNote}
+              title={internalFree ? (isChinese ? "超级账号免费" : "Free for super account") : selectedModelConnected ? copy.creditCostNote : copy.creditEstimateNote}
             >
               <span className="vst-generate-label">
                 {submitting ? <Loader2 key="busy" data-swap className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
@@ -1519,12 +1517,12 @@ function AiVideoStudioForm({
         {activeTab === "History" && activeFilters.length > 0 ? <ActiveFilters zh={isChinese} filters={activeFilters} onClear={clearFilters} /> : null}
         <div className="vst-stage-body" key={historyKey}>
           {activeTab === "How it works" ? (
-            tool !== "create" || extendMode ? <ToolGuide kind={tool==="create" ? "extend" : tool} zh={isChinese}/> : <HowItWorks zh={isChinese} templatesHref={localizedHref(locale, "/templates")} />
+            tool !== "create" || extendMode ? <ToolGuide kind={extendMode ? "extend" : "edit"} zh={isChinese}/> : <HowItWorks zh={isChinese} templatesHref={localizedHref(locale, "/templates")} />
           ) : noMatch ? (
             <NoMatches zh={isChinese} onClear={clearFilters} />
           ) : shownResults.length === 0 ? (
             // Nothing made yet: the introduction, as on the reference.
-            tool !== "create" || extendMode ? <ToolGuide kind={tool==="create" ? "extend" : tool} zh={isChinese}/> : <HowItWorks zh={isChinese} templatesHref={localizedHref(locale, "/templates")} tip={false} />
+            tool !== "create" || extendMode ? <ToolGuide kind={extendMode ? "extend" : "edit"} zh={isChinese}/> : <HowItWorks zh={isChinese} templatesHref={localizedHref(locale, "/templates")} tip={false} />
           ) : (
             <ResultsGrid
               zh={isChinese}
@@ -1539,7 +1537,7 @@ function AiVideoStudioForm({
                 if (!source) return;
                 setPresetsOpen(false);
                 changeExtendSource(source);
-                chooseMode("create",true);
+                chooseMode("edit", true);
                 requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>(".xd-inline textarea")?.focus());
               }}
               onCanvas={(result) => {

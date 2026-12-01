@@ -25,7 +25,7 @@ import {
   Video,
   ZoomIn,
 } from "lucide-react";
-import { createContext, memo, useContext, useState, type ReactNode } from "react";
+import { createContext, memo, useContext, useRef, useState, type ReactNode } from "react";
 import { Handle, NodeResizer, NodeToolbar, Position, type NodeProps } from "reactflow";
 
 import type {
@@ -38,9 +38,11 @@ import type {
   TextData,
 } from "@/lib/creative-space/canvas-graph";
 import { inputTypes, outputType } from "@/lib/creative-space/canvas-graph";
+import { generatedDownloadUrl } from "@/lib/generated-download";
 import type { CanvasEditAction } from "../canvas-inpaint-modal";
 import { CanvasPrompt, type CanvasReference } from "./canvas-prompt";
 import { CanvasGenerationInspector } from "./canvas-generation-inspector";
+import { CanvasVideoPreview } from "./canvas-video-preview";
 import { CanvasTextEditor, CanvasTextInspector, CanvasTextPreview } from "./canvas-text-inspector";
 import { NodePins } from "./canvas-pins";
 import { choicesFor, modelsFor, withModel } from "./model-options";
@@ -232,10 +234,11 @@ function Shell({
   );
 }
 
-function MediaPreview({ media, url, id, alt }: { media: "image" | "video" | "audio"; url?: string; id: string; alt: string }) {
+function MediaPreview({ media, url, id, alt, generated = false }: { media: "image" | "video" | "audio"; url?: string; id: string; alt: string; generated?: boolean }) {
   const { videoHoverPlay, previewCanvasAssets, zh } = useActions();
   if (!url) return null;
   if (!previewCanvasAssets && media !== "audio") return <div className="nc-media nc-preview-disabled">{zh ? "素材预览已关闭" : "Asset preview is off"}</div>;
+  if (media === "video" && generated) return <CanvasVideoPreview key={url} url={url} zh={zh}/>;
   if (media === "video") return <video className="nc-media" src={url} controls muted playsInline preload="metadata" draggable={false} data-node-id={id}
     onMouseEnter={(event) => { if (videoHoverPlay) void event.currentTarget.play().catch(() => {}); }}
     onMouseLeave={(event) => { if (videoHoverPlay) event.currentTarget.pause(); }} />;
@@ -252,13 +255,14 @@ function ToolButton({ label, onClick, children, disabled }: { label: string; onC
 }
 
 /** Edit tools above a node that has a finished image or video. */
-function OutputTools({ id, media, url, selected }: { id: string; media: "image" | "video" | "audio"; url?: string; selected: boolean }) {
+function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, assetKey, snapshot = false }: { id: string; media: "image" | "video" | "audio"; url?: string; selected: boolean; resultUuid?: string; resultIndex?: number; assetKey?: string; snapshot?: boolean }) {
   const actions = useActions();
   const { zh } = actions;
   if (!url) return null;
+  const downloadUrl = resultUuid ? generatedDownloadUrl(resultUuid, resultIndex) : assetKey ? `/api/v1/creative-space/asset?key=${encodeURIComponent(assetKey)}&download=1` : url;
   return (
     <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} className="nc-node-tools">
-      {media === "image" ? (
+      {media === "image" && !snapshot ? (
         <>
           <ToolButton label={zh ? "局部重绘" : "Inpaint"} onClick={() => actions.edit(id, "inpaint")}><Paintbrush className="h-4 w-4" /></ToolButton>
           <ToolButton label={zh ? "消除" : "Erase"} onClick={() => actions.edit(id, "erase")}><Eraser className="h-4 w-4" /></ToolButton>
@@ -276,7 +280,7 @@ function OutputTools({ id, media, url, selected }: { id: string; media: "image" 
       {media === "video" ? (
         <ToolButton label={zh ? "截取当前帧" : "Capture frame"} onClick={() => actions.captureFrame(id)}><Camera className="h-4 w-4" /></ToolButton>
       ) : null}
-      <a className="nc-tool" href={url} target="_blank" rel="noreferrer" download title={zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"}>
+      <a className="nc-tool" href={downloadUrl} download title={zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"}>
         <Download className="h-4 w-4" />
       </a>
     </NodeToolbar>
@@ -314,8 +318,8 @@ export const MediaNode = memo(function MediaNode({ id, data, selected }: NodePro
   const missing = !data.url && !data.busy;
   return (
     <>
-      <OutputTools id={id} media={data.media} url={data.url} selected={selected} />
-      {selected && data.media !== "audio" && !data.busy && <NodeToolbar position={Position.Bottom} className="nc-node-tools">
+      <OutputTools id={id} media={data.media} url={data.url} selected={selected} resultUuid={data.resultUuid} resultIndex={data.resultIndex} assetKey={data.assetKey} snapshot={data.snapshot} />
+      {selected && data.media !== "audio" && !data.snapshot && !data.busy && <NodeToolbar position={Position.Bottom} className="nc-node-tools">
         <label className="nc-replace">
           {replacing ? <Loader2 className="nc-spin" size={15} /> : <Replace size={15} />}
           {zh ? "替换素材" : "Replace asset"}
@@ -448,14 +452,18 @@ export const GenerateNode = memo(function GenerateNode({ id, data, selected }: N
   const { zh, patch } = actions;
   const urls = data.urls ?? [];
   const index = Math.min(data.resultIndex ?? 0, Math.max(0, urls.length - 1));
-  const url = data.status === "done" ? urls[index] : undefined;
+  const lastCompleted = useRef<{ url: string; uuid?: string; index: number } | null>(null);
+  const completedUrl = data.status === "done" ? urls[index] : undefined;
+  if (completedUrl) lastCompleted.current = { url: completedUrl, uuid: data.resultUuid, index };
+  const shown = completedUrl ? lastCompleted.current : data.status === "running" || data.status === "submitting" || data.status === "failed" ? lastCompleted.current : null;
+  const url = shown?.url;
   const Icon = kindIcon(data.kind);
   return (
     <>
-      <OutputTools id={id} media={data.kind} url={url} selected={selected} />
+      <OutputTools id={id} media={data.kind} url={url} selected={selected} resultUuid={shown?.uuid} resultIndex={shown?.index} />
       <Shell id={id} data={data} selected={selected} status={data.status}>
         <div className={`nc-preview nc-preview-${data.kind}`} style={data.kind === "audio" ? undefined : { width: frameWidth(data.aspect), minHeight: frameHeight(data.aspect) }}>
-          {url ? <MediaPreview media={data.kind} url={url} id={id} alt={data.prompt || data.title} /> : null}
+          {url ? <MediaPreview media={data.kind} url={url} id={id} alt={data.prompt || data.title} generated /> : null}
           {!url ? (
             <span className={`nc-empty${data.status === "failed" ? " is-error" : ""}`} role={data.status === "failed" ? "alert" : undefined}>
               {data.status === "submitting" || data.status === "running" ? (

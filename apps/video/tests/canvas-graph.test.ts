@@ -74,6 +74,14 @@ describe("idempotency key for a node's request", () => {
 });
 
 describe("stored upload keys", () => {
+  it("keeps the video snapshot marker after saving and reopening", () => {
+    const source = at("frame", { kind: "media", media: "image", title: "frame.png", mime: "image/png", assetKey: "uploads/u/frame.png", snapshot: true });
+    const graph = toStoredGraph([source], []);
+    expect(graph.nodes[0].data).toMatchObject({ snapshot: true });
+    const restored = fromStoredGraph(graph, "?");
+    expect(restored.nodes[0].data).toMatchObject({ snapshot: true });
+  });
+
   it("never writes a URL as an asset key, and skips media with nothing to point at", () => {
     const graph = toStoredGraph(
       [

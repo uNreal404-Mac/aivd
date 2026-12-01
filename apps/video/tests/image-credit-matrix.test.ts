@@ -647,3 +647,15 @@ it("waives an image batch for a verified preview super-admin", async () => {
   expect(await getHoldRow(failed.videoUuid)).toBeNull();
   expect(await countTransactions(failed.videoUuid, CreditTransType.REFUND)).toBe(0);
 });
+
+it("waives an image batch for a regular super account without a credit balance", async () => {
+  vi.stubEnv("NEXT_PUBLIC_IS_PREVIEW", "false");
+  const id = uniqueUserId();
+  await db.insert(users).values({ id, name: id, email: id + "@example.test", isAdmin: false, isSuperAccount: true });
+  const job = await videoService.generateMedia({ userId: id, ...batch });
+  expect(job.creditsUsed).toBe(0);
+  expect(await getHoldRow(job.videoUuid)).toBeNull();
+  await finish(job.videoUuid, "success", urls(batch.count));
+  expect(await getVideoRow(job.videoUuid)).toMatchObject({ status: "COMPLETED", creditsUsed: 0 });
+  expect(await getHoldRow(job.videoUuid)).toBeNull();
+});

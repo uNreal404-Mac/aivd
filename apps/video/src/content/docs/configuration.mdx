@@ -17,13 +17,7 @@ All configuration is centralized in `src/config/pricing-user.ts`. You only need 
 
 ### Setting Up Admin User
 
-Add your email to `.env.local`:
-
-```env
-ADMIN_EMAIL="your-email@example.com"
-```
-
-After logging in with that email, the system automatically grants admin permissions.
+Bind a separate `ADMIN_DB` D1 database, apply the admin migrations, and initialize the administrator with `scripts/seed-admin.mjs`. See the [Admin Dashboard Guide](/docs/admin-guide). The administrator account is independent of website accounts.
 
 ### Admin Dashboard
 
@@ -238,14 +232,11 @@ export const NEW_USER_GIFT = {
 
 ### Setting Up Admin
 
-**Step 1:** Add your email to `.env.local`:
-```env
-ADMIN_EMAIL="your-email@example.com"
-```
+**Step 1:** Apply the independent admin database migrations.
 
-**Step 2:** Login with that email
+**Step 2:** Initialize the administrator with `scripts/seed-admin.mjs`.
 
-**Step 3:** Access the admin dashboard at `/[locale]/admin`
+**Step 3:** Sign in at `/[locale]/admin-login`.
 
 ### Method 1: Command Line Scripts (For Testing)
 
@@ -307,13 +298,13 @@ Access the admin dashboard to:
 
 **Endpoint:** `POST /api/v1/admin/credits/add`
 
-**Authentication:** Requires admin role (`isAdmin: true`)
+**Authentication:** Requires an independent admin session.
 
 **Request Body:**
 ```json
 {
   "credits": 100,
-  "userId": "optional-user-id",
+  "userId": "target-user-id",
   "expiryDays": 365,
   "remark": "Test credits"
 }
@@ -322,7 +313,7 @@ Access the admin dashboard to:
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `credits` | number | ✅ Yes | Amount of credits to add (must be > 0) |
-| `userId` | string | No | Target user ID (defaults to current admin user) |
+| `userId` | string | ✅ Yes | Target user ID |
 | `expiryDays` | number | No | Credit validity period (default: 365) |
 | `remark` | string | No | Transaction note |
 
@@ -331,12 +322,12 @@ Access the admin dashboard to:
 After logging in as admin:
 
 ```javascript
-// Add credits to current user
+// Add test credits to a specified user
 await fetch('/api/v1/admin/credits/add', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   credentials: 'include',
-  body: JSON.stringify({ credits: 100, remark: 'Test' })
+  body: JSON.stringify({ userId: 'target-user-id', credits: 100, remark: 'Test' })
 })
 ```
 

@@ -71,6 +71,21 @@ export const users = sqliteTable("user", {
   isSuperAccount: boolean("isSuperAccount").default(false).notNull(),
 });
 
+/** First-party product events. Business outcomes remain in their source tables. */
+export const analyticsEvents = sqliteTable("analytics_events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  eventName: text("event_name").notNull(),
+  anonymousId: text("anonymous_id"),
+  userId: text("user_id"),
+  eventKey: text("event_key").unique(),
+  properties: text("properties").default("{}").notNull(),
+  occurredAt: timestamp("occurred_at").default(sql`(unixepoch())`).notNull(),
+}, (table) => [
+  index("analytics_events_name_time_idx").on(table.eventName, table.occurredAt),
+  index("analytics_events_user_time_idx").on(table.userId, table.occurredAt),
+  index("analytics_events_anonymous_time_idx").on(table.anonymousId, table.occurredAt),
+]);
+
 export const creemSubscriptions = sqliteTable(
   "creem_subscriptions",
   {
