@@ -6,14 +6,25 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SAMPLE_PREVIEW_VERSION, notify, postFeishuWebhook, redactSecrets, webhookUrlsFromEnv } from "./feishu-notify.mjs";
+import {
+  SAMPLE_PREVIEW_VERSION,
+  notify,
+  postFeishuWebhook,
+  redactSecrets,
+  repoContextFromGitLog,
+  rewriteChanges,
+  webhookUrlsFromEnv,
+} from "./feishu-notify.mjs";
 import {
   areaFromPath,
   buildPreviewVersionCard,
   buildRepoUpdateCard,
   commitHeadline,
   formatBeijingTime,
+  llmConfigFromEnv,
   repoContextFromPushEvent,
+  scrubForLlm,
+  summarizeChangesWithLlm,
 } from "./feishu-version-cards.mjs";
 import {
   classifyDeployment,
@@ -207,6 +218,69 @@ check(webhookUrlsFromEnv({ FEISHU_WEBHOOK_URL: `${HOOK_A}\n${HOOK_B}, ${HOOK_A}`
   check(again.sent === 0 && posted.length === 0, "second run sends nothing new");
   const none = await runWatch({ env: { FEISHU_WEBHOOK_URL: HOOK_A }, fetchImpl, log: () => {} });
   check(none.skipped === true, "no Cloudflare secrets → skipped");
+}
+
+// ---- DeepSeek rewrite ----
+{
+  const ds = llmConfigFromEnv({ DEEPSEEK_API_KEY: "ds-test" });
+  check(ds?.provider === "DeepSeek" && ds.baseUrl === "https://api.deepseek.com" && ds.model === "deepseek-chat", "DEEPSEEK_API_KEY alone → DeepSeek defaults");
+  check(llmConfigFromEnv({ DEEPSEEK_API_KEY: "ds-test", DEEPSEEK_MODEL: "deepseek-reasoner" }).model === "deepseek-reasoner", "DEEPSEEK_MODEL overrides model");
+  check(llmConfigFromEnv({}) === null, "no key → no model");
+  check(llmConfigFromEnv({ LLM_BASE_URL: "https://x.test/v1", LLM_MODEL: "m", LLM_API_KEY: "k" })?.provider === "大模型", "generic LLM_* still works");
+  check(scrubForLlm("Fix login for dev@example.com see https://a.test/x 0123456789abcdef0123") === "Fix login for see", "scrub removes email, URL, hash");
+
+  const calls = [];
+  const okFetch = async (url, init) => {
+    calls.push({ url, init });
+    return { ok: true, json: async () => ({ choices: [{ message: { content: "1. 首页换了新图\n- 视频导航加了悬停面板\n" } }] }) };
+  };
+  const env = { DEEPSEEK_API_KEY: "ds-test" };
+  const lines = await summarizeChangesWithLlm(["Swap homepage hero images by a@b.co", "Add hover panel"], ["首页"], { env, fetchImpl: okFetch });
+  check(JSON.stringify(lines) === JSON.stringify(["首页换了新图", "视频导航加了悬停面板"]), "DeepSeek reply parsed into clean lines");
+  check(calls[0]?.url === "https://api.deepseek.com/chat/completions", "calls DeepSeek chat completions");
+  const body = JSON.parse(calls[0].init.body);
+  check(body.model === "deepseek-chat" && !JSON.stringify(body).includes("a@b.co"), "request uses deepseek-chat and carries no email");
+  check(calls[0].init.headers.authorization === "Bearer ds-test", "key only in Authorization header");
+
+  const badFetch = async () => ({ ok: false, status: 401, json: async () => ({}) });
+  const throwFetch = async () => { throw new Error("network down"); };
+  check((await summarizeChangesWithLlm(["x"], [], { env, fetchImpl: badFetch })) === null, "HTTP error → null");
+  check((await summarizeChangesWithLlm(["x"], [], { env, fetchImpl: throwFetch })) === null, "network error → null");
+  const hang = (url, init) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(new Error("aborted"))));
+  check((await summarizeChangesWithLlm(["x"], [], { env, fetchImpl: hang, timeoutMs: 20 })) === null, "timeout → null");
+
+  const ctx = { changes: ["Add hover panel"], areas: ["首页"] };
+  const fb = await rewriteChanges(ctx, { env, fetchImpl: badFetch });
+  check(fb.card.summaryFallback === true && !fb.card.changes && /没有返回/.test(fb.status), "rewrite failure keeps original headlines");
+  const good = await rewriteChanges(ctx, { env, fetchImpl: okFetch });
+  check(good.card.summaryBy === "DeepSeek" && good.card.changes.length === 2, "rewrite success marks DeepSeek");
+  const none = await rewriteChanges(ctx, { env: {}, fetchImpl: okFetch });
+  check(!none.card.changes && !none.card.summaryFallback, "no key → original headlines, no fallback note");
+
+  const card = JSON.stringify(buildRepoUpdateCard({ repo: "o/r", sha: "abc1234", changes: good.card.changes, originalChanges: ctx.changes, summaryBy: "DeepSeek", showOriginal: true, sample: true }));
+  check(card.includes("更新说明由 DeepSeek 整理") && card.includes("原始提交标题") && card.includes("（样例）"), "repo card shows DeepSeek note, originals, sample tag");
+  const fbCard = JSON.stringify(buildRepoUpdateCard({ repo: "o/r", sha: "abc1234", changes: ctx.changes, summaryFallback: true }));
+  check(fbCard.includes("大模型这次没有返回") && fbCard.includes("Add hover panel"), "fallback card shows English headline and note");
+  const pv = JSON.stringify(buildPreviewVersionCard({ ...SAMPLE_PREVIEW_VERSION, summaryBy: "DeepSeek" }));
+  check(pv.includes("更新说明由 DeepSeek 整理"), "preview card notes DeepSeek");
+
+  const fakeLog = () => "\x1eaaa111\x1f2026-11-30T18:00:00Z\x1fSwap homepage images (#18)\nsrc/index.html\n\n\x1ebbb222\x1f2026-11-30T17:00:00Z\x1fAdd kie hourly report (#17)\nscripts/kie.mjs\n";
+  const gctx = repoContextFromGitLog({ GITHUB_REPOSITORY: "o/r" }, { run: fakeLog });
+  check(gctx?.changes?.length === 2 && gctx.changes[0].startsWith("Swap homepage images") && gctx.fileCount === 2, "git log → sample context");
+  check(repoContextFromGitLog({}, { run: () => { throw new Error("no git"); } }) === null, "git log failure → null");
+
+  const posted = [];
+  const hookFetch = async (url, init) => {
+    if (String(url).includes("deepseek")) return okFetch(url, init);
+    posted.push(JSON.parse(init.body));
+    return { ok: true, status: 200, text: async () => '{"code":0}', json: async () => ({ code: 0 }) };
+  };
+  const res = await notify("sample", { env: { FEISHU_WEBHOOK_URL: HOOK_A, DEEPSEEK_API_KEY: "ds-test" }, fetchImpl: hookFetch, gitContext: gctx });
+  check(posted.length === 2 && JSON.stringify(posted[1]).includes("更新说明由 DeepSeek 整理") && /DeepSeek 已改写/.test(res.llm), "sample with DeepSeek sends version card + Chinese repo sample");
+  posted.length = 0;
+  const res2 = await notify("sample", { env: { FEISHU_WEBHOOK_URL: HOOK_A, DEEPSEEK_API_KEY: "ds-test" }, fetchImpl: async (url, init) => (String(url).includes("deepseek") ? badFetch() : hookFetch(url, init)), gitContext: gctx });
+  check(posted.length === 2 && JSON.stringify(posted[1]).includes("Swap homepage images") && /没有返回/.test(res2.llm), "sample still sends when DeepSeek fails");
+  check(redactSecrets("key ds-test leaked", { DEEPSEEK_API_KEY: "ds-test" }).includes("ds-test") === false, "DeepSeek key redacted from errors");
 }
 
 if (fail.length) {

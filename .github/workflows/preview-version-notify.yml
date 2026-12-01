@@ -3,7 +3,7 @@
 # (vX.Y), the Cloudflare version, who shipped it (GitHub username) and what changed.
 #
 # Secrets: CLOUDFLARE_API_TOKEN (Workers Scripts: Read), CLOUDFLARE_ACCOUNT_ID, FEISHU_WEBHOOK_URL.
-# Optional: FEISHU_UPLOADER_MAP, LLM_BASE_URL / LLM_MODEL / LLM_API_KEY.
+# Optional: FEISHU_UPLOADER_MAP, DEEPSEEK_API_KEY (or LLM_BASE_URL / LLM_MODEL / LLM_API_KEY).
 # Without the Cloudflare secrets the job does nothing and succeeds.
 # Only reads from Cloudflare; never deploys or changes the site.
 name: Preview version notify
@@ -48,6 +48,8 @@ jobs:
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_MODEL: ${{ secrets.LLM_MODEL }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ secrets.DEEPSEEK_MODEL }}
           GITHUB_TOKEN: ${{ github.token }}
           PREVIEW_STATE_FILE: .preview-version-state/state.json
         run: node scripts/cf-deploy-watch.mjs

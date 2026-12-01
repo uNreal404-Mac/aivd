@@ -186,7 +186,7 @@ export function buildPreviewVersionCard(info) {
 
   elements.push({
     tag: "note",
-    elements: [{ tag: "plain_text", content: "版本号按 Cloudflare 每次上线登记 · 时间为北京时间" }],
+    elements: [{ tag: "plain_text", content: [summaryNote(info), "版本号按 Cloudflare 每次上线登记 · 时间为北京时间"].filter(Boolean).join(" · ") }],
   });
 
   return {
@@ -197,6 +197,12 @@ export function buildPreviewVersionCard(info) {
       elements,
     },
   };
+}
+
+function summaryNote(info) {
+  if (info.summaryBy) return `更新说明由 ${info.summaryBy} 整理`;
+  if (info.summaryFallback) return "大模型这次没有返回，显示原始提交标题";
+  return "";
 }
 
 /**
@@ -218,18 +224,22 @@ export function buildRepoUpdateCard(info) {
   ];
   const lines = changeLines(info.changes);
   if (lines.length) elements.push(md(`**这次更新了什么**\n${lines.join("\n")}`));
+  if (info.showOriginal && info.originalChanges?.length) {
+    const original = info.originalChanges.slice(0, 8).map((line) => `· ${line}`);
+    elements.push(md(`<font color='grey'>原始提交标题：\n${original.join("\n")}</font>`));
+  }
   const scope = scopeLine(info);
   if (scope) elements.push(md(scope));
   if (info.compareUrl) elements.push({ tag: "action", actions: [button("查看代码改动", info.compareUrl, "primary")] });
   elements.push({
     tag: "note",
-    elements: [{ tag: "plain_text", content: "仓库更新不会自动上线预览站；预览站每次上线会另发「预览站更新」卡片 · 北京时间" }],
+    elements: [{ tag: "plain_text", content: [summaryNote(info), "仓库更新不会自动上线预览站；预览站每次上线会另发「预览站更新」卡片 · 北京时间"].filter(Boolean).join(" · ") }],
   });
   return {
     msg_type: "interactive",
     card: {
       config: { wide_screen_mode: true },
-      header: { template: "blue", title: { tag: "plain_text", content: `仓库更新 · ${info.repo}` } },
+      header: { template: "blue", title: { tag: "plain_text", content: `仓库更新 · ${info.repo}${info.sample ? "（样例）" : ""}` } },
       elements,
     },
   };
@@ -268,26 +278,61 @@ export function chatCompletionsUrl(baseUrl) {
   return /\/chat\/completions$/i.test(base) ? base : `${base}/chat/completions`;
 }
 
+export const DEEPSEEK_BASE_URL = "https://api.deepseek.com";
+export const DEEPSEEK_DEFAULT_MODEL = "deepseek-chat";
+
+/**
+ * Which OpenAI-compatible model rewrites the change list. DEEPSEEK_API_KEY alone is enough
+ * (base URL and model default to DeepSeek); otherwise LLM_BASE_URL / LLM_MODEL / LLM_API_KEY.
+ * Returns null when nothing is configured.
+ */
+export function llmConfigFromEnv(env = process.env) {
+  const deepseekKey = String(env?.DEEPSEEK_API_KEY || "").trim();
+  if (deepseekKey) {
+    return {
+      provider: "DeepSeek",
+      baseUrl: String(env?.DEEPSEEK_BASE_URL || "").trim() || DEEPSEEK_BASE_URL,
+      model: String(env?.DEEPSEEK_MODEL || "").trim() || DEEPSEEK_DEFAULT_MODEL,
+      apiKey: deepseekKey,
+    };
+  }
+  const baseUrl = String(env?.LLM_BASE_URL || "").trim();
+  const model = String(env?.LLM_MODEL || "").trim();
+  const apiKey = String(env?.LLM_API_KEY || "").trim();
+  if (!baseUrl || !model || !apiKey) return null;
+  return { provider: /deepseek/i.test(baseUrl) ? "DeepSeek" : "大模型", baseUrl, model, apiKey };
+}
+
+/** Only the headline text goes to the model: strip emails, long hashes and URLs first. */
+export function scrubForLlm(line) {
+  return String(line || "")
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "")
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\b[0-9a-f]{12,40}\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * Optional: rewrite commit headlines into short Chinese lines. Returns null when no LLM is
  * configured or the call fails, so callers keep the deterministic headlines.
  */
-export async function summarizeChangesWithLlm(changes, areas, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
-  const baseUrl = String(env?.LLM_BASE_URL || "").trim();
-  const model = String(env?.LLM_MODEL || "").trim();
-  const apiKey = String(env?.LLM_API_KEY || "").trim();
-  if (!baseUrl || !model || !apiKey || !changes?.length || typeof fetchImpl !== "function") return null;
+export async function summarizeChangesWithLlm(changes, areas, { env = process.env, fetchImpl = globalThis.fetch, timeoutMs = 20000 } = {}) {
+  const config = llmConfigFromEnv(env);
+  const cleaned = (changes || []).map(scrubForLlm).filter(Boolean);
+  if (!config || !cleaned.length || typeof fetchImpl !== "function") return null;
+  const { baseUrl, model, apiKey } = config;
   const prompt = [
     "下面是一个 AI 视频网站这次更新的 Git 提交标题和涉及的页面。",
     "请用简体中文写 1 到 5 条给团队看的更新说明，每条一句话、不超过 30 个字，说用户能看到的变化，",
     "不要出现人名、邮箱、提交编号或分支名。每行一条，不要编号和多余的话。",
     `涉及：${(areas || []).join("、") || "未知"}`,
     "提交标题：",
-    ...changes.slice(0, 30).map((line) => `- ${line}`),
+    ...cleaned.slice(0, 30).map((line) => `- ${line}`),
   ].join("\n");
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     const response = await fetchImpl(chatCompletionsUrl(baseUrl), {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },

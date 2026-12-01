@@ -25,6 +25,7 @@ import {
   buildPreviewVersionCard,
   headlinesFromCommits,
   summarizeChangesWithLlm,
+  llmConfigFromEnv,
 } from "./feishu-version-cards.mjs";
 
 export const PREVIEW = {
@@ -278,9 +279,16 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
 
     let changes = git?.changes || [];
     const areas = areasFromFiles(git?.files || []);
+    let summaryBy = "";
+    let summaryFallback = false;
     if (changes.length && !rollback) {
       const rewritten = await summarizeChangesWithLlm(changes, areas, { env, fetchImpl });
-      if (rewritten) changes = rewritten;
+      if (rewritten) {
+        changes = rewritten;
+        summaryBy = llmConfigFromEnv(env)?.provider || "";
+      } else if (llmConfigFromEnv(env)) {
+        summaryFallback = true;
+      }
     }
     if (rollback) changes = [];
 
@@ -303,6 +311,8 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
       commitUrl: git?.commitUrl || "",
       compareUrl: rollback ? "" : git?.compareUrl || "",
       changes,
+      summaryBy,
+      summaryFallback,
       commitCount: rollback ? 0 : git?.commitCount || 0,
       fileCount: rollback ? 0 : git?.files?.length || 0,
       areas: rollback ? [] : areas,
