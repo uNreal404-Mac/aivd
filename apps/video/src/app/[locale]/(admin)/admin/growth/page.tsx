@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getGrowthData } from "@/lib/admin/growth";
 import { localizedHref } from "@/lib/locale-path";
+import { countryName } from "@/lib/visitor-country";
 
 export const dynamic = "force-dynamic";
 
@@ -43,7 +44,7 @@ export default async function AdminGrowthPage({ params, searchParams }: { params
     <div className="grid gap-5 xl:grid-cols-2"><Panel id="sources" title="流量来源" note="来源取首次访问时记录的 UTM 来源或站外引荐域名。"><Table columns={["来源","访客","浏览量"]} rows={sourceRows} /></Panel><Panel id="landing" title="落地页" note="取该浏览器首次记录的页面路径。"><Table columns={["路径","访客"]} rows={landingRows} /></Panel></div>
     <Panel id="pages" title="所有页面浏览" note="排除管理页；路径为实际访问记录。"><Table columns={["页面路径","独立访客","浏览量"]} rows={data.allPages.map(row => [row.label,row.visitors,row.pageviews])} /></Panel>
     <div id="attribution" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="source-attribution" title="按首次来源统计注册与付费" note="付费用户指所选时段注册且有确认付费记录的用户；无法关联匿名浏览器的用户归入来源未知。"><Table columns={["首次来源","注册用户","付费用户"]} rows={data.sourceAttribution.map(row => [row.label,row.signups,row.paying])} /></Panel><Panel id="landing-attribution" title="按落地页统计注册与付费"><Table columns={["首次落地页","注册用户","付费用户"]} rows={data.landingAttribution.map(row => [row.label,row.signups,row.paying])} /></Panel></div>
-    <div id="geography" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="devices" title="设备类型" note="设备由访问请求的浏览器标识推断；历史记录缺失时显示未知。"><Table columns={["设备","访客"]} rows={data.devices.map(row => [row.label,row.visitors])} /></Panel><Panel id="countries" title="访问国家或地区" note="国家或地区由 Cloudflare 请求信息记录；历史记录缺失时显示未知。"><Table columns={["国家或地区","访客"]} rows={data.countries.map(row => [row.label === "未知" ? row.label : (() => { try { return new Intl.DisplayNames(["zh-CN"], { type: "region" }).of(row.label) || row.label; } catch { return row.label; } })(),row.visitors])} /></Panel></div>
+    <div id="geography" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="devices" title="设备类型" note="设备由访问请求的浏览器标识推断；历史记录缺失时显示未知。"><Table columns={["设备","访客"]} rows={data.devices.map(row => [row.label,row.visitors])} /></Panel><Panel id="countries" title="访问国家或地区" note="使用首次访问的 Cloudflare 地区；若首次记录缺失，则使用该浏览器之后最早记录的实际地区。采集前完全没有地区记录的访客仍显示未知。"><Table columns={["国家或地区","访客"]} rows={data.countries.map(row => [countryName(row.label),row.visitors])} /></Panel></div>
     <Panel id="journeys" title="搜索来源访客路径" note="展示最近 50 位搜索来源访客，包含并标记已识别的管理员浏览器；时间为洛杉矶时间，秒数是各页面相对本次可观测访问起点的间隔，末次浏览不等于实际离站时间。"><Table columns={["首次可见时间（洛杉矶）","来源","国家或地区","设备","页面数","可观测跨度","管理员浏览器","访问路径"]} rows={data.journeys.map(row => [new Date(row.landed * 1000).toLocaleString("zh-CN", { timeZone: "America/Los_Angeles", hour12: false }),row.source,row.country,row.device,row.pages,`${row.observedSeconds} 秒`,row.adminBrowser ? "是" : "否",row.journey])} /></Panel>
     <p className="text-xs text-muted-foreground">数据范围：近 {days} 天。来源、国家、设备、15 秒停留、主动预览等字段在采集启用前无法补录；缺失字段显示“未知”或无记录。</p>
   </div>;

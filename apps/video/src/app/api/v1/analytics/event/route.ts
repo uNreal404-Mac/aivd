@@ -4,7 +4,7 @@ import { getAuthUser } from "@/lib/api/auth";
 import { CLIENT_EVENTS, recordAnalyticsEvent } from "@/lib/analytics-events";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { getAdminPrincipal } from "@/lib/admin/session";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { requestCountry } from "@/lib/visitor-country";
 
 const limiter = createRateLimiter({ limit: 60, windowMs: 60_000, maxKeys: 10_000 });
 const schema = z.object({
@@ -24,15 +24,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const user = await getAuthUser(request).catch(() => null);
-  let country: string | undefined;
-  try {
-    country = getCloudflareContext().cf?.country;
-  } catch {
-    country = undefined;
-  }
+  const country = requestCountry(request);
   const agent = request.headers.get("user-agent") || "";
   const device = /iPad|Tablet/i.test(agent) ? "平板" : /Mobi|Android|iPhone/i.test(agent) ? "手机" : "桌面";
+  const clientProperties = Object.fromEntries(Object.entries(parsed.data.properties ?? {}).filter(([key]) => key !== "country" && key !== "device"));
   await recordAnalyticsEvent({ name: parsed.data.name, userId: user?.id, anonymousId: parsed.data.anonymousId,
-    eventKey: parsed.data.eventKey, properties: { ...parsed.data.properties, ...(country ? { country } : {}), device } });
+    eventKey: parsed.data.eventKey, properties: { ...clientProperties, ...(country ? { country } : {}), device } });
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }

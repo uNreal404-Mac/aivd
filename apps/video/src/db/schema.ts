@@ -67,6 +67,7 @@ export const users = sqliteTable("user", {
   image: text("image"),
   createdAt: timestamp("createdAt").default(sql`(unixepoch())`).notNull(),
   updatedAt: timestamp("updatedAt").default(sql`(unixepoch())`).notNull(),
+  registrationCountry: text("registrationCountry"),
   isAdmin: boolean("isAdmin").default(false).notNull(),
   isSuperAccount: boolean("isSuperAccount").default(false).notNull(),
 });

@@ -1,4 +1,5 @@
 import { analyticsDb } from "@/lib/analytics-events";
+import { normalizeCountry } from "@/lib/visitor-country";
 
 type EventRow = { id: number; name: string; anonymousId: string | null; userId: string | null; properties: string; occurredAt: number };
 type FirstRow = { anonymousId: string; properties: string; occurredAt: number };
@@ -62,6 +63,11 @@ export async function getGrowthData(days: number) {
 
   const adminIds = new Set(adminRows.map(row => row.anonymousId));
   const first = new Map(firstRows.map(row => [row.anonymousId, { ...props(row.properties), occurredAt: row.occurredAt }]));
+  const observedCountry = new Map<string, string>();
+  for (const row of events) {
+    const country = normalizeCountry(props(row.properties).country);
+    if (row.anonymousId && country && !observedCountry.has(row.anonymousId)) observedCountry.set(row.anonymousId, country);
+  }
   const userVisitor = new Map<string, string>();
   for (const row of links) if (!userVisitor.has(row.userId)) userVisitor.set(row.userId, row.anonymousId);
 
@@ -81,7 +87,7 @@ export async function getGrowthData(days: number) {
     if (!visit) {
       visit = { id: key, source: touch?.utm_source || touch?.source || p.utm_source || p.source || "来源未知",
         landing: touch?.path || (row.name === "page_view" ? p.path : undefined) || "路径未知",
-        country: touch?.country || p.country || "未知", device: touch?.device || p.device || "未知",
+        country: normalizeCountry(touch?.country) || (row.anonymousId && observedCountry.get(row.anonymousId)) || normalizeCountry(p.country) || "未知", device: touch?.device || p.device || "未知",
         firstAt: row.occurredAt, originalAt: touch?.occurredAt || row.occurredAt, pages: [], events: new Set() };
       visits.set(key, visit);
     }
@@ -164,7 +170,7 @@ export async function getGrowthData(days: number) {
     const source = touch?.utm_source || touch?.source || "来源未知";
     if (!isSearchSource(source)) continue;
     const p = props(row.properties);
-    const visit = searchVisits.get(row.anonymousId) || { source, country: touch?.country || p.country || "未知", device: touch?.device || p.device || "未知", pages: [] };
+    const visit = searchVisits.get(row.anonymousId) || { source, country: normalizeCountry(touch?.country) || observedCountry.get(row.anonymousId) || normalizeCountry(p.country) || "未知", device: touch?.device || p.device || "未知", pages: [] };
     visit.pages.push({ path: p.path || "路径未知", at: row.occurredAt });
     searchVisits.set(row.anonymousId, visit);
   }
