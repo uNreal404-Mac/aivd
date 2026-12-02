@@ -61,8 +61,8 @@ export function modelsHubDoc(zh: boolean): HubDoc {
     crumb: zh ? "AI 模型" : "Models",
     title: zh ? "AI 视频、图片与音频模型总览与价格" : "AI Video, Image & Audio Models Directory",
     description: zh
-      ? `一站查看 aivd.ai 上线全部 ${live.length} 款 AI 视频、图片与音频模型：Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0、Nano Banana Pro、Suno V6 实时积分与参数。`
-      : `Browse all ${live.length} live AI video, image and audio models on aivd.ai — Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0, Nano Banana Pro & Suno V6 with live credits.`,
+      ? `一站查看 aivd.ai 上线全部 ${live.length} 款 AI 视频、图片与语音模型：Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0、Nano Banana Pro、Eleven v3 实时积分。`
+      : `Browse all ${live.length} live AI video, image and voice models on aivd.ai — Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0, Nano Banana Pro & Eleven v3 credits.`,
     h1: zh ? "AI 视频、图片与音频模型总览" : "Live AI Video, Image & Audio Models",
     answer: zh
       ? `aivd.ai 当前共上线 ${live.length} 款可立即生成的模型（${videoRows.length} 款视频模型、${imageRows.length} 款图像模型、${audioRows.length} 款音频与配音模型），全部共用同一个积分余额。${gift ? `新账号注册即送 ${gift} 免费积分；` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，无需订阅），月付套餐 US$${plan.priceUsd}/月起，每次生成前明码显示积分，失败自动退回。`
@@ -82,7 +82,7 @@ export function modelsHubDoc(zh: boolean): HubDoc {
       },
       {
         id: "hub-audio-models",
-        heading: zh ? `在线 AI 配音与音乐模型（${audioRows.length} 款）` : `Live AI audio & voice models (${audioRows.length})`,
+        heading: zh ? `在线 AI 配音与语音模型（${audioRows.length} 款）` : `Live AI audio & voice models (${audioRows.length})`,
         columns: zh ? ["模型", "核心特点", "起步积分", "套餐内约合"] : ["Model", "Highlights", "Starting credits", "Est. plan cost"],
         rows: audioRows,
       },
@@ -93,13 +93,13 @@ export function modelsHubDoc(zh: boolean): HubDoc {
           "需要原生声音和电影质感：优先对比 Veo 3.1、Seedance 2.5 与 Wan 3.0，在提示词里直接写出环境音或台词。",
           "需要同一人物或商品跨镜头一致：先用 Nano Banana Pro 或 Seedream 5.5 出清晰参考图，再交给 Kling 4.0 生成连续镜头。",
           "想低成本快速测 5–10 条脚本创意：先用 Grok Imagine（30 积分起）或 Wan 3.0（35 积分起）试镜，定稿后再切旗舰模型出高清成片。",
-          "无声视频补配音与背景音乐：直接在同账号调用 Eleven v3 配音和 Suno V6 生成原创配乐，无需开多份会员。",
+          "无声视频补配音与多语言旁白：直接在同账号调用 Eleven v3、Eleven Multilingual v2 或 Gemini 3.8 Flash TTS，无需开多份会员。",
         ]
       : [
           "For native synced audio and cinematic motion: compare Veo 3.1, Seedance 2.5 and Wan 3.0, describing ambience or dialogue directly in the prompt.",
           "For consistent characters or products across shots: generate crisp reference assets with Nano Banana Pro or Seedream 5.5, then animate them in Kling 4.0.",
           "For fast, low-cost prompt testing: prototype 5–10 variations on Grok Imagine or Wan 3.0 before spending higher credits on final 1080p/2K renders.",
-          "For silent video clips: add Eleven v3 narration and original Suno V6 music using the exact same credit balance.",
+          "For silent video clips: add natural Eleven v3, Eleven Multilingual v2 or Gemini 3.8 Flash TTS voiceovers using the exact same credit balance.",
         ],
     faqs: zh
       ? [
@@ -109,7 +109,7 @@ export function modelsHubDoc(zh: boolean): HubDoc {
           },
           {
             q: "哪些模型支持同步生成声音？",
-            a: "视频模型中的 Veo 3.1、Seedance 2.5、Seedance 2.5 Flash、Wan 3.0 和 Grok Imagine 1.5 支持画面与声音同步生成；无声视频也可配 ElevenLabs 或 Suno 音频。",
+            a: "视频模型中的 Veo 3.1、Seedance 2.5、Seedance 2.5 Flash、Wan 3.0 和 Grok Imagine 1.5 支持画面与声音同步生成；无声视频也可配 ElevenLabs 或 Gemini TTS 语音旁白。",
           },
           {
             q: "表格里的“套餐内约合”是怎么算的？",
@@ -127,7 +127,7 @@ export function modelsHubDoc(zh: boolean): HubDoc {
           },
           {
             q: "Which video models generate native sound?",
-            a: "Veo 3.1, Seedance 2.5, Seedance 2.5 Flash, Wan 3.0 and Grok Imagine 1.5 support synchronized audio alongside the video. Silent models can be paired with ElevenLabs and Suno on the same balance.",
+            a: "Veo 3.1, Seedance 2.5, Seedance 2.5 Flash, Wan 3.0 and Grok Imagine 1.5 support synchronized audio alongside the video. Silent models can be paired with ElevenLabs and Gemini TTS voiceovers on the same balance.",
           },
           {
             q: "How is the estimated plan cost calculated?",
@@ -156,11 +156,11 @@ export function compareHubDoc(zh: boolean): HubDoc {
   return {
     path: "/compare",
     crumb: zh ? "模型对比" : "Compare",
-    title: zh ? "AI 视频模型两两对比：价格、画质与声音" : "AI Video Model Comparisons: Cost & Sound",
+    title: zh ? "AI 视频模型对比：价格、画质与声音" : "AI Video Model Comparisons: Cost & Sound",
     description: zh
       ? `并排对比 Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0、MiniMax H3 与 Grok Imagine 的每条积分、分辨率、时长与原声能力。`
       : `Side-by-side comparisons of Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0, MiniMax H3 & Grok Imagine: real credit cost, sound, length and resolution.`,
-    h1: zh ? "AI 视频模型对比中心" : "AI Video Model Comparisons",
+    h1: zh ? "AI 视频模型对比 — 参数与价格实测" : "AI Video Model Comparisons",
     answer: zh
       ? `不知道选哪款 AI 视频模型？这里把 aivd.ai 上最受关注的 ${pages.length} 组旗舰模型做了逐项实测参数与价格横评。每组对比表都直接读取自站内实时模型与积分配置，涵盖时长、最高分辨率、是否支持同步原声、参考图上限和单条起步积分；${gift ? `新账号送 ${gift} 积分，` : ""}也支持 US$${pack.priceUsd} 起一次性积分包，你可以用同一句提示词在两个模型各跑一条直接对比效果。`
       : `Not sure which AI video model fits your shot? Browse ${pages.length} live side-by-side comparisons built directly from aivd.ai's model and credit config — covering clip length, max resolution, native sound, reference images and per-clip credits. ${gift ? `New accounts start with ${gift} free credits and ` : ""}one-time packs start at US$${pack.priceUsd}, so you can test the exact same prompt across two models on one credit balance.`,
@@ -183,13 +183,14 @@ export function compareHubDoc(zh: boolean): HubDoc {
         }),
       },
     ],
-    guideHeading: zh ? "选模型时的 4 条实战判断标准" : "Four practical rules for choosing a video model",
+    guideHeading: zh ? "选模型时的 5 条实战判断标准" : "Four practical rules for choosing a video model",
     guidePoints: zh
       ? [
-          "先看是否需要同步声音：需要画面自带环境声、音效或台词，优先比较 Veo 3.1、Seedance 2.5 和 Wan 3.0。",
-          "再看是否需要人物/商品一致性：多镜头需要同一主角或同一件产品，优先选支持多参考图的 Kling 4.0。",
-          "再看单条预算与试镜频率：前期打磨提示词先用 Grok Imagine 或 Wan 3.0 控成本，定稿后再换高画质旗舰模型。",
-          "同提示词实测最靠谱：任何参数表都不如用同一句提示词各跑 1 条来得直观，同一积分钱包下切换零摩擦。",
+          "先看是否需要同步声音：需要画面自带环境声、音效或台词，优先比较 Veo 3.1、Seedance 2.5 和 Wan 3.0，直接在提示词里描述声音层次，后期省去大量配音找音效时间。",
+          "再看是否需要人物/商品一致性：多镜头需要同一主角或同一件产品保持服装、脸型与包装细节稳定，优先选支持多张参考图输入的 Kling 4.0。",
+          "再看单条预算与试镜频率：前期打磨提示词、测运镜节奏先用 Grok Imagine 或 Wan 3.0 控成本，脚本定稿后再换高画质旗舰模型出 1080p 或 2K 终版。",
+          "关注单条时长与画面比例：短视频投放选 9:16 竖屏，品牌宣传片选 16:9 横屏；需要 15–30 秒长镜头叙事时优先对照 Seedance 2.5、Kling 4.0 与 Wan 3.0。",
+          "同提示词实测最靠谱：任何参数表都不如用同一句提示词各跑 1 条来得直观，aivd.ai 同一积分钱包下切换零摩擦，上游失败自动退回积分。",
         ]
       : [
           "Decide on native audio first: if you want ambience, foley or dialogue generated with the video, compare Veo 3.1, Seedance 2.5 and Wan 3.0.",
@@ -209,11 +210,15 @@ export function compareHubDoc(zh: boolean): HubDoc {
           },
           {
             q: "为什么有些模型没有列进对比？",
-            a: "我们只对比当前真实可在线生成的视频模型，不拿未上线或无法体验的模型充数。",
+            a: "我们只对比当前真实可在线生成的视频模型，不拿未上线或无法体验的模型充数；如果某个模型暂时下线，对应对比组合也会自动隐藏。",
           },
           {
             q: "商业项目最推荐哪一组模型组合？",
             a: "常见高效组合是：Grok Imagine / Wan 3.0 快速试分镜 + Kling 4.0 锁人物商品一致性 + Veo 3.1 / Seedance 2.5 出高清有声主镜头。",
+          },
+          {
+            q: "不同模型生成的成片在商用授权和水印政策上有区别吗？",
+            a: "没有区别。aivd.ai 全站视频模型产出的短片均支持商用，付费订阅套餐与按量积分包均提供无水印导出，生成前明码显示积分，无任何隐藏费用。",
           },
         ]
       : [
@@ -245,6 +250,7 @@ export function compareHubDoc(zh: boolean): HubDoc {
 
 export function alternativesHubDoc(zh: boolean): HubDoc {
   const { plan, pack, gift } = lowestPlanAndPack();
+  const liveVideoCount = LANDING_MODELS.filter((model) => model.live && model.kind === "video").length;
   const pages = ALTERNATIVE_SLUGS.map((slug) => alternativePage(slug, zh)).filter(
     (page): page is NonNullable<typeof page> => Boolean(page),
   );
@@ -252,11 +258,11 @@ export function alternativesHubDoc(zh: boolean): HubDoc {
   return {
     path: "/alternatives",
     crumb: zh ? "替代方案" : "Alternatives",
-    title: zh ? "AI 视频平台替代方案：按量付费多模型对比" : "AI Video Generator Alternatives: Pay As You Go",
+    title: zh ? "AI 视频平台替代方案：按量付费对比" : "AI Video Generator Alternatives: Pay As You Go",
     description: zh
-      ? `对比 Higgsfield、Pollo AI、Kling AI 与 Runway 的多模型替代方案。aivd.ai 支持 US$${pack.priceUsd} 起一次性积分包，一站运行 12 款视频模型。`
-      : `Compare multi-model alternatives to Higgsfield, Pollo AI, Kling AI & Runway. One-time credit packs from US$${pack.priceUsd} on aivd.ai with 12 live video models.`,
-    h1: zh ? "AI 视频生成器替代方案对比" : "AI Video Generator Alternatives",
+      ? `对比 Higgsfield、Pollo AI、Kling AI 与 Runway 的多模型替代方案。aivd.ai 支持 US$${pack.priceUsd} 起一次性积分包，一站运行 ${liveVideoCount} 款视频模型。`
+      : `Compare multi-model alternatives to Higgsfield, Pollo AI, Kling AI & Runway. One-time credit packs from US$${pack.priceUsd} on aivd.ai with ${liveVideoCount} live video models.`,
+    h1: zh ? "AI 视频平台替代方案 — 按量付费多模型对比" : "AI Video Generator Alternatives",
     answer: zh
       ? `很多创作者不想同时维护 3–4 份按月扣费的 AI 视频订阅。这里整理了针对 Higgsfield、Pollo AI、Kling AI 与 Runway 的客观替代对比：每页都明确写出什么时候继续留用原平台、什么时候切换到 aivd.ai 更划算。在 aivd.ai，${gift ? `新账号送 ${gift} 免费积分，` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，不用订阅），月付套餐 US$${plan.priceUsd}/月起，生成前明码标价、失败自动退回积分。`
       : `Many creators switch to aivd.ai to avoid paying three or four separate monthly AI video subscriptions. Each guide below objectively compares aivd.ai against Higgsfield, Pollo AI, Kling AI and Runway — including when staying with the original tool still makes sense. On aivd.ai, ${gift ? `new accounts start with ${gift} free credits, ` : ""}one-time credit packs start at US$${pack.priceUsd} (365-day validity, no subscription), monthly plans start at US$${plan.priceUsd}/mo, costs show upfront, and failed runs auto-refund.`,
@@ -304,7 +310,11 @@ export function alternativesHubDoc(zh: boolean): HubDoc {
           },
           {
             q: "同一个余额除了视频，还能生图和配音吗？",
-            a: "可以，Nano Banana Pro、Seedream 5.5、Midjourney V8.1、ElevenLabs 配音和 Suno V6 音乐全部共用同一个余额。",
+            a: "可以，Nano Banana Pro、Seedream 5.5、Midjourney V8.1、ElevenLabs 配音与 Gemini 3.8 Flash TTS 语音模型全部共用同一个积分余额。",
+          },
+          {
+            q: "从其他平台迁移到 aivd.ai 需要重写全部提示词吗？",
+            a: "不需要。你原来在 Kling、Runway、Higgsfield 或 Pollo AI 里打磨好的中英文提示词、人物设定与参考图都可以直接带入 aivd.ai，在同一个页面并排对比不同模型的成片效果。",
           },
         ]
       : [
@@ -324,7 +334,7 @@ export function alternativesHubDoc(zh: boolean): HubDoc {
           },
           {
             q: "Does the same balance also cover images and audio?",
-            a: "Yes — Nano Banana Pro, Seedream 5.5, Midjourney V8.1, ElevenLabs voiceovers and Suno V6 music all share one credit wallet.",
+            a: "Yes — Nano Banana Pro, Seedream 5.5, Midjourney V8.1, ElevenLabs voiceovers and Gemini 3.8 Flash TTS all share one credit wallet.",
           },
         ],
     related: [
