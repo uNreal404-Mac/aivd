@@ -75,9 +75,10 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
       {close => <InspectorOptions label={label} value={value} options={options} set={v => { patch({ [type]: v }); close(); }}/>}
     </InspectorMenu>;
   };
+  const references = <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading}
+    onMention={(ref, role) => setMention(current => ({ text: canvasMention(ref.token, role), nonce: (current?.nonce ?? 0) + 1 }))}/>;
   return <InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
-    <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading}
-      onMention={(ref, role) => setMention(current => ({ text: canvasMention(ref.token, role), nonce: (current?.nonce ?? 0) + 1 }))}/>
+    {!isVideo && references}
     {isVideo && <div className="nci-directions" role="group" aria-label={zh ? "视频创作选项" : "Video creative direction"}>
       {VIDEO_DIRECTIONS.map(direction => {
         const Icon = directionIcons[direction.key];
@@ -102,6 +103,7 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
         </InspectorMenu>;
       })}
     </div>}
+    {isVideo && references}
     {!isVideo && <div className="nci-styles">
       <InspectorMenu label={zh ? "风格转绘" : "Restyle reference"} triggerClass="nci-small" disabled={!attached.length} button={<>{zh ? "风格转绘" : "Restyle"}<WandSparkles/></>}>
         {close => (zh ? ["水彩画", "电影写实", "铅笔素描", "剪纸"] : ["Watercolor", "Cinematic realism", "Pencil sketch", "Paper cutout"]).map(style =>

@@ -136,7 +136,7 @@ type FlowNode = Node<CanvasData>;
 type CanvasSummary = { id: string; name: string; updatedAt: string | number };
 type SaveState = "idle" | "local" | "dirty" | "saving" | "saved" | "error";
 type LinkOrigin = { id: string; side: "source" | "target"; type?: PortType };
-type Menu = { x: number; y: number; flow: { x: number; y: number }; from?: LinkOrigin; panel?: "pane" | "node"; palette?: boolean; id?: string };
+type Menu = { x: number; y: number; flow: { x: number; y: number }; from?: LinkOrigin; panel?: "pane" | "node"; palette?: boolean; refs?: boolean; saveTargets?: boolean; id?: string };
 type Toast = { text: string; error?: boolean; undoKey?: string };
 
 const DRAFT_KEY = "aivd:node-canvas:draft";
@@ -290,6 +290,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const groupRunRef = useRef<{ id: string; controller: AbortController; pending?: string } | null>(null);
   const [groupProgress, setGroupProgress] = useState<{ index: number; total: number } | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  const [addAnchor, setAddAnchor] = useState<{ screen: { x: number; y: number }; flow: { x: number; y: number } } | null>(null);
   const [edgeMenu, setEdgeMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerScope, setPickerScope] = useState<"canvas" | "global">("canvas");
@@ -921,7 +922,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     const targets = [...new Set(ids)].filter((id) => canvases.some((item) => item.id === id));
     if (!targets.length) return false;
     const question = targets.length === 1
-      ? L("删除这个画布？画布里的生成结果仍保留在「我的作品」。", "Delete this canvas? Its results stay in My creations.")
+      ? L(`删除画布「${canvases.find((item) => item.id === targets[0])?.name ?? titleRef.current}」？画布里的生成结果仍保留在「我的作品」。`, `Delete canvas “${canvases.find((item) => item.id === targets[0])?.name ?? titleRef.current}”? Its results stay in My creations.`)
       : L(`删除选中的 ${targets.length} 个画布？生成结果仍保留在「我的作品」。`, `Delete ${targets.length} selected canvases? Their results stay in My creations.`);
     if (!window.confirm(question)) return false;
     if (targets.includes(canvasIdRef.current ?? "") && !(await readyToLeave())) return false;
@@ -1976,6 +1977,49 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     finally { if (current()) setDownloading(false); }
   }, [L, canvasFetch, downloading, lifetime, say]);
 
+  const saveSelectionToCanvas = useCallback(async (targetId: string) => {
+    const picked = selectionWithChildren(nodesRef.current);
+    if (!picked.length || !userId) return;
+    try {
+      const response = await canvasFetch(`/api/v1/creative-space/workflows/${encodeURIComponent(targetId)}`, { cache: "no-store" });
+      const body = await response.json().catch(() => null);
+      if (!response.ok || !body?.success) throw new Error();
+      const workflow = body.data.workflow;
+      const originalGraph = workflow.graph as Record<string, unknown>;
+      const target = fromStoredGraph(originalGraph, unknownRequest);
+      const ids = new Map(picked.map((node) => [node.id, newId()]));
+      const roots = picked.filter((node) => !node.parentNode || !ids.has(node.parentNode));
+      const minX = Math.min(...roots.map((node) => absolute(node).x));
+      const minY = Math.min(...roots.map((node) => absolute(node).y));
+      const startX = target.nodes.reduce((max, node) => Math.max(max, node.position.x + (node.width ?? 300)), 0) + (target.nodes.length ? 80 : 0);
+      const copies = picked.map((node) => {
+        const parentNode = node.parentNode ? ids.get(node.parentNode) : undefined;
+        const data = isGen(node.data) ? copyGenerationSettings(node.data, "duplicate") : node.data;
+        const position = parentNode ? node.position : { x: startX + absolute(node).x - minX, y: absolute(node).y - minY };
+        return { ...node, id: ids.get(node.id)!, data, parentNode, position, selected: false } as GraphNode;
+      });
+      const wires = edgesRef.current.filter((edge) => ids.has(edge.source) && ids.has(edge.target))
+        .map((edge) => ({ id: newId(), source: ids.get(edge.source)!, target: ids.get(edge.target)! }));
+      const added = toStoredGraph(copies, wires);
+      if (added.nodes.length !== copies.length) {
+        say(L("选中的素材尚未上传，无法保存到其他画布", "Upload the selected media before saving it to another canvas"), true);
+        return;
+      }
+      const graph = { ...originalGraph, version: 2,
+        nodes: [...(originalGraph.nodes as unknown[]), ...added.nodes],
+        edges: [...(originalGraph.edges as unknown[]), ...added.edges] };
+      const saved = await canvasFetch(`/api/v1/creative-space/workflows/${encodeURIComponent(targetId)}`, {
+        method: "PUT", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: workflow.name, graph, baseRevision: originalGraph.revision ?? 0 }),
+      });
+      if (!saved.ok) throw new Error();
+      say(L(`已保存到「${workflow.name}」`, `Saved to “${workflow.name}”`));
+      void syncList();
+    } catch {
+      say(L("保存到其他画布失败，请重试", "Could not save to the other canvas. Try again."), true);
+    }
+  }, [L, absolute, canvasFetch, say, syncList, unknownRequest, userId]);
+
   const align = useCallback(
     (mode: "row" | "column" | "grid") => {
       const group = nodesRef.current.find((node) => node.selected && node.data.kind === "group");
@@ -2496,11 +2540,13 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     return { left: Math.max(4, Math.min(Math.max(point.x - box.left, 8), box.width - width - 4)), top: Math.max(4, Math.min(Math.max(point.y - box.top, 8), box.height - height - 4)) };
   };
   const palettePosition = (point: Menu) => {
-    const parent = toLocal(point, 210, 240);
+    const parent = toLocal(point, 210, point.panel === "node" ? 390 : 240);
     if (!point.panel) return toLocal(point);
     const width = flowBox.current?.clientWidth ?? window.innerWidth;
     const left = parent.left + 216;
-    return { left: left + 210 <= width ? left : Math.max(4, parent.left - 216), top: toLocal(point, 210, 325).top };
+    const boxHeight = flowBox.current?.clientHeight ?? window.innerHeight;
+    const offset = point.saveTargets ? 120 : point.refs ? 90 : 0;
+    return { left: left + 210 <= width ? left : Math.max(4, parent.left - 216), top: Math.max(4, Math.min(parent.top + offset, boxHeight - 245)) };
   };
   const creatableKinds: CanvasKind[] = ["text", "image", "video", "agent", "group"];
   const link = menu?.from;
@@ -2508,6 +2554,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const menuKinds = (targetKind ? creatableKinds.filter((kind) => kind !== "group" && inputTypes(targetKind).includes(kind === "agent" ? "text" : kind as PortType)) : link?.type ? kindsAccepting(link.type) : creatableKinds).filter((kind) => kind !== "audio");
   const openContext = (event: ReactMouseEvent, id?: string) => {
     event.preventDefault();
+    event.stopPropagation();
+    setPanel(null);
     const point = { x: event.clientX, y: event.clientY };
     if (id && !nodesRef.current.find((node) => node.id === id)?.selected) {
       replaceGraph(nodesRef.current.map((node) => ({ ...node, selected: node.id === id })), edgesRef.current);
@@ -2658,7 +2706,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
               onConnect={onConnect}
               onConnectStart={onConnectStart}
               onConnectEnd={onConnectEnd}
-              onNodeContextMenu={(event) => { event.preventDefault(); setMenu(null); setPanel("add"); }}
+              onNodeContextMenu={(event, node) => openContext(event, node.id)}
               onSelectionContextMenu={(event) => event.preventDefault()}
               onPaneContextMenu={(event) => openContext(event)}
               nodeDragThreshold={3}
@@ -2667,8 +2715,18 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
               selectNodesOnDrag={viewOptions.dragSelect}
               onNodeDragStop={onNodeDragStop}
               onEdgeClick={(event, edge) => setEdgeMenu({ id: edge.id, x: event.clientX, y: event.clientY })}
-              onPaneClick={() => {
+              onPaneClick={(event) => {
                 flowBox.current?.focus({ preventScroll: true });
+                if (event.detail === 2) {
+                  const point = { x: event.clientX, y: event.clientY };
+                  setAddAnchor({
+                    screen: { x: Math.max(8, Math.min(point.x, window.innerWidth - 288)), y: Math.max(8, Math.min(point.y, window.innerHeight - 390)) },
+                    flow: flow.screenToFlowPosition(point),
+                  });
+                  setMenu(null);
+                  setPanel("add");
+                  return;
+                }
                 if (Date.now() - menuOpenedAt.current > 300) setMenu(null);
                 setEdgeMenu(null);
                 setPanel(null);
@@ -2728,8 +2786,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
               <button type="button" aria-label={L("平移 (H)","Pan (H)")} title={L("平移 (H)","Pan (H)")} className={selectMode ? "" : "is-on"} onClick={() => setSelectMode(false)} aria-pressed={!selectMode}><Hand size={16}/></button>
             </div>
             <button ref={helpWheel} className="nc-help-button nc-round" type="button" aria-label={L("快捷键","Keyboard shortcuts")} title={L("快捷键","Keyboard shortcuts")} onClick={() => setShortcutsOpen(true)}><Keyboard size={16}/></button>
-            <CanvasDock zh={zh} open={panel} onPanel={setPanel} snap={viewOptions.snap} onSnap={() => setViewOptions(v => ({ ...v, snap: !v.snap }))}
-              onCreate={kind => createKind(kind, viewCenter())} onUpload={() => fileInput.current?.click()} onTemplates={() => setTemplatesOpen(true)} onImport={() => openPicker("global")} />
+            <CanvasDock zh={zh} open={panel} onPanel={(next) => { setAddAnchor(null); setPanel(next); }} addPosition={addAnchor?.screen} snap={viewOptions.snap} onSnap={() => setViewOptions(v => ({ ...v, snap: !v.snap }))}
+              onCreate={kind => createKind(kind, addAnchor ? { x: addAnchor.flow.x - 140, y: addAnchor.flow.y - 100 } : viewCenter())} onUpload={() => fileInput.current?.click()} onTemplates={() => setTemplatesOpen(true)} onImport={() => openPicker("global")} />
             {selected.length > 0 && <button className="nc-round nc-touch-actions" type="button"
               aria-label={L("选中节点操作", "Selected node actions")} aria-haspopup="menu" aria-expanded={menu?.panel === "node"}
               onClick={(event) => {
@@ -2795,11 +2853,19 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
             ) : null}
 
             {menu?.panel ? <GraphContextMenu
-              style={toLocal(menu, 210, menu.panel === "node" ? 330 : 240)}
-              zh={zh} node={menu.id ? nodeById(menu.id)?.data : undefined} count={selected.length}
+              style={toLocal(menu, 210, menu.panel === "node" ? 390 : 240)}
+              zh={zh} node={menu.id ? nodeById(menu.id)?.data : undefined}
               canUndo={canUndo} canRedo={canRedo} canPaste={Boolean(clipboard.current)}
+              canViewRefs={Boolean(menu.id && directInputs(menu.id, nodesRef.current as GraphNode[], edgesRef.current).length)}
+              canSaveTo={Boolean(userId && canvases.some((canvas) => canvas.id !== canvasId))}
+              canDownload={selected.some((node) => (node.data.kind === "text" && Boolean(node.data.text)) || hasOutput(node.data))}
+              onHoverAdd={() => { if (!menu.palette) setMenu({ ...menu, palette: true, refs: false, saveTargets: false }); }}
+              onHoverRefs={() => { if (!menu.refs) setMenu({ ...menu, palette: false, refs: true, saveTargets: false }); }}
+              onHoverSave={() => { if (!menu.saveTargets) setMenu({ ...menu, palette: false, refs: false, saveTargets: true }); }}
               onAction={(action) => {
-                if (action === "add") { setMenu({ ...menu, palette: !menu.palette }); return; }
+                if (action === "add") { setMenu({ ...menu, palette: true }); return; }
+                if (action === "refs") { setMenu({ ...menu, palette: false, refs: true, saveTargets: false }); return; }
+                if (action === "save-to") { setMenu({ ...menu, palette: false, refs: false, saveTargets: true }); return; }
                 setMenu(null);
                 if (action === "asset") fileInput.current?.click();
                 if (action === "site-asset") openPicker("global");
@@ -2809,11 +2875,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
                 if (action === "refresh") void resolveAll();
                 if (action === "copy") copySelection();
                 if (action === "duplicate") duplicateSelected();
-                if (action === "group") groupSelected();
-                if (action === "ungroup" && menu.id) ungroup(menu.id);
                 if (action === "delete") deleteSelected();
-                if (action === "save") saveTemplate((menu.id && nodeById(menu.id)?.data.title) || title);
-                if ((action === "title" || action === "annotation") && menu.id) editField({ id: menu.id, field: action });
+                if (action === "download") void downloadSelection();
               }}
             /> : null}
             {menu && (!menu.panel || menu.palette) ? (
@@ -2843,6 +2906,18 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
                 ) : null}
               </div>
             ) : null}
+            {menu?.panel === "node" && menu.refs ? <div className="nc-menu nc-palette" style={palettePosition(menu)} role="menu" aria-label={L("引用节点", "Reference nodes")}>
+              <span className="nc-menu-title">{L("引用节点", "Reference nodes")}</span>
+              {directInputs(menu.id!, nodesRef.current as GraphNode[], edgesRef.current).map((node) => <button type="button" role="menuitem" key={node.id} onClick={() => { setMenu(null); focusNode(node as FlowNode); }}>
+                {(() => { const Icon = kindIcon(node.data.kind); return <Icon className="h-4 w-4" />; })()}{node.data.title || KIND_LABEL[node.data.kind][zh ? "zh" : "en"]}
+              </button>)}
+            </div> : null}
+            {menu?.panel === "node" && menu.saveTargets ? <div className="nc-menu nc-palette" style={palettePosition(menu)} role="menu" aria-label={L("保存到其他画布", "Save to another canvas")}>
+              <span className="nc-menu-title">{L("选择画布", "Choose canvas")}</span>
+              {canvases.filter((canvas) => canvas.id !== canvasId).map((canvas) => <button type="button" role="menuitem" key={canvas.id} onClick={() => { setMenu(null); void saveSelectionToCanvas(canvas.id); }}>
+                <Layers className="h-4 w-4" /><span className="nc-menu-ellipsis">{canvas.name}</span>
+              </button>)}
+            </div> : null}
 
             {edgeMenu ? (
               <button type="button" className="nc-edge-cut" style={toLocal(edgeMenu, 0, 0)} onClick={() => disconnect(edgeMenu.id)}>

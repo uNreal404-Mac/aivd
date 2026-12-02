@@ -26,6 +26,7 @@ export function CanvasDock({
   onUpload,
   onTemplates,
   onImport,
+  addPosition,
 }: {
   zh: boolean;
   open: CanvasPanel | null;
@@ -36,6 +37,7 @@ export function CanvasDock({
   onUpload: () => void;
   onTemplates: () => void;
   onImport: () => void;
+  addPosition?: { x: number; y: number };
 }) {
   const overlayRef = useFixedOverlayWheel<HTMLDivElement>();
   const done = (action: () => void) => {
@@ -45,7 +47,7 @@ export function CanvasDock({
   return (
     <div ref={overlayRef} className="nc-dock-wrap">
       {open === "add" && (
-        <CanvasFloatingPanel id="nc-add-elements" title={zh ? "添加元素" : "Add elements"} onClose={() => onPanel(null)} className="nc-add-floating" width={280}>
+        <CanvasFloatingPanel id="nc-add-elements" title={zh ? "添加元素" : "Add elements"} onClose={() => onPanel(null)} className="nc-add-floating" width={280} initialPosition={addPosition}>
           {(["text", "image", "video", "agent", "group"] as const).map((kind) => {
             const Icon = kindIcon(kind);
             return (

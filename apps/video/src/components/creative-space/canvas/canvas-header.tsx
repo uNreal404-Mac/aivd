@@ -153,6 +153,11 @@ export function CanvasHeader(p: Props) {
           </button>
         )}
         <button type="button" className="nc-rename-canvas" onClick={() => { setOpen(null); setRenaming(true); }} aria-label={l("重命名画布", "Rename canvas")} title={l("重命名画布", "Rename canvas")}><Pencil size={14} /></button>
+        <button type="button" className="nc-delete-canvas" disabled={!p.canvasId || deleting} onClick={() => {
+          if (!p.canvasId) return;
+          setOpen(null);
+          p.onDeleteCanvas(p.canvasId);
+        }} aria-label={l("删除当前画布", "Delete current canvas")} title={l("删除当前画布", "Delete current canvas")}><Trash2 size={14} /></button>
         <output className="nc-status-icon" aria-label={p.save} title={p.save}>
           <Status size={15} />
         </output>
@@ -176,13 +181,9 @@ export function CanvasHeader(p: Props) {
                 <Layers size={15} /><span>{c.name}</span>
               </label>
             ) : (
-                <div className="nc-canvas-list-row" key={c.id}>
-                  <button type="button" onClick={() => act(() => p.onChoose(c.id))}>
-                    <Layers size={15} /><span title={c.name}>{c.name}</span>{p.canvasId === c.id && <Check size={14} />}
-                  </button>
-                  <button type="button" className="nc-canvas-row-delete" aria-label={`${l("删除", "Delete")} ${c.name}`} title={l("删除画布", "Delete canvas")}
-                    onClick={() => act(() => p.onDeleteCanvas(c.id))}><Trash2 size={15} /></button>
-                </div>
+                <button type="button" className="nc-canvas-list-row" key={c.id} onClick={() => act(() => p.onChoose(c.id))}>
+                  <Layers size={15} /><span title={c.name}>{c.name}</span>{p.canvasId === c.id && <Check size={14} />}
+                </button>
               ))}
             {managing ? <>
               <div className="nc-canvas-manage-actions">

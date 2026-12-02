@@ -430,6 +430,7 @@
 .nc-menu-title { padding: 6px var(--ds-space-2); color: var(--ds-text-3); font-size: var(--ds-fs-2xs); }
 .nc-menu button { display: flex; min-height: 32px; align-items: center; gap: var(--ds-space-2); padding: 0 var(--ds-space-2); border-radius: var(--ds-r-sm); color: var(--ds-text-2); font-size: var(--ds-fs-ui); text-align: left; }
 .nc-menu button:hover { background: var(--ds-fill-2); color: var(--ds-text-1); }
+.nc-menu-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nc-edge-cut {
   position: absolute;
   z-index: 40;

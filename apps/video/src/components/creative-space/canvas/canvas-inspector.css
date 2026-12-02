@@ -24,7 +24,8 @@
   line-height: 1.4;
 }
 .nc-inspector-image { min-height: 192px; }
-.nc-inspector-video { min-height: 162px; }
+.nc-inspector-video { height: 300px; min-height: 270px; max-height: min(70vh, 760px); overflow: auto; resize: vertical; }
+.nc-inspector-video::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 4px, var(--ds-text-4) 4px 5px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .nc-inspector-text { min-height: 196px; }
 .nci-top, .nci-styles, .nci-assets, .nci-bottom, .nci-submit, .nci-segment { display: flex; align-items: center; gap: 6px; }
 .nci-top, .nci-assets { padding-right: 23px; }
@@ -63,6 +64,7 @@
 .nci-small { font-size: var(--ds-fs-2xs); height: 24px; padding: 0 7px; }
 .nci-small svg { width: 12px; height: 12px; }
 .nc-inspector .nc-reference-prompt { flex: 1; min-width: 0; }
+.nc-inspector-video .nc-reference-prompt { min-height: 90px; }
 .nc-inspector .nc-prompt { display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 40px; resize: none; border: 0; outline: none; background: transparent; color: var(--nci-ink); font: inherit; line-height: 1.6; padding: 2px 1px; }
 .nc-inspector .nc-prompt::placeholder { color: var(--nci-muted); }
 .nci-model { max-width: 160px; }
@@ -103,6 +105,7 @@
 .nci-colour { display: flex; align-items: center; gap: 12px; padding: 5px; }
 .nci-colour input { width: 32px; height: 28px; }
 .nci-expanded.nc-inspector { inset: 0; margin: auto; display: flex; width: min(1000px, calc(100vw - 32px)); max-width: none; height: min(472px, calc(100dvh - 40px)); max-height: none; border-radius: var(--ds-r-xl); padding: 16px; }
+.nci-expanded.nc-inspector-video { min-height: 330px; max-height: calc(100dvh - 40px); resize: vertical; overflow: auto; }
 .nci-expanded .nci-assets, .nci-expanded .nci-top { padding-right: 30px; }
 .nci-expanded .du-dialog-dismiss, .nci-text-editor .du-dialog-dismiss { top: 8px; right: 8px; }
 .nci-text-editor { box-sizing: border-box; inset: 0; margin: auto; display: flex; flex-direction: column; gap: 8px; width: min(1250px, calc(100vw - 40px)); max-width: none; height: min(800px, calc(100dvh - 48px)); max-height: none; padding: 14px 22px; border: 1px solid var(--nci-line); border-radius: var(--ds-r-xl); background: var(--nci-bg); }

@@ -6,17 +6,18 @@ import { createPortal } from "react-dom";
 import "./canvas-floating-panel.css";
 import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
-export function CanvasFloatingPanel({ title, onClose, children, className = "", width = 520, id }: {
+export function CanvasFloatingPanel({ title, onClose, children, className = "", width = 520, id, initialPosition }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   className?: string;
   width?: number;
   id?: string;
+  initialPosition?: { x: number; y: number };
 }) {
   const [position, setPosition] = useState(() => ({
-    x: typeof window === "undefined" ? 24 : Math.max(12, Math.round((window.innerWidth - width) / 2)),
-    y: 92,
+    x: initialPosition?.x ?? (typeof window === "undefined" ? 24 : Math.max(12, Math.round((window.innerWidth - width) / 2))),
+    y: initialPosition?.y ?? 92,
   }));
   const panel = useRef<HTMLDialogElement>(null);
   const wheelRef = useFixedOverlayWheel<HTMLDialogElement>();
