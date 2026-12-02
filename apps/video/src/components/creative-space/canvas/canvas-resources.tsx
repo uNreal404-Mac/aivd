@@ -85,6 +85,7 @@ function entriesFor(node: CanvasNode, history: boolean, lang: Language): Entry[]
   if (history) {
     const run = (uuid: string, at?: number): Entry => ({
       ...base, key: `${node.id}/${uuid}`, uuid, at, currentRun: uuid === data.resultUuid,
+      text: uuid === data.resultUuid ? data.prompt : undefined,
       label: lang === "zh" ? "状态未确认" : "Status unconfirmed",
     });
     const past = (data.history ?? []).map(({ uuid, at }) => run(uuid, at));
@@ -146,6 +147,7 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
 }) {
   const [type, setType] = useState<keyof typeof TYPES>("all");
   const [compact, setCompact] = useState(false);
+  const [view, setView] = useState<"tasks" | "history">("tasks");
   const entries = useMemo(() => {
     const list = nodes.flatMap((node) => entriesFor(node, history, lang));
     return history ? list.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)) : list;
@@ -178,15 +180,50 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
   }, [jobIds, canvasFetch]);
   const results = entries.filter((entry) => type === "all" || type === entry.type);
   const zh = lang === "zh";
+  const stateOf = (entry: Entry): "active" | "queued" | "completed" | "failed" | "unknown" => {
+    const remote = entry.uuid ? statuses.get(entry.uuid) : undefined;
+    if (remote === "COMPLETED") return "completed";
+    if (remote === "FAILED") return "failed";
+    if (remote === "PENDING") return "queued";
+    if (remote === "GENERATING") return "active";
+    if (entry.currentRun || !entry.uuid) {
+      const data = entry.node.data;
+      if ("status" in data) {
+        if (data.status === "submitting") return "queued";
+        if (data.status === "running") return "active";
+        if (data.status === "failed") return "failed";
+        if (data.status === "done") return "completed";
+      }
+    }
+    return "unknown";
+  };
+  const counts = { active: 0, queued: 0, completed: 0, failed: 0, unknown: 0 };
+  for (const entry of entries) counts[stateOf(entry)]++;
+  const groups = [
+    { id: "active", title: zh ? "正在生成" : "Generating", count: counts.active },
+    { id: "queued", title: zh ? "排队中" : "Queued", count: counts.queued },
+    { id: "completed", title: zh ? "已生成" : "Completed", count: counts.completed },
+    { id: "failed", title: zh ? "生成失败" : "Failed", count: counts.failed },
+    { id: "unknown", title: zh ? "状态待确认" : "Status pending", count: counts.unknown },
+  ] as const;
   return (
     <>
+      {history && <>
+        <div className="ncr-summary" aria-label={zh ? "当前画布任务统计" : "Canvas job summary"}>
+          {groups.slice(0, 3).map(group => <div key={group.id}><strong>{group.count}</strong><span>{group.title}</span></div>)}
+        </div>
+        <div className="ncr-view-tabs" role="tablist" aria-label={zh ? "生成记录视图" : "Generation views"}>
+          <button type="button" role="tab" aria-selected={view === "tasks"} onClick={() => setView("tasks")}>{zh ? "任务列表" : "Jobs"}</button>
+          <button type="button" role="tab" aria-selected={view === "history"} onClick={() => setView("history")}>{zh ? "仅看生成历史" : "History only"}</button>
+        </div>
+      </>}
       <div className="ncr-toolbar">
         <label className="ncr-type">{zh ? "类型" : "Type"}
           <select value={type} onChange={(event) => setType(event.target.value as keyof typeof TYPES)}>
             {(Object.keys(TYPES) as (keyof typeof TYPES)[]).map((id) => <option key={id} value={id}>{TYPES[id][lang]}</option>)}
           </select>
         </label>
-        {history && (
+        {!history && (
           <fieldset className="ncr-sizes">
             <legend className="sr-only">{zh ? "卡片大小" : "Card size"}</legend>
             {[{ small: true, Icon: Grid3X3, title: zh ? "小卡片" : "Small cards" }, { small: false, Icon: Grid2X2, title: zh ? "大卡片" : "Large cards" }].map(({ small, Icon, title }) => (
@@ -196,7 +233,20 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
         )}
       </div>
       <div className="ncr-scroll">
-        {results.length ? (
+        {history ? <div className="ncr-job-groups">
+          {groups.filter(group => view === "tasks" || group.id === "completed" || group.id === "failed" || group.id === "unknown").map(group => {
+            const items = results.filter(entry => stateOf(entry) === group.id);
+            return <section key={group.id} className="ncr-job-section">
+              <h3>{group.title}<span>{items.length}</span></h3>
+              {items.length ? <ul className="ncr-job-list" onPlayCapture={(event) => {
+                for (const player of event.currentTarget.querySelectorAll<HTMLMediaElement>("audio,video")) {
+                  if (player !== event.target && !player.paused) player.pause();
+                }
+              }}>{items.map(entry => <ResourceCard key={entry.key} entry={entry} status={entry.uuid ? statuses.get(entry.uuid) : undefined} lang={lang} onFocus={onFocus} />)}</ul>
+                : <p className="ncr-job-empty">{zh ? "暂无任务" : "No jobs"}</p>}
+            </section>;
+          })}
+        </div> : results.length ? (
           <ul className={`ncr-grid${compact ? " is-compact" : ""}`} onPlayCapture={(event) => {
             for (const player of event.currentTarget.querySelectorAll<HTMLMediaElement>("audio,video")) {
               if (player !== event.target && !player.paused) player.pause();
@@ -304,7 +354,7 @@ export function CanvasResources({ section, zh, nodes, canvasFetch, onClose, onLi
   const lang = zh ? "zh" : "en";
   return (
     <CanvasFloatingPanel title={SECTION[section][lang]} onClose={onClose} className="ncr-panel" width={section === "sounds" ? 620 : 560}>
-        {section === "history" && <p className="ncr-description">{zh ? `仅显示当前画布现存节点的生成记录。每个生成节点保留当前任务和最近 ${MAX_PAST_GENERATIONS} 个历史任务。` : `History covers nodes still on this canvas. Each generation node keeps its current job and up to ${MAX_PAST_GENERATIONS} previous jobs.`}</p>}
+        {section === "history" && <p className="ncr-description">{zh ? `统计当前画布节点的任务；每个生成节点保留当前任务和最近 ${MAX_PAST_GENERATIONS} 个历史任务。` : `Jobs on this canvas are shown here; each generation node keeps its current job and up to ${MAX_PAST_GENERATIONS} previous jobs.`}</p>}
         {section === "assets" && <nav className="ncr-nav" aria-label={SECTION.assets[lang]}>
           <button type="button" onClick={() => { onClose(); onLibrary(); }}><FolderOpen aria-hidden="true" />{zh ? "画布素材库" : "Canvas media library"}<ArrowUpRight aria-hidden="true" /></button>
           <span aria-current="page"><Images aria-hidden="true" />{zh ? "当前画布资产" : "Canvas assets"}</span>

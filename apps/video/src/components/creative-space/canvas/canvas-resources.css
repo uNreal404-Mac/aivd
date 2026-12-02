@@ -5,6 +5,22 @@
   outline-offset: 2px;
 }
 .ncr-description { margin: 0; padding: 12px var(--panel-gutter) 2px; color: var(--ds-text-3); font-size: var(--ds-fs-xs); line-height: 1.5; }
+.ncr-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px var(--panel-gutter); }
+.ncr-summary > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 11px 13px; border: 1px solid var(--ds-line-2); border-radius: var(--ds-r-md); background: var(--ds-surface-1); }
+.ncr-summary strong { color: var(--ds-text-1); font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1; }
+.ncr-summary span { color: var(--ds-text-3); font-size: var(--ds-fs-xs); }
+.ncr-view-tabs { display: flex; gap: 4px; margin: 0 var(--panel-gutter); padding: 4px; border: 1px solid var(--ds-line-2); border-radius: var(--ds-r-md); background: var(--ds-surface-1); }
+.ncr-view-tabs button { flex: 1; min-height: 34px; border-radius: calc(var(--ds-r-md) - 4px); color: var(--ds-text-3); font-size: var(--ds-fs-sm); }
+.ncr-view-tabs button[aria-selected="true"] { background: var(--ds-fill-2); color: var(--ds-text-1); }
+.ncr-job-groups { display: grid; gap: 18px; }
+.ncr-job-section h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: var(--ds-text-2); font-size: var(--ds-fs-sm); font-weight: 600; }
+.ncr-job-section h3 span { min-width: 19px; padding: 1px 5px; border-radius: var(--ds-r-full); background: var(--ds-fill-2); text-align: center; font-size: var(--ds-fs-xs); font-variant-numeric: tabular-nums; }
+.ncr-job-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ncr-job-list .ncr-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: stretch; }
+.ncr-job-list .ncr-preview { min-height: 76px; aspect-ratio: auto; border-radius: var(--ds-r-lg) 0 0 var(--ds-r-lg); }
+.ncr-job-list .ncr-locate { min-width: 0; }
+.ncr-job-list .ncr-preview p { font-size: var(--ds-fs-xs); -webkit-line-clamp: 3; }
+.ncr-job-empty { margin: 0; padding: 15px; border: 1px dashed var(--ds-line-2); border-radius: var(--ds-r-md); color: var(--ds-text-3); font-size: var(--ds-fs-xs); text-align: center; }
 .ncr-nav, .ncr-toolbar {
   display: flex;
   align-items: center;
@@ -136,6 +152,7 @@
 .ncr-insert { justify-content: center; min-height: 40px; }
 
 @media (max-width: 640px) {
+  .ncr-job-list .ncr-card { grid-template-columns: 82px minmax(0, 1fr); }
   .ncr-panel { height: min(570px, calc(100dvh - 16px)); }
   .ncr-nav > * { min-height: 44px; gap: var(--ds-space-1); padding-inline: var(--ds-space-2); }
   .ncr-nav button svg:last-child { display: none; }

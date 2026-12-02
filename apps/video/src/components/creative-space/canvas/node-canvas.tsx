@@ -2595,7 +2595,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
           canvases={canvases} canvasId={canvasId} onChoose={id => void openCanvas(id)} onNew={() => void newCanvas()} onDeleteCanvas={id => void deleteCanvases([id])} onDeleteCanvases={deleteCanvases}
           onHome={() => void goHome()}
           canUndo={canUndo} canRedo={canRedo} undo={() => restore(-1)} redo={() => restore(1)} arrange={arrange}
-          edgesOn={showEdges} toggleEdges={() => setShowEdges(v => !v)} mapOn={showMinimap} toggleMap={() => setShowMinimap(v => !v)} />
+          edgesOn={showEdges} toggleEdges={() => setShowEdges(v => !v)} mapOn={showMinimap} toggleMap={() => setShowMinimap(v => !v)}
+          historyOpen={panel === "history"} onHistory={() => setPanel(current => current === "history" ? null : "history")} />
         <div className="nc-body">
           <CanvasAgentSidebar key={canvasGeneration.current} zh={zh} hidden={!agentOpen} messages={agentMessages} onMessages={(history) => { agentMessagesRef.current = history.slice(-60); setAgentMessages(agentMessagesRef.current); }} onClose={() => setAgentOpen(false)} onSend={askCanvasAgent} onApply={applyAgentPrompt} />
           <button type="button" className="nc-agent-reopen" hidden={agentOpen} onClick={() => setAgentOpen(true)}

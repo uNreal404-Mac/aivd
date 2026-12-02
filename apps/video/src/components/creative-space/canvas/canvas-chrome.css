@@ -238,6 +238,16 @@
   padding: 0 5px;
   color: var(--ds-text-3);
 }
+.nc-project-history {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--ds-r-full);
+  color: var(--ds-text-2);
+}
+.nc-project-history:hover, .nc-project-history[aria-expanded="true"] { background: var(--ds-fill-2); color: var(--ds-text-1); }
 .nc-session-tools {
   margin-left: auto;
   gap: 7px;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, Crosshair, Folder, FolderInput, History, Magnet, Music2, Plus, Settings2, Upload } from "lucide-react";
+import { Bookmark, Crosshair, Folder, FolderInput, Magnet, Music2, Plus, Settings2, Upload } from "lucide-react";
 import type { CanvasKind } from "@/lib/creative-space/canvas-graph";
 import { KIND_LABEL, kindIcon } from "./canvas-nodes";
 import { CanvasFloatingPanel } from "./canvas-floating-panel";
@@ -11,7 +11,6 @@ const tools = [
   ["add", Plus, "添加元素", "Add elements"],
   ["assets", Folder, "我的资产", "My assets"],
   ["import", FolderInput, "导入站内素材", "Import site media"],
-  ["history", History, "生成历史", "Generation history"],
   ["sounds", Music2, "音效库", "Sound library"],
   ["locate", Crosshair, "节点定位", "Find a node"],
   ["settings", Settings2, "画布设置", "Canvas settings"],

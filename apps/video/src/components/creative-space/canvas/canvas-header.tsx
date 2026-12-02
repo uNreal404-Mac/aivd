@@ -8,6 +8,7 @@ import {
   CloudCheck,
   Coins,
   Ellipsis,
+  History,
   Layers,
   LayoutGrid,
   Link2,
@@ -53,6 +54,8 @@ interface Props {
   toggleEdges: () => void;
   mapOn: boolean;
   toggleMap: () => void;
+  historyOpen: boolean;
+  onHistory: () => void;
 }
 export function CanvasHeader(p: Props) {
   const l = (cn: string, en: string) => (p.zh ? cn : en);
@@ -151,6 +154,8 @@ export function CanvasHeader(p: Props) {
         <output className="nc-status-icon" aria-label={p.save} title={p.save}>
           <Status size={15} />
         </output>
+        <button type="button" className="nc-project-history" aria-label={l("生成历史", "Generation history")} title={l("生成历史", "Generation history")}
+          aria-expanded={p.historyOpen} onClick={() => { setOpen(null); p.onHistory(); }}><History size={18} /></button>
         {open === "list" && (
           <section className="nc-chip-pop nc-project-list">
             <label>
