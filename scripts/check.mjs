@@ -733,6 +733,8 @@ mustContain(".github/workflows/feishu-notify.yml", "scripts/feishu-notify.mjs re
 mustContain(".github/workflows/preview-version-notify.yml", "scripts/cf-deploy-watch.mjs", "workflow announces preview-site deployments");
 mustContain(".github/workflows/feishu-notify.yml", "DEEPSEEK_API_KEY", "Feishu notify passes optional DeepSeek key");
 mustContain(".github/workflows/preview-version-notify.yml", "DEEPSEEK_API_KEY", "preview watcher passes optional DeepSeek key");
+mustContain(".github/workflows/preview-version-notify.yml", "WATCH_LOOP_MINUTES", "preview watcher keeps checking inside one run");
+mustContain(".github/workflows/preview-version-notify.yml", "dispatches", "preview watcher starts its next run itself");
 mustContain("scripts/feishu-notify.mjs", "FEISHU_WEBHOOK_URL", "notify script reads webhook from env");
 mustContain("scripts/feishu-notify.mjs", "createHmac", "notify script supports Feishu HMAC-SHA256 sign");
 mustContain("README.md", "FEISHU_WEBHOOK_URL", "root README documents webhook secret name");

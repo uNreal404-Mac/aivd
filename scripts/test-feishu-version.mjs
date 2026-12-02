@@ -31,6 +31,8 @@ import {
   nextVersion,
   normalizeDeployments,
   pendingDeployments,
+  annotate,
+  runLoop,
   runWatch,
   uploaderLabel,
 } from "./cf-deploy-watch.mjs";
@@ -218,6 +220,27 @@ check(webhookUrlsFromEnv({ FEISHU_WEBHOOK_URL: `${HOOK_A}\n${HOOK_B}, ${HOOK_A}`
   check(again.sent === 0 && posted.length === 0, "second run sends nothing new");
   const none = await runWatch({ env: { FEISHU_WEBHOOK_URL: HOOK_A }, fetchImpl, log: () => {} });
   check(none.skipped === true, "no Cloudflare secrets → skipped");
+}
+
+// ---- loop mode ----
+{
+  const logs = [];
+  let t = 0;
+  let calls = 0;
+  const env = { CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "a", FEISHU_WEBHOOK_URL: HOOK_A, PREVIEW_STATE_FILE: path.join(os.tmpdir(), `loop-${process.pid}.json`) };
+  const failingFetch = async () => { calls += 1; throw new Error("cf down"); };
+  const res = await runLoop({ env, fetchImpl: failingFetch, log: (m) => logs.push(m), minutes: 12, intervalSeconds: 300, sleep: async (ms) => { t += ms; }, now: () => t });
+  check(res.checks === 3 && res.failures === 3 && calls >= 3, "loop keeps checking every 5 min for the window, survives failures");
+  check(logs.some((m) => /第 1 次检查失败/.test(m)), "loop logs a failed check");
+  const off = await runLoop({ env: {}, log: () => {}, minutes: 60, sleep: async () => { throw new Error("should not sleep"); } });
+  check(off.checks === 1, "loop stops at once without Cloudflare secrets");
+  const out = [];
+  const orig = console.log;
+  console.log = (m) => out.push(m);
+  annotate({ GITHUB_ACTIONS: "true" }, "已发送 v1.8\n下一行");
+  annotate({}, "不在 Actions 里");
+  console.log = orig;
+  check(out.length === 1 && out[0] === "::notice title=预览站版本::已发送 v1.8 下一行", "annotation only inside Actions, one line");
 }
 
 // ---- DeepSeek rewrite ----
