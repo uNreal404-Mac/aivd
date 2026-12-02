@@ -24,6 +24,10 @@
   line-height: 1.4;
 }
 .nc-inspector-image, .nc-inspector-video { height: 300px; min-height: 270px; max-height: min(70vh, 760px); overflow: auto; resize: vertical; }
+.nc-inspector:is(.nc-inspector-image, .nc-inspector-video):lang(en) { width: min(760px, calc(100vw - 26px)); }
+@media (min-width: 800px) {
+  .nc-inspector:is(.nc-inspector-image, .nc-inspector-video):lang(en) .nci-bottom { flex-wrap: nowrap; }
+}
 .nc-inspector-image::after, .nc-inspector-video::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 4px, var(--ds-text-4) 4px 5px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .nc-inspector-text { min-height: 196px; }
 .nci-top, .nci-assets, .nci-bottom, .nci-submit, .nci-segment { display: flex; align-items: center; gap: 6px; }

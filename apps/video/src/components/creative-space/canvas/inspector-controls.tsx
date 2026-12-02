@@ -12,12 +12,12 @@ export function InspectorFrame({ title, zh, children, kind, expandable = true }:
     if (event.key !== "Escape" && event.key !== "Tab") event.stopPropagation();
   };
   return <>
-    {!expanded && <section className={`nc-inspector nc-inspector-${kind} nodrag nopan nowheel`} aria-label={title} onKeyDown={stopEditingKeys}>
+    {!expanded && <section className={`nc-inspector nc-inspector-${kind} nodrag nopan nowheel`} lang={zh ? "zh" : "en"} aria-label={title} onKeyDown={stopEditingKeys}>
       {expandable && <button type="button" className="nci-expand" aria-label={zh ? "展开编辑器" : "Expand editor"} onClick={() => setExpanded(true)}><Maximize2 size={14}/></button>}
       {children}
     </section>}
     <Dialog open={expanded} onOpenChange={setExpanded}>
-      <DialogContent className={`nci-expanded nc-inspector nc-inspector-${kind} nodrag nopan nowheel`} aria-describedby={undefined} onKeyDown={stopEditingKeys}>
+      <DialogContent className={`nci-expanded nc-inspector nc-inspector-${kind} nodrag nopan nowheel`} lang={zh ? "zh" : "en"} aria-describedby={undefined} onKeyDown={stopEditingKeys}>
         <DialogTitle className="sr-only">{title}</DialogTitle>{children}
       </DialogContent>
     </Dialog>

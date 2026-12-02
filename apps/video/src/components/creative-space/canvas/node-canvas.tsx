@@ -358,7 +358,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         event.stopPropagation();
         return;
       }
-      if (event.target.closest(".nci-assets, .nci-directions")) {
+      if (event.target.closest(".nci-assets, .nci-directions, .nci-bottom")) {
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -368,7 +368,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       flow.zoomTo(Math.max(0.1, Math.min(3, flow.getZoom() * Math.exp(-event.deltaY * 0.002))));
     };
     const onGesture = (event: Event) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".nci-assets, .nci-directions")) return;
+      if (!(event.target instanceof Element) || !event.target.closest(".nci-assets, .nci-directions, .nci-bottom")) return;
       event.preventDefault();
       event.stopPropagation();
     };
