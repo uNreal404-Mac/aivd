@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, Clapperboard, Layers3, BarChart3, Settings, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, Users, Clapperboard, Layers3, BarChart3, CreditCard, Settings, ArrowLeft } from "lucide-react";
 import { localizedHref } from "@/lib/locale-path";
 
 const items = [
@@ -11,6 +11,7 @@ const items = [
   { label: "生成记录", href: "/admin/creations", icon: Clapperboard },
   { label: "画布", href: "/admin/canvases", icon: Layers3 },
   { label: "数据分析", href: "/admin/analytics", icon: BarChart3 },
+  { label: "Stripe", href: "/admin/stripe", icon: CreditCard },
   { label: "设置", href: "/admin/settings", icon: Settings },
 ];
 
