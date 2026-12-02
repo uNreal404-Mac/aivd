@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import {
   ATTRIBUTION_COOKIE,
   pickAttribution,
+  pickReferrerAttribution,
 } from "@/lib/attribution";
 
 const COOKIE_MAX_AGE_SECONDS = 7776000;
@@ -29,9 +30,9 @@ export function AttributionCapture() {
       return;
     }
 
-    const params = pickAttribution(
-      new URLSearchParams(window.location.search),
-    );
+    const params =
+      pickAttribution(new URLSearchParams(window.location.search)) ??
+      pickReferrerAttribution(document.referrer, window.location.hostname);
     if (!params) {
       return;
     }
