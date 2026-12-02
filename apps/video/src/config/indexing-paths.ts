@@ -46,6 +46,7 @@ export const NAMED_CRAWLERS = [
   "Googlebot",
   "Bingbot",
   "OAI-SearchBot",
+  "ChatGPT-User",
   "GPTBot",
   "ClaudeBot",
   "PerplexityBot",

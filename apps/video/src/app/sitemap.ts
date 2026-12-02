@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { CONTENT_UPDATED } from "@/config/content-dates";
 import { i18n, localeConfig } from "@/config/i18n-config";
 import { PUBLIC_ROUTES, type PublicRoute } from "@/config/indexing-paths";
 import { compareSlugs } from "@/lib/compare-pages";
@@ -21,6 +22,12 @@ function languageAlternates(path: string): Record<string, string> {
   }
   languages["x-default"] = getLocaleUrl(path, i18n.defaultLocale);
   return languages;
+}
+
+function lastModifiedFor(path: string): string {
+  if (path === "/pricing") return CONTENT_UPDATED.pricing;
+  if (path.startsWith("/models/") || path.startsWith("/compare/")) return CONTENT_UPDATED.models;
+  return CONTENT_UPDATED.features;
 }
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -46,8 +53,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes].flatMap((route) => {
     const languages = languageAlternates(route.path);
+    const lastModified = lastModifiedFor(route.path);
     return i18n.locales.map((locale) => ({
       url: getLocaleUrl(route.path, locale),
+      lastModified,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
       alternates: { languages },

@@ -1,6 +1,7 @@
 import { HOME_SEO } from "@/lib/home-seo";
 import { DuHome } from "@/components/hf/du-home";
 import { HomeFaq } from "@/components/hf/home-faq";
+import { HomeModelsTable } from "@/components/hf/home-models-table";
 
 import type { Locale } from "@/config/i18n-config";
 import { siteConfig } from "@/config/site";
@@ -76,6 +77,7 @@ export default async function HomePage({ params }: HomePageProps) {
           aspects: aspectRatios.filter((aspect) => aspect !== "Auto"),
         }))}
       />
+      <HomeModelsTable lang={locale} />
       <HomeFaq lang={locale} />
     </>
   );
