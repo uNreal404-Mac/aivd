@@ -1,6 +1,7 @@
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
-import { PRICING_UNITS, cheapestUnit, type PricingKind, type PricingUnit } from "@/lib/pricing-units";
+import { LANDING_MODELS } from "@/lib/model-landing";
+import { PRICING_UNITS, cheapestUnit, type PricingUnit } from "@/lib/pricing-units";
 
 export type HomeFaq = { q: string; a: string };
 
@@ -11,7 +12,10 @@ function list(names: string[], zh: boolean): string {
   return `${head}${zh ? "和" : " and "}${names[names.length - 1]}`;
 }
 
-const namesOf = (kind: PricingKind) => PRICING_UNITS.filter((unit) => unit.kind === kind).map((unit) => unit.name);
+// The models a visitor can pick today, from the same list as the /models
+// pages, so the answer (and the FAQPage data built from it) names exactly the
+// models that have a live page: none that are hidden, none left out.
+const namesOf = (kind: "video" | "image" | "audio") => LANDING_MODELS.filter((model) => model.live && model.kind === kind).map((model) => model.name);
 const priced = (unit: PricingUnit, zh: boolean) => (zh ? `${unit.name}（${unit.spec.zh}）` : `${unit.name} (${unit.spec.en})`);
 
 /**

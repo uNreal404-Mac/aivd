@@ -161,6 +161,20 @@ export const HOW_STEPS: { title: Bi; body: Bi }[] = [
  * something in the same spirit, offered on the walls. They describe the
  * picture; they are not the record of how each sample was made.
  */
+/**
+ * One-line descriptions of the example clips opened by id (?sample=). Their
+ * full prompts run to whole shot lists, too long to label a clip; these are
+ * the alt text and video label on the homepage cards.
+ */
+export const EXAMPLE_LABELS: Record<string, Bi> = {
+  japan: { zh: "东京街头的夜景与日落旅行短片", en: "A cinematic travel clip on Tokyo streets at night and at sunset" },
+  whale: { zh: "纸艺鲸鱼游过纸剪村庄的定格动画", en: "A papercraft origami whale gliding over a paper-cut village" },
+  friedChicken: { zh: "家庭厨房里制作韩式炸鸡的美食短片", en: "A food clip of Korean glazed fried chicken cooked in a home kitchen" },
+  dragon: { zh: "巨龙在奇幻丛林与瀑布间飞翔的一镜到底", en: "A dragon soaring through a fantasy jungle and waterfall in one take" },
+  dress: { zh: "竖屏真人娃娃换装短片", en: "A vertical outfit-change clip styled like a living doll" },
+  samuraiCat: { zh: "戴斗笠的武士猫在芦苇荡中对战忍者", en: "A samurai cat in a straw hat fighting ninjas in a reed marsh" },
+};
+
 export const SAMPLE_PROMPTS: Record<string, Bi> = {
   "/home/hero-marina-loop.mp4": { zh: "一群朋友在码头边的船屋甲板上举杯庆祝，香槟飞溅，阴天柔光，手持跟拍", en: "Friends toasting on a houseboat deck by the marina, champagne spraying, soft overcast light, handheld follow shot" },
   "/home/hero-showcase-02.mp4": { zh: "公园树下一对情侣相视而笑、牵起手，男生脸颊上慢慢浮现发光的红色裂纹，变身特效，自然光", en: "A couple in a park smile at each other and hold hands as glowing red cracks slowly spread across his cheek, transformation effect, natural light" },
@@ -364,22 +378,28 @@ export const SHORTS_PRESETS: {
   },
 ];
 
-/** Higgsfield bottom elevated AI capabilities pill cloud for instant discovery & SEO. */
+/**
+ * The pill cloud at the foot of the homepage, for discovery and SEO. Every
+ * link goes to the page offered to search engines for that topic: a model
+ * pill to its /models page, a mode to its own landing page. Not to the studio
+ * (/ai/video points its canonical to /text-to-video, /ai/image is noindex),
+ * so the homepage's links back the pages that are meant to rank.
+ */
 export const AI_CAPABILITY_PILLS: { label: Bi; href: string }[] = [
-  { label: { zh: "Seedance 2.5 视频", en: "Seedance 2.5 Video" }, href: navModelHref("video", "bytedance/seedance-2-5") },
-  { label: { zh: "Veo 3.1 有声短片", en: "Veo 3.1 With Sound" }, href: navModelHref("video", "veo-3.1") },
-  { label: { zh: "Kling 4.0 参考图控图", en: "Kling 4.0 Reference" }, href: navModelHref("video", "kling/v4-reference-to-video") },
-  { label: { zh: "Nano Banana Pro 4K", en: "Nano Banana Pro 4K" }, href: navModelHref("image", "nano-banana-pro") },
-  { label: { zh: "Kling Image 4.0", en: "Kling Image 4.0" }, href: "/ai/image?model=kling-image-4" },
-  { label: { zh: "GPT Image 2.6", en: "GPT Image 2.6" }, href: navModelHref("image", "gpt-image-2-6-sunburst") },
-  { label: { zh: "Eleven v3 智能配音", en: "Eleven v3 Voiceover" }, href: navModelHref("audio", "elevenlabs-v3") },
+  { label: { zh: "Seedance 2.5 视频", en: "Seedance 2.5 Video" }, href: "/models/seedance-2-5" },
+  { label: { zh: "Veo 3.1 有声短片", en: "Veo 3.1 With Sound" }, href: "/models/veo-3-1" },
+  { label: { zh: "Kling 4.0 参考图控图", en: "Kling 4.0 Reference" }, href: "/models/kling-4-0" },
+  { label: { zh: "Nano Banana Pro 4K", en: "Nano Banana Pro 4K" }, href: "/models/nano-banana-pro" },
+  { label: { zh: "Kling Image 4.0", en: "Kling Image 4.0" }, href: "/models/kling-image-4-0" },
+  { label: { zh: "GPT Image 2.6", en: "GPT Image 2.6" }, href: "/models/gpt-image-2-6-sunburst" },
+  { label: { zh: "Eleven v3 智能配音", en: "Eleven v3 Voiceover" }, href: "/models/eleven-v3" },
   { label: { zh: "Suno v6 AI 作曲", en: "Suno v6 AI Music" }, href: "/audio?voiceMode=music" },
   { label: { zh: "无限画布 Canvas", en: "Infinite Canvas" }, href: "/creative-space/canvas" },
   { label: { zh: "节点工作流", en: "Node Workflow" }, href: "/creative-space/canvas" },
   { label: { zh: "AI 导演分镜 Agent", en: "Director Storyboard Agent" }, href: "/creative-space" },
-  { label: { zh: "文字生成视频", en: "Text to Video" }, href: "/ai/video" },
-  { label: { zh: "图片生成视频", en: "Image to Video" }, href: "/ai/video" },
-  { label: { zh: "多参考图 @元素引用", en: "Multi-Ref @Mentions" }, href: "/ai/video" },
+  { label: { zh: "文字生成视频", en: "Text to Video" }, href: "/text-to-video" },
+  { label: { zh: "图片生成视频", en: "Image to Video" }, href: "/image-to-video" },
+  { label: { zh: "多参考图 @元素引用", en: "Multi-Ref @Mentions" }, href: "/reference-to-video" },
   { label: { zh: "AI 特效库", en: "AI Effects Library" }, href: "/effects" },
   { label: { zh: "爆款视频模板", en: "Viral Video Templates" }, href: "/templates" },
   { label: { zh: "图像高清放大", en: "Image Upscale" }, href: "/creative-space/canvas" },

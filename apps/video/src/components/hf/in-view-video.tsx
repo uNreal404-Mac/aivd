@@ -25,6 +25,7 @@ export function InViewVideo({
   hoverPlay = true,
   playback = "viewport",
   documentGallery = false,
+  label,
 }: {
   src: string;
   poster?: string;
@@ -36,6 +37,8 @@ export function InViewVideo({
   playback?: "viewport" | "hover";
   /** These cards scroll in the document, with no inner clipping container. */
   documentGallery?: boolean;
+  /** What the clip shows, read out by screen readers and indexed with the page. */
+  label?: string;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   // Only here to re-run the effect when the visitor switches the system
@@ -87,6 +90,8 @@ export function InViewVideo({
     <video
       ref={ref}
       className={className}
+      aria-label={label}
+      title={label}
       src={poster || playback === "hover" ? src : `${src}#t=0.1`}
       poster={poster}
       muted

@@ -113,13 +113,14 @@ export function buildDropdowns(zh: boolean): Dropdown[] {
     {
       id: "video",
       label: zh ? "视频" : "Video",
-      path: "/ai/video",
+      // The indexable landing page with the same studio (/ai/video's canonical).
+      path: "/text-to-video",
       routes: ["/ai/video", "/video", "/text-to-video", "/image-to-video", "/reference-to-video"],
       columns: [
         {
           title: zh ? "功能" : "Features",
           items: [
-            { title: zh ? "创建视频" : "Create video", desc: zh ? "用文字和参考素材生成视频" : "Generate video from a prompt and references", icon: Film, href: "/ai/video" },
+            { title: zh ? "创建视频" : "Create video", desc: zh ? "用文字和参考素材生成视频" : "Generate video from a prompt and references", icon: Film, href: "/text-to-video" },
             { title: zh ? "编辑视频" : "Edit video", desc: zh ? "上传片段并描述要修改的内容" : "Upload a clip and describe your edit", icon: Wand2, href: "/ai/video?tool=edit" },
             { title: zh ? "延长视频" : "Extend video", desc: zh ? "为片段生成后续画面" : "Continue a clip with new footage", icon: FastForward, href: "/ai/video?tool=extend" },
             { title: zh ? "重构画幅" : "Reframe", desc: zh ? "调整尺寸与画面位置" : "Adapt a clip to another aspect ratio", icon: Expand },
