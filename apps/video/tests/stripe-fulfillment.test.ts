@@ -167,3 +167,35 @@ describe("d1WebhookEventStore", () => {
   });
 });
 
+
+describe("payment amounts for the admin revenue figures", () => {
+  const events = async (name: string, orderNo: string) =>
+    ((await globalThis.__D1_TEST_ANALYTICS_DB__!.prepare(
+      "SELECT user_id, properties FROM analytics_events WHERE event_name=? AND json_extract(properties,'$.order_no')=?",
+    ).bind(name, orderNo).all()).results as { user_id: string | null; properties: string }[])
+      .map((row) => ({ userId: row.user_id, ...JSON.parse(row.properties) }));
+
+  it("records the charged amount once per order, and refunds by their running total", async () => {
+    const userId = uniqueUserId("stripe_amount");
+    const orderNo = `stripe_amount_${userId}`;
+    await grantCreditsOnce({ orderNo, userId, productId: product.id, amountCents: 799, currency: "usd" });
+    await grantCreditsOnce({ orderNo, userId, productId: product.id, amountCents: 799, currency: "usd" });
+    expect(await events("payment_completed", orderNo)).toEqual([{
+      userId, order_no: orderNo, product_id: product.id, product_type: "one-time", amount_cents: "799",
+      currency: "USD", first_purchase: "1", provider: "stripe",
+    }]);
+
+    await revokeCreditsForOrder({ orderNo, revokeOrderNo: `stripe_refund_a_${userId}`, ratio: 0.5, reason: "refund", refundedCents: 400, currency: "usd" });
+    expect(await events("payment_refunded", orderNo)).toEqual([
+      { userId: null, order_no: orderNo, amount_cents: "400", currency: "USD", reason: "refund" },
+    ]);
+  });
+
+  it("falls back to the list price, marked as estimated, when Stripe sends no amount", async () => {
+    const userId = uniqueUserId("stripe_list");
+    const orderNo = `stripe_list_${userId}`;
+    await grantCreditsOnce({ orderNo, userId, productId: product.id });
+    const [event] = await events("payment_completed", orderNo);
+    expect(event).toMatchObject({ amount_cents: String(Math.round(product.priceUsd * 100)), estimated: "1" });
+  });
+});
