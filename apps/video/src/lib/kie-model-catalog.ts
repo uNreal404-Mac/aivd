@@ -1,5 +1,6 @@
 // Models with a dedicated page in KIE's official Market documentation.
 import { secondsBetween } from "@/lib/video-durations";
+import { isMarketModelAvailable } from "@/ai/kie-market";
 // This is a discovery catalogue. A model is only ready to generate when it is
 // also present in the app's server-side model mapping and pricing configuration.
 export type CatalogModel = {
@@ -11,7 +12,7 @@ export type CatalogModel = {
   badge?: "Top" | "New";
 };
 
-export const VIDEO_CATALOG: CatalogModel[] = [
+export const VIDEO_CATALOG: CatalogModel[] = ([
   { id: "bytedance/seedance-2-5", name: "Seedance 2.5", family: "Seedance", icon: "S", detail: "Text · image · multimodal", badge: "Top" },
   { id: "bytedance/seedance-2-5-draft", name: "Seedance 2.5 Draft", family: "Seedance", icon: "S", detail: "Low-cost 480p draft" },
   { id: "bytedance/seedance-2", name: "Seedance 2.0", family: "Seedance", icon: "S", detail: "Text · image" },
@@ -53,7 +54,7 @@ export const VIDEO_CATALOG: CatalogModel[] = [
   { id: "pixverse/text-to-video", name: "PixVerse V6", family: "PixVerse", icon: "P", detail: "Text · image to video" },
   { id: "wan/2-2-a14b-text-to-video-turbo", name: "Wan 2.2 Turbo", family: "Wan", icon: "W", detail: "Text · image to video" },
   { id: "gemini-omni-video", name: "Gemini Omni Video", family: "Gemini Omni Flash", icon: "G", detail: "Text · image to video" },
-];
+] satisfies CatalogModel[]).filter((item) => isMarketModelAvailable(item.id));
 
 export const VIDEO_FEATURED_IDS = [
   // Ready to generate, in menu order.
@@ -120,7 +121,7 @@ export function catalogVideoDurations(modelId: string): number[] {
   return exact ? [Number(exact[1])] : [];
 }
 
-export const IMAGE_CATALOG: CatalogModel[] = [
+export const IMAGE_CATALOG: CatalogModel[] = ([
   { id: "grok-imagine-image-2-0/text-to-image", name: "Grok Imagine Image 2.0", family: "Grok Imagine", icon: "X", detail: "Text to image", badge: "New" },
   { id: "flux3/klein-text-to-image", name: "FLUX.3 Klein", family: "FLUX", icon: "F", detail: "Text to image", badge: "New" },
   { id: "flux2/pro-text-to-image", name: "FLUX.2 Pro", family: "FLUX", icon: "F", detail: "Text to image" },
@@ -154,7 +155,7 @@ export const IMAGE_CATALOG: CatalogModel[] = [
   { id: "wan/2-7-image", name: "Wan 2.7 Image", family: "Wan", icon: "W", detail: "Text · image to image" },
   { id: "wan/2-7-image-pro", name: "Wan 2.7 Image Pro", family: "Wan", icon: "W", detail: "Text · image to image" },
   { id: "grok-imagine/text-to-image", name: "Grok Imagine", family: "Grok Imagine", icon: "X", detail: "Text · image to image" },
-];
+] satisfies CatalogModel[]).filter((item) => isMarketModelAvailable(item.id));
 
 export const IMAGE_FEATURED_IDS = [
   // Ready to generate, in menu order.

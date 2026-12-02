@@ -173,8 +173,9 @@ export const CREDITS_CONFIG = {
             provider: "evolink" as const,
             description: "models.wan26.description",
             supportImageToVideo: true,
-            maxDuration: 15,
-            durations: [5, 10, 15],
+            // SandBase renders Wan 2.6 at 5 or 10 seconds.
+            maxDuration: 10,
+            durations: [5, 10],
             aspectRatios: ["16:9", "9:16", "1:1", "4:3", "3:4"],
             qualities: ["720P", "1080P"],
           },

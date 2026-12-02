@@ -1489,7 +1489,543 @@ const TOOL_MODELS: MarketModel[] = [
   },
 ];
 
-export const MARKET_MODELS: MarketModel[] = [...VIDEO_MODELS, ...IMAGE_MODELS, ...AUDIO_MODELS, ...TOOL_MODELS];
+// ---------------------------------------------------------------------------
+// SandBase routing (2026-12-02)
+// ---------------------------------------------------------------------------
+// KIE ran out of balance, so every model SandBase also offers now runs on
+// SandBase's unified Run API (POST /v1/run, flat fields). Model ids, fields
+// and list prices come from each model's page on sandbase.ai (schema and
+// price formula), read 2026-12-02. Credits are priced from SandBase's list
+// price before any temporary discount. SandBase charges nothing for failed
+// runs. The KIE builders above stay in place for the day KIE is used again.
+
+/** Market models SandBase does not offer: hidden from every list and refused. */
+export const SANDBASE_UNAVAILABLE_IDS = new Set<string>([
+  "hailuo/02-text-to-video-pro",
+  "hailuo/02-text-to-video-standard",
+  "bytedance/v1-pro-text-to-video",
+  "bytedance/v1-pro-fast-image-to-video",
+  "kling/v3-turbo-text-to-video",
+  "wan/2-2-a14b-text-to-video-turbo",
+  "seedream/seedream-v4-text-to-image",
+  "qwen3-pro/text-to-image",
+  "google/imagen4",
+  "google/imagen4-fast",
+  "grok-imagine/text-to-image",
+  "suno-music",
+  "suno-sounds",
+  "suno-speech",
+  EXTEND_MODEL_ID,
+]);
+
+type SandbaseRoute = {
+  costUsd: MarketModel["costUsd"];
+  buildTask: MarketModel["buildTask"];
+  /** Option changes where SandBase offers a narrower or different choice. */
+  options?: Partial<MarketOptions>;
+};
+
+const sb = (model: string, input: Record<string, unknown>) => ({ model, input });
+/** The value when SandBase accepts it, else nothing (the field is left out). */
+const pick = (value: string | undefined, allowed: string[]) => (value && allowed.includes(value) ? value : undefined);
+const withAspect = (value: string | undefined, allowed: string[]) => {
+  const aspect = pick(value, allowed);
+  return aspect ? { aspect_ratio: aspect } : {};
+};
+const rate = (table: Record<string, number>, key: string | undefined, fallback: string) => table[key ?? fallback] ?? table[fallback];
+const SB_ASPECTS_10 = ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"];
+const SB_GPT_ASPECTS = ["1:1", "1:2", "2:1", "1:3", "3:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "9:21", "21:9"];
+const isReference = (req: MarketRequest) => (req.imageUrls?.length ?? 0) > 1 || referenceImages(req);
+/** text-to-video, image-to-video (one start image) or reference-to-video. */
+const videoMode = (req: MarketRequest) => (isReference(req) ? "reference-to-video" : firstImage(req) ? "image-to-video" : "text-to-video");
+const lower = (value: string | undefined) => value?.toLowerCase();
+
+const SEEDANCE_SB: Record<string, { path: string; usd: Record<string, number>; resolutions: string[]; maxRefs: number; durationMax: number }> = {
+  "bytedance/seedance-2-5": { path: "bytedance/seedance/2.5", usd: { "480p": 0.18, "720p": 0.36, "1080p": 0.9 }, resolutions: ["480p", "720p", "1080p"], maxRefs: 9, durationMax: 30 },
+  "seedance-2-5-flash": { path: "bytedance/seedance/2.5/flash", usd: { "480p": 0.12, "720p": 0.24 }, resolutions: ["480p", "720p"], maxRefs: 10, durationMax: 30 },
+  "bytedance/seedance-2": { path: "bytedance/seedance/2.0", usd: { "480p": 0.12, "720p": 0.24, "1080p": 0.6 }, resolutions: ["480p", "720p", "1080p"], maxRefs: 9, durationMax: 15 },
+  "bytedance/seedance-2-fast": { path: "bytedance/seedance/2.0/fast", usd: { "480p": 0.1, "720p": 0.2 }, resolutions: ["480p", "720p"], maxRefs: 9, durationMax: 15 },
+  "bytedance/seedance-2-mini": { path: "bytedance/seedance/2.0/mini", usd: { "480p": 0.06, "720p": 0.12 }, resolutions: ["480p", "720p"], maxRefs: 9, durationMax: 15 },
+};
+const seedanceRoute = (id: string): SandbaseRoute => {
+  const s = SEEDANCE_SB[id];
+  return {
+    options: { outputFormats: undefined, maxImages: s.maxRefs },
+    costUsd: (req) => rate(s.usd, req.resolution, "720p") * clampDuration(req, 4, s.durationMax, 5),
+    buildTask: (req) => {
+      const mode = videoMode(req);
+      const common = {
+        prompt: req.prompt,
+        resolution: pick(req.resolution, s.resolutions) ?? "720p",
+        duration: clampDuration(req, 4, s.durationMax, 5),
+        generate_audio: req.audio ?? true,
+      };
+      if (mode === "reference-to-video") return sb(`${s.path}/reference-to-video`, { ...common, images: req.imageUrls!.slice(0, s.maxRefs), ...withAspect(req.aspectRatio, [...COMMON_ASPECTS, "21:9"]) });
+      if (mode === "image-to-video") return sb(`${s.path}/image-to-video`, { ...common, image: firstImage(req) });
+      return sb(`${s.path}/text-to-video`, { ...common, aspect_ratio: pick(req.aspectRatio, [...COMMON_ASPECTS, "21:9"]) ?? "16:9" });
+    },
+  };
+};
+
+const WAN3_SB = { "480p": 0.05, "720p": 0.1, "1080p": 0.2 };
+const WAN3_PRIME_SB = { "480p": 0.068, "720p": 0.14, "1080p": 0.28 };
+const wan3Route = (path: string, usd: Record<string, number>): SandbaseRoute => ({
+  costUsd: (req) => rate(usd, req.resolution, "720p") * clampDuration(req, 2, 30, 5),
+  buildTask: (req) => {
+    const mode = videoMode(req);
+    const common = { resolution: pick(req.resolution, ["480p", "720p", "1080p"]) ?? "720p", duration: clampDuration(req, 2, 30, 5), generate_audio: req.audio ?? true };
+    if (mode === "reference-to-video") {
+      return sb(`${path}/reference-to-video`, {
+        ...common,
+        prompt: bindImageTags(req.prompt, Math.min(req.imageUrls!.length, 10), (index) => `Image${index}`),
+        images: req.imageUrls!.slice(0, 10),
+        ...withAspect(req.aspectRatio, COMMON_ASPECTS),
+      });
+    }
+    if (mode === "image-to-video") return sb(`${path}/image-to-video`, { ...common, prompt: req.prompt, image: firstImage(req) });
+    return sb(`${path}/text-to-video`, { ...common, prompt: req.prompt, aspect_ratio: pick(req.aspectRatio, COMMON_ASPECTS) ?? "16:9" });
+  },
+});
+
+const happyHorseRoute = (path: string, usd: Record<string, number>, refAspects: string[]): SandbaseRoute => ({
+  costUsd: (req) => rate(usd, req.resolution, "1080p") * clampDuration(req, 3, 15, 5),
+  buildTask: (req) => {
+    const mode = videoMode(req);
+    const common = { resolution: pick(req.resolution, ["720p", "1080p"]) ?? "1080p", duration: clampDuration(req, 3, 15, 5) };
+    if (mode === "reference-to-video") return sb(`${path}/reference-to-video`, { ...common, prompt: req.prompt, images: req.imageUrls!.slice(0, 9), aspect_ratio: pick(req.aspectRatio, refAspects) ?? "16:9" });
+    if (mode === "image-to-video") return sb(`${path}/image-to-video`, { ...common, prompt: req.prompt, image: firstImage(req) });
+    return sb(`${path}/text-to-video`, { ...common, prompt: req.prompt, aspect_ratio: pick(req.aspectRatio, refAspects) ?? "16:9" });
+  },
+});
+
+const geminiOmniRoute = (path: string, usd: Record<string, number> | null, maxDuration: number, durationOf: (req: MarketRequest) => number): SandbaseRoute => ({
+  costUsd: (req) => (usd ? rate(usd, req.resolution, "720p") : 0.13) * durationOf(req),
+  buildTask: (req) => {
+    const mode = videoMode(req);
+    const common = {
+      prompt: req.prompt,
+      duration: Math.min(maxDuration, durationOf(req)),
+      aspect_ratio: req.aspectRatio === "9:16" ? "9:16" : "16:9",
+      ...(usd ? { resolution: pick(req.resolution, ["360p", "720p", "1080p", "4k"]) ?? "720p" } : {}),
+    };
+    if (mode === "reference-to-video") return sb(`${path}/reference-to-video`, { ...common, images: req.imageUrls!.slice(0, 10) });
+    if (mode === "image-to-video") return sb(`${path}/image-to-video`, { ...common, image: firstImage(req) });
+    return sb(`${path}/text-to-video`, common);
+  },
+});
+
+const gptImageRoute = (path: string, t2i: Record<string, number>, edit: Record<string, number>, maxRefs: number): SandbaseRoute => ({
+  costUsd: (req) => (refs(req, maxRefs).length ? edit : t2i)[imageSize(req)],
+  buildTask: (req) => {
+    const images = refs(req, maxRefs);
+    // Priced at medium; SandBase's default is high.
+    const input = { prompt: req.prompt, quality: "medium", resolution: imageSize(req).toLowerCase(), output_format: "png", ...withAspect(req.aspectRatio, SB_GPT_ASPECTS) };
+    return images.length ? sb(`${path}/edit`, { ...input, images }) : sb(path, input);
+  },
+});
+const GPT_MEDIUM_SB = { "1K": 0.024, "2K": 0.04, "4K": 0.07 };
+const GPT_MEDIUM_EDIT_SB = { "1K": 0.039, "2K": 0.055, "4K": 0.085 };
+
+const flatImageRoute = (path: string, t2iUsd: number, editUsd: number, maxRefs: number, aspects: string[], extra: Record<string, unknown> = {}): SandbaseRoute => ({
+  options: { resolutions: [] },
+  costUsd: (req) => (refs(req, maxRefs).length ? editUsd : t2iUsd),
+  buildTask: (req) => {
+    const images = refs(req, maxRefs);
+    const input = { prompt: req.prompt, ...withAspect(req.aspectRatio, aspects), ...extra };
+    return images.length ? sb(`${path}/edit`, { ...input, images }) : sb(path, input);
+  },
+});
+
+const klingToolSeconds = (req: MarketRequest) => Math.max(1, req.duration ?? 0);
+const SB_LANG3 = /^[a-z]{3}$/;
+const SB_LANG2 = /^[a-z]{2,3}$/;
+const sbVoiceInput = (req: MarketRequest, languagePattern: RegExp) => {
+  const { stability, language_code } = elevenDialogueInput(req.voiceSettings) as { stability: number; language_code?: string };
+  return { stability, ...(language_code && languagePattern.test(language_code) ? { language_code } : {}) };
+};
+
+const SANDBASE_ROUTES: Record<string, SandbaseRoute> = {
+  // --- Video ---------------------------------------------------------------
+  ...Object.fromEntries(Object.keys(SEEDANCE_SB).map((id) => [id, seedanceRoute(id)])),
+  "bytedance/seedance-2-5-draft": {
+    costUsd: (req) => 0.18 * clampDuration(req, 4, 30, 5),
+    buildTask: (req) => {
+      const mode = videoMode(req);
+      const common = { prompt: req.prompt, draft: true, duration: clampDuration(req, 4, 30, 5), generate_audio: req.audio ?? true };
+      if (mode === "reference-to-video") return sb("bytedance/seedance/2.5/reference-to-video", { ...common, images: req.imageUrls!.slice(0, 9), ...withAspect(req.aspectRatio, MAGI_2_ASPECTS) });
+      if (mode === "image-to-video") return sb("bytedance/seedance/2.5/image-to-video", { ...common, image: firstImage(req) });
+      return sb("bytedance/seedance/2.5/text-to-video", { ...common, aspect_ratio: pick(req.aspectRatio, MAGI_2_ASPECTS) ?? "16:9" });
+    },
+    options: { maxImages: 9 },
+  },
+  [KLING_KEYFRAME_MODEL]: {
+    costUsd: (req) => rate({ "720p": 0.157, "1080p": 0.235 }, req.resolution, "720p") * clampDuration(req, 3, 30, req.keyframes ? 10 : 5),
+    buildTask: (req) => {
+      const resolution = pick(req.resolution, ["720p", "1080p"]) ?? "720p";
+      if (req.keyframes) {
+        // SandBase takes a start frame and an optional end frame, nothing in between.
+        if (!req.keyframes.first || req.keyframes.middle?.length) {
+          throw new ProviderRejectedError("Middle keyframes and end-only keyframes are not available right now", 400);
+        }
+        return sb("kwaivgi/kling-video/v4/image-to-video", {
+          prompt: req.prompt, resolution, duration: clampDuration(req, 3, 30, 10), image: req.keyframes.first,
+          ...(req.keyframes.last ? { end_image: req.keyframes.last } : {}),
+        });
+      }
+      const common = { prompt: req.prompt, resolution, duration: clampDuration(req, 3, 30, 5) };
+      return req.imageUrls?.length
+        ? sb("kwaivgi/kling-video/v4/reference-to-video", { ...common, images: req.imageUrls.slice(0, 10), ...withAspect(req.aspectRatio, ["21:9", "16:9", "9:16", "1:1"]) })
+        : sb("kwaivgi/kling-video/v4/text-to-video", { ...common, aspect_ratio: pick(req.aspectRatio, ["16:9", "9:16", "1:1", "21:9"]) ?? "16:9" });
+    },
+  },
+  "kling/v4-flash-reference-to-video": {
+    costUsd: (req) => 0.094 * clampDuration(req, 3, 20, 5),
+    buildTask: (req) => {
+      const common = { prompt: req.prompt, duration: clampDuration(req, 3, 20, 5) };
+      return req.imageUrls?.length
+        ? sb("kwaivgi/kling-video/v4/flash/reference-to-video", { ...common, images: req.imageUrls.slice(0, 10), ...withAspect(req.aspectRatio, ["21:9", "16:9", "9:16", "1:1"]) })
+        : sb("kwaivgi/kling-video/v4/flash/text-to-video", { ...common, aspect_ratio: pick(req.aspectRatio, ["16:9", "9:16", "1:1", "21:9"]) ?? "16:9" });
+    },
+  },
+  "gemini-omni-flash-1-2": geminiOmniRoute("google/gemini-omni-flash/1.2", { "360p": 0.023, "720p": 0.07, "1080p": 0.105, "4k": 0.21 }, 15, (req) => clampDuration(req, 3, 15, 5)),
+  "google/gemini-omni-flash-1-1": geminiOmniRoute("google/gemini-omni-flash/1.1", { "360p": 0.03, "720p": 0.1, "1080p": 0.15, "4k": 0.3 }, 10, omniDuration),
+  "gemini-omni-video": { ...geminiOmniRoute("google/gemini-omni-flash", null, 10, omniDuration), options: { resolutions: ["720p"] } },
+  "minimax-h3/text-to-video": {
+    costUsd: (req) =>
+      (req.resolution === "2k" ? 0.13 : 0.06) * clampDuration(req, 4, 15, 6)
+      + (isReference(req) ? Math.max(0, (req.imageUrls?.length ?? 0) - 5) * 0.04 : 0),
+    buildTask: (req) => {
+      const mode = videoMode(req);
+      const common = { prompt: req.prompt.slice(0, 7000), resolution: req.resolution === "2k" ? "2K" : "768P", duration: clampDuration(req, 4, 15, 6) };
+      if (mode === "reference-to-video") return sb("minimax/h3/reference-to-video", { ...common, images: req.imageUrls!.slice(0, 9), ...withAspect(req.aspectRatio, ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]) });
+      if (mode === "image-to-video") return sb("minimax/h3/image-to-video", { ...common, image: firstImage(req) });
+      return sb("minimax/h3/text-to-video", { ...common, aspect_ratio: pick(req.aspectRatio, ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"]) ?? "16:9" });
+    },
+  },
+  "wan/3-0-video": wan3Route("alibaba/wan/3.0", WAN3_SB),
+  "wan/3-0-video-prime": wan3Route("alibaba/wan/3.0/prime", WAN3_PRIME_SB),
+  "grok-imagine/text-to-video": {
+    options: { resolutions: ["480p", "720p"], durations: secondsBetween(6, 15) },
+    costUsd: (req) => (firstImage(req) ? (req.resolution === "480p" ? 0.05 : 0.07) * clampDuration(req, 6, 15, 6) + 0.002 : 0.05 * clampDuration(req, 6, 15, 6)),
+    buildTask: (req) => {
+      const common = { prompt: req.prompt.slice(0, 4096), duration: clampDuration(req, 6, 15, 6), resolution: req.resolution === "480p" ? "480p" : "720p" };
+      return firstImage(req)
+        ? sb("xai/grok-imagine-video/image-to-video", { ...common, image: firstImage(req) })
+        : sb("xai/grok-imagine-video/text-to-video", { ...common, aspect_ratio: pick(req.aspectRatio, ["16:9", "4:3", "3:2", "1:1", "2:3", "3:4", "9:16"]) ?? "16:9" });
+    },
+  },
+  "grok-imagine-1-5": {
+    options: { resolutions: ["480p", "720p"], audioToggle: false },
+    costUsd: (req) => (req.resolution === "480p" ? 0.08 : 0.14) * clampDuration(req, 1, 15, 8) + 0.01,
+    buildTask: (req) => sb("xai/grok-imagine-video/1.5/image-to-video", {
+      prompt: req.prompt.slice(0, 4096), image: firstImage(req), duration: clampDuration(req, 1, 15, 8), resolution: req.resolution === "480p" ? "480p" : "720p",
+    }),
+  },
+  "happyhorse-1-1": happyHorseRoute("alibaba/happy-horse/1.1", { "480p": 0.07, "720p": 0.14, "1080p": 0.18 }, ["21:9", "16:9", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "9:16"]),
+  "happyhorse/text-to-video": happyHorseRoute("alibaba/happy-horse", { "720p": 0.14, "1080p": 0.24 }, ["16:9", "9:16", "1:1", "4:3", "3:4"]),
+  "kling/kling-3-0": {
+    costUsd: (req) => (req.resolution === "1080p" ? (req.audio === false ? 0.112 : 0.168) : (req.audio === false ? 0.084 : 0.126)) * clampDuration(req, 3, 15, 5),
+    buildTask: (req) => {
+      const tier = req.resolution === "1080p" ? "pro" : "standard";
+      const common = { prompt: req.prompt.slice(0, 2500), duration: clampDuration(req, 3, 15, 5), generate_audio: req.audio ?? true };
+      return firstImage(req)
+        ? sb(`kwaivgi/kling-video/v3/${tier}/image-to-video`, { ...common, image: firstImage(req), ...(req.imageUrls?.[1] ? { end_image: req.imageUrls[1] } : {}) })
+        : sb(`kwaivgi/kling-video/v3/${tier}/text-to-video`, { ...common, aspect_ratio: option(req.aspectRatio, VIDEO_ASPECTS, "16:9") });
+    },
+  },
+  "kling/v3-omni-text-to-video": {
+    options: { resolutions: ["720p", "1080p"] },
+    costUsd: (req) => (req.resolution === "1080p" ? (req.audio === false ? 0.112 : 0.14) : (req.audio === false ? 0.084 : 0.112)) * clampDuration(req, 3, 15, 5),
+    buildTask: (req) => {
+      const tier = req.resolution === "1080p" ? "pro" : "standard";
+      const images = refs(req, 7);
+      const common = { prompt: req.prompt.slice(0, 2500), duration: clampDuration(req, 3, 15, 5), generate_audio: req.audio ?? true };
+      const aspect_ratio = option(req.aspectRatio, VIDEO_ASPECTS, "16:9");
+      if (images.length > 1 || referenceImages(req)) {
+        return sb(`kwaivgi/kling-video/o3/${tier}/reference-to-video`, { ...common, image: images[0], ...(images.length > 1 ? { images: images.slice(1, 7) } : {}), aspect_ratio });
+      }
+      if (images.length) return sb(`kwaivgi/kling-video/o3/${tier}/image-to-video`, { ...common, image: images[0] });
+      return sb(`kwaivgi/kling-video/o3/${tier}/text-to-video`, { ...common, aspect_ratio });
+    },
+  },
+  "kling/text-to-video": {
+    costUsd: (req) => (req.audio === false ? 0.07 : 0.14) * fiveOrTen(req),
+    buildTask: (req) => {
+      const common = { prompt: req.prompt.slice(0, 2500), duration: fiveOrTen(req), generate_audio: req.audio ?? true };
+      return firstImage(req)
+        ? sb("kwaivgi/kling-video/v2.6/pro/image-to-video", { ...common, image: firstImage(req) })
+        : sb("kwaivgi/kling-video/v2.6/pro/text-to-video", { ...common, aspect_ratio: option(req.aspectRatio, VIDEO_ASPECTS, "16:9") });
+    },
+  },
+  "kling/v25-turbo-text-to-video-pro": {
+    costUsd: (req) => 0.07 * fiveOrTen(req),
+    buildTask: (req) => {
+      const common = { prompt: req.prompt.slice(0, 2500), duration: fiveOrTen(req) };
+      return firstImage(req)
+        ? sb("kwaivgi/kling-video/v2.5-turbo/pro/image-to-video", { ...common, image: firstImage(req), ...(req.imageUrls?.[1] ? { end_image: req.imageUrls[1] } : {}) })
+        : sb("kwaivgi/kling-video/v2.5-turbo/pro/text-to-video", { ...common, aspect_ratio: option(req.aspectRatio, VIDEO_ASPECTS, "16:9") });
+    },
+  },
+  "wan/2-7-text-to-video": {
+    costUsd: (req) => (hd(req) === "1080p" ? 0.15 : 0.1) * clampDuration(req, 2, 15, 5),
+    buildTask: (req) => {
+      const common = { prompt: req.prompt, resolution: hd(req), duration: clampDuration(req, 2, 15, 5) };
+      if ((req.imageUrls?.length ?? 0) > 2 || (req.mode === "reference-to-video" && (req.imageUrls?.length ?? 0) > 0)) {
+        return sb("alibaba/wan/2.7/reference-to-video", { ...common, images: req.imageUrls!.slice(0, 5), ...withAspect(req.aspectRatio, COMMON_ASPECTS) });
+      }
+      if (firstImage(req)) return sb("alibaba/wan/2.7/image-to-video", { ...common, image: firstImage(req), ...(req.imageUrls?.[1] ? { end_image: req.imageUrls[1] } : {}) });
+      return sb("alibaba/wan/2.7/text-to-video", { ...common, aspect_ratio: option(req.aspectRatio, COMMON_ASPECTS, "16:9") });
+    },
+  },
+  "wan/2-5-text-to-video": {
+    costUsd: (req) => (hd(req) === "1080p" ? 0.15 : 0.1) * fiveOrTen(req),
+    buildTask: (req) => {
+      const common = { prompt: req.prompt, resolution: hd(req), duration: fiveOrTen(req) };
+      return firstImage(req)
+        ? sb("alibaba/wan/2.5/image-to-video", { ...common, image: firstImage(req) })
+        : sb("alibaba/wan/2.5/text-to-video", { ...common, aspect_ratio: option(req.aspectRatio, VIDEO_ASPECTS, "16:9") });
+    },
+  },
+  "wan/2-6-flash-image-to-video": {
+    // SandBase's `audio` is a driving audio file, not a sound toggle.
+    options: { audioToggle: false },
+    costUsd: (req) => (hd(req) === "1080p" ? 0.075 : 0.05) * wanFlashDuration(req),
+    buildTask: (req) => sb("alibaba/wan/2.6/flash/image-to-video", { prompt: req.prompt, image: firstImage(req), resolution: hd(req), duration: wanFlashDuration(req) }),
+  },
+  "hailuo/2-3-image-to-video-pro": {
+    // SandBase's Pro tier is a fixed 6 s 1080p clip.
+    options: { resolutions: ["1080p"], durations: [6] },
+    costUsd: () => 0.49,
+    buildTask: (req) => sb("minimax/hailuo/2.3/pro/image-to-video", { prompt: req.prompt.slice(0, 2000), image: firstImage(req), prompt_optimizer: true }),
+  },
+  "hailuo/2-3-image-to-video-standard": {
+    options: { resolutions: ["768p"], durations: [6, 10] },
+    costUsd: (req) => ((req.duration ?? 6) > 6 ? 0.56 : 0.28),
+    buildTask: (req) => sb("minimax/hailuo/2.3/standard/image-to-video", { prompt: req.prompt.slice(0, 2000), image: firstImage(req), duration: (req.duration ?? 6) > 6 ? 10 : 6, prompt_optimizer: true }),
+  },
+  "vidu-q4/image-to-video": {
+    options: { maxImages: 12, maxPromptLength: 5000 },
+    costUsd: (req) => rate({ "540p": 0.045, "720p": 0.095, "1080p": 0.12, "2k": 0.19, "4k": 0.39 }, req.resolution, "720p") * clampDuration(req, 3, 16, 5),
+    buildTask: (req) => {
+      const images = refs(req, 12);
+      const resolution = ({ "540p": "540p", "720p": "720p", "1080p": "1080p", "2k": "2K", "4k": "4K" } as Record<string, string>)[req.resolution ?? "720p"] ?? "720p";
+      const common = { prompt: req.prompt.slice(0, 5000), duration: clampDuration(req, 3, 16, 5), resolution };
+      return images.length > 1 || referenceImages(req)
+        ? sb("vidu/q4/reference-to-video", { ...common, reference_image_urls: images, audio: req.audio ?? true, aspect_ratio: option(req.aspectRatio, COMMON_ASPECTS, "16:9") })
+        : sb("vidu/q4/image-to-video", { ...common, image: images[0] });
+    },
+  },
+  "pixverse/text-to-video": {
+    // SandBase only offers PixVerse V6 image to video.
+    options: { requiresImage: true, maxImages: 1, resolutions: ["720p", "1080p"] },
+    costUsd: (req) => (hd(req) === "1080p" ? (req.audio === false ? 0.09 : 0.115) : (req.audio === false ? 0.045 : 0.06)) * clampDuration(req, 1, 15, 5),
+    buildTask: (req) => sb("pixverse/v6/image-to-video", {
+      prompt: req.prompt, image: firstImage(req), duration: clampDuration(req, 1, 15, 5), resolution: hd(req), generate_audio_switch: req.audio ?? true,
+    }),
+  },
+  [VIDEO_EDIT_MODEL]: {
+    costUsd: (req) => 0.168 * klingToolSeconds(req),
+    buildTask: (req) => sb("kwaivgi/kling-video/3.0/omni/pro/video-to-video/edit", { prompt: req.prompt.slice(0, 2500), video: req.videoUrl, keep_audio: false }),
+  },
+  [VIDEO_MOTION_MODEL]: {
+    costUsd: (req) => (req.resolution === "1080p" ? 0.168 : 0.126) * klingToolSeconds(req),
+    buildTask: (req) => sb(`kwaivgi/kling-video/v3/${req.resolution === "1080p" ? "pro" : "standard"}/motion-control`, {
+      ...(req.prompt ? { prompt: req.prompt.slice(0, 2500) } : {}), image: req.imageUrls?.[0], video: req.videoUrl,
+      character_orientation: req.orientation ?? "video",
+    }),
+  },
+
+  // --- Image ---------------------------------------------------------------
+  "seedream-5-5": {
+    costUsd: (req) => ((req.resolution ?? "2K") === "2K" ? 0.035 : 0.02) + refs(req, 10).length * 0.008,
+    buildTask: (req) => {
+      const images = refs(req, 10);
+      const input = { prompt: req.prompt, resolution: req.resolution === "1K" ? "1K" : "2K", output_format: "png", ...withAspect(req.aspectRatio, SB_ASPECTS_10) };
+      return images.length ? sb("bytedance/seedream/5.5/edit", { ...input, images }) : sb("bytedance/seedream/5.5", input);
+    },
+  },
+  "gpt-image-2-6-sunburst": gptImageRoute("openai/gpt-image-2.6-sunburst", GPT_MEDIUM_SB, GPT_MEDIUM_EDIT_SB, 16),
+  "gpt-image-2-6-flare": gptImageRoute("openai/gpt-image-2.6-flare", GPT_MEDIUM_SB, GPT_MEDIUM_EDIT_SB, 16),
+  "gpt/gpt-image-2-5-sunburst-text-to-image": gptImageRoute("openai/gpt-image-2.5-sunburst", GPT_MEDIUM_SB, GPT_MEDIUM_EDIT_SB, 16),
+  "gpt/gpt-image-2-5-flare-text-to-image": gptImageRoute("openai/gpt-image-2.5-flare", GPT_MEDIUM_SB, GPT_MEDIUM_EDIT_SB, 16),
+  "gpt-image-2": gptImageRoute("openai/gpt-image-2", { "1K": 0.06, "2K": 0.1, "4K": 0.18 }, { "1K": 0.07, "2K": 0.11, "4K": 0.19 }, 16),
+  "gpt-image/1-5-text-to-image": {
+    costUsd: (req) => (req.aspectRatio === "2:3" || req.aspectRatio === "3:2" ? 0.051 : 0.034) + (refs(req, 16).length ? 0 : Math.ceil(req.prompt.length / 1000) * 0.005),
+    buildTask: (req) => {
+      const images = refs(req, 16);
+      const input = { prompt: req.prompt.slice(0, 32000), quality: "medium", aspect_ratio: option(req.aspectRatio, ["1:1", "2:3", "3:2"], "1:1"), output_format: "png" };
+      return images.length ? sb("openai/gpt-image-1.5/edit", { ...input, images }) : sb("openai/gpt-image-1.5", input);
+    },
+  },
+  "nano-banana-2-1": {
+    options: { maxImages: 14 },
+    costUsd: (req) => ({ "1K": 0.04, "2K": 0.06, "4K": 0.135 })[imageSize(req)] + refs(req, 14).length * 0.002,
+    buildTask: (req) => {
+      const images = refs(req, 14);
+      const input = { prompt: req.prompt, resolution: imageSize(req), output_format: "png", ...withAspect(req.aspectRatio, [...SB_ASPECTS_10, "4:1", "1:4", "8:1", "1:8"]) };
+      return images.length ? sb("google/nano-banana-2.1/edit", { ...input, images }) : sb("google/nano-banana-2.1", input);
+    },
+  },
+  "nano-banana-pro": {
+    costUsd: (req) => ((req.resolution ?? "1K") === "4K" ? 0.24 : 0.134) + refs(req, 8).length * 0.0011,
+    buildTask: (req) => {
+      const images = refs(req, 8);
+      const input = { prompt: req.prompt, resolution: imageSize(req), output_format: "png", ...withAspect(req.aspectRatio, SB_ASPECTS_10) };
+      return images.length ? sb("google/nano-banana-pro/edit", { ...input, images }) : sb("google/nano-banana-pro", input);
+    },
+  },
+  "google/nanobanana2": {
+    costUsd: (req) => ({ "1K": 0.067, "2K": 0.101, "4K": 0.151 })[imageSize(req)],
+    buildTask: (req) => {
+      const images = refs(req, 10);
+      const input = { prompt: req.prompt, resolution: imageSize(req), output_format: "png", ...withAspect(req.aspectRatio, [...SB_ASPECTS_10, "4:1", "1:4", "8:1", "1:8"]) };
+      return images.length ? sb("google/nano-banana-2/edit", { ...input, images }) : sb("google/nano-banana-2", input);
+    },
+  },
+  "google/nano-banana-2-lite": {
+    ...flatImageRoute("google/nano-banana-2-lite", 0.0336, 0.0336, 10, SB_ASPECTS_10, { output_format: "png" }),
+    // SandBase takes no 1:4, 4:1, 1:8 or 8:1 here.
+    options: { resolutions: [], aspects: ["auto", ...SB_ASPECTS_10] },
+  },
+  "kling-image-4": {
+    costUsd: (req) => rate({ "2K": 0.063, "4K": 0.094, "8K": 0.157 }, req.resolution, "2K") * count(req, 9) + refs(req, 10).length * 0.003,
+    buildTask: (req) => {
+      const images = refs(req, 10);
+      const input = {
+        prompt: req.prompt, num_images: count(req, 9), resolution: pick(req.resolution, ["2K", "4K", "8K"]) ?? "2K",
+        aspect_ratio: pick(req.aspectRatio, ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "3:2", "2:3", "21:9"]) ?? "auto",
+      };
+      return images.length ? sb("kwaivgi/kling-image/v4/edit", { ...input, images }) : sb("kwaivgi/kling-image/v4", input);
+    },
+  },
+  "kling-4-0/long-image": {
+    costUsd: (req) => {
+      const images = refs(req, 3);
+      const twoK = req.resolution !== "1K";
+      return images.length ? (twoK ? 0.549 : 0.47) + images.length * 0.003 : (twoK ? 0.596 : 0.549);
+    },
+    buildTask: (req) => {
+      const images = refs(req, 3);
+      return sb("kwaivgi/kling-image/v4/long-image", {
+        prompt: klingLongImagePrompt(req.prompt, images.length), resolution: req.resolution === "1K" ? "1K" : "2K",
+        ...(images.length ? { skill: "ecommerce", length: "medium", images } : { skill: "webpage" }),
+      });
+    },
+  },
+  "minimax-h3-image": {
+    costUsd: (req) => ((req.resolution ?? "2K") === "4K" ? 0.09 : 0.03) + refs(req, 16).length * 0.008,
+    buildTask: (req) => {
+      const images = refs(req, 16);
+      const input = {
+        prompt: req.prompt.slice(0, 32000), resolution: pick(req.resolution, ["1K", "2K", "4K"]) ?? "2K", output_format: "png",
+        ...withAspect(req.aspectRatio, ["21:9", "16:9", "2:1", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "1:2", "9:16", "9:21", "3:1", "1:3"]),
+      };
+      return images.length ? sb("minimax/h3-image/edit", { ...input, images }) : sb("minimax/h3-image", input);
+    },
+  },
+  "flux3/klein-text-to-image": {
+    options: { maxCount: 1 },
+    costUsd: (req) => ({ "1K": 0.048, "2K": 0.1, "4K": 0.607 })[imageSize(req)],
+    buildTask: (req) => {
+      const images = refs(req, 10);
+      const input = { prompt: req.prompt, resolution: imageSize(req).toLowerCase(), output_format: "png", ...withAspect(req.aspectRatio, SB_ASPECTS_10) };
+      return images.length ? sb("bfl/flux-3/edit", { ...input, images }) : sb("bfl/flux-3/text-to-image", input);
+    },
+  },
+  "grok-imagine-image-2-0/text-to-image": {
+    costUsd: (req) => 0.06 + refs(req, 5).length * 0.01,
+    buildTask: (req) => {
+      const images = refs(req, 5);
+      const input = { prompt: req.prompt.slice(0, 8000), quality: "medium", resolution: "1k", ...withAspect(req.aspectRatio, SB_ASPECTS_10) };
+      return images.length ? sb("xai/grok-imagine-image/2.0/edit", { ...input, images }) : sb("xai/grok-imagine-image/2.0/text-to-image", input);
+    },
+  },
+  "flux2/pro-text-to-image": flatImageRoute("bfl/flux-2/pro", 0.03, 0.06, 8, SB_ASPECTS_10, { output_format: "png" }),
+  "flux2/flex-text-to-image": flatImageRoute("bfl/flux-2/flex", 0.06, 0.12, 8, SB_ASPECTS_10, { output_format: "png" }),
+  "seedream/5-pro-text-to-image": {
+    ...flatImageRoute("bytedance/seedream/5.0/pro", 0.09, 0.09, 10, SB_ASPECTS_10, { output_format: "png" }),
+    costUsd: (req) => 0.09 + Math.max(0, refs(req, 10).length - 1) * 0.003,
+  },
+  "seedream/5-flash-text-to-image": flatImageRoute("bytedance/seedream/5.0/flash", 0.018, 0.018, 10, SB_ASPECTS_10, { output_format: "png" }),
+  "seedream/5-lite-text-to-image": flatImageRoute("bytedance/seedream/5.0/lite", 0.035, 0.035, 14, SB_ASPECTS_10, { output_format: "png" }),
+  "seedream/4-5-text-to-image": flatImageRoute("bytedance/seedream/4.5", 0.04, 0.04, 14, SB_ASPECTS_10, { output_format: "png" }),
+  "ideogram/v3-text-to-image": {
+    costUsd: () => 0.06,
+    buildTask: (req) => sb("ideogram-ai/ideogram-v3", {
+      prompt: req.prompt, rendering_speed: "BALANCED", ...withAspect(req.aspectRatio, SB_ASPECTS_10), ...(refs(req, 1).length ? { images: refs(req, 1) } : {}),
+    }),
+  },
+  "qwen3/text-to-image": {
+    costUsd: (req) => (refs(req, 3).length ? 0.04 + refs(req, 3).length * 0.003 : req.resolution === "2K" ? 0.075 : 0.04),
+    buildTask: (req) => {
+      const images = refs(req, 3);
+      return images.length
+        ? sb("alibaba/qwen-image-3/edit", { prompt: req.prompt.slice(0, 800), images, output_format: "png", ...withAspect(req.aspectRatio, SB_ASPECTS_10) })
+        : sb("alibaba/qwen-image-3/text-to-image", { prompt: req.prompt.slice(0, 5000), resolution: req.resolution === "2K" ? "2K" : "1K", num_images: 1, output_format: "png" });
+    },
+  },
+  "z-image/z-image": {
+    costUsd: () => 0.015,
+    buildTask: (req) => sb("z-image/turbo", { prompt: req.prompt.slice(0, 1000), output_format: "png", aspect_ratio: option(req.aspectRatio, ["1:1", "4:3", "3:4", "16:9", "9:16"], "1:1") }),
+  },
+  ...Object.fromEntries(([["wan/2-7-image", "alibaba/wan/2.7", 0.03], ["wan/2-7-image-pro", "alibaba/wan/2.7/pro", 0.075]] as const).map(([id, path, usd]) => [id, {
+    options: { resolutions: [], aspects: ["1:1", "16:9", "4:3", "21:9", "3:4", "9:16"] },
+    costUsd: () => usd,
+    buildTask: (req: MarketRequest) => {
+      const images = refs(req, 9);
+      const aspect = withAspect(req.aspectRatio, ["21:9", "16:9", "4:3", "1:1", "3:4", "9:16", "9:21"]);
+      return images.length ? sb(`${path}/image-to-image`, { prompt: req.prompt, images, ...aspect }) : sb(`${path}/text-to-image`, { prompt: req.prompt, ...aspect });
+    },
+  } satisfies SandbaseRoute])),
+
+  // --- Audio ---------------------------------------------------------------
+  // The voice field takes an ElevenLabs voice id or a voice name.
+  "elevenlabs-v3": {
+    costUsd: (req) => Math.max(1, Math.ceil(req.prompt.length / 1000)) * 0.2,
+    buildTask: (req) => sb("elevenlabs/v3", { text: req.prompt.slice(0, 5000), voice: voiceOr(req, ELEVENLABS_VOICES), ...sbVoiceInput(req, SB_LANG3) }),
+  },
+  "elevenlabs-multilingual-v2": {
+    costUsd: (req) => Math.max(1, Math.ceil(req.prompt.length / 1000)) * 0.2,
+    buildTask: (req) => sb("elevenlabs/multilingual-v2", {
+      text: req.prompt, voice: voiceOr(req, ELEVENLABS_VOICES), ...sbVoiceInput(req, SB_LANG2), speed: Math.min(1.2, Math.max(0.7, req.speed ?? 1)),
+    }),
+  },
+  "elevenlabs-turbo-2-5": {
+    costUsd: (req) => Math.max(1, Math.ceil(req.prompt.length / 1000)) * 0.1,
+    buildTask: (req) => sb("elevenlabs/turbo-v2.5", {
+      text: req.prompt, voice: voiceOr(req, ELEVENLABS_VOICES), ...sbVoiceInput(req, SB_LANG2), speed: Math.min(1.2, Math.max(0.7, req.speed ?? 1)),
+    }),
+  },
+  "gemini-3-8-flash-tts": {
+    // SandBase has no "Fola" voice.
+    options: { voices: GEMINI_VOICES.filter((voice) => voice.id !== "Fola") },
+    costUsd: (req) => Math.max(1, Math.ceil(req.prompt.length / 1000)) * 0.045,
+    buildTask: (req) => {
+      const voices = GEMINI_VOICES.filter((voice) => voice.id !== "Fola");
+      return sb("google/gemini-3.8-flash-tts", { prompt: req.prompt, voice: voiceOr(req, voices), ...(req.style ? { style_instructions: req.style.slice(0, 500) } : {}) });
+    },
+  },
+};
+
+function routeThroughSandbase(model: MarketModel): MarketModel {
+  if (model.provider === "sandbase") return model;
+  const route = SANDBASE_ROUTES[model.id];
+  if (!route) return model;
+  return {
+    ...model,
+    provider: "sandbase",
+    options: route.options ? { ...model.options, ...route.options } : model.options,
+    costUsd: route.costUsd,
+    buildTask: route.buildTask,
+  };
+}
+
+export const MARKET_MODELS: MarketModel[] = [...VIDEO_MODELS, ...IMAGE_MODELS, ...AUDIO_MODELS, ...TOOL_MODELS].map(routeThroughSandbase);
+
+/** False for a model SandBase does not offer: it is hidden and cannot be run. */
+export function isMarketModelAvailable(id: string): boolean {
+  return !SANDBASE_UNAVAILABLE_IDS.has(id);
+}
 
 export function getMarketModel(id: string | undefined | null): MarketModel | undefined {
   if (!id) return undefined;
@@ -1526,7 +2062,7 @@ export function allowedDuration(model: MarketModel, duration: number | undefined
 }
 
 export function marketModelsOf(kind: MarketKind): MarketModel[] {
-  return MARKET_MODELS.filter((item) => item.kind === kind && !item.tool);
+  return MARKET_MODELS.filter((item) => item.kind === kind && !item.tool && isMarketModelAvailable(item.id));
 }
 
 /** Credits to extend a video: what the server freezes for the same choice. */

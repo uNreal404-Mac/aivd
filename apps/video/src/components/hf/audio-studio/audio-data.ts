@@ -2,15 +2,19 @@
 // descriptions, showcase samples and the one-tap suggestions.
 import type { LucideIcon } from "lucide-react";
 import { AudioLines, Mic, Music, Sparkles, Waves } from "lucide-react";
+import { isMarketModelAvailable } from "@/ai/kie-market";
 
 // Only live, connected audio modes (no dead "coming soon" tabs).
 export const MODES = ["tts", "music"] as const;
 export type Mode = (typeof MODES)[number];
 export const MODE_PARAMS: Record<string, Mode> = { voiceover: "tts", music: "music" };
+// Models SandBase does not offer (Suno today) are left out until they return.
 export const MODE_MODELS: Record<Mode, string[]> = {
-  tts: ["elevenlabs-v3", "elevenlabs-multilingual-v2", "elevenlabs-turbo-2-5", "gemini-3-8-flash-tts", "suno-speech"],
-  music: ["suno-music", "suno-sounds"],
+  tts: ["elevenlabs-v3", "elevenlabs-multilingual-v2", "elevenlabs-turbo-2-5", "gemini-3-8-flash-tts", "suno-speech"].filter(isMarketModelAvailable),
+  music: ["suno-music", "suno-sounds"].filter(isMarketModelAvailable),
 };
+/** A mode with no runnable model is not offered. */
+export const modeAvailable = (mode: Mode) => MODE_MODELS[mode].length > 0;
 
 /** Longest voice / style description the studio sends. */
 export const DETAIL_MAX = 500;
@@ -171,7 +175,7 @@ export interface AudioShowcaseItem {
   scriptEn: string;
 }
 
-export const AUDIO_SHOWCASE: AudioShowcaseItem[] = [
+export const AUDIO_SHOWCASE: AudioShowcaseItem[] = ([
   {
     id: "brand-narrator",
     mode: "tts",
@@ -229,4 +233,4 @@ export const AUDIO_SHOWCASE: AudioShowcaseItem[] = [
     scriptZh: "科幻预告片高速穿梭风声接厚重亚低音冲击，金属余韵缓缓消散，立体声场宽广。",
     scriptEn: "High-speed sci-fi trailer whoosh slamming into a deep sub-bass impact with shimmering metallic tail.",
   },
-];
+] satisfies AudioShowcaseItem[]).filter((item) => isMarketModelAvailable(item.modelId));

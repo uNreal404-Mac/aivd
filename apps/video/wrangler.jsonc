@@ -51,7 +51,7 @@
     "NEXT_PUBLIC_IS_PREVIEW": "true",
     "NEXT_PUBLIC_NOINDEX": "true",
     "VIDEO_GENERATION_ENABLED": "true",
-    "DEFAULT_AI_PROVIDER": "kie",
+    "DEFAULT_AI_PROVIDER": "sandbase",
     "NEXT_PUBLIC_BILLING_PROVIDER": "stripe",
     "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
     "STRIPE_LIVE_MODE": "false",
