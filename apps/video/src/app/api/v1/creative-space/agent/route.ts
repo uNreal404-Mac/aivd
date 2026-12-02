@@ -106,6 +106,7 @@ export async function POST(request: Request) {
       locale,
       assets,
       images,
+      signal: request.signal,
     });
     if (!isSafetyApproved(result.safety)) {
       throw new ApiError(safetyMessage(result.safety, locale), 422, {

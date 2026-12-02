@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUp, Bot, Check, ChevronLeft, Copy, Menu, MessageSquare, Plus, Sparkles, Trash2, WandSparkles, X } from "lucide-react";
+import { ArrowUp, Bot, Check, ChevronLeft, Copy, Menu, MessageSquare, Plus, Sparkles, Square, Trash2, WandSparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useSigninModal } from "@/hooks/use-signin-modal";
@@ -99,6 +99,11 @@ export function StandaloneAgent({ lang }: { lang: string }) {
     setSidebarOpen(false);
     requestAnimationFrame(() => inputRef.current?.focus());
   };
+  const stop = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setBusy(false);
+  };
 
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -149,9 +154,11 @@ export function StandaloneAgent({ lang }: { lang: string }) {
       }
       const result = payload.data as { reply?: unknown; generationPrompt?: unknown };
       if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error(zh ? "AGENT 没有返回内容，请重试。" : "AGENT returned no message. Please try again.");
+      if (controller.signal.aborted) return;
       const agentMessage: Message = { id: newId(), role: "agent", text: result.reply, prompt: typeof result.generationPrompt === "string" ? result.generationPrompt : undefined };
       setConversations((current) => current.map((item) => item.id === threadId ? { ...item, messages: [...item.messages, agentMessage], updatedAt: Date.now() } : item));
     } catch (cause) {
+      if (controller.signal.aborted) return;
       setConversations((current) => current.flatMap((item) => {
         if (item.id !== threadId) return [item];
         const remaining = item.messages.filter((message) => message.id !== userMessage.id);
@@ -246,7 +253,8 @@ export function StandaloneAgent({ lang }: { lang: string }) {
 
         <div className="agent-bottom"><form className="agent-composer" onSubmit={(event) => void send(event)}>
           <textarea ref={inputRef} value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={3500} rows={2} placeholder={zh ? "向 AGENT 发送消息…" : "Message AGENT…"} aria-label={zh ? "向 AGENT 发送消息" : "Message AGENT"} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
-          <div className="agent-composer-bottom"><button type="submit" disabled={!draft.trim() || busy || loadedKey !== storageKey} aria-label={zh ? "发送消息" : "Send message"}><ArrowUp size={19} /></button></div>
+          <div className="agent-composer-bottom">{busy ? <button type="button" onClick={stop} aria-label={zh ? "停止 Agent 回复" : "Stop Agent response"} title={zh ? "停止" : "Stop"}><Square size={14} fill="currentColor" /></button>
+            : <button type="submit" disabled={!draft.trim() || loadedKey !== storageKey} aria-label={zh ? "发送消息" : "Send message"}><ArrowUp size={19} /></button>}</div>
         </form>{error && <p className="agent-error" role="alert">{error}</p>}<p className="agent-disclaimer">{zh ? "AGENT 的建议请在生成前确认。" : "Review AGENT's suggestions before generating."}</p></div>
       </section>
     </div>

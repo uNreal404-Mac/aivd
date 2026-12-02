@@ -38,6 +38,7 @@ interface RunCreativeAgentInput {
   locale: string;
   assets: CreativeAgentAsset[];
   images: SafetyImage[];
+  signal?: AbortSignal;
 }
 
 const agentSchema = z.object({
@@ -66,6 +67,7 @@ export async function runCreativeAgent({
   locale,
   assets,
   images,
+  signal,
 }: RunCreativeAgentInput): Promise<CreativeAgentResult> {
   const rulesResult = checkSensitiveText(instruction);
   if (rulesResult) {
@@ -114,6 +116,7 @@ If decision is review or block, return an empty generationPrompt and empty steps
 If allowed and in scope, understand @asset references and help with the requested creation or site question. For a creation request, create a concise ordered storyboard and one production-ready generation prompt using only the visible, safe aspects of supplied assets. For a site help question, answer it without inventing unsupported site details and leave generationPrompt and steps empty. Do not invent private data or identify real people. Each step must reference an existing asset label.`,
     content,
     maxTokens: 1600,
+    signal,
   });
   const parsed = agentSchema.parse(raw);
   if (parsed.scope === "off_topic" && parsed.decision === "allow") {

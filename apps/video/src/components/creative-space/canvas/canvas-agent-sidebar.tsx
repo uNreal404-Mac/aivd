@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUp, Bot, ChevronLeft, Loader2, Sparkles } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ArrowUp, Bot, ChevronLeft, Loader2, Sparkles, Square } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { AgentCanvasMessage } from "@/lib/creative-space/agent-canvas-handoff";
 import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
@@ -13,13 +13,20 @@ export function CanvasAgentSidebar({ zh, hidden, messages, onMessages, onClose, 
   messages: Message[];
   onMessages: (messages: Message[]) => void;
   onClose: () => void;
-  onSend: (question: string, history: Message[]) => Promise<{ reply: string; prompt: string }>;
+  onSend: (question: string, history: Message[], signal: AbortSignal) => Promise<{ reply: string; prompt: string }>;
   onApply: (prompt: string) => void;
 }) {
   const overlayRef = useFixedOverlayWheel<HTMLElement>();
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const requestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => requestRef.current?.abort(), []);
+  const stop = () => {
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setBusy(false);
+  };
   const send = async (event: FormEvent) => {
     event.preventDefault();
     const text = question.trim();
@@ -27,14 +34,18 @@ export function CanvasAgentSidebar({ zh, hidden, messages, onMessages, onClose, 
     const previous = messages;
     setQuestion(""); setError(""); setBusy(true);
     onMessages([...previous, { role: "user", text }]);
+    const controller = new AbortController();
+    requestRef.current = controller;
     try {
-      const result = await onSend(text, previous);
+      const result = await onSend(text, previous, controller.signal);
+      if (controller.signal.aborted) return;
       onMessages([...previous, { role: "user", text }, { role: "agent", text: result.reply, prompt: result.prompt }]);
     } catch (cause) {
+      if (controller.signal.aborted) return;
       onMessages(previous);
       setQuestion(text);
       setError(cause instanceof Error ? cause.message : zh ? "Agent 暂时不可用，请重试" : "Agent is unavailable. Try again.");
-    } finally { setBusy(false); }
+    } finally { if (requestRef.current === controller) { requestRef.current = null; setBusy(false); } }
   };
   return <aside ref={overlayRef} hidden={hidden} className="nc-agent-sidebar" aria-label={zh ? "画布 Agent 对话" : "Canvas Agent chat"}>
     <div className="nc-agent-sidebar-head"><span><Bot size={19} />Agent <small>DeepSeek Flash</small></span></div>
@@ -53,7 +64,8 @@ export function CanvasAgentSidebar({ zh, hidden, messages, onMessages, onClose, 
         onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }}/>
       {error && <p role="alert">{error}</p>}
       <div><small>{zh ? "可让 Agent 协助编辑创作" : "Ask Agent to help create"}</small>
-        <button type="submit" disabled={busy || !question.trim()} aria-label={zh ? "发送给 Agent" : "Send to Agent"}><ArrowUp size={18}/></button></div>
+        {busy ? <button type="button" onClick={stop} aria-label={zh ? "停止 Agent 回复" : "Stop Agent response"} title={zh ? "停止" : "Stop"}><Square size={13} fill="currentColor" /></button>
+          : <button type="submit" disabled={!question.trim()} aria-label={zh ? "发送给 Agent" : "Send to Agent"}><ArrowUp size={18}/></button>}</div>
     </form>
     <button type="button" className="nc-agent-collapse" onClick={onClose} aria-label={zh ? "收起 Agent 对话栏" : "Collapse Agent sidebar"}
       title={zh ? "收起 Agent 对话栏" : "Collapse Agent sidebar"}><ChevronLeft size={17}/><span>{zh ? "收起" : "Hide"}</span></button>

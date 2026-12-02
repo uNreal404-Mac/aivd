@@ -15,6 +15,7 @@ interface DeepSeekJsonOptions {
   system: string;
   content: DeepSeekContentPart[];
   maxTokens?: number;
+  signal?: AbortSignal;
 }
 
 function readApiKey(): string {
@@ -43,8 +44,12 @@ export async function callDeepSeekJson({
   system,
   content,
   maxTokens = 1200,
+  signal,
 }: DeepSeekJsonOptions): Promise<unknown> {
   const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  else signal?.addEventListener("abort", abort, { once: true });
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
@@ -85,5 +90,6 @@ export async function callDeepSeekJson({
     );
   } finally {
     clearTimeout(timeout);
+    signal?.removeEventListener("abort", abort);
   }
 }

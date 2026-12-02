@@ -247,7 +247,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const canvasFetch = useCallback<typeof fetch>((input, init = {}) => {
     const headers = new Headers(init.headers);
     if (userId) headers.set("X-Media-Account", userId);
-    return fetch(input, { ...init, headers, signal: lifetime.current.signal });
+    return fetch(input, { ...init, headers, signal: init.signal ?? lifetime.current.signal });
   }, [lifetime, userId]);
   const uploadCanvasFile = useCallback(async (file: File) => {
     if (file.type.startsWith("video/")) return uploadWorkflowVideo(file, canvasFetch, undefined, "canvas");
@@ -1855,12 +1855,13 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const absolute = (node: FlowNode) => worldPosition(node, nodesRef.current);
 
   const focusNode = (node: FlowNode) => {
+    const zoom = flow.getZoom();
     locatingNode.current = node.id;
     setNodes((list) => list.map((item) => ({ ...item, selected: item.id === node.id })));
     requestAnimationFrame(() => {
       const measured = flow.getNode(node.id) ?? node;
       const abs = measured.positionAbsolute ?? worldPosition(measured, nodesRef.current);
-      flow.setCenter(abs.x + (measured.width ?? node.width ?? 280) / 2, abs.y + (measured.height ?? node.height ?? 200) / 2, { zoom: 1, duration: 0 });
+      flow.setCenter(abs.x + (measured.width ?? node.width ?? 280) / 2, abs.y + (measured.height ?? node.height ?? 200) / 2, { zoom, duration: 0 });
     });
   };
 
@@ -2545,7 +2546,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     }
     return [];
   });
-  const askCanvasAgent = async (question: string, history: { role: "user" | "agent"; text: string }[]) => {
+  const askCanvasAgent = async (question: string, history: { role: "user" | "agent"; text: string }[], signal: AbortSignal) => {
     if (!userId) {
       requireLogin();
       throw new Error(L("登录后即可和 Agent 对话", "Sign in to chat with Agent"));
@@ -2562,7 +2563,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       conversation,
       `${zh ? "用户" : "User"}: ${question}`,
     ].filter(Boolean).join("\n\n").slice(0, 5000);
-    const form = await buildCanvasAgentForm({ instruction, locale, userId, inputs: nodesRef.current as GraphNode[], sourceFor: sameOriginUrl, fetchAsset: canvasFetch })
+    const agentFetch: typeof fetch = (input, init) => canvasFetch(input, { ...init, signal });
+    const form = await buildCanvasAgentForm({ instruction, locale, userId, inputs: nodesRef.current as GraphNode[], sourceFor: sameOriginUrl, fetchAsset: agentFetch })
       .catch(() => {
         // An inaccessible media preview should not prevent a text conversation.
         const fallback = new FormData();
@@ -2570,7 +2572,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         return fallback;
       });
     form.set("currentRequest", question);
-    const response = await canvasFetch("/api/v1/creative-space/agent", { method: "POST", body: form });
+    if (signal.aborted) throw new DOMException("Stopped", "AbortError");
+    const response = await canvasFetch("/api/v1/creative-space/agent", { method: "POST", body: form, signal });
     if (response.status === 401) requireLogin();
     const body = await response.json().catch(() => null);
     if (!response.ok || !body?.success) throw new Error(body?.error?.message ?? L("Agent 暂时不可用", "Agent is unavailable"));
