@@ -241,7 +241,24 @@ describe("deep model editorial & topic cluster hubs", () => {
         const serialized = JSON.stringify(doc);
         expect(serialized).not.toContain("undefined");
         expect(serialized).not.toContain("NaN");
+        if (!isMarketModelAvailable("suno-music")) {
+          expect(serialized, `${doc.path}:${zh} should not promise unavailable Suno`).not.toMatch(/suno/i);
+        }
       }
+    }
+  });
+
+  it("never links footer or live editorial pages to hidden/unavailable models", () => {
+    const footer = read("src/components/landing/footer.tsx");
+    const modelLinks = [...footer.matchAll(/href:\s*"\/models\/([a-z0-9-]+)"/g)].map((m) => m[1]);
+    expect(modelLinks.length).toBeGreaterThanOrEqual(15);
+    for (const slug of modelLinks) {
+      const model = getLandingModel(slug);
+      expect(model?.live, `footer links to non-live model /models/${slug}`).toBe(true);
+    }
+    if (!isMarketModelAvailable("suno-music")) {
+      expect(read("src/app/[locale]/(marketing)/creative-space/page.tsx")).not.toMatch(/suno/i);
+      expect(read("src/lib/alternative-pages.ts")).not.toMatch(/suno/i);
     }
   });
 });

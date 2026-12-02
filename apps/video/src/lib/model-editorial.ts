@@ -228,7 +228,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Does Kling 4.0 generate sound?",
-          a: "Kling 4.0 generates silent video clips. You can pair it with ElevenLabs voiceovers or Suno music right inside aivd.ai, or use Veo 3.1 / Seedance 2.5 when you need synced audio.",
+          a: "Kling 4.0 generates silent video clips. You can pair it with ElevenLabs or Gemini TTS voiceovers right inside aivd.ai, or use Veo 3.1 / Seedance 2.5 when you need synced audio.",
         },
         {
           q: "How much does Kling 4.0 cost per clip?",
@@ -250,7 +250,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Kling 4.0 生成的视频带声音吗？",
-          a: "Kling 4.0 生成无声视频。你可以在 aivd.ai 直接用 ElevenLabs 配音或 Suno 配乐，或需要原声同步时切到 Veo 3.1 / Seedance 2.5。",
+          a: "Kling 4.0 生成无声视频。你可以在 aivd.ai 直接用 ElevenLabs 或 Gemini TTS 配音，或需要原声同步时切到 Veo 3.1 / Seedance 2.5。",
         },
         {
           q: "Kling 4.0 每条视频消耗多少积分？",
@@ -380,12 +380,12 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       en: [
         "Describe textures, surface reflections and depth of field to take full advantage of MiniMax H3's higher resolution ceilings.",
         "Start from a crisp image when you want strict composition control across the clip.",
-        "Pair finished MiniMax H3 clips with ElevenLabs narration or Suno soundtracks in aivd.ai's audio studio.",
+        "Pair finished MiniMax H3 clips with ElevenLabs or Gemini TTS narration in aivd.ai's audio studio.",
       ],
       zh: [
         "多交代材质纹理、反光和景深细节，能充分发挥 MiniMax H3 最高 2K 分辨率的清晰度优势。",
         "对构图要求严格的镜头，优先上传高清起始帧再描述动作。",
-        "出片后可在 aivd.ai 音频工具里直接补配 ElevenLabs 旁白或 Suno 背景音乐。",
+        "出片后可在 aivd.ai 音频工具里直接补配 ElevenLabs 或 Gemini TTS 语音旁白。",
       ],
     },
     faqs: {
@@ -800,12 +800,12 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       en: [
         "Lean into bold colors, exaggerated motion and playful visual metaphors where HappyHorse 1.1 shines.",
         "Keep each clip focused on one punchy gag or visual reveal for maximum impact in vertical 9:16 feeds.",
-        "Test your prompt cheaply on HappyHorse 1.1 before pairing it with Suno Sounds effects.",
+        "Test your prompt cheaply on HappyHorse 1.1 before pairing it with ElevenLabs voiceovers in the audio studio.",
       ],
       zh: [
         "大胆写明鲜明配色、夸张动作和趣味视觉隐喻，最能发挥 HappyHorse 1.1 的风格表现力。",
         "竖屏 9:16 短视频每条聚焦一个爽点或反转镜头，完播率更高。",
-        "出片后可在站内音频工具用 Suno Sounds 补上节奏音效。",
+        "出片后可在站内音频工具用 Eleven v3 或 Gemini TTS 补上趣味旁白配音。",
       ],
     },
     faqs: {
@@ -851,6 +851,342 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         {
           q: "生成的视频能商用吗？",
           a: "可以，全站产出均可商用，付费方案导出无水印。",
+        },
+      ],
+    },
+  },
+  "eleven-v3": {
+    title: {
+      en: "Eleven v3 AI Voiceover & TTS Generator",
+      zh: "Eleven v3 AI 语音配音生成器",
+    },
+    description: {
+      en: "Generate expressive, lifelike AI voiceovers with Eleven v3 on aivd.ai. Choose preset voices, pay as you go from $4.9, upfront credits, auto-refunds.",
+      zh: "在线使用 Eleven v3 生成富有情绪与表现力的真人感 AI 配音与视频旁白。支持多语种与预设音色，与视频模型共用积分，失败自动退回。",
+    },
+    intro: {
+      en: "ElevenLabs' most expressive text-to-speech engine — built for emotional pacing, natural breathing and studio-grade narration alongside your AI videos.",
+      zh: "ElevenLabs 表现力最强的文字转语音模型，擅长细腻情绪起伏、自然换气停顿与播音级质感，直接与站内 AI 视频模型共用同一份积分余额。",
+    },
+    useCases: {
+      en: [
+        "High-emotion brand films, product launch trailers and documentary voiceovers",
+        "Character dialogue and narrative storytelling for vertical short-form videos",
+        "Scoring silent AI video clips from Kling 4.0 or MiniMax H3 inside one workspace",
+      ],
+      zh: [
+        "强情绪感染力的品牌宣传片、新品发布预告片与纪录片质感旁白",
+        "短视频剧情角色对白、知识科普与播客级故事讲述",
+        "在同一个积分钱包里为 Kling 4.0 或 MiniMax H3 无声成片快速配上高质量人声",
+      ],
+    },
+    promptTips: {
+      en: [
+        "Use natural punctuation — commas for short beats, periods for clear pauses and ellipses for reflective pacing.",
+        "Split long scripts by mood so every section keeps consistent vocal energy and clean breathing.",
+        "Audition a preset voice on a single 15-word sentence first to verify tone before rendering the full script.",
+      ],
+      zh: [
+        "善用中文与英文标点控制停顿节奏：逗号短停、句号换气、省略号拉长情绪尾音，效果最自然。",
+        "长脚本文案建议按情绪段落拆开生成，每段保持单一情绪基调，成片起伏更可控。",
+        "挑音色时先用一两句短台词试听确认口音与语速，再一次性粘贴完整脚本，省积分更高效。",
+      ],
+    },
+    faqs: {
+      en: [
+        {
+          q: "What makes Eleven v3 different from faster TTS models?",
+          a: "Eleven v3 prioritizes vocal expressiveness, nuanced intonation and natural delivery, making it the best choice when audience connection and storytelling matter most.",
+        },
+        {
+          q: "How is Eleven v3 priced on aivd.ai?",
+          a: "Credits scale with script length and always appear on the generate button before you submit. You can pay as you go with US$4.9+ credit packs valid for 365 days.",
+        },
+        {
+          q: "Can I use Eleven v3 for Chinese, English and multilingual scripts?",
+          a: "Yes. Eleven v3 handles English, Chinese and many major languages; audition your chosen preset voice on a short line in your target language first.",
+        },
+        {
+          q: "Does Eleven v3 share credits with Veo 3.1 and Kling 4.0?",
+          a: "Yes. All video, image and voice models on aivd.ai share one credit balance with no separate voice subscription required.",
+        },
+        {
+          q: "Are Eleven v3 voiceovers cleared for commercial videos?",
+          a: "Yes. Audio generated on aivd.ai can be used in commercial ads, YouTube videos and client deliverables, and failed runs auto-refund credits.",
+        },
+      ],
+      zh: [
+        {
+          q: "Eleven v3 和极速配音模型相比优势在哪里？",
+          a: "Eleven v3 重点强化人声情绪表现力、语调自然度与呼吸停顿细节，特别适合品牌宣传片、情感类短视频和纪录片旁白。",
+        },
+        {
+          q: "在 aivd.ai 用 Eleven v3 配音怎么计费？",
+          a: "按脚本文本长度透明计费，点击生成前按钮会直接显示准确积分；支持 US$4.9 起、365 天有效的一次性积分包，无需按月绑卡。",
+        },
+        {
+          q: "Eleven v3 支持中文和英文配音吗？",
+          a: "支持中文、英文及多种主流语言，建议正式生成长脚本前先用一句中文或英文试听确认所选音色的发音风格。",
+        },
+        {
+          q: "Eleven v3 的积分可以和站内视频模型共用吗？",
+          a: "可以，Eleven v3 与 Veo 3.1、Seedance 2.5、Kling 4.0 及所有图像模型共用同一个余额，不用再单独开通配音会员。",
+        },
+        {
+          q: "生成的配音可以商用吗？失败会扣积分吗？",
+          a: "可以用于商业广告、自媒体发布和客户交付；如遇上游生成失败或超时，冻结积分会自动全额退回账户余额。",
+        },
+      ],
+    },
+  },
+  "eleven-multilingual-v2": {
+    title: {
+      en: "Eleven Multilingual v2 AI Voice Generator",
+      zh: "Eleven Multilingual v2 多语种 AI 配音",
+    },
+    description: {
+      en: "Localize video voiceovers in Chinese, English, Spanish, Japanese and more with Eleven Multilingual v2 on aivd.ai. Shared credits, upfront cost.",
+      zh: "在线使用 Eleven Multilingual v2 生成中文、英文、日文等多语言自然配音，适合出海视频本地化与多语种旁白，支持按量积分包。",
+    },
+    intro: {
+      en: "Consistent, lifelike multilingual speech across dozens of languages — ideal for localizing one AI video campaign for global markets.",
+      zh: "专为跨语言内容打造的多语种高自然度配音模型，帮助跨境电商、出海应用与多语种创作者把一条视频快速本地化到全球市场。",
+    },
+    useCases: {
+      en: [
+        "Localizing one product ad or explainer into English, Chinese, Spanish, Japanese and European languages",
+        "Maintaining a consistent brand narrator voice across international YouTube and TikTok channels",
+        "Reading mixed-language tech scripts containing English product names cleanly",
+      ],
+      zh: [
+        "把同一条产品广告或教程快速本地化成英文、中文、日文、西班牙文等多语种配音版本",
+        "为跨境品牌矩阵号保持统一稳定的声线辨识度与播音质感",
+        "流畅朗读中英文夹杂的科技产品介绍、品牌词与行业术语脚本",
+      ],
+    },
+    promptTips: {
+      en: [
+        "Spell out unfamiliar acronyms or model numbers phonetically when translating scripts across languages.",
+        "Keep sentence lengths natural for the target language rather than mirroring literal English word order.",
+        "Test one short localized line first to confirm pronunciation of your brand name before generating the full read.",
+      ],
+      zh: [
+        "涉及品牌缩写、型号或数字时，按实际读法写清楚（如把年份或专有名词用空格隔开），跨语种发音更准确。",
+        "出海脚本尽量按目标语言的自然短句习惯改写，避免生硬直译导致换气位置别扭。",
+        "整段生成前先用含品牌名的一两句话试听，确认重音与发音准确后再跑完整文案。",
+      ],
+    },
+    faqs: {
+      en: [
+        {
+          q: "When should I pick Eleven Multilingual v2 over Eleven v3?",
+          a: "Pick Eleven Multilingual v2 when reliable cross-language pronunciation and consistent voice identity across international translations are your top priority.",
+        },
+        {
+          q: "Which languages does Eleven Multilingual v2 support?",
+          a: "It supports major global languages including English, Chinese, Spanish, Japanese, French, German, Korean and more using ElevenLabs' preset voices.",
+        },
+        {
+          q: "Can I buy one-time credits without a monthly subscription?",
+          a: "Yes. Pay-as-you-go credit packs start at US$4.9 and stay valid for 365 days across all voice, video and image models.",
+        },
+        {
+          q: "How long can one script be?",
+          a: "Check the character limit shown in the audio studio; longer multilingual scripts can be rendered section by section and joined in your editor.",
+        },
+        {
+          q: "Are failed generations refunded automatically?",
+          a: "Yes. If an upstream audio job fails, the credits return to your aivd.ai balance automatically.",
+        },
+      ],
+      zh: [
+        {
+          q: "什么时候优先选 Eleven Multilingual v2 而不是 Eleven v3？",
+          a: "当你最看重多语种发音稳定度、出海广告本地化一致性以及中英文混读准确度时，优先选 Eleven Multilingual v2。",
+        },
+        {
+          q: "Eleven Multilingual v2 支持哪些常见语言？",
+          a: "支持中文、英文、日文、韩文、西班牙文、法文、德文等主流语种，并可直接选用站内多款预设音色。",
+        },
+        {
+          q: "不想包月，可以按量购买配音积分吗？",
+          a: "可以。支持 US$4.9 起的一次性积分包（365 天有效，无自动续费），配音、生图、生视频全部共用同一个余额。",
+        },
+        {
+          q: "长脚本可以一次转完吗？",
+          a: "音频工作室会标明单次最大字符上限；更长的课程或解说文案可按章节分段生成，也更方便在剪辑软件里对齐画面。",
+        },
+        {
+          q: "生成的配音能否商用？生成失败怎么办？",
+          a: "全部产出均允许商业发布；如果任务因上游波动失败，积分会自动退回账户余额，无需人工申诉。",
+        },
+      ],
+    },
+  },
+  "eleven-turbo-2-5": {
+    title: {
+      en: "Eleven Turbo 2.5 Fast AI Voiceover",
+      zh: "Eleven Turbo 2.5 极速 AI 语音配音",
+    },
+    description: {
+      en: "Generate fast, budget-friendly AI voiceovers with Eleven Turbo 2.5 on aivd.ai. Ideal for high-volume short clips, shared credits, auto-refunds.",
+      zh: "在线使用 Eleven Turbo 2.5 快速生成低成本高自然度 AI 配音，适合批量短视频旁白与脚本试听，生成前明码标价，失败自动退积分。",
+    },
+    intro: {
+      en: "Low-latency, credit-efficient AI text-to-speech built for rapid script iteration and high-volume social video production.",
+      zh: "主打极速响应与高性价比的 AI 语音模型，适合高频批量制作短视频口播、快速试听广告钩子与控制单条内容成本。",
+    },
+    useCases: {
+      en: [
+        "Rapidly testing 5–10 ad hooks and call-to-action variations before locking final voiceovers",
+        "High-volume daily TikTok, Reels, YouTube Shorts and e-commerce product clips",
+        "Drafting timed narration tracks to match video pacing before final mastering",
+      ],
+      zh: [
+        "批量测试 5–10 版短视频开场钩子与不同话术，快速筛选高完播率文案",
+        "高频日更的 TikTok、Reels、抖音与电商带货短视频配音制作",
+        "剪辑初期快速生成对时长的参考旁白，定稿后再决定是否升级旗舰音色",
+      ],
+    },
+    promptTips: {
+      en: [
+        "Keep ad hooks crisp and punchy — short clauses under 12 words read with clean, energetic rhythm.",
+        "Use Eleven Turbo 2.5 to time your script against video cuts cheaply, then keep it or upgrade hero lines to Eleven v3.",
+        "Write out currency, percentages and product codes clearly so rapid generation stays accurate on the first pass.",
+      ],
+      zh: [
+        "短视频开场钩子尽量用 10–15 字短句，配合清晰标点，极速模式下的节奏感与重音更干脆利落。",
+        "可以先用 Eleven Turbo 2.5 低成本核对全片语速和画面时长，关键广告主片再按需切换 Eleven v3。",
+        "数字、百分比与产品型号尽量写明读法，减少返工，把单条视频的配音成本压到最低。",
+      ],
+    },
+    faqs: {
+      en: [
+        {
+          q: "Why choose Eleven Turbo 2.5 over other ElevenLabs models?",
+          a: "Eleven Turbo 2.5 delivers faster turnaround and lower credit cost per script, making it ideal for high-volume shorts and rapid A/B hook testing.",
+        },
+        {
+          q: "Can I use my free sign-up credits on Eleven Turbo 2.5?",
+          a: "Yes. New accounts get 75 free credits (valid 7 days), which work across Eleven Turbo 2.5 voiceovers and live video or image models.",
+        },
+        {
+          q: "Do I need a monthly subscription to run Eleven Turbo 2.5?",
+          a: "No. One-time credit packs start at US$4.9 and remain valid for 365 days with no recurring charges.",
+        },
+        {
+          q: "How do I know the exact credit cost before generating?",
+          a: "The audio studio calculates your script length live and displays the exact credits on the generate button before you click.",
+        },
+        {
+          q: "Can Eleven Turbo 2.5 audio be used commercially?",
+          a: "Yes. Commercial use is permitted across aivd.ai outputs, and failed generations refund credits automatically.",
+        },
+      ],
+      zh: [
+        {
+          q: "Eleven Turbo 2.5 相比其他 ElevenLabs 模型最适合什么场景？",
+          a: "它响应更快、单次积分消耗更低，最适合日更短视频批量出片、电商信息流素材以及多版本广告话术快速试错。",
+        },
+        {
+          q: "新用户免费积分可以用来体验 Eleven Turbo 2.5 吗？",
+          a: "可以。新账号注册赠送的 75 积分（7 天有效）全站通用，可以直接用来生成配音和体验视频模型。",
+        },
+        {
+          q: "必须订阅月付套餐才能用吗？",
+          a: "不需要。支持 US$4.9 起的一次性按量积分包，有效期 365 天，无自动续费，随用随充。",
+        },
+        {
+          q: "生成前怎么知道这段文案要扣多少积分？",
+          a: "输入文案后系统会按实际字符长度实时核算，并在生成按钮上明码显示本次所需积分，绝无隐性扣费。",
+        },
+        {
+          q: "生成的配音可以商用吗？失败会不会白扣积分？",
+          a: "允许用于商业视频与广告投放；任何上游失败任务都会自动全额退回积分到你的账户余额。",
+        },
+      ],
+    },
+  },
+  "gemini-3-8-flash-tts": {
+    title: {
+      en: "Gemini 3.8 Flash TTS AI Voice Generator",
+      zh: "Gemini 3.8 Flash TTS AI 语音生成器",
+    },
+    description: {
+      en: "Turn scripts into clear, natural AI narration with Gemini 3.8 Flash TTS on aivd.ai. Direct style prompts, shared credit packs from $4.9, auto-refunds.",
+      zh: "在线使用 Gemini 3.8 Flash TTS 生成清晰自然的多语言 AI 旁白，支持一句话控制播讲语气，与站内视频模型共用积分钱包。",
+    },
+    intro: {
+      en: "Google's fast, style-steerable text-to-speech model — guide vocal tone, pace and mood with a plain-language instruction alongside your script.",
+      zh: "支持自然语言语气指令的高速多语种语音模型：除了粘贴脚本文案，还能用一句话直接指定播讲情绪、语速与场景质感。",
+    },
+    useCases: {
+      en: [
+        "Style-directed explainers, tech walkthroughs and educational video narration",
+        "Multilingual product demos pairing clean speech with Veo 3.1 or Kling 4.0 visuals",
+        "Fast, cost-effective voice tracks where you want plain-English delivery instructions",
+      ],
+      zh: [
+        "可用自然语言微调语气的软件教程、产品演示与知识讲解旁白",
+        "与 Veo 3.1、Kling 4.0 或 Seedance 2.5 视频成片搭配的多语种清晰人声",
+        "兼顾生成速度、多语言自然度与低积分成本的日常内容配音",
+      ],
+    },
+    promptTips: {
+      en: [
+        "Use the voice details box to describe tone and pace directly, such as 'calm, articulate tech presenter, medium pace with warm emphasis'.",
+        "Keep each generation focused on one clear vocal style rather than switching moods mid-paragraph.",
+        "Combine crisp punctuation with short sentences so technical terms and step numbers land cleanly.",
+      ],
+      zh: [
+        "充分利用“声音详情”输入框，直接写明“温暖沉稳的科技解说男声、语速适中、重点词略微放慢”这类具体语气指令。",
+        "每段脚本尽量保持一种播讲情绪，需要切换氛围时分段生成，成片衔接更自然。",
+        "教程或产品介绍文案善用句号和短句，数字和步骤编号读起来会更清晰有力。",
+      ],
+    },
+    faqs: {
+      en: [
+        {
+          q: "What is unique about Gemini 3.8 Flash TTS?",
+          a: "Gemini 3.8 Flash TTS lets you steer vocal style, mood and pacing with a short plain-language delivery note in addition to picking a voice.",
+        },
+        {
+          q: "Does Gemini 3.8 Flash TTS support Chinese and English?",
+          a: "Yes. It handles English, Chinese and other major languages cleanly; test a short sentence first to dial in your delivery note.",
+        },
+        {
+          q: "Can I run Gemini 3.8 Flash TTS without a subscription?",
+          a: "Yes. New accounts start with 75 free credits (valid 7 days), and one-time credit packs start at US$4.9 with 365-day validity.",
+        },
+        {
+          q: "Does it share credits with Google Veo 3.1 and other video models?",
+          a: "Yes. Every audio, video and image model on aivd.ai draws from one shared credit balance.",
+        },
+        {
+          q: "Are failed generations refunded?",
+          a: "Yes. Credits are held on submit and automatically refunded if an upstream generation fails.",
+        },
+      ],
+      zh: [
+        {
+          q: "Gemini 3.8 Flash TTS 最大的特色是什么？",
+          a: "除了提供专属预设音色，它还支持用一句话直接描述播讲情绪、语速和场景风格，让旁白更贴合你的视频画面。",
+        },
+        {
+          q: "支持中文、英文以及其他语言吗？",
+          a: "支持中文、英文及多种主流语言，建议正式生成长脚本前先用一两句短台词测试语气描述的效果。",
+        },
+        {
+          q: "可以不订阅会员按量使用吗？",
+          a: "可以。新账号赠送 75 免费积分（7 天有效），也可按需购买 US$4.9 起、365 天有效的一次性积分包。",
+        },
+        {
+          q: "能和 Veo 3.1 等视频模型共用一个积分钱包吗？",
+          a: "可以，aivd.ai 全站所有语音、视频和图像模型全部共用同一份积分余额，随时切换零摩擦。",
+        },
+        {
+          q: "生成失败会扣积分吗？成品可以商用吗？",
+          a: "生成失败会自动全额退还积分；生成的语音文件可用于商业视频与自媒体发布。",
         },
       ],
     },

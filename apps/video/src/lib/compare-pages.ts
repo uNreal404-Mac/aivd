@@ -191,7 +191,7 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
         { q: `${A} 和 ${B} 哪个能生成更长的视频？`, a: length },
         { q: `${A} 和 ${B} 能生成声音吗？`, a: sound },
         { q: `可以用免费积分试 ${A} 和 ${B} 吗？`, a: freeAnswer },
-        { q: `能在同一个账号里用 ${A} 和 ${B} 吗？`, a: "可以。两个模型都在 aivd.ai 的生成器里，用同一个积分余额；生成前按钮上显示本次积分，生成失败自动退回。" },
+        { q: `能在同一个账号里用 ${A} 和 ${B} 吗？`, a: "可以。两个模型都在 aivd.ai 的生成器里共用同一个积分余额，支持 US$4.9 起、365 天有效的一次性积分包，无需按月绑卡；生成前按钮明码显示本次积分，失败自动退回，成片允许商用且付费方案导出无水印。" },
       ]
     : [
         {
@@ -201,7 +201,7 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
         { q: `Which makes longer videos, ${A} or ${B}?`, a: length },
         { q: `Do ${A} and ${B} generate sound?`, a: sound },
         { q: `Can I try ${A} and ${B} with free credits?`, a: freeAnswer },
-        { q: `Can I use ${A} and ${B} from one account?`, a: "Yes. Both are in the aivd.ai generator and use the same credit balance; the button shows the cost before you start, and failed generations are refunded." },
+        { q: `Can I use ${A} and ${B} from one account?`, a: "Yes. Both run in the aivd.ai generator on one shared credit balance (including one-time packs from US$4.9 valid for 365 days); the button shows the exact cost first, failed runs refund automatically, and commercial use is allowed." },
       ];
 
   const enTitleLong = `${A} vs ${B}: Price, Length and Sound`;

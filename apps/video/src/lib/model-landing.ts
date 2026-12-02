@@ -427,7 +427,7 @@ export function landingPriceAnswer(model: LandingModel, zh: boolean, giftCredits
 }
 
 export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: string }[] {
-  const editorial = MODEL_EDITORIAL[model.slug];
+  const editorial = model.live ? MODEL_EDITORIAL[model.slug] : undefined;
   if (editorial) return zh ? editorial.faqs.zh : editorial.faqs.en;
   if (model.seo) return zh ? model.seo.zh.faqs : model.seo.faqs;
   const price = landingPrice(model);
@@ -484,11 +484,9 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
   return faqs;
 }
 
-/** Other models of the same kind, live ones first. */
+/** Other live models of the same kind, so indexable pages never link to noindex coming-soon pages. */
 export function relatedModels(model: LandingModel, count = 6): LandingModel[] {
-  return LANDING_MODELS.filter((item) => item.kind === model.kind && item.slug !== model.slug && !(!item.live && item.seo && !item.badge))
-    .sort((a, b) => Number(b.live) - Number(a.live))
-    .slice(0, count);
+  return LANDING_MODELS.filter((item) => item.live && item.kind === model.kind && item.slug !== model.slug).slice(0, count);
 }
 
 /** A model the visitor can use today instead of one that is not open yet. */
