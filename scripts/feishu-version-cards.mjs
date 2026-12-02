@@ -353,3 +353,35 @@ export async function summarizeChangesWithLlm(changes, areas, { env = process.en
     return null;
   }
 }
+
+/**
+ * One card for versions that went live while notices were stopped.
+ * info: { fromVersion, toVersion, items: [{ version, cfNumber, createdOn, uploader, previewUrl }], siteUrl }
+ */
+export function buildCatchUpCard(info) {
+  const items = info.items || [];
+  const lines = items.map(
+    (item) =>
+      `· **v${item.version}** · Cloudflare #${item.cfNumber} · ${formatBeijingTime(item.createdOn)} · ${item.uploader}` +
+      (item.previewUrl ? ` · ${link("预览", item.previewUrl)}` : ""),
+  );
+  const range = items.length > 1 ? `v${info.fromVersion}–v${info.toVersion}` : `v${info.fromVersion}`;
+  const elements = [
+    md(`通知停了一段时间，这期间预览站上线了 **${items.length}** 个版本，按 Cloudflare 记录一次补上。最后一个 v${info.toVersion} 是现在线上的版本。`),
+    { tag: "hr" },
+    md(lines.join("\n")),
+  ];
+  if (info.siteUrl) elements.push({ tag: "action", actions: [button("打开预览站", info.siteUrl, "primary")] });
+  elements.push({
+    tag: "note",
+    elements: [{ tag: "plain_text", content: "补发卡片 · 本机上传没有 Git 提交，改动内容看不到 · 时间为北京时间" }],
+  });
+  return {
+    msg_type: "interactive",
+    card: {
+      config: { wide_screen_mode: true },
+      header: { template: "turquoise", title: { tag: "plain_text", content: `预览站补发 · ${range}` } },
+      elements,
+    },
+  };
+}

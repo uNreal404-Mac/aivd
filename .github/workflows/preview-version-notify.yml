@@ -17,15 +17,20 @@ name: Preview version notify
 on:
   schedule:
     - cron: "7,37 * * * *"
+  workflow_run:
+    workflows: ["Feishu notify"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
   actions: write
 
+# A newer run replaces the running loop (its state is still saved on the way out), so a
+# code change or a missed stretch is picked up at the next push instead of hours later.
 concurrency:
   group: preview-version-notify
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   watch:

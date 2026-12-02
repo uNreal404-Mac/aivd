@@ -222,6 +222,48 @@ check(webhookUrlsFromEnv({ FEISHU_WEBHOOK_URL: `${HOOK_A}\n${HOOK_B}, ${HOOK_A}`
   check(none.skipped === true, "no Cloudflare secrets → skipped");
 }
 
+// ---- catch-up after notices stopped ----
+for (const scenario of ["dropped", "resynced"]) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pvn-catch-"));
+  const stateFile = path.join(dir, "state.json");
+  fs.writeFileSync(stateFile, JSON.stringify({
+    lastDeploymentId: scenario === "dropped" ? "gone-deploy" : "d-358",
+    lastVersion: "1.7",
+    lastCfNumber: 356,
+    maxCfNumber: 356,
+    lastCommitSha: "",
+  }));
+  const posted = [];
+  const ver = (n, id, at) => ({ id, number: n, metadata: { created_on: at, source: "wrangler", author_email: "p@example.com" }, annotations: {} });
+  const fetchImpl = async (url, init = {}) => {
+    const u = String(url);
+    if (u.endsWith("/deployments")) {
+      return jsonResponse({ result: { deployments: [
+        { id: "d-358", created_on: "2026-12-02T11:00:00Z", source: "wrangler", versions: [{ version_id: "ver-358-aaaa", percentage: 100 }] },
+      ] } });
+    }
+    if (u.includes("/versions?")) {
+      return jsonResponse({ result: { items: [ver(358, "ver-358-aaaa", "2026-12-02T10:59:00Z"), ver(357, "ver-357-bbbb", "2026-12-02T10:14:00Z"), ver(356, "ver-356-cccc", "2026-12-01T15:07:00Z")] } });
+    }
+    if (u.includes("/versions/ver-358")) return jsonResponse({ result: ver(358, "ver-358-aaaa", "2026-12-02T10:59:00Z") });
+    if (u.startsWith("https://open.feishu.cn/")) {
+      posted.push(JSON.parse(init.body));
+      return jsonResponse({ code: 0 });
+    }
+    return jsonResponse({ message: "not found" }, 404);
+  };
+  const env = { CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "acc", FEISHU_WEBHOOK_URL: HOOK_A, PREVIEW_STATE_FILE: stateFile };
+  const res = await runWatch({ env, fetchImpl, log: () => {} });
+  const card = JSON.stringify(posted[0] || {});
+  check(res.sent === 1 && posted.length === 1 && posted[0].card.header.title.content === "预览站补发 · v1.8–v1.9", `${scenario}: one catch-up card v1.8–v1.9`);
+  check(card.includes("#357") && card.includes("#358") && !card.includes("#356") && !card.includes("p@example.com"), `${scenario}: lists only missed versions, no email`);
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  check(state.lastVersion === "1.9" && state.lastCfNumber === 358 && state.lastDeploymentId === "d-358", `${scenario}: state moves to v1.9 / #358`);
+  posted.length = 0;
+  const again = await runWatch({ env, fetchImpl, log: () => {} });
+  check(again.sent === 0 && posted.length === 0, `${scenario}: next run sends nothing again`);
+}
+
 // ---- loop mode ----
 {
   const logs = [];
