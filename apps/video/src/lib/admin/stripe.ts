@@ -64,7 +64,12 @@ export function stripeAdminConfigured(): boolean {
 export async function getStripeAdminPage(section: StripeSection, cursor?: string): Promise<StripePage> {
   const secret = key();
   if (!secret) throw new Error("Stripe 管理密钥未配置");
-  const stripe = new Stripe(secret, { apiVersion: "2023-10-16" });
+  const stripe = new Stripe(secret, {
+    apiVersion: "2023-10-16",
+    httpClient: Stripe.createFetchHttpClient(),
+    maxNetworkRetries: 0,
+    timeout: 10_000,
+  });
   const options = { limit: 25, ...(cursor ? { starting_after: cursor } : {}) };
   let columns: string[];
   let rows: StripeRow[];
