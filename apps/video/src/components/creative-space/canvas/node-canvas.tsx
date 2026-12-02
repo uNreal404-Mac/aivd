@@ -97,8 +97,10 @@ import {
 } from "@/lib/creative-space/canvas-graph";
 import { jobStatus, postGeneration, resolveMedia } from "@/lib/creative-space/canvas-submit";
 import { buildCanvasAgentForm } from "@/lib/creative-space/agent-form";
-import { AGENT_CANVAS_HANDOFF, type AgentCanvasHandoff, type AgentCanvasMessage } from "@/lib/creative-space/agent-canvas-handoff";
+import { nextCanvasName } from "@/lib/creative-space/canvas-name";
+import { AGENT_CANVAS_HANDOFF, AGENT_CANVAS_LINKS, type AgentCanvasHandoff, type AgentCanvasMessage } from "@/lib/creative-space/agent-canvas-handoff";
 import { uploadWorkflowVideo } from "@/lib/creative-space/upload-video";
+import { supportsSingleImageReference } from "@/ai/kie-market";
 import { listGuestAssets, type PickerAsset, removeGuestAsset, saveGuestAsset } from "@/lib/home-media-library";
 import { UploadError, uploadErrorText, uploadImage } from "@/lib/image-to-video";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
@@ -141,7 +143,6 @@ const LEGACY_FLOW_KEY = "aivd:creative-workflow-draft";
 const TEMPLATES_PREFIX = "aivd:node-canvas-templates:v1";
 const HANDOFF_KEY = "aivd:canvas-handoff";
 const LAST_CANVAS_PREFIX = "aivd:node-canvas:last:";
-const CANVAS_NUMBER_PREFIX = "aivd:node-canvas:next-number:";
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 const HISTORY_LIMIT = 100;
@@ -277,6 +278,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const [balance, setBalance] = useState<number | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [viewportRevision, setViewportRevision] = useState(0);
+  const [canvasZoom, setCanvasZoom] = useState(1);
   const [restoredView, setRestoredView] = useState<{ viewport?: { x: number; y: number; zoom: number }; hasNodes: boolean } | null>(null);
   const graphReady = useRef(false);
   const booted = useRef(false);
@@ -352,6 +354,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const editLock = useRef(false);
   const editSession = useRef(0);
   const savedKeys = useRef(new Set<string>());
+  const pendingAgentConversation = useRef<string | null>(null);
   // Latest content of every node seen, so undoing a delete brings it back as it
   // was when deleted (with its prompt and result), not as at the older snapshot.
   const lastData = useRef(new Map<string, CanvasData>());
@@ -362,18 +365,11 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const currentPath = localizedHref(locale, "/creative-space/canvas");
   const ownerKey = userId ?? "guest";
   const lastCanvasKey = `${LAST_CANVAS_PREFIX}${ownerKey}`;
-  const canvasNumberKey = `${CANVAS_NUMBER_PREFIX}${ownerKey}`;
-  const nextCanvasTitle = useCallback((existing: CanvasSummary[] = canvases) => {
-    let number = 0;
-    try { number = Number(localStorage.getItem(canvasNumberKey)) || 0; } catch { /* storage may be disabled */ }
-    for (const item of existing) {
-      const match = item.name.match(/^(?:画布|Canvas\s+)(\d+)$/i);
-      if (match) number = Math.max(number, Number(match[1]));
-    }
-    number += 1;
-    try { localStorage.setItem(canvasNumberKey, String(number)); } catch { /* use the current list */ }
-    return zh ? `画布${number}` : `Canvas ${number}`;
-  }, [canvasNumberKey, canvases, zh]);
+  const nextCanvasTitle = useCallback((existing: CanvasSummary[] = canvases, includeCurrent = true) => {
+    const names = existing.map((item) => item.name);
+    if (includeCurrent && !existing.some((item) => item.id === canvasIdRef.current)) names.push(titleRef.current);
+    return nextCanvasName(names, zh);
+  }, [canvases, zh]);
   // Saved templates belong to one account (or to signed-out use) on a shared browser.
   const templatesKey = `${TEMPLATES_PREFIX}:${userId ?? "guest"}`;
 
@@ -678,6 +674,17 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
           window.history.replaceState(null, "", `${currentPath}?id=${encodeURIComponent(savedId)}`);
           try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
           void syncList();
+        } else {
+          setCanvases((current) => current.map((item) => item.id === savedId ? { ...item, name } : item));
+        }
+        if (pendingAgentConversation.current) {
+          try {
+            const key = `${AGENT_CANVAS_LINKS}${userId}`;
+            const links = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, string>;
+            links[pendingAgentConversation.current] = savedId;
+            localStorage.setItem(key, JSON.stringify(links));
+            pendingAgentConversation.current = null;
+          } catch { /* A failed local link must not fail the canvas save. */ }
         }
         try { localStorage.setItem(lastCanvasKey, savedId); } catch { /* storage may be disabled */ }
         setSaveState("saved");
@@ -868,15 +875,18 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     [L, canvasFetch, currentPath, lifetime, loadGraph, readyToLeave, resolveAll, say, storedNow],
   );
 
-  const newCanvas = useCallback(async (force = false) => {
+  const newCanvas = useCallback(async (force = false, existing?: CanvasSummary[]) => {
     setPanel(null);
     if (!force && !(await readyToLeave())) return;
     if (lifetime.current.signal.aborted) return;
-    loadGraph({ version: 2, nodes: [], edges: [] }, nextCanvasTitle(), null);
+    const latest = existing ?? (userId ? await syncList() : canvases);
+    if (lifetime.current.signal.aborted) return;
+    const known = existing !== undefined || latest.length ? latest : canvases;
+    loadGraph({ version: 2, nodes: [], edges: [] }, nextCanvasTitle(known, existing === undefined), null);
     window.history.replaceState(null, "", currentPath);
     setSaveState(userId ? "idle" : "local");
     if (userId) void saveRemote();
-  }, [currentPath, lifetime, loadGraph, nextCanvasTitle, readyToLeave, saveRemote, userId]);
+  }, [canvases, currentPath, lifetime, loadGraph, nextCanvasTitle, readyToLeave, saveRemote, syncList, userId]);
 
   const goHome = useCallback(async () => {
     if (!(await readyToLeave())) return;
@@ -887,23 +897,59 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     window.location.assign(localizedHref(locale, "/"));
   }, [L, locale, readyToLeave, saveLocalDraft, say, userId]);
 
-  const deleteCanvasById = useCallback(async (id: string) => {
-    if (!window.confirm(L("删除这个画布？画布里的生成结果仍保留在「我的作品」。", "Delete this canvas? Its results stay in My creations."))) return;
-    try {
-      const response = await canvasFetch(`/api/v1/creative-space/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (!response.ok) throw new Error();
-      await syncList();
-      if (canvasIdRef.current === id) {
-        try { localStorage.removeItem(lastCanvasKey); } catch { /* ignore */ }
+  const deleteCanvases = useCallback(async (ids: string[]): Promise<boolean> => {
+    const targets = [...new Set(ids)].filter((id) => canvases.some((item) => item.id === id));
+    if (!targets.length) return false;
+    const question = targets.length === 1
+      ? L("删除这个画布？画布里的生成结果仍保留在「我的作品」。", "Delete this canvas? Its results stay in My creations.")
+      : L(`删除选中的 ${targets.length} 个画布？生成结果仍保留在「我的作品」。`, `Delete ${targets.length} selected canvases? Their results stay in My creations.`);
+    if (!window.confirm(question)) return false;
+    if (targets.includes(canvasIdRef.current ?? "") && !(await readyToLeave())) return false;
+    const deleted = new Set<string>();
+    for (const id of targets) {
+      try {
+        const response = await canvasFetch(`/api/v1/creative-space/workflows/${encodeURIComponent(id)}`, { method: "DELETE" });
+        if (response.ok) deleted.add(id);
+      } catch { /* Continue deleting the remaining selected canvases. */ }
+    }
+    if (deleted.size && userId) {
+      try {
+        const key = `${AGENT_CANVAS_LINKS}${userId}`;
+        const links = JSON.parse(localStorage.getItem(key) || "{}") as Record<string, string>;
+        for (const [conversationId, canvasId] of Object.entries(links)) if (deleted.has(canvasId)) delete links[conversationId];
+        localStorage.setItem(key, JSON.stringify(links));
+      } catch { /* Canvas deletion succeeded even if local links cannot be updated. */ }
+    }
+    const expected = canvases.filter((item) => !deleted.has(item.id));
+    const refreshed = await syncList();
+    const remaining = refreshed.length || !expected.length ? refreshed : expected;
+    if (deleted.has(canvasIdRef.current ?? "")) {
+      cancelAllPending();
+      groupRunRef.current?.controller.abort();
+      try { localStorage.removeItem(lastCanvasKey); } catch { /* ignore */ }
+      if (remaining.length) {
+        const next = remaining[0];
+        try {
+          const response = await canvasFetch(`/api/v1/creative-space/workflows/${encodeURIComponent(next.id)}`, { cache: "no-store" });
+          const body = await response.json().catch(() => null);
+          if (!response.ok || !body?.success) throw new Error();
+          loadGraph(body.data.workflow.graph, body.data.workflow.name, next.id);
+          window.history.replaceState(null, "", `${currentPath}?id=${encodeURIComponent(next.id)}`);
+          setSaveState("saved");
+          void resolveAll();
+        } catch {
+          window.location.replace(`${currentPath}?id=${encodeURIComponent(next.id)}`);
+        }
+      } else {
         canvasIdRef.current = null;
         setCanvasId(null);
-        await newCanvas(true);
+        await newCanvas(true, []);
       }
-      say(L("画布已删除", "Canvas deleted"));
-    } catch {
-      say(L("删除失败，请重试", "Could not delete"), true);
     }
-  }, [L, canvasFetch, lastCanvasKey, newCanvas, say, syncList]);
+    if (deleted.size !== targets.length) say(L("部分画布删除失败，请重试", "Some canvases could not be deleted. Try again."), true);
+    else say(L(deleted.size === 1 ? "画布已删除" : `已删除 ${deleted.size} 个画布`, deleted.size === 1 ? "Canvas deleted" : `${deleted.size} canvases deleted`));
+    return deleted.size === targets.length;
+  }, [L, cancelAllPending, canvases, canvasFetch, currentPath, lastCanvasKey, loadGraph, newCanvas, readyToLeave, resolveAll, say, syncList, userId]);
 
   // First load: saved canvas (?id), else this browser's draft; then studio
   // hand-off and ?prompt=.
@@ -927,6 +973,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       }
       let loaded = false;
       if (agentHandoff) {
+        pendingAgentConversation.current = agentHandoff.conversationId ?? null;
         const history = agentHandoff.messages.slice(-60).filter((item): item is AgentCanvasMessage =>
           item && (item.role === "user" || item.role === "agent") && typeof item.text === "string");
         loadGraph({ version: 2, nodes: [], edges: [], agentHistory: history }, agentHandoff.title.trim().slice(0, 100) || nextCanvasTitle(), null);
@@ -1302,6 +1349,9 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
           images.stable.push(data.maskKey);
           images.values.push(data.maskKey);
         }
+        if (data.kind === "video" && images.values.length === 1 && !supportsSingleImageReference(data.modelId)) {
+          throw new Error(L("当前模型不能将单张图片作为参考素材，请选择支持参考图的模型。", "This model cannot use one image as a reference. Choose a reference capable model."));
+        }
         const request = buildRequest(data, images.prompt, images.values);
         const signature = JSON.stringify({ endpoint: request.endpoint, body: buildRequest(data, images.prompt, images.stable).body });
         const credits = internalFree ? 0 : quote(data, images.prompt, images.values.length);
@@ -1502,7 +1552,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   /* ------------------------------------------------------------- assets */
 
   const addFiles = useCallback(
-    async (files: File[], at?: { x: number; y: number }, referenceTarget?: string) => {
+    async (files: File[], at?: { x: number; y: number }, referenceTarget?: string, snapshot = false) => {
       const accepted = files.filter((file) =>
         file.type.startsWith("image/") ? file.size <= MAX_IMAGE_BYTES : file.type.startsWith("video/") ? file.size <= MAX_VIDEO_BYTES : false,
       );
@@ -1511,7 +1561,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       const origin = at ?? viewCenter();
       const created = accepted.map((file, index) => {
         const media = file.type.startsWith("video/") ? "video" : "image";
-        return { file, node: makeNode({ kind: "media", media, title: file.name.slice(0, 60), mime: file.type, url: URL.createObjectURL(file), busy: true }, { x: origin.x + index * 32, y: origin.y + index * 32 }) };
+        return { file, node: makeNode({ kind: "media", media, title: file.name.slice(0, 60), mime: file.type, url: URL.createObjectURL(file), busy: true, ...(snapshot && media === "image" ? { snapshot: true } : {}) }, { x: origin.x + index * 32, y: origin.y + index * 32 }) };
       });
       const sources = created.map((item) => item.node);
       const wires = referenceTarget ? sources.filter((node) => checkConnection(node.id, referenceTarget, [...nodesRef.current, ...sources] as GraphNode[], edgesRef.current).ok).map((node) => wire(node.id, referenceTarget)) : [];
@@ -1744,7 +1794,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         URL.revokeObjectURL(url);
         const frame = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
         if (!frame) throw new Error();
-        await addFiles([new File([frame], `${(node.data.title || "frame").slice(0, 40)}-frame.png`, { type: "image/png" })], besideOf(id));
+        await addFiles([new File([frame], `${(node.data.title || "frame").slice(0, 40)}-frame.png`, { type: "image/png" })], besideOf(id), undefined, true);
       } catch {
         say(L("截帧失败，请等视频加载完成后再试", "Could not capture a frame; wait for the video to load"), true);
       }
@@ -2487,6 +2537,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         fallback.set("action", "plan"); fallback.set("instruction", instruction); fallback.set("locale", locale);
         return fallback;
       });
+    form.set("currentRequest", question);
     const response = await canvasFetch("/api/v1/creative-space/agent", { method: "POST", body: form });
     if (response.status === 401) requireLogin();
     const body = await response.json().catch(() => null);
@@ -2509,7 +2560,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       <div className="nc-shell">
         <CanvasHeader zh={zh} title={title} onTitle={setTitle} back={localizedHref(locale,"/creative-space")} creditsHref={localizedHref(locale,"/credits")} contactHref={localizedHref(locale,"/contact")}
           save={saveLabel[saveState]} saveState={saveState} account={!!userId} balance={balance} signIn={requireLogin}
-          canvases={canvases} canvasId={canvasId} onChoose={id => void openCanvas(id)} onNew={() => void newCanvas()} onDelete={() => { if (canvasId) void deleteCanvasById(canvasId); }} onDeleteCanvas={id => void deleteCanvasById(id)}
+          canvases={canvases} canvasId={canvasId} onChoose={id => void openCanvas(id)} onNew={() => void newCanvas()} onDeleteCanvas={id => void deleteCanvases([id])} onDeleteCanvases={deleteCanvases}
           onHome={() => void goHome()}
           canUndo={canUndo} canRedo={canRedo} undo={() => restore(-1)} redo={() => restore(1)} arrange={arrange}
           edgesOn={showEdges} toggleEdges={() => setShowEdges(v => !v)} mapOn={showMinimap} toggleMap={() => setShowMinimap(v => !v)} />
@@ -2540,7 +2591,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
             data-grid-glow={viewOptions.gridGlow}
             data-group-cover-wires={viewOptions.groupCoverWires}
             data-preview-assets={viewOptions.previewCanvasAssets}
-            style={{ ...appearance, backgroundColor: viewOptions.themeColor || undefined, "--du-canvas-toolbar-scale": viewOptions.toolbarScale, "--nc-top-toolbar-scale": viewOptions.topToolbarScale, "--nc-group-label-scale": viewOptions.groupLabelScale, "--nc-wire-width": `${viewOptions.wireWidth}px`, "--nc-wire-color": viewOptions.wireColor } as CSSProperties}
+            style={{ ...appearance, backgroundColor: viewOptions.themeColor || undefined, "--du-canvas-toolbar-scale": viewOptions.toolbarScale * canvasZoom, "--nc-top-toolbar-scale": viewOptions.topToolbarScale, "--nc-group-label-scale": viewOptions.groupLabelScale, "--nc-wire-width": `${viewOptions.wireWidth}px`, "--nc-wire-color": viewOptions.wireColor } as CSSProperties}
             className={`nc-flow${showEdges ? "" : " edges-hidden"}${viewOptions.simple && farOut ? " is-far-out" : ""}`}
             onDoubleClick={(event) => {
               if (!(event.target as Element).closest(".react-flow__pane, .react-flow__background")) return;
@@ -2581,7 +2632,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
                 setPanel(null);
               }}
               onMoveStart={() => { setEdgeMenu(null); setMenu(null); }}
-              onMove={(_, view) => setFarOut(view.zoom < 0.14)}
+              onMove={(_, view) => { setFarOut(view.zoom < 0.14); setCanvasZoom(view.zoom); }}
               onMoveEnd={() => setViewportRevision((revision) => revision + 1)}
               isValidConnection={(connection) => checkConnection(connection.source, connection.target, nodesRef.current as GraphNode[], edgesRef.current).ok}
               deleteKeyCode={null}
@@ -2862,7 +2913,7 @@ export function NodeCanvas({ locale, initialPrompt = "", initialEdit }: { locale
   const { data: session, isPending } = useSession();
   if (isPending) return <div className="nc-shell" aria-busy="true" />;
   const userId = session?.user?.id ?? null;
-  const internalFree = process.env.NEXT_PUBLIC_IS_PREVIEW === "true" && session?.user?.isAdmin === true && session.user.isSuperAccount === true;
+  const internalFree = session?.user?.isSuperAccount === true;
   return (
     <ReactFlowProvider key={userId ? `account:${userId}` : "guest"}>
       <NodeCanvasInner locale={locale} initialPrompt={initialPrompt} initialEdit={initialEdit} userId={userId} internalFree={internalFree} />

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { localizedHref } from "@/lib/locale-path";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 
-import { requireAdmin } from "@/lib/auth/admin";
-import { HeaderSimple } from "@/components/layout/header-simple";
+import { getAdminPrincipal } from "@/lib/admin/session";
+import { AdminLogoutButton } from "@/components/admin/admin-logout-button";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { NOINDEX_ROBOTS } from "@/lib/indexing";
 
@@ -24,19 +25,12 @@ export default async function AdminLayout({
 }: AdminLayoutProps) {
   const { locale } = await params;
 
-  // 检查管理员权限
-  const user = await requireAdmin(localizedHref(locale, "/login"));
+  const admin = await getAdminPrincipal(await headers());
+  if (!admin) redirect(localizedHref(locale, "/admin-login"));
 
   return (
     <div className="min-h-screen bg-background">
-      <HeaderSimple
-        user={{
-          name: user.name,
-          image: user.image,
-          email: user.email,
-        }}
-        lang={locale}
-      />
+      <header className="flex h-16 items-center justify-between border-b border-border px-6"><span className="text-lg font-bold">AIVD 管理后台</span><div className="flex items-center gap-4"><span className="text-sm text-muted-foreground">{admin.username}</span><AdminLogoutButton locale={locale} /></div></header>
 
       <div className="flex h-[calc(100vh-64px)]">
         {/* Admin Sidebar */}

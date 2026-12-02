@@ -25,11 +25,11 @@ import { generateSignedCallbackUrl } from "@/ai/utils/callback-signature";
 import { emitVideoEvent } from "@/lib/video-events";
 import { ApiError } from "@/lib/api/error";
 import { getConfiguredAIProvider } from "@/ai/provider-config";
-import { allowedDuration, createMarketTask, getMarketModel, imageResolution, marketCredits, type MarketRequest } from "@/ai/kie-market";
+import { allowedDuration, createMarketTask, getMarketModel, imageResolution, marketCredits, supportsSingleImageReference, type MarketRequest } from "@/ai/kie-market";
 import { imageOutputCount } from "@/lib/image-output-count";
 import { WAN_REFERENCE_MAX_BYTES, WAN_REFERENCE_MAX_FILES, isWanVideoMime } from "@/lib/wan-video-references";
 import { assertWithinConcurrencyLimit } from "@/lib/plan-limits";
-import { isFreeInternalAccount } from "@/lib/internal-test-account";
+import { isFreeGenerationAccount } from "@/lib/internal-test-account";
 import { KLING_KEYFRAME_MODEL, mapKlingFrames, orderedKlingFrames, type KlingKeyframes } from "@/lib/kling-keyframes";
 import { invalidKeyframes, resolveKlingKeyframes, validateKlingKeyframes } from "./kling-keyframes";
 import { isSafetyApproved, moderateContent, safetyMessage } from "@/lib/content-safety";
@@ -214,6 +214,9 @@ export class VideoService {
    */
   async generate(params: GenerateVideoParams): Promise<VideoGenerationResult> {
     const videoKeys = params.videoKeys ?? [];
+    if (params.mode === "reference-to-video" && (params.imageUrls?.length ?? 0) === 1 && !supportsSingleImageReference(params.model)) {
+      throw new ApiError("This model cannot use a single image as a reference.", 400, { code: "UNSUPPORTED_IMAGE_REFERENCE" });
+    }
     if (
       isMeasuredVideoTool(params.model) &&
       ((params.outputNumber ?? 1) !== 1 ||
@@ -323,7 +326,7 @@ export class VideoService {
         model: params.model,
       });
     }
-    const freeInternal = await isFreeInternalAccount(params.userId);
+    const freeInternal = await isFreeGenerationAccount(params.userId, "video");
     const billedCredits = freeInternal ? 0 : creditsRequired;
 
     const hasImageInput =
@@ -456,7 +459,7 @@ export class VideoService {
       parameters,
       idempotencyKey: idempotencyKey ?? null,
       status: VideoStatus.PENDING,
-      startImageUrl: params.imageUrls?.[0] || params.imageUrl || null,
+      startImageUrl: params.mode === "reference-to-video" ? null : params.imageUrls?.[0] || params.imageUrl || null,
       creditsUsed: billedCredits,
       duration: effectiveDuration,
       aspectRatio: aspectRatio || null,
@@ -817,7 +820,7 @@ export class VideoService {
     if (!(creditsRequired > 0)) {
       throw new ApiError(`Model ${model.id} has no price`, 400, { code: "MODEL_NOT_PRICED", model: model.id });
     }
-    const freeInternal = await isFreeInternalAccount(params.userId);
+    const freeInternal = await isFreeGenerationAccount(params.userId, model.kind);
     const billedCredits = freeInternal ? 0 : creditsRequired;
 
     const sourceVideo = measured ?? (model.options.requiresVideo
@@ -875,7 +878,7 @@ export class VideoService {
       },
       idempotencyKey: idempotencyKey ?? null,
       status: VideoStatus.PENDING,
-      startImageUrl: startFrame ?? imageInputs[0] ?? null,
+      startImageUrl: startFrame ?? (params.mode === "reference-to-video" ? null : imageInputs[0] ?? null),
       creditsUsed: billedCredits,
       duration: model.kind === "video" ? (request.duration ?? null) : null,
       resolution: request.resolution ?? null,

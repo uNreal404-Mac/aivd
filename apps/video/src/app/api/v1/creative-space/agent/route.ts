@@ -75,6 +75,7 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const action = formData.get("action") === "moderate" ? "moderate" : "plan";
     const instruction = String(formData.get("instruction") ?? "").slice(0, 5000);
+    const currentRequest = String(formData.get("currentRequest") ?? "").slice(0, 3500);
     const locale = String(formData.get("locale") ?? "en").slice(0, 10);
     const assets = parseAssets(formData.get("assets"));
     const images = await readVisuals(formData);
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
 
     const result = await runCreativeAgent({
       instruction,
+      currentRequest: currentRequest || undefined,
       locale,
       assets,
       images,

@@ -35,10 +35,11 @@
 .nc-flow .nc-annotation svg { flex: none; margin-top: 2px; }
 .nc-flow .nc-annotation button { white-space: pre-wrap; text-align: left; overflow-wrap: anywhere; }
 .nc-flow .nc-annotation textarea { min-width: 155px; resize: vertical; background: transparent; color: inherit; outline: 0; }
-.nc-flow .nc-node .nc-port { width: 30px; height: 30px; border: none; border-radius: 50%; background: transparent; opacity: 0; transform: translateY(-50%); transition: opacity var(--m-fast) var(--m-ease-out); }
-.nc-flow .nc-node .nc-port-in { left: -36px; }
-.nc-flow .nc-node .nc-port-out { right: -36px; }
-.nc-flow .nc-node .nc-port::after { content: "+"; position: absolute; inset: 1px; display: grid; place-items: center; border: 1.5px solid var(--ds-text-3); border-radius: 50%; color: var(--ds-text-2); background: var(--ds-surface-1); font-size: var(--ds-fs-md); font-weight: 400; line-height: 1; pointer-events: none; }
+.nc-flow .nc-node .nc-port { width: 36px; height: 36px; border: none; border-radius: 50%; background: transparent; opacity: 0; transform: translateY(-50%); transition: opacity var(--m-fast) var(--m-ease-out); }
+.nc-flow .nc-node .nc-port-in { left: -38px; }
+.nc-flow .nc-node .nc-port-out { right: -38px; }
+.nc-flow .nc-node .nc-port::after { content: "+"; position: absolute; inset: 0; display: grid; place-items: center; border: 2px solid var(--ds-text-2); border-radius: 50%; color: var(--ds-text-1); background: var(--ds-surface-2); font-size: 27px; font-weight: 600; line-height: 1; pointer-events: none; }
+.nc-flow .nc-node .nc-port:hover { transform: translateY(-50%); }
 .nc-flow .react-flow__node:hover .nc-port, .nc-flow .react-flow__node:focus-within .nc-port, .nc-flow .nc-port.connectionindicator:hover, .nc-flow .nc-port.connecting, .nc-flow .nc-port.connectingto { opacity: 1; }
 .nc-flow .nc-port.valid::after { border-color: var(--du-success); }
 .nc-flow .react-flow__selection, .nc-flow .react-flow__nodesselection-rect { border: 1px solid var(--ds-line-3); border-radius: var(--ds-r-xl); background: color-mix(in srgb, var(--ds-text-1) 8%, transparent); }

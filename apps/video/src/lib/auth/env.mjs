@@ -25,8 +25,6 @@ export const env = createEnv({
     // Resend Email
     RESEND_API_KEY: z.string().min(1).optional(),
     RESEND_FROM: z.string().min(1).optional(),
-    // Admin
-    ADMIN_EMAIL: z.string().optional(),
     // Debug
     IS_DEBUG: z.string().optional(),
   },
@@ -52,7 +50,6 @@ export const env = createEnv({
     NEXT_PUBLIC_SUPPORT_EMAIL: process.env.NEXT_PUBLIC_SUPPORT_EMAIL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     RESEND_FROM: process.env.RESEND_FROM,
-    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
     IS_DEBUG: process.env.IS_DEBUG,
   },
   skipValidation:

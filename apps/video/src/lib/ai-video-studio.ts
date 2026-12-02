@@ -2,7 +2,7 @@ import { KLING_KEYFRAME_MODEL, type KlingKeyframes } from "./kling-keyframes";
 import { validFrameCount } from "./studio-keyframes";
 import { WAN_REFERENCE_MAX_FILES } from "./wan-video-references";
 import { calculateModelCredits } from "@/config/credits";
-import { allowedDuration, getMarketModel, marketCredits, marketModelsOf } from "@/ai/kie-market";
+import { allowedDuration, getMarketModel, marketCredits, marketModelsOf, supportsSingleImageReference } from "@/ai/kie-market";
 import { promptWithPreset } from "@/lib/video-presets";
 import examplePrompts from "@/lib/home-example-prompts.json";
 import { secondsBetween } from "@/lib/video-durations";
@@ -299,7 +299,7 @@ export type GenerateRequestBody = {
 
 export type BuildGenerateRequestResult =
   | { ok: true; body: GenerateRequestBody }
-  | { ok: false; reason: "empty-prompt" | "unsupported-model" | "invalid-video-references" | "invalid-keyframes" };
+  | { ok: false; reason: "empty-prompt" | "unsupported-model" | "invalid-video-references" | "invalid-keyframes" | "unsupported-image-reference" };
 
 export function buildGenerateRequest(
   settings: StudioSettings,
@@ -307,6 +307,7 @@ export function buildGenerateRequest(
   imageKey?: string | string[] | null,
   videoKeys: string[] = [],
   keyframes?: KlingKeyframes,
+  referenceImages = false,
 ): BuildGenerateRequestResult {
   const prompt = settings.prompt.trim();
 
@@ -321,6 +322,10 @@ export function buildGenerateRequest(
   }
 
   const imageKeys = Array.isArray(imageKey) ? imageKey : imageKey ? [imageKey] : [];
+
+  if (referenceImages && imageKeys.length === 1 && !supportsSingleImageReference(settings.modelId)) {
+    return { ok: false, reason: "unsupported-image-reference" };
+  }
 
   if (keyframes && (model.id !== KLING_KEYFRAME_MODEL || imageKeys.length || videoKeys.length || !validFrameCount(keyframes, settings.duration))) {
     return { ok: false, reason: "invalid-keyframes" };
@@ -342,8 +347,8 @@ export function buildGenerateRequest(
       ...(settings.preset ? { preset: settings.preset } : {}),
       ...(keyframes ? { keyframes, mode: "reference-to-video" as const } : {}),
       ...(videoKeys.length ? { videoKeys, mode: "reference-to-video" as const } : {}),
-      ...(imageKeys.length === 1 ? { imageUrl: imageKeys[0], mode: "image-to-video" as const } : {}),
-      ...(imageKeys.length > 1 ? { imageUrls: imageKeys, mode: "reference-to-video" as const } : {}),
+      ...(imageKeys.length === 1 && !referenceImages ? { imageUrl: imageKeys[0], mode: "image-to-video" as const } : {}),
+      ...(imageKeys.length > 1 || (imageKeys.length === 1 && referenceImages) ? { imageUrls: imageKeys, mode: "reference-to-video" as const } : {}),
     },
   };
 }
@@ -374,8 +379,9 @@ export async function submitGeneration(
   videoKeys: string[] = [],
   expectedAccount?: string,
   keyframes?: KlingKeyframes,
+  referenceImages = false,
 ): Promise<SubmitGenerationResult> {
-  const request = buildGenerateRequest(settings, idempotencyKey, imageKey, videoKeys, keyframes);
+  const request = buildGenerateRequest(settings, idempotencyKey, imageKey, videoKeys, keyframes, referenceImages);
 
   if (!request.ok) {
     return {
@@ -384,7 +390,8 @@ export async function submitGeneration(
         request.reason === "empty-prompt"
           ? "Please enter a prompt."
           : request.reason === "invalid-keyframes" ? "Select keyframes for Kling 4.0 within the limit for this duration."
-          : request.reason === "invalid-video-references" ? "Wan 2.6 accepts up to three uploaded video references without any images." : "This model is not available yet.",
+          : request.reason === "invalid-video-references" ? "Wan 2.6 accepts up to three uploaded video references without any images."
+          : request.reason === "unsupported-image-reference" ? "This model cannot use a single image as a reference. Choose a reference-capable model or remove the @ mention." : "This model is not available yet.",
     };
   }
 

@@ -493,31 +493,28 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
                 {menu.label}
               </Link>
             ))}
-            <Link href={href("/ai/video")} className="hf-item" data-active={isActive("/ai/video") || undefined}>
-              {zh ? "视频" : "Video"}
-            </Link>
-            <Link href={href("/creative-space")} className="hf-item" data-active={pathname === "/creative-space" || undefined}>
-              AGENT <span className="hf-beta">BETA</span>
-            </Link>
-            <Link href={href("/creative-space/canvas")} className="hf-item" data-active={isActive("/creative-space/canvas") || undefined}>
-              {zh ? "画布" : "Canvas"} <span className="hf-beta">BETA</span>
-            </Link>
             {primaryDropdowns.filter((menu) => menu.id === "video").map((menu) => (
               <Link
                 key={menu.id}
-                href={href(menu.path)}
+                href={href("/ai/video")}
                 aria-expanded={open === menu.id}
                 aria-haspopup="true"
                 onFocus={(event) => openNow(menu.id, event.currentTarget)}
                 {...triggerKeys(menu.id)}
                 className="hf-item"
                 data-open={open === menu.id || undefined}
-                data-active={activeSection?.id === menu.id || undefined}
+                data-active={activeSection?.id === menu.id || isActive("/ai/video") || undefined}
                 {...hover(menu.id)}
               >
-                {zh ? "视频工作室" : "Video Studio"}
+                {menu.label}
               </Link>
             ))}
+            <Link href={href("/creative-space")} className="hf-item" data-active={pathname === "/creative-space" || undefined}>
+              AGENT <span className="hf-beta">BETA</span>
+            </Link>
+            <Link href={href("/creative-space/canvas")} className="hf-item" data-active={isActive("/creative-space/canvas") || undefined}>
+              {zh ? "画布" : "Canvas"} <span className="hf-beta">BETA</span>
+            </Link>
             <Link href={href("/my-creations")} className="hf-item" data-active={isActive("/my-creations") || undefined}>
               {t.creations}
             </Link>
@@ -750,10 +747,9 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
                 <button type="button" className="hf-mm-search" onClick={() => setOverlay("search")}><Search aria-hidden="true" />{zh ? "搜索" : "Search"}</button>
                 <Link href={href("/")} className="hf-mm-direct" data-active={pathname === "/" || undefined}><Compass aria-hidden="true" />{t.home}</Link>
                 {primaryDropdowns.filter((menu) => menu.id === "image").map(mobileSection)}
-                <Link href={href("/ai/video")} className="hf-mm-direct" data-active={isActive("/ai/video") || undefined}><Film aria-hidden="true" />{zh ? "视频" : "Video"}</Link>
+                {primaryDropdowns.filter((menu) => menu.id === "video").map(mobileSection)}
                 <Link href={href("/creative-space")} className="hf-mm-direct" data-active={pathname === "/creative-space" || undefined}><Bot aria-hidden="true" />AGENT<span className="hf-beta">BETA</span></Link>
                 <Link href={href("/creative-space/canvas")} className="hf-mm-direct" data-active={isActive("/creative-space/canvas") || undefined}><LayoutGrid aria-hidden="true" />{zh ? "画布" : "Canvas"}<span className="hf-beta">BETA</span></Link>
-                {primaryDropdowns.filter((menu) => menu.id === "video").map((menu) => mobileSection({ ...menu, label: zh ? "视频工作室" : "Video Studio" }))}
                 <Link href={href("/my-creations")} className="hf-mm-direct" data-active={isActive("/my-creations") || undefined}><Folder aria-hidden="true" />{t.creations}</Link>
                 <span className="hf-mm-direct hf-mm-direct-off" aria-disabled="true"><LayoutGrid aria-hidden="true" />{zh ? "模板" : "Templates"}<span className="hf-tag">Coming Soon</span></span>
                 <span className="hf-mm-direct hf-mm-direct-off" aria-disabled="true"><AudioLines aria-hidden="true" />{zh ? "音频" : "Audio"}<span className="hf-tag">Coming Soon</span></span>

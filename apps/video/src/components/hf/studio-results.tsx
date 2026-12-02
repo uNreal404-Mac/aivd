@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, Clapperboard, Copy, Download, Images, Pause, Play, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { CanvasImportAction } from "@/components/creative-space/canvas-import-action";
+import { UnifiedVideoPlayer } from "@/components/hf/unified-video-player";
 import "./studio-results.css";
 
 /** Result media fades in once it has something to show, instead of popping
@@ -269,7 +270,7 @@ export function MediaViewer({
       <button type="button" className="sr-viewer-scrim" aria-label={zh ? "关闭" : "Close"} onClick={onClose} tabIndex={-1} />
       <div className="sr-viewer-stage">
         {item.kind === "video" ? (
-          <video key={item.key} src={item.url} controls autoPlay loop playsInline className="sr-viewer-media" />
+          <UnifiedVideoPlayer key={item.key} url={item.url} zh={zh} autoPlay loop className="sr-viewer-media" />
         ) : (
           <img key={item.key} src={item.url} alt={item.prompt} className="sr-viewer-media" />
         )}

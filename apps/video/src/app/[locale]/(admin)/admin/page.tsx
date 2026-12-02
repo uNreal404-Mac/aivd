@@ -1,228 +1,34 @@
 import { db } from "@/db";
-import { users, videos, creditPackages, creditTransactions, VideoStatus } from "@/db/schema";
-import { count, eq, gt } from "drizzle-orm";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Users as UsersIcon,
-  Video,
-  Coins,
-  TrendingUp,
-  CheckCircle,
-  XCircle,
-  Clock,
-} from "@/components/ui/icons";
+import { creativeWorkflows, mediaAssets, users, videos } from "@/db/schema";
+import { count, desc, eq } from "drizzle-orm";
+import Link from "next/link";
+import { localizedHref } from "@/lib/locale-path";
 
-export default async function AdminDashboardPage() {
-  // 获取统计数据
-  const [
-    totalUsersResult,
-    totalVideosResult,
-    totalCreditPackagesResult,
-    completedVideosResult,
-    failedVideosResult,
-    pendingVideosResult,
-  ] = await Promise.all([
-    db.select({ count: count() }).from(users),
-    db.select({ count: count() }).from(videos),
-    db.select({ count: count() }).from(creditPackages),
-    db.select({ count: count() }).from(videos).where(eq(videos.status, VideoStatus.COMPLETED)),
-    db.select({ count: count() }).from(videos).where(eq(videos.status, VideoStatus.FAILED)),
-    db.select({ count: count() }).from(videos).where(eq(videos.status, VideoStatus.PENDING)),
+const mediaLabels: Record<string, string> = { video: "视频", image: "图片", audio: "音频" };
+const statusLabels: Record<string, string> = { PENDING: "等待中", GENERATING: "生成中", UPLOADING: "上传中", COMPLETED: "已完成", FAILED: "失败" };
+
+export default async function AdminDashboardPage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  const [userCount, creationCounts, canvasCount, assetCount, recent] = await Promise.all([
+    db.select({ total: count() }).from(users),
+    db.select({ type: videos.mediaType, total: count() }).from(videos).where(eq(videos.isDeleted, false)).groupBy(videos.mediaType),
+    db.select({ total: count() }).from(creativeWorkflows),
+    db.select({ total: count() }).from(mediaAssets),
+    db.select({ uuid: videos.uuid, type: videos.mediaType, status: videos.status, model: videos.model, createdAt: videos.createdAt })
+      .from(videos).where(eq(videos.isDeleted, false)).orderBy(desc(videos.createdAt)).limit(8),
   ]);
-
-  const totalUsers = totalUsersResult[0]?.count || 0;
-  const totalVideos = totalVideosResult[0]?.count || 0;
-  totalCreditPackagesResult;
-  const completedVideos = completedVideosResult[0]?.count || 0;
-  const failedVideos = failedVideosResult[0]?.count || 0;
-  const pendingVideos = pendingVideosResult[0]?.count || 0;
-
-  // 计算视频成功率
-  const totalFinishedVideos = completedVideos + failedVideos;
-  const successRate = totalFinishedVideos > 0
-    ? (completedVideos / totalFinishedVideos) * 100
-    : 0;
-
-  // 获取最近注册用户（最近7天）
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-  const recentUsersResult = await db
-    .select({ count: count() })
-    .from(users)
-    .where(gt(users.createdAt, sevenDaysAgo));
-  const recentUsers = recentUsersResult[0]?.count || 0;
-
-  // 获取最近视频生成（最近7天）
-  const recentVideosResult = await db
-    .select({ count: count() })
-    .from(videos)
-    .where(gt(videos.createdAt, sevenDaysAgo));
-  const recentVideos = recentVideosResult[0]?.count || 0;
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          管理后台概览
-        </p>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              总用户数
-            </CardTitle>
-            <UsersIcon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalUsers}</div>
-            <p className="text-xs text-muted-foreground">
-              最近7天: +{recentUsers}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              视频生成总数
-            </CardTitle>
-            <Video className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalVideos}</div>
-            <p className="text-xs text-muted-foreground">
-              最近7天: +{recentVideos}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              成功率
-            </CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{successRate.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground">
-              {completedVideos} / {totalFinishedVideos} 完成
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              积分包总数
-            </CardTitle>
-            <Coins className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalCreditPackagesResult[0]?.count || 0}</div>
-            <p className="text-xs text-muted-foreground">
-              所有用户
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Video Status Breakdown */}
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              已完成
-            </CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{completedVideos}</div>
-            <p className="text-xs text-muted-foreground">
-              {totalVideos > 0 ? ((completedVideos / totalVideos) * 100).toFixed(1) : 0}% 的总数
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              失败
-            </CardTitle>
-            <XCircle className="h-4 w-4 text-red-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">{failedVideos}</div>
-            <p className="text-xs text-muted-foreground">
-              {totalVideos > 0 ? ((failedVideos / totalVideos) * 100).toFixed(1) : 0}% 的总数
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">
-              处理中
-            </CardTitle>
-            <Clock className="h-4 w-4 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{pendingVideos}</div>
-            <p className="text-xs text-muted-foreground">
-              {totalVideos > 0 ? ((pendingVideos / totalVideos) * 100).toFixed(1) : 0}% 的总数
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Quick Links */}
-      <Card>
-        <CardHeader>
-          <CardTitle>快速操作</CardTitle>
-          <CardDescription>
-            常用管理功能
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <a
-            href="/admin/users"
-            className="flex items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-muted"
-          >
-            <UsersIcon className="h-5 w-5 text-muted-foreground" />
-            <div>
-              <div className="font-medium">用户管理</div>
-              <div className="text-sm text-muted-foreground">查看和管理用户</div>
-            </div>
-          </a>
-
-          <a
-            href="/admin/analytics"
-            className="flex items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-muted"
-          >
-            <TrendingUp className="h-5 w-5 text-muted-foreground" />
-            <div>
-              <div className="font-medium">数据分析</div>
-              <div className="text-sm text-muted-foreground">查看详细统计</div>
-            </div>
-          </a>
-
-          <a
-            href="/admin/settings"
-            className="flex items-center gap-3 rounded-lg border p-4 transition-colors hover:bg-muted"
-          >
-            <Coins className="h-5 w-5 text-muted-foreground" />
-            <div>
-              <div className="font-medium">积分配置</div>
-              <div className="text-sm text-muted-foreground">修改积分规则</div>
-            </div>
-          </a>
-        </CardContent>
-      </Card>
-    </div>
-  );
+  const countFor = (type: string) => creationCounts.find(row => row.type === type)?.total ?? 0;
+  const cards = [
+    { label: "用户", value: userCount[0]?.total ?? 0, href: "/admin/users" },
+    { label: "视频生成", value: countFor("video"), href: "/admin/creations?type=video" },
+    { label: "图片生成", value: countFor("image"), href: "/admin/creations?type=image" },
+    { label: "音频生成", value: countFor("audio"), href: "/admin/creations?type=audio" },
+    { label: "画布", value: canvasCount[0]?.total ?? 0, href: "/admin/canvases" },
+    { label: "上传素材", value: assetCount[0]?.total ?? 0, href: "/admin/analytics" },
+  ];
+  return <div className="space-y-8">
+    <div><h1 className="text-3xl font-bold">站点概览</h1><p className="mt-2 text-sm text-muted-foreground">实时读取当前 AIVD 网站数据</p></div>
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{cards.map(card => <Link key={card.label} href={localizedHref(locale, card.href)} className="rounded-2xl border border-border bg-card p-5 transition-colors hover:bg-muted"><span className="text-sm text-muted-foreground">{card.label}</span><strong className="mt-3 block text-3xl">{card.value.toLocaleString()}</strong></Link>)}</div>
+    <section className="rounded-2xl border border-border bg-card"><div className="flex items-center justify-between border-b border-border px-5 py-4"><h2 className="font-semibold">最近生成</h2><Link href={localizedHref(locale, "/admin/creations")} className="text-sm text-primary hover:underline">查看全部</Link></div><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-muted-foreground"><tr><th className="px-5 py-3">类型</th><th className="px-5 py-3">模型</th><th className="px-5 py-3">状态</th><th className="px-5 py-3">创建时间</th></tr></thead><tbody>{recent.map(row => <tr key={row.uuid} className="border-t border-border"><td className="px-5 py-3">{mediaLabels[row.type] ?? row.type}</td><td className="px-5 py-3">{row.model}</td><td className="px-5 py-3">{statusLabels[row.status] ?? row.status}</td><td className="px-5 py-3 text-muted-foreground">{row.createdAt.toLocaleString("zh-CN")}</td></tr>)}</tbody></table>{recent.length === 0 && <p className="px-5 py-8 text-center text-sm text-muted-foreground">暂无生成记录</p>}</div></section>
+  </div>;
 }

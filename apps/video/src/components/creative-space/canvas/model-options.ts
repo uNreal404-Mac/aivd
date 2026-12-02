@@ -69,7 +69,7 @@ export function followsReferenceAspect(modelId: string, imageCount = 1): boolean
   const model = getMarketModel(modelId);
   if (model?.kind !== "video" || !model.options.maxImages) return false;
   const imageUrls = Array.from({ length: Math.max(1, Math.min(imageCount, model.options.maxImages)) }, (_, index) => `reference-${index + 1}`);
-  const probe = model.buildTask({ prompt: "preview", aspectRatio: "9:16", imageUrls });
+  const probe = model.buildTask({ prompt: "preview", aspectRatio: "9:16", imageUrls, mode: "reference-to-video" });
   return probe.input.aspect_ratio !== "9:16";
 }
 
@@ -136,6 +136,7 @@ export function quote(data: GenerateData, prompt: string, images: number): numbe
         resolution: data.resolution && market.options.resolutions?.includes(data.resolution) ? data.resolution : undefined,
         audio: market.options.audioToggle ? Boolean(data.audio) : undefined,
         imageUrls: Array.from({ length: images }, (_, index) => `reference-${index}`),
+        mode: images ? "reference-to-video" : undefined,
       });
     }
     return estimateCredits(
@@ -175,8 +176,7 @@ export function buildRequest(data: GenerateData, prompt: string, images: string[
         quality: data.resolution,
         generateAudio: Boolean(data.audio),
         ...(choicesFor("video", data.modelId).outputFormats.includes(data.outputFormat ?? "mp4") ? { outputFormat: data.outputFormat ?? "mp4" } : {}),
-        ...(images.length === 1 ? { imageUrl: images[0], mode: "image-to-video" } : {}),
-        ...(images.length > 1 ? { imageUrls: images, mode: "reference-to-video" } : {}),
+        ...(images.length ? { imageUrls: images, mode: "reference-to-video" } : {}),
       },
     };
   }

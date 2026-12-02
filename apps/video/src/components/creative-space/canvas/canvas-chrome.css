@@ -119,12 +119,20 @@
 .nc-agent-compose small { color: var(--ds-text-3); font-size: 11px; }
 .nc-agent-compose button { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 50%; background: var(--du-accent); color: #071116; }
 .nc-agent-compose button:disabled { opacity: .4; }
-.nc-canvas-list-row { display: flex; align-items: center; gap: 2px; border-radius: var(--ds-r-md); }
+.nc-canvas-list-row { display: grid; grid-template-columns: minmax(0, 1fr) 31px; align-items: center; gap: 2px; width: 100%; min-width: 0; border-radius: var(--ds-r-md); }
 .nc-canvas-list-row:hover { background: var(--ds-fill-2); }
-.nc-canvas-list-row > button:first-child { flex: 1; min-width: 0; }
-.nc-canvas-list-row > button:first-child span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nc-canvas-list-row > button:first-child { width: 100%; min-width: 0; }
+.nc-canvas-list-row > button:first-child svg { flex: none; }
+.nc-canvas-list-row > button:first-child span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nc-canvas-list-row .nc-canvas-row-delete { flex: none; min-width: 31px; padding: 5px; color: var(--ds-text-3); }
 .nc-canvas-list-row .nc-canvas-row-delete:hover { color: var(--du-danger); }
+.nc-project-list .nc-canvas-manage-row { display: flex; width: 100%; min-width: 0; gap: 8px; border: 0; margin: 0; cursor: pointer; }
+.nc-canvas-manage-row input, .nc-canvas-manage-row svg { flex: none; }
+.nc-canvas-manage-row input { accent-color: var(--du-accent); }
+.nc-canvas-manage-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nc-canvas-manage-actions { display: flex; justify-content: space-between; border-top: 1px solid var(--ds-line-1); padding-top: 4px; }
+.nc-canvas-manage-actions button { min-height: 28px; }
+.nc-canvas-delete-selected { color: var(--du-danger); }
 .nc-project-chip,
 .nc-account-chip,
 .nc-round,
@@ -203,7 +211,7 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  max-width: 30vw;
+  max-width: min(12ch, 30vw);
 }
 .nc-project-chip > input {
   width: clamp(105px, 18vw, 240px);
@@ -240,6 +248,9 @@
 }
 .nc-project-list {
   left: 0;
+  width: min(270px, 84vw);
+  min-width: 0;
+  overflow-x: hidden;
 }
 .nc-more-list {
   right: 0;

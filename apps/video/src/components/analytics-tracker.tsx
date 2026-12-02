@@ -1,0 +1,33 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
+import { trackClientEvent } from "@/lib/analytics-client";
+import { readAttributionCookie } from "@/lib/attribution";
+
+export function AnalyticsTracker() {
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!pathname || /\/admin(?:\/|$|-login)/.test(pathname)) return;
+    const attribution = readAttributionCookie();
+    trackClientEvent("page_view", { path: pathname,
+      ...(attribution?.utm_source ? { utm_source: attribution.utm_source } : {}),
+      ...(attribution?.utm_medium ? { utm_medium: attribution.utm_medium } : {}),
+      ...(attribution?.utm_campaign ? { utm_campaign: attribution.utm_campaign } : {}),
+    });
+    if (/\/pricing\/?$/.test(pathname)) trackClientEvent("pricing_viewed", { path: pathname });
+    const mediaType = /\/(?:video|text-to-video|reference-to-video)\/?$/.test(pathname) ? "video"
+      : /\/(?:image|images)\/?$/.test(pathname) ? "image"
+      : /\/(?:canvas|creative-space)\/?$/.test(pathname) ? "canvas" : null;
+    if (mediaType) trackClientEvent("generator_opened", { path: pathname, media_type: mediaType });
+  }, [pathname]);
+  useEffect(() => {
+    const click = (event: MouseEvent) => {
+      const element = event.target instanceof Element ? event.target.closest("a[download]") : null;
+      if (element) trackClientEvent("result_downloaded", { path: window.location.pathname });
+    };
+    document.addEventListener("click", click, true);
+    return () => document.removeEventListener("click", click, true);
+  }, []);
+  return null;
+}

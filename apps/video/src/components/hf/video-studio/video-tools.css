@@ -13,6 +13,9 @@
 }
 .vtool-tabs {
   display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
   width: 100%;
   min-width: 0;
   align-items: stretch;

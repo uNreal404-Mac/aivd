@@ -7,6 +7,7 @@ type D1Binding = Parameters<typeof drizzle>[0];
 declare global {
   interface CloudflareEnv {
     DB: D1Binding;
+    ADMIN_DB: D1Binding;
   }
   var __D1_TEST_DB__: D1Binding | undefined;
 }

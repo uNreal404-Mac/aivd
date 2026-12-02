@@ -1,7 +1,8 @@
 export const AGENT_CANVAS_HANDOFF = "aivd:agent-canvas-handoff:";
+export const AGENT_CANVAS_LINKS = "aivd:agent-canvas-links:";
 
 export type AgentCanvasMessage = { role: "user" | "agent"; text: string; prompt?: string };
-export type AgentCanvasHandoff = { ownerId: string; title: string; prompt: string; messages: AgentCanvasMessage[] };
+export type AgentCanvasHandoff = { ownerId: string; conversationId?: string; title: string; prompt: string; messages: AgentCanvasMessage[] };
 
 export function agentCanvasTitle(messages: AgentCanvasMessage[], fallback: string): string {
   const idea = messages.find((message) => message.role === "user")?.text.trim() || fallback;

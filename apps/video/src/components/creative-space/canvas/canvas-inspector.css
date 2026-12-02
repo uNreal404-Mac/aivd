@@ -133,5 +133,8 @@ fieldset.nci-options { min-width: 76px; }
 .nci-segment, .nci-segment button { border-radius: var(--ds-r-full); }
 .nci-toggle { display: inline-flex; align-items: center; background: var(--ds-fill-3); width: 25px; height: 14px; border-radius: var(--ds-r-full); padding: 2px; }
 .nci-toggle::before { content: ""; width: 10px; height: 10px; background: var(--ds-text-2); border-radius: var(--ds-r-full); }
-[aria-pressed="true"] > .nci-toggle { justify-content: flex-end; background: var(--ds-fill-4); }
+.nci-all-reference { cursor: default; }
+.nci-chip[aria-pressed="true"]:has(> .nci-toggle) { color: var(--du-accent); border-color: transparent; background: var(--nci-chip); }
+.nci-chip[aria-pressed="true"] > .nci-toggle { justify-content: flex-end; background: var(--du-accent); }
+.nci-chip[aria-pressed="true"] > .nci-toggle::before { background: var(--nci-bg); }
 .nci-submit .nci-run:disabled { opacity: 1; color: var(--ds-text-3); background: var(--ds-fill-1); }

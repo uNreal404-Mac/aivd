@@ -1,15 +1,16 @@
 "use client";
 
-import { ArrowUp, Camera, Check, ChevronRight, Sparkle, ExternalLink, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square, WandSparkles } from "lucide-react";
+import { ArrowUp, Check, ChevronRight, Sparkle, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square, WandSparkles } from "lucide-react";
 import { useState } from "react";
-import { VIDEO_PRESETS } from "@/lib/video-presets";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
 import type { CanvasActions } from "./canvas-nodes";
 import { CanvasPrompt } from "./canvas-prompt";
+import { canvasMention } from "./canvas-mentions";
 import { InspectorReferences } from "./inspector-references";
 import { InspectorFrame, InspectorMenu, InspectorOptions } from "./inspector-controls";
 import { choicesFor, followsReferenceAspect, modelsFor, withModel } from "./model-options";
 import { VIDEO_CATALOG } from "@/lib/kie-model-catalog";
+import { supportsSingleImageReference } from "@/ai/kie-market";
 
 function modelFamily(name: string) {
   if (/^nano banana/i.test(name)) return "Nano Banana";
@@ -40,7 +41,6 @@ function ModelMenu({ data, set, zh }: { data: GenerateData; set: (id: string) =>
 export function CanvasGenerationInspector({ id, data, actions }: { id: string; data: GenerateData; actions: CanvasActions }) {
   const { zh } = actions;
   const isVideo = data.kind === "video";
-  const [selectReference, setSelectReference] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [mention, setMention] = useState<{ text: string; nonce: number } | null>(null);
@@ -51,8 +51,8 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
   const durationMarks = choices.durations.length > 8
     ? choices.durations.filter((duration, index) => index === 0 || index === choices.durations.length - 1 || duration % 4 === 0)
     : choices.durations;
-  const referenceMode = Boolean(inputs.images || selectReference || choices.requiresImage);
   const autoAspect = isVideo && inputs.images > 0 && followsReferenceAspect(data.modelId, inputs.images);
+  const unsupportedSingleReference = isVideo && Math.min(inputs.images, choices.maxImages) === 1 && !supportsSingleImageReference(data.modelId);
   const pending = actions.pendingSeconds[id];
   const busy = data.status === "submitting" || data.status === "running";
   const credits = actions.quoteOf(id);
@@ -73,16 +73,8 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
     </InspectorMenu>;
   };
   return <InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
-    {isVideo && <div className="nci-top nci-modes">
-      <div className="nci-segment"><button type="button" aria-pressed={!referenceMode} disabled={choices.requiresImage} onClick={() => { actions.detachImageReferences(id); setSelectReference(false); }}>{zh ? "文生视频" : "Text to video"}</button>
-        {choices.maxImages > 0 && <button type="button" aria-pressed={referenceMode} onClick={() => setSelectReference(true)}>{zh ? "图片参考" : "Image reference"}</button>}</div>
-      <a className="nci-chip" href={`/${zh ? "zh" : "en"}/ai/video?mode=extend`} target="_blank" rel="noreferrer" title={zh ? "在工作室延长视频" : "Extend a video in the studio"}>{zh ? "视频延长" : "Extend video"}<ExternalLink/></a>
-      <InspectorMenu label={zh ? "运镜" : "Camera movement"} button={<><Camera/>{zh ? "运镜" : "Camera"}</>}>
-        {close => VIDEO_PRESETS.map(preset => <button type="button" className="nci-row" key={preset.id} onClick={() => { addPrompt(preset.prompt); close(); }}>{zh ? preset.zh : preset.en}</button>)}
-      </InspectorMenu>
-    </div>}
-    {(!isVideo || referenceMode) && <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading} onAttach={() => setSelectReference(true)}
-      onMention={(ref, role) => setMention({ text: role ? `${role} @${ref.token}${zh ? "。" : "."}` : `@${ref.token} `, nonce: Date.now() })}/>}
+    <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading}
+      onMention={(ref, role) => setMention(current => ({ text: canvasMention(ref.token, role), nonce: (current?.nonce ?? 0) + 1 }))}/>
     {!isVideo && <div className="nci-styles">
       <InspectorMenu label={zh ? "风格转绘" : "Restyle reference"} triggerClass="nci-small" disabled={!attached.length} button={<>{zh ? "风格转绘" : "Restyle"}<WandSparkles/></>}>
         {close => (zh ? ["水彩画", "电影写实", "铅笔素描", "剪纸"] : ["Watercolor", "Cinematic realism", "Pencil sketch", "Paper cutout"]).map(style =>
@@ -102,6 +94,7 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
       {choices.requiresImage && !inputs.images ? zh ? " 需要参考图" : " Reference image required" : ""}
     </p>}
     {error && <p className="nci-info" role="alert">{error}</p>}
+    {unsupportedSingleReference && <p className="nci-info" role="alert">{zh ? "当前模型不能将单张图片作为参考素材，请选择支持参考图的模型。" : "This model cannot use one image as a reference. Choose a reference capable model."}</p>}
     <div className="nci-bottom">
       <ModelMenu zh={zh} data={data} set={modelId => patch(withModel(data, modelId))}/>
       {isVideo ? <>
@@ -126,13 +119,14 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
             </fieldset>
           </>}
         </InspectorMenu>
+        <span className="nci-chip nci-all-reference" aria-label={zh ? "全能参考已开启" : "Universal reference enabled"}>{zh ? "全能参考" : "Universal reference"}</span>
         {choices.audio && <button type="button" className="nci-chip" aria-pressed={Boolean(data.audio)} onClick={() => patch({ audio: !data.audio })}>{data.audio ? (zh ? "音频开" : "Audio on") : (zh ? "音频关" : "Audio off")}<span className="nci-toggle" aria-hidden="true"/></button>}
       </> : <>{dimensions("aspect")}{dimensions("resolution")}
         {<InspectorMenu disabled={choices.maxCount === 1} label={choices.maxCount === 1 ? zh ? "当前模型每次生成一张" : "This model generates one image at a time" : zh ? "批量张数" : "Batch size"} triggerClass="nci-batch" button={<><Files/>{zh ? "批量" : "Batch"}{(data.count ?? 1) > 1 ? ` ×${data.count}` : ""}</>}>
           {close => <InspectorOptions label={zh ? "张数" : "Count"} options={Array.from({ length: choices.maxCount }, (_, index) => String(index + 1))} value={String(data.count ?? 1)} set={count => { patch({ count: Number(count) }); close(); }}/>}
         </InspectorMenu>}</>}
       <div className="nci-submit">{credits !== null && <span title={zh ? "预计积分" : "Estimated credits"}><Sparkle size={13} fill="currentColor"/>{credits}</span>}
-        <button className="nci-run" type="button" disabled={busy || uploading || (!pending && ((!data.prompt.trim() && !inputs.texts) || (choices.requiresImage && !inputs.images)))} onClick={() => actions.run(id)} aria-label={pending ? zh ? "撤回生成" : "Cancel generation" : zh ? "生成" : "Generate"}>
+        <button className="nci-run" type="button" disabled={busy || uploading || (!pending && (unsupportedSingleReference || (!data.prompt.trim() && !inputs.texts) || (choices.requiresImage && !inputs.images)))} onClick={() => actions.run(id)} aria-label={pending ? zh ? "撤回生成" : "Cancel generation" : zh ? "生成" : "Generate"}>
           {pending ? <><Square size={11}/>{pending}</> : busy ? <Loader2 className="nc-spin"/> : <ArrowUp/>}
         </button></div>
     </div>

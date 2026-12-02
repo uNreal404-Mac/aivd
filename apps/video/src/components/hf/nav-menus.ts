@@ -113,21 +113,19 @@ export function buildDropdowns(zh: boolean): Dropdown[] {
     {
       id: "video",
       label: zh ? "视频" : "Video",
-      path: "/video",
-      routes: ["/video", "/text-to-video", "/image-to-video", "/reference-to-video"],
+      path: "/ai/video",
+      routes: ["/ai/video", "/video", "/text-to-video", "/image-to-video", "/reference-to-video"],
       columns: [
         {
           title: zh ? "功能" : "Features",
           items: [
-            { title: zh ? "创建视频" : "Create video", desc: zh ? "在视频工作室里生成和管理视频" : "Generate and manage clips in the studio", icon: Film, href: "/ai/video", badge: "hot" },
-            { title: zh ? "文生视频" : "Text to video", desc: zh ? "一句话描述，直接生成视频" : "Describe it and get a video", icon: Clapperboard, href: "/text-to-video" },
-            { title: zh ? "图生视频" : "Image to video", desc: zh ? "以图片为起始帧生成视频" : "Use an image as the first frame", icon: ImagePlus, href: "/image-to-video" },
-            { title: zh ? "参考生视频" : "Reference to video", desc: zh ? "用多张参考图锁定人物和风格" : "Lock characters and style with references", icon: Layers, href: "/reference-to-video" },
-            { title: zh ? "AI 视频特效" : "AI video effects", desc: zh ? "热门特效模板，一键套用" : "Trending effect templates in one click", icon: Wand2, href: "/effects" },
-            { title: zh ? "AI 数字人" : "AI avatar", desc: zh ? "让数字人开口说话" : "Make an avatar talk", icon: UserRound },
+            { title: zh ? "创建视频" : "Create video", desc: zh ? "用文字和参考素材生成视频" : "Generate video from a prompt and references", icon: Film, href: "/ai/video" },
             { title: zh ? "编辑视频" : "Edit video", desc: zh ? "上传片段并描述要修改的内容" : "Upload a clip and describe your edit", icon: Wand2, href: "/ai/video?tool=edit" },
-            { title: zh ? "视频延长" : "Extend video", desc: zh ? "让视频继续往下播" : "Continue a clip past its end", icon: FastForward, href: "/ai/video?tool=extend" },
-            { title: zh ? "视频画质提升" : "Upscale video", desc: zh ? "提升视频清晰度" : "Sharpen and enlarge video", icon: ZoomIn },
+            { title: zh ? "延长视频" : "Extend video", desc: zh ? "为片段生成后续画面" : "Continue a clip with new footage", icon: FastForward, href: "/ai/video?tool=extend" },
+            { title: zh ? "重构画幅" : "Reframe", desc: zh ? "调整尺寸与画面位置" : "Adapt a clip to another aspect ratio", icon: Expand },
+            { title: zh ? "高清放大" : "Upscale", desc: zh ? "提高输出分辨率" : "Increase output resolution", icon: ZoomIn },
+            { title: zh ? "移除背景" : "Remove background", desc: zh ? "分离主体与背景" : "Separate subject and background", icon: Eraser },
+            { title: zh ? "帧率增强" : "FPS boost", desc: zh ? "提升播放流畅度" : "Increase playback smoothness", icon: FastForward },
           ],
         },
         {
@@ -211,7 +209,7 @@ export function buildDropdowns(zh: boolean): Dropdown[] {
   return menus.map((menu) => ({
     ...menu,
     columns: menu.columns
-      .map((column) => ({ ...column, items: column.items.filter((item) => item.href && !item.soon) }))
+      .map((column) => ({ ...column, items: column.items.filter((item) => (menu.id === "video" && column.title === (zh ? "功能" : "Features")) || (item.href && !item.soon)) }))
       .filter((column) => column.items.length > 0),
   }));
 }

@@ -40,21 +40,33 @@ export function ResultsGrid({
           const model = VIDEO_CATALOG.find(item => item.id === result.model)?.name ?? result.model;
           const details = generationDetails("video", model, result.parameters, zh);
           return (
-            <figure key={result.id} className="sr-card vst-result">
+            <figure key={result.id} className="sr-card vst-result"
+              onMouseEnter={(event) => {
+                const card = event.currentTarget;
+                const player = card.querySelector("video");
+                if (!player) return;
+                player.volume = 0.3;
+                player.muted = false;
+                void player.play().catch(() => {
+                  if (!card.matches(":hover")) return;
+                  player.muted = true;
+                  void player.play().catch(() => undefined);
+                });
+              }}
+              onMouseLeave={(event) => {
+                const player = event.currentTarget.querySelector("video");
+                if (!player) return;
+                player.pause();
+                player.currentTime = 0;
+              }}>
               <video
                 ref={readyRef}
                 onLoadedMetadata={markReady}
                 onError={markReady}
                 src={result.videoUrl}
-                muted
                 loop
                 playsInline
                 preload="metadata"
-                onMouseEnter={(event) => void event.currentTarget.play().catch(() => undefined)}
-                onMouseLeave={(event) => {
-                  event.currentTarget.pause();
-                  event.currentTarget.currentTime = 0;
-                }}
               />
               <button type="button" className="sr-card-open" aria-label={zh ? "全屏播放" : "Play full screen"} onClick={() => onView(position)} />
               <span className="sr-card-shade" aria-hidden="true" />

@@ -660,7 +660,7 @@
 .nc-flow .nc-wire-image .react-flow__edge-path { stroke: var(--du-pin-blue); }
 .nc-flow .nc-wire-video .react-flow__edge-path { stroke: var(--du-pin-purple); }
 .nc-flow .nc-wire-audio .react-flow__edge-path { stroke: var(--du-success); }
-.nc-panel-toolbar > .nc-panel { transform: scale(var(--du-canvas-toolbar-scale, 1)); transform-origin: center top; }
+.nc-panel-toolbar > :is(.nc-panel, .nc-inspector) { transform: scale(var(--du-canvas-toolbar-scale, 1)); transform-origin: center top; }
 
 .nc-flow { background-position: center; background-size: cover; background-repeat: no-repeat; }
 .nc-flow.is-far-out .nc-node-text { background: var(--du-canvas-mini-text); }

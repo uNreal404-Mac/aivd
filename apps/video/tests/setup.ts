@@ -11,7 +11,7 @@ if (process.env.NODE_ENV === "production") {
 }
 
 type D1Binding = Parameters<typeof drizzle>[0];
-const platform = await getPlatformProxy<{ DB: D1Binding }>({
+const platform = await getPlatformProxy<{ DB: D1Binding; ADMIN_DB: D1Binding }>({
   configPath: path.resolve(process.cwd(), "wrangler.jsonc"),
   remoteBindings: false,
   persist: false,
@@ -35,9 +35,21 @@ for (const file of migrationFiles) {
 }
 
 globalThis.__D1_TEST_DB__ = platform.env.DB;
+globalThis.__D1_TEST_ANALYTICS_DB__ = platform.env.DB;
+const adminMigrationsDir = path.resolve(process.cwd(), "src/db/admin-migrations");
+for (const file of (await readdir(adminMigrationsDir)).filter(file => file.endsWith(".sql")).sort()) {
+  const adminMigration = await readFile(path.join(adminMigrationsDir, file), "utf8");
+  for (const statement of adminMigration.split(";")) {
+    const trimmed = statement.trim();
+    if (trimmed) await platform.env.ADMIN_DB.prepare(trimmed).run();
+  }
+}
+globalThis.__D1_TEST_ADMIN_DB__ = platform.env.ADMIN_DB;
 
 afterAll(async () => {
   globalThis.__D1_TEST_DB__ = undefined;
+  globalThis.__D1_TEST_ANALYTICS_DB__ = undefined;
+  globalThis.__D1_TEST_ADMIN_DB__ = undefined;
   await platform.dispose();
 });
 

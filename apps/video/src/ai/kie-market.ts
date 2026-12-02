@@ -149,6 +149,21 @@ export async function createMarketTask(
 // ---------------------------------------------------------------------------
 
 const firstImage = (req: MarketRequest) => req.imageUrls?.[0];
+const referenceImages = (req: MarketRequest) => req.mode === "reference-to-video" && Boolean(req.imageUrls?.length);
+
+/** Models with a provider field or endpoint that accepts one image as a reference. */
+export function supportsSingleImageReference(modelId: string): boolean {
+  return new Set([
+    "veo-3.1", "bytedance/seedance-2-5", "seedance-2-5-flash",
+    "bytedance/seedance-2-5-draft", "bytedance/seedance-2", "bytedance/seedance-2-fast",
+    "bytedance/seedance-2-mini", "kling/v4-reference-to-video",
+    "kling/v4-flash-reference-to-video", "gemini-omni-flash-1-2",
+    "google/gemini-omni-flash-1-1", "minimax-h3/text-to-video",
+    "wan/3-0-video", "wan/3-0-video-prime", "happyhorse-1-1",
+    "happyhorse/text-to-video", "magi-2", "wan/2-7-text-to-video",
+    "kling/v3-omni-text-to-video", "vidu-q4/image-to-video", "pixverse/text-to-video",
+  ]).has(modelId);
+}
 const clampDuration = (req: MarketRequest, min: number, max: number, fallback: number) =>
   Math.min(max, Math.max(min, Math.round(req.duration ?? fallback)));
 const perSecond = (table: Record<string, number>, fallbackRes: string) => (req: MarketRequest, min: number, max: number, fallback: number) =>
@@ -217,18 +232,17 @@ export function klingLongImagePrompt(prompt: string, count: number): string {
 const JPEG_PNG = ["image/jpeg", "image/png"];
 const VIDEO_ASPECTS = ["16:9", "9:16", "1:1"];
 // Seedance treats a start frame and multimodal references as exclusive modes.
-// A single image keeps the existing start-frame behavior; multiple images use
-// the reference field so every selected image reaches KIE in its original order.
+// An explicit @ mention uses the reference field even for one image.
 const seedanceImages = (req: MarketRequest, max: number, omni = false) => {
   const images = req.imageUrls?.slice(0, max) ?? [];
-  if (images.length === 1) return { first_frame_url: images[0] };
-  if (images.length > 1) return {
+  if (images.length > 1 || referenceImages(req)) return {
     reference_image_urls: images,
     ...(omni ? { omni_reference_task_type: "reference" } : {}),
   };
+  if (images.length === 1) return { first_frame_url: images[0] };
   return {};
 };
-const seedanceAspect = (req: MarketRequest) => req.imageUrls?.length === 1 ? "adaptive" : (req.aspectRatio ?? "16:9");
+const seedanceAspect = (req: MarketRequest) => req.imageUrls?.length === 1 && !referenceImages(req) ? "adaptive" : (req.aspectRatio ?? "16:9");
 const SEEDANCE_1_USD = { "480p": .014, "720p": .03, "1080p": .07 };
 const VIDU_Q4_USD = { "540p": .036, "720p": .076, "1080p": .096, "2k": .152, "4k": .312 };
 const KLING_OMNI_USD = { "720p": .0755, "1080p": .101, "4k": .3775 };
@@ -333,7 +347,7 @@ const VIDEO_MODELS: MarketModel[] = [
         resolution: req.resolution ?? "720p",
         aspect_ratio: req.aspectRatio ?? "16:9",
         duration: clampDuration(req, 3, 15, 5),
-        ...(req.imageUrls && req.imageUrls.length > 1
+        ...(req.imageUrls && (req.imageUrls.length > 1 || referenceImages(req))
           ? { image_urls: req.imageUrls.slice(0, 6) }
           : firstImage(req) ? { first_frame_url: firstImage(req) } : {}),
       },
@@ -351,7 +365,7 @@ const VIDEO_MODELS: MarketModel[] = [
     buildTask: (req) => {
       const resolution = req.resolution === "2k" ? "2K" : "768P";
       const duration = clampDuration(req, 4, 15, 6);
-      return (req.imageUrls?.length ?? 0) > 1
+      return (req.imageUrls?.length ?? 0) > 1 || referenceImages(req)
         ? { model: "minimax-h3/reference-to-video", input: { prompt: req.prompt, reference_image_urls: req.imageUrls!.slice(0, 9), aspect_ratio: req.aspectRatio ?? "16:9", duration, resolution } }
         : firstImage(req)
         ? { model: "minimax-h3/image-to-video", input: { prompt: req.prompt, first_frame_url: firstImage(req), duration, resolution } }
@@ -367,14 +381,14 @@ const VIDEO_MODELS: MarketModel[] = [
     buildTask: (req) => ({
       model: "wan/3-0-video",
       input: {
-        prompt: req.imageUrls && req.imageUrls.length > 1
+        prompt: req.imageUrls && (req.imageUrls.length > 1 || referenceImages(req))
           ? bindImageTags(req.prompt, Math.min(req.imageUrls.length, 10), (index) => `Image${index}`)
           : req.prompt,
         resolution: (req.resolution ?? "720p").toUpperCase(),
-        aspect_ratio: req.imageUrls?.length === 1 ? "adaptive" : (req.aspectRatio ?? "16:9"),
+        aspect_ratio: req.imageUrls?.length === 1 && !referenceImages(req) ? "adaptive" : (req.aspectRatio ?? "16:9"),
         duration: clampDuration(req, 2, 30, 5),
         audio: req.audio ?? true,
-        ...(req.imageUrls && req.imageUrls.length > 1
+        ...(req.imageUrls && (req.imageUrls.length > 1 || referenceImages(req))
           ? { reference_image_urls: req.imageUrls.slice(0, 10) }
           : firstImage(req) ? { first_frame_url: firstImage(req) } : {}),
       },
@@ -423,7 +437,7 @@ const VIDEO_MODELS: MarketModel[] = [
     buildTask: (req) => {
       const resolution = req.resolution ?? "1080p";
       const duration = clampDuration(req, 3, 15, 5);
-      return (req.imageUrls?.length ?? 0) > 1
+      return (req.imageUrls?.length ?? 0) > 1 || referenceImages(req)
         ? { model: "happyhorse-1-1/reference-to-video", input: { prompt: bindImageTags(req.prompt, Math.min(req.imageUrls!.length, 9), (index) => `[Image ${index}]`), reference_image: req.imageUrls!.slice(0, 9), aspect_ratio: req.aspectRatio ?? "16:9", resolution, duration } }
         : firstImage(req)
         ? { model: "happyhorse-1-1/image-to-video", input: { prompt: req.prompt, image_urls: [firstImage(req)], resolution, duration } }
@@ -485,14 +499,14 @@ const VIDEO_MODELS: MarketModel[] = [
     buildTask: (req) => ({
       model: "wan/3-0-video-prime",
       input: {
-        prompt: req.imageUrls && req.imageUrls.length > 1
+        prompt: req.imageUrls && (req.imageUrls.length > 1 || referenceImages(req))
           ? bindImageTags(req.prompt, Math.min(req.imageUrls.length, 10), (index) => `Image${index}`)
           : req.prompt,
         resolution: (req.resolution ?? "720p").toUpperCase(),
-        aspect_ratio: req.imageUrls?.length === 1 ? "adaptive" : (req.aspectRatio ?? "16:9"),
+        aspect_ratio: req.imageUrls?.length === 1 && !referenceImages(req) ? "adaptive" : (req.aspectRatio ?? "16:9"),
         duration: clampDuration(req, 2, 30, 5),
         audio: req.audio ?? true,
-        ...(req.imageUrls && req.imageUrls.length > 1
+        ...(req.imageUrls && (req.imageUrls.length > 1 || referenceImages(req))
           ? { reference_image_urls: req.imageUrls.slice(0, 10) }
           : firstImage(req) ? { first_frame_url: firstImage(req) } : {}),
       },
@@ -512,7 +526,7 @@ const VIDEO_MODELS: MarketModel[] = [
         duration: String(omniDuration(req)),
         aspect_ratio: req.aspectRatio === "9:16" ? "9:16" : "16:9",
         resolution: req.resolution ?? "720p",
-        ...(req.imageUrls && req.imageUrls.length > 1
+        ...(req.imageUrls && (req.imageUrls.length > 1 || referenceImages(req))
           ? { image_urls: req.imageUrls.slice(0, 7) }
           : firstImage(req) ? { first_frame_url: firstImage(req) } : {}),
       },
@@ -527,7 +541,7 @@ const VIDEO_MODELS: MarketModel[] = [
     buildTask: (req) => {
       const resolution = req.resolution ?? "1080p";
       const duration = clampDuration(req, 3, 15, 5);
-      return (req.imageUrls?.length ?? 0) > 1
+      return (req.imageUrls?.length ?? 0) > 1 || referenceImages(req)
         ? { model: "happyhorse/reference-to-video", input: { prompt: bindImageTags(req.prompt, Math.min(req.imageUrls!.length, 9), (index) => `character${index}`), reference_image: req.imageUrls!.slice(0, 9), aspect_ratio: req.aspectRatio ?? "16:9", resolution, duration } }
         : firstImage(req)
         ? { model: "happyhorse/image-to-video", input: { prompt: req.prompt, image_urls: [firstImage(req)], resolution, duration } }
@@ -575,7 +589,7 @@ const VIDEO_MODELS: MarketModel[] = [
         generate_audio: req.audio ?? true,
       };
       const aspect_ratio = req.aspectRatio && MAGI_2_ASPECTS.includes(req.aspectRatio) ? req.aspectRatio : "16:9";
-      if (images.length > 1) return { model: "magi-2/reference-to-video", input: { ...common, aspect_ratio, reference_image_urls: images } };
+      if (images.length > 1 || referenceImages(req)) return { model: "magi-2/reference-to-video", input: { ...common, aspect_ratio, reference_image_urls: images } };
       // Image-to-video follows the first frame's shape and takes no aspect ratio.
       if (images.length === 1) return { model: "magi-2/image-to-video", input: { ...common, first_frame_url: images[0] } };
       return { model: "magi-2/text-to-video", input: { ...common, aspect_ratio } };
@@ -590,7 +604,7 @@ const VIDEO_MODELS: MarketModel[] = [
       model: "bytedance/seedance-2-5",
       input: {
         prompt: req.prompt, draft: true, resolution: "480p", duration: clampDuration(req, 4, 30, 5),
-        aspect_ratio: req.imageUrls?.length === 1 ? "adaptive" : option(req.aspectRatio, MAGI_2_ASPECTS, "16:9"),
+        aspect_ratio: req.imageUrls?.length === 1 && !referenceImages(req) ? "adaptive" : option(req.aspectRatio, MAGI_2_ASPECTS, "16:9"),
         generate_audio: req.audio ?? true, ...seedanceImages(req, 12, true),
       },
     }),
@@ -675,7 +689,7 @@ const VIDEO_MODELS: MarketModel[] = [
         resolution: option(req.resolution, Object.keys(KLING_OMNI_USD), "720p"), audio: req.audio ?? true,
       };
       const aspect_ratio = option(req.aspectRatio, VIDEO_ASPECTS, "16:9");
-      if (images.length > 1) return { model: "kling-3.0-omni/reference-to-video", input: { ...common, image_urls: images, aspect_ratio } };
+      if (images.length > 1 || referenceImages(req)) return { model: "kling-3.0-omni/reference-to-video", input: { ...common, image_urls: images, aspect_ratio } };
       if (images.length) return { model: "kling-3.0-omni/image-to-video", input: { ...common, image_urls: images, aspect_ratio: "auto" } };
       return { model: "kling-3.0-omni/text-to-video", input: { ...common, aspect_ratio } };
     },
@@ -719,7 +733,7 @@ const VIDEO_MODELS: MarketModel[] = [
     buildTask: (req) => {
       const images = refs(req, 15);
       const common = { prompt: req.prompt, duration: clampDuration(req, 3, 16, 5), resolution: option(req.resolution, Object.keys(VIDU_Q4_USD), "720p"), audio: req.audio ?? true };
-      return images.length > 1
+      return images.length > 1 || referenceImages(req)
         ? { model: "vidu-q4/reference-to-video", input: { ...common, reference_image_urls: images, aspect_ratio: option(req.aspectRatio, COMMON_ASPECTS, "16:9") } }
         : { model: "vidu-q4/image-to-video", input: { ...common, image_url: images[0] } };
     },
@@ -730,7 +744,7 @@ const VIDEO_MODELS: MarketModel[] = [
     costUsd: (req) => perSecond(req.audio === false ? PIXVERSE_V6_USD : PIXVERSE_V6_AUDIO_USD, "720p")(req, 1, 15, 5),
     buildTask: (req) => {
       const common = { prompt: req.prompt, duration: clampDuration(req, 1, 15, 5), quality: option(req.resolution, Object.keys(PIXVERSE_V6_USD), "720p"), generate_audio_switch: req.audio ?? true };
-      return (req.imageUrls?.length ?? 0) > 1
+      return (req.imageUrls?.length ?? 0) > 1 || referenceImages(req)
         ? { model: "pixverse-v6/reference-to-video", input: { ...common, prompt: bindImageTags(req.prompt, Math.min(req.imageUrls!.length, 7), (index) => `@ref_${index}`), image_references: req.imageUrls!.slice(0, 7).map((image_url, index) => ({ image_url, type: "subject", ref_name: `ref_${index + 1}` })), aspect_ratio: option(req.aspectRatio, [...MAGI_2_ASPECTS, "2:3", "3:2"], "16:9") } }
         : firstImage(req)
         ? { model: "pixverse-v6/image-to-video", input: { ...common, image_urls: refs(req, 1) } }
@@ -1458,7 +1472,8 @@ export function allowedDuration(model: MarketModel, duration: number | undefined
   const choices = model.kind === "video" ? model.options.durations : undefined;
   if (duration === undefined || !choices?.length || choices.includes(duration)) return duration;
   return choices.reduce((best, value) => {
-    const gap = Math.abs(value - duration), bestGap = Math.abs(best - duration);
+    const gap = Math.abs(value - duration);
+    const bestGap = Math.abs(best - duration);
     return gap < bestGap || (gap === bestGap && value > best) ? value : best;
   });
 }

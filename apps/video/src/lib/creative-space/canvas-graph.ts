@@ -41,6 +41,8 @@ export interface MediaData extends Pinnable {
   title: string;
   media: "image" | "video" | "audio";
   mime: string;
+  /** Still image captured from a video on this canvas. */
+  snapshot?: boolean;
   /** Upload in media_assets (owned by the user). */
   assetKey?: string;
   soundId?: string;
@@ -478,6 +480,7 @@ export function normalizeData(raw: Record<string, unknown>, unknownRequest: stri
       ...(sound ? { soundId: raw.soundId as string, url: sound.url } : {}),
       ...common,
       mime: str(raw.mime, `${media}/*`),
+      ...(media === "image" && raw.snapshot === true ? { snapshot: true } : {}),
       ...(isUploadKey(raw.assetKey) ? { assetKey: raw.assetKey } : {}),
       ...(typeof raw.resultUuid === "string" ? { resultUuid: raw.resultUuid, resultIndex: num(raw.resultIndex) ?? 0 } : {}),
       ...(typeof raw.localId === "string" ? { localId: raw.localId } : {}),

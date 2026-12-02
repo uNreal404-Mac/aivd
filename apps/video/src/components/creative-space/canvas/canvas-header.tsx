@@ -41,8 +41,8 @@ interface Props {
   canvasId: string | null;
   onChoose: (id: string) => void;
   onNew: () => void;
-  onDelete: () => void;
   onDeleteCanvas: (id: string) => void;
+  onDeleteCanvases: (ids: string[]) => Promise<boolean>;
   onHome: () => void;
   canUndo: boolean;
   canRedo: boolean;
@@ -58,6 +58,9 @@ export function CanvasHeader(p: Props) {
   const l = (cn: string, en: string) => (p.zh ? cn : en);
   const [open, setOpen] = useState<"list" | "more" | null>(null);
   const [filter, setFilter] = useState("");
+  const [managing, setManaging] = useState(false);
+  const [selectedCanvases, setSelectedCanvases] = useState<Set<string>>(() => new Set());
+  const [deleting, setDeleting] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const root = useRef<HTMLElement>(null);
   const name = useRef<HTMLInputElement>(null);
@@ -69,6 +72,13 @@ export function CanvasHeader(p: Props) {
     }
   }, [renaming]);
   useEffect(() => { if (open === "list") filterInput.current?.focus(); }, [open]);
+  useEffect(() => {
+    setSelectedCanvases((current) => {
+      const ids = new Set(p.canvases.map((canvas) => canvas.id));
+      const next = new Set([...current].filter((id) => ids.has(id)));
+      return next.size === current.size ? current : next;
+    });
+  }, [p.canvases]);
   useEffect(() => {
     if (!open) return;
     const close = (e: PointerEvent) => {
@@ -86,8 +96,17 @@ export function CanvasHeader(p: Props) {
   }, [open]);
   const act = (fn: () => void) => {
     setOpen(null);
+    setManaging(false);
+    setSelectedCanvases(new Set());
     fn();
   };
+  const toggleSelected = (id: string) => setSelectedCanvases((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
+  const visibleCanvases = p.canvases.filter((x) => x.name.toLowerCase().includes(filter.toLowerCase()));
   const Status = p.saveState === "error" ? CircleAlert : p.saveState === "saving" ? LoaderCircle : CloudCheck;
   return (
     <header ref={root} className="nc-glass-header">
@@ -119,6 +138,8 @@ export function CanvasHeader(p: Props) {
             aria-expanded={open === "list"}
             onClick={() => {
               setFilter("");
+              setManaging(false);
+              setSelectedCanvases(new Set());
               setOpen(open === "list" ? null : "list");
             }}
           >
@@ -142,27 +163,48 @@ export function CanvasHeader(p: Props) {
                 onChange={(e) => setFilter(e.target.value)}
               />
             </label>
-            {p.canvases
-              .filter((x) => x.name.toLowerCase().includes(filter.toLowerCase()))
-              .map((c) => (
+            {visibleCanvases.map((c) => managing ? (
+              <label className="nc-canvas-manage-row" key={c.id} title={c.name}>
+                <input type="checkbox" checked={selectedCanvases.has(c.id)} disabled={deleting} onChange={() => toggleSelected(c.id)} />
+                <Layers size={15} /><span>{c.name}</span>
+              </label>
+            ) : (
                 <div className="nc-canvas-list-row" key={c.id}>
                   <button type="button" onClick={() => act(() => p.onChoose(c.id))}>
-                    <Layers size={15} /><span>{c.name}</span>{p.canvasId === c.id && <Check size={14} />}
+                    <Layers size={15} /><span title={c.name}>{c.name}</span>{p.canvasId === c.id && <Check size={14} />}
                   </button>
                   <button type="button" className="nc-canvas-row-delete" aria-label={`${l("删除", "Delete")} ${c.name}`} title={l("删除画布", "Delete canvas")}
                     onClick={() => act(() => p.onDeleteCanvas(c.id))}><Trash2 size={15} /></button>
                 </div>
               ))}
-            <button type="button" onClick={() => act(p.account ? p.onNew : p.signIn)}>
-              <Plus size={15} />
-              {l("新建画布", "New canvas")}
-            </button>
-            {p.canvasId && (
-              <button type="button" onClick={() => act(p.onDelete)}>
-                <Trash2 size={15} />
-                {l("删除当前画布", "Delete this canvas")}
+            {managing ? <>
+              <div className="nc-canvas-manage-actions">
+                <button type="button" disabled={!visibleCanvases.length || deleting} onClick={() => setSelectedCanvases((current) => {
+                  const next = new Set(current);
+                  const allVisible = visibleCanvases.every((item) => next.has(item.id));
+                  for (const item of visibleCanvases) allVisible ? next.delete(item.id) : next.add(item.id);
+                  return next;
+                })}>{l("全选", "Select all")}</button>
+                <button type="button" disabled={deleting} onClick={() => { setManaging(false); setSelectedCanvases(new Set()); }}>{l("完成", "Done")}</button>
+              </div>
+              <button type="button" className="nc-canvas-delete-selected" disabled={!selectedCanvases.size || deleting} onClick={async () => {
+                setDeleting(true);
+                try {
+                  if (await p.onDeleteCanvases([...selectedCanvases])) {
+                    setOpen(null); setManaging(false); setSelectedCanvases(new Set());
+                  }
+                } finally { setDeleting(false); }
+              }}><Trash2 size={15}/>{l(`删除选中（${selectedCanvases.size}）`, `Delete selected (${selectedCanvases.size})`)}</button>
+            </> : <>
+              <button type="button" onClick={() => act(p.account ? p.onNew : p.signIn)}>
+                <Plus size={15} />
+                {l("新建画布", "New canvas")}
               </button>
-            )}
+              <button type="button" disabled={!p.canvases.length} onClick={() => { setManaging(true); setSelectedCanvases(new Set()); }}>
+                <Trash2 size={15} />
+                {l("管理画布", "Manage canvases")}
+              </button>
+            </>}
           </section>
         )}
       </div>

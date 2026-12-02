@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useSession } from "@/lib/auth/client";
 import { localizedHref } from "@/lib/du-home";
-import { AGENT_CANVAS_HANDOFF, agentCanvasTitle } from "@/lib/creative-space/agent-canvas-handoff";
+import { AGENT_CANVAS_HANDOFF, AGENT_CANVAS_LINKS, agentCanvasTitle } from "@/lib/creative-space/agent-canvas-handoff";
 import "./standalone-agent.css";
 
 type Message = { id: string; role: "user" | "agent"; text: string; prompt?: string };
@@ -134,6 +134,7 @@ export function StandaloneAgent({ lang }: { lang: string }) {
       const form = new FormData();
       form.set("action", "plan");
       form.set("instruction", instruction);
+      form.set("currentRequest", question);
       form.set("locale", lang);
       const response = await fetch("/api/v1/creative-space/agent", {
         method: "POST",
@@ -175,11 +176,19 @@ export function StandaloneAgent({ lang }: { lang: string }) {
 
   const continueOnCanvas = (prompt: string) => {
     const path = localizedHref(lang, "/creative-space/canvas");
+    if (active?.id) {
+      try {
+        const links = JSON.parse(localStorage.getItem(`${AGENT_CANVAS_LINKS}${owner}`) || "{}") as Record<string, string>;
+        const linkedId = links[active.id];
+        if (linkedId) { window.location.assign(`${path}?id=${encodeURIComponent(linkedId)}`); return; }
+      } catch { /* Fall through to a new handoff. */ }
+    }
     const token = newId();
     const history = messages.map(({ role, text, prompt: suggestion }) => ({ role, text, ...(suggestion ? { prompt: suggestion } : {}) }));
     try {
       sessionStorage.setItem(`${AGENT_CANVAS_HANDOFF}${token}`, JSON.stringify({
         ownerId: owner,
+        conversationId: active?.id,
         title: agentCanvasTitle(history, active?.title ?? (zh ? "创意画布" : "Creative canvas")),
         prompt,
         messages: history,

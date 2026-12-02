@@ -38,6 +38,12 @@
       "database_name": "REPLACE_production_d1_name",
       "database_id": "REPLACE_production_d1_id",
       "migrations_dir": "src/db/migrations"
+    },
+    {
+      "binding": "ADMIN_DB",
+      "database_name": "REPLACE_production_admin_d1_name",
+      "database_id": "REPLACE_production_admin_d1_id",
+      "migrations_dir": "src/db/admin-migrations"
     }
   ],
   // Only aivd.ai serves the site: no *.workers.dev copy and no per-version

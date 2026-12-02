@@ -77,6 +77,12 @@ describe("KIE market registry", () => {
     expect(single.reference_image_urls).toBeUndefined();
     expect(single.aspect_ratio).toBe("adaptive");
 
+    const mentioned = model.buildTask(req({ imageUrls: images.slice(0, 1), aspectRatio: "9:16", mode: "reference-to-video" })).input;
+    expect(mentioned.first_frame_url).toBeUndefined();
+    expect(mentioned.reference_image_urls).toEqual([images[0]]);
+    expect(mentioned.aspect_ratio).toBe("9:16");
+    expect(mentioned.omni_reference_task_type).toBe(omni ? "reference" : undefined);
+
     const multiple = model.buildTask(req({ imageUrls: images, aspectRatio: "9:16" })).input;
     expect(multiple.first_frame_url).toBeUndefined();
     expect(multiple.reference_image_urls).toEqual(images);
