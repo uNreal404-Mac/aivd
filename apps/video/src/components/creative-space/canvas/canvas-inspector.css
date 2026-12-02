@@ -23,14 +23,13 @@
   font-size: var(--ds-fs-ui);
   line-height: 1.4;
 }
-.nc-inspector-image { min-height: 192px; }
-.nc-inspector-video { height: 300px; min-height: 270px; max-height: min(70vh, 760px); overflow: auto; resize: vertical; }
-.nc-inspector-video::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 4px, var(--ds-text-4) 4px 5px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.nc-inspector-image, .nc-inspector-video { height: 300px; min-height: 270px; max-height: min(70vh, 760px); overflow: auto; resize: vertical; }
+.nc-inspector-image::after, .nc-inspector-video::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 4px, var(--ds-text-4) 4px 5px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .nc-inspector-text { min-height: 196px; }
-.nci-top, .nci-styles, .nci-assets, .nci-bottom, .nci-submit, .nci-segment { display: flex; align-items: center; gap: 6px; }
+.nci-top, .nci-assets, .nci-bottom, .nci-submit, .nci-segment { display: flex; align-items: center; gap: 6px; }
 .nci-top, .nci-assets { padding-right: 23px; }
 .nci-bottom { flex-wrap: wrap; margin-top: auto; }
-.nci-top, .nci-styles, .nci-bottom, .nci-assets { flex-shrink: 0; }
+.nci-top, .nci-bottom, .nci-assets { flex-shrink: 0; }
 .nci-expand, .nci-chip, .nci-segment button, .nci-submit button, .nci-row, .nci-pop button, .nci-upload, .nci-textbar button {
   appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin: 0;
   font: inherit; color: inherit; cursor: pointer; text-align: inherit;
@@ -61,10 +60,8 @@
 .nci-direction-copy small[data-selected="true"] { color: var(--du-accent); }
 .nci-direction-chevron { flex: 0 0 auto; color: var(--nci-muted); }
 .nci-direction-pop { width: min(190px, calc(100vw - 24px)); }
-.nci-small { font-size: var(--ds-fs-2xs); height: 24px; padding: 0 7px; }
-.nci-small svg { width: 12px; height: 12px; }
 .nc-inspector .nc-reference-prompt { flex: 1; min-width: 0; }
-.nc-inspector-video .nc-reference-prompt { min-height: 90px; }
+.nc-inspector-image .nc-reference-prompt, .nc-inspector-video .nc-reference-prompt { min-height: 90px; }
 .nc-inspector .nc-prompt { display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 40px; resize: none; overflow-y: auto; overscroll-behavior: contain; border: 0; outline: none; background: transparent; color: var(--nci-ink); font: inherit; line-height: 1.6; padding: 2px 1px; }
 .nc-inspector .nc-prompt::selection { background: #075b69; color: #fff; }
 .nc-inspector .nc-prompt::placeholder { color: var(--nci-muted); }
@@ -104,10 +101,8 @@
 .nci-reference-option span { margin-right: auto; }
 .nci-reference-option img { width: 29px; height: 29px; border-radius: var(--ds-r-xs); }
 .nci-reference-pop p { margin: 6px 0 0; color: var(--nci-muted); }
-.nci-colour { display: flex; align-items: center; gap: 12px; padding: 5px; }
-.nci-colour input { width: 32px; height: 28px; }
 .nci-expanded.nc-inspector { inset: 0; margin: auto; display: flex; width: min(1000px, calc(100vw - 32px)); max-width: none; height: min(472px, calc(100dvh - 40px)); max-height: none; border-radius: var(--ds-r-xl); padding: 16px; }
-.nci-expanded.nc-inspector-video { min-height: 330px; max-height: calc(100dvh - 40px); resize: vertical; overflow: auto; }
+.nci-expanded:is(.nc-inspector-image, .nc-inspector-video) { min-height: 330px; max-height: calc(100dvh - 40px); resize: vertical; overflow: auto; }
 .nci-expanded .nci-assets, .nci-expanded .nci-top { padding-right: 30px; }
 .nci-expanded .du-dialog-dismiss, .nci-text-editor .du-dialog-dismiss { top: 8px; right: 8px; }
 .nci-text-editor { box-sizing: border-box; inset: 0; margin: auto; display: flex; flex-direction: column; gap: 8px; width: min(1250px, calc(100vw - 40px)); max-width: none; height: min(800px, calc(100dvh - 48px)); max-height: none; padding: 14px 22px; border: 1px solid var(--nci-line); border-radius: var(--ds-r-xl); background: var(--nci-bg); }
@@ -128,7 +123,6 @@ fieldset.nci-options { min-width: 76px; }
 .nci-textbar { position: relative; }
 .nci-textbar .nci-copy-text { position: absolute; left: 0; }
 .nci-text-editor footer { display: flex; align-self: stretch; align-items: center; justify-content: space-between; gap: 8px; }
-.nc-inspector-image .nci-styles { margin-top: 4px; }
 .nc-inspector .nci-bottom .nci-chip { border-radius: var(--ds-r-full); }
 .nc-inspector-text { min-height: 198px; }
 .nci-thumb video, .nci-reference-option video { width: 100%; height: 100%; object-fit: cover; }

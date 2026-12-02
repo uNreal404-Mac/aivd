@@ -246,7 +246,7 @@ function MediaPreview({ media, url, id, alt, generated = false }: { media: "imag
     onMouseEnter={(event) => { if (videoHoverPlay) void event.currentTarget.play().catch(() => {}); }}
     onMouseLeave={(event) => { if (videoHoverPlay) event.currentTarget.pause(); }} />;
   if (media === "audio") return <audio className="nc-audio nodrag" src={url} controls preload="none" />;
-  return <img className="nc-media" src={url} alt={alt} draggable={false} />;
+  return <img key={url} className="nc-media" src={url} alt={alt} draggable={false} />;
 }
 
 function ToolButton({ label, onClick, children, disabled }: { label: string; onClick: () => void; children: ReactNode; disabled?: boolean }) {

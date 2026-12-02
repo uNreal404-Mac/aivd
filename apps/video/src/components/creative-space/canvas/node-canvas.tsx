@@ -358,7 +358,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         event.stopPropagation();
         return;
       }
-      if (event.target.closest(".nci-assets, .nci-directions, .nci-styles")) {
+      if (event.target.closest(".nci-assets, .nci-directions")) {
         event.preventDefault();
         event.stopPropagation();
         return;
@@ -368,7 +368,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       flow.zoomTo(Math.max(0.1, Math.min(3, flow.getZoom() * Math.exp(-event.deltaY * 0.002))));
     };
     const onGesture = (event: Event) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".nci-assets, .nci-directions, .nci-styles")) return;
+      if (!(event.target instanceof Element) || !event.target.closest(".nci-assets, .nci-directions")) return;
       event.preventDefault();
       event.stopPropagation();
     };
@@ -1221,7 +1221,10 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         if (!live || !isGen(data) || data.status !== "running" || !data.resultUuid) continue;
         const result = await jobStatus(data.resultUuid, canvasFetch);
         if (!live || !result) continue;
+        const current = nodesRef.current.find((item) => item.id === node.id)?.data;
+        if (!current || !isGen(current) || current.status !== "running" || current.resultUuid !== data.resultUuid) continue;
         if (result.status === "COMPLETED") {
+          if (!result.urls.length) continue;
           patch(node.id, { status: "done", urls: result.urls, error: null } as Partial<GenerateData>);
           changed = true;
         } else if (result.status === "FAILED") {
