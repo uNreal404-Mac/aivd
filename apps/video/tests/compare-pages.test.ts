@@ -14,8 +14,17 @@ const SUFFIX = " | aivd.ai";
 describe("comparison pages", () => {
   const slugs = compareSlugs();
 
-  it("are the three planned pairs, all between live video models", () => {
-    expect(slugs).toEqual(["veo-3-1-vs-kling-4", "seedance-2-5-vs-kling-4", "seedance-2-5-vs-veo-3-1"]);
+  it("are the planned pairs, all between live video models", () => {
+    expect(slugs).toEqual([
+      "veo-3-1-vs-kling-4",
+      "seedance-2-5-vs-kling-4",
+      "seedance-2-5-vs-veo-3-1",
+      "seedance-2-5-vs-wan-3-0",
+      "veo-3-1-vs-wan-3-0",
+      "kling-4-0-vs-wan-3-0",
+      "seedance-2-5-vs-minimax-h3",
+      "grok-imagine-vs-veo-3-1",
+    ]);
     for (const slug of slugs) {
       const page = comparePage(slug, false);
       expect(page?.a.live && page.b.live).toBe(true);
@@ -78,8 +87,13 @@ describe("comparison pages", () => {
   });
 
   it("are linked from both models' pages", () => {
-    expect(comparisonsFor("veo-3-1").map((item) => item.slug)).toEqual(["veo-3-1-vs-kling-4", "seedance-2-5-vs-veo-3-1"]);
-    expect(comparisonsFor("kling-4-0").map((item) => item.other.slug)).toEqual(["veo-3-1", "seedance-2-5"]);
+    expect(comparisonsFor("veo-3-1").map((item) => item.slug)).toEqual([
+      "veo-3-1-vs-kling-4",
+      "seedance-2-5-vs-veo-3-1",
+      "veo-3-1-vs-wan-3-0",
+      "grok-imagine-vs-veo-3-1",
+    ]);
+    expect(comparisonsFor("kling-4-0").map((item) => item.other.slug)).toEqual(["veo-3-1", "seedance-2-5", "wan-3-0"]);
     expect(comparisonsFor("wan-2-6")).toEqual([]);
     expect(read("src/components/model-landing/model-landing.tsx")).toContain("comparisonsFor(model.slug)");
     expect(getLandingModel("kling-4-0")?.live).toBe(true);

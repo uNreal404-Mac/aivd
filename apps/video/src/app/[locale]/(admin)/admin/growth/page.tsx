@@ -6,9 +6,9 @@ export const dynamic = "force-dynamic";
 
 const ranges = [7, 14, 30, 90] as const;
 const sections = [
-  ["daily", "每日漏斗"], ["quality", "访客质量"], ["funnel", "访问阶段"],
+  ["daily", "每日漏斗"], ["geo", "SEO / GEO 爬虫"], ["quality", "访客质量"], ["funnel", "访问阶段"],
   ["sources", "流量来源"], ["landing", "落地页"], ["pages", "页面浏览"],
-  ["attribution", "注册与付费归因"], ["geography", "设备与国家"], ["journeys", "搜索访客路径"],
+  ["attribution", "注册与付费归因"], ["geography", "设备与国家"], ["journeys", "搜索与 AI 访客路径"],
 ] as const;
 
 function Table({ columns, rows, empty = "暂无记录" }: { columns: string[]; rows: Array<Array<string | number>>; empty?: string }) {
@@ -37,6 +37,7 @@ export default async function AdminGrowthPage({ params, searchParams }: { params
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([label,value]) => <div key={label} className="rounded-2xl border border-border bg-card p-5"><span className="text-sm text-muted-foreground">{label}</span><strong className="mt-3 block text-3xl">{value.toLocaleString()}</strong></div>)}</div>
     <p className="text-xs text-muted-foreground">访客按每天的匿名浏览器标识去重，跨天回访会在每天各计一次。管理员浏览器仅在首次打开管理页并成功记录后可识别和排除；更早的历史无法反推。浏览器阻止埋点时，访问数据可能偏低。</p>
     <Panel id="daily" title="每日增长漏斗" note="以下都是实际发生次数；访客为当天去重浏览器，付费订单按业务订单号去重。日期按洛杉矶时间划分，与截图口径一致。"><Table columns={["日期（洛杉矶时间）","访客","浏览量","注册","主动预览","发起支付","确认付费订单","付费视频"]} rows={data.daily.map(row => [row.day,row.visitors,row.pageviews,row.signups,row.previews,row.checkouts,row.payments,row.paidVideos])} /></Panel>
+    <div id="geo" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="geo-bots" title="SEO & GEO 爬虫抓取" note="由 Cloudflare Worker 零延迟记录 Googlebot / Bingbot / GPTBot / OAI-SearchBot / ChatGPT-User / PerplexityBot / ClaudeBot 对页面与 llms.txt / sitemap.xml 的抓取。"><Table columns={["爬虫","抓取次数","覆盖路径数","最近抓取（洛杉矶）"]} rows={data.botCrawls.map(row => [row.bot, row.hits, row.uniquePaths, new Date(row.lastSeen * 1000).toLocaleString("zh-CN", { timeZone: "America/Los_Angeles", hour12: false })])} empty="切正式域开放收录后将自动显示爬虫抓取记录" /></Panel><Panel id="geo-ai-referrals" title="AI 搜索引流（GEO）" note="自动归因来自 ChatGPT / Perplexity / Claude / Gemini / Copilot / Grok / DeepSeek / Kimi 的外部点击。"><Table columns={["AI 平台","独立访客","浏览量"]} rows={data.aiSources.map(row => [row.label, row.visitors, row.pageviews])} empty="暂无 AI 搜索引流记录" /></Panel></div>
     <Panel id="quality" title="按首次来源查看访客质量" note="疑似突发访问指首次观测分钟内有至少 6 个新访客，并不等同于已确认机器人；15 秒停留和主动预览从本次埋点上线后起记录。"><Table columns={["首次来源","访客","疑似突发访问","浏览至少两页","停留至少15秒","进入生成器","看过登录页","到达创作区"]} rows={data.quality.map(row => [row.label,row.visitors,row.bursts,row.twoPages,row.stayed15s,row.enteredGenerator,row.sawLogin,row.reachedStudio])} /></Panel>
     <Panel id="funnel" title="访问阶段" note="各行分别统计到达该页面类型的独立访客，不要求按顺序经过前一阶段。"><Table columns={["页面类型","独立访客"]} rows={data.funnel.map(row => [row.label,row.count])} /></Panel>
     <div className="grid gap-5 xl:grid-cols-2"><Panel id="sources" title="流量来源" note="来源取首次访问时记录的 UTM 来源或站外引荐域名。"><Table columns={["来源","访客","浏览量"]} rows={sourceRows} /></Panel><Panel id="landing" title="落地页" note="取该浏览器首次记录的页面路径。"><Table columns={["路径","访客"]} rows={landingRows} /></Panel></div>

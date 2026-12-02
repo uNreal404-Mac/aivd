@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { i18n, localeConfig } from "@/config/i18n-config";
 import { PUBLIC_ROUTES, type PublicRoute } from "@/config/indexing-paths";
+import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
 import { HELP_SLUGS } from "@/lib/help-articles";
 import { isNoIndexEnvironment } from "@/lib/indexing";
@@ -26,7 +27,7 @@ function languageAlternates(path: string): Record<string, string> {
 
 function lastModifiedFor(path: string): string {
   if (path === "/pricing") return CONTENT_UPDATED.pricing;
-  if (path.startsWith("/models/") || path.startsWith("/compare/")) return CONTENT_UPDATED.models;
+  if (path.startsWith("/models/") || path.startsWith("/compare/") || path.startsWith("/alternatives/")) return CONTENT_UPDATED.models;
   return CONTENT_UPDATED.features;
 }
 
@@ -51,7 +52,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // Model comparisons, while both of their models are live.
   const compareRoutes: PublicRoute[] = compareSlugs().map((slug) => ({ path: `/compare/${slug}`, changeFrequency: "weekly", priority: 0.6 }));
 
-  return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes].flatMap((route) => {
+  // Competitor alternative pages.
+  const alternativeRoutes: PublicRoute[] = ALTERNATIVE_SLUGS.map((slug) => ({
+    path: `/alternatives/${slug}`,
+    changeFrequency: "weekly",
+    priority: 0.7,
+  }));
+
+  return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes, ...alternativeRoutes].flatMap((route) => {
     const languages = languageAlternates(route.path);
     const lastModified = lastModifiedFor(route.path);
     return i18n.locales.map((locale) => ({
