@@ -49,7 +49,7 @@ export function CanvasDialog({ title, onClose, children, wide = false, placement
 export function NodeSearch({ zh, nodes, onClose, onPick }: { zh: boolean; nodes: Node<CanvasData>[]; onClose: () => void; onPick: (node: Node<CanvasData>) => void }) {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("all");
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   const results = useMemo(() => {
@@ -72,16 +72,16 @@ export function NodeSearch({ zh, nodes, onClose, onPick }: { zh: boolean; nodes:
           ref={input}
           value={query}
           placeholder={zh ? "节点名称、提示词或文字" : "Name, prompt or text"}
-          onChange={(event) => { setQuery(event.target.value); setActive(0); }}
+          onChange={(event) => { setQuery(event.target.value); setActive(-1); }}
           onKeyDown={(event) => {
             if (event.key === "ArrowDown") setActive((value) => Math.min(value + 1, results.length - 1));
-            else if (event.key === "ArrowUp") setActive((value) => Math.max(value - 1, 0));
+            else if (event.key === "ArrowUp") setActive((value) => Math.max(value - 1, -1));
             else if (event.key === "Enter" && results[active]) onPick(results[active]);
           }}
           aria-label={zh ? "搜索" : "Search"}
         />
       </label>
-      <div className="nc-type-tabs">{(["all","image","video","audio","text","agent","group"] as const).map(k => <button type="button" key={k} aria-pressed={kind===k} onClick={() => {setKind(k);setActive(0);}}>{k === "all" ? (zh ? "全部" : "All") : KIND_LABEL[k][zh ? "zh" : "en"]}</button>)}</div>
+      <div className="nc-type-tabs">{(["all","image","video","audio","text","agent","group"] as const).map(k => <button type="button" key={k} aria-pressed={kind===k} onClick={() => {setKind(k);setActive(-1);}}>{k === "all" ? (zh ? "全部" : "All") : KIND_LABEL[k][zh ? "zh" : "en"]}</button>)}</div>
       <div className="nc-search-list">
         {results.length ? results.map((node, index) => {
           const data = node.data as CanvasData & { prompt?: string; text?: string };
@@ -102,7 +102,7 @@ export function NodeSearch({ zh, nodes, onClose, onPick }: { zh: boolean; nodes:
 export function ShortcutsDialog({ zh, onClose }: { zh: boolean; onClose: () => void }) {
   const rows: [string, string][] = zh
     ? [
-        ["双击空白处", "添加节点"],
+        ["右键空白处", "添加节点"],
         ["从端口拖线到空白处", "添加能接上的节点"],
         ["点击连线", "断开"],
         ["⌘Z / ⇧⌘Z", "撤销 / 重做（位置、连线、增删）"],
@@ -120,7 +120,7 @@ export function ShortcutsDialog({ zh, onClose }: { zh: boolean; onClose: () => v
         ["L / M", "显隐连线 / 小地图"],
       ]
     : [
-        ["Double-click empty space", "Add a node"],
+        ["Right-click empty space", "Add a node"],
         ["Drag a wire into empty space", "Add a node that takes it"],
         ["Click a wire", "Disconnect"],
         ["⌘Z / ⇧⌘Z", "Undo / redo (layout, wires, add/remove)"],

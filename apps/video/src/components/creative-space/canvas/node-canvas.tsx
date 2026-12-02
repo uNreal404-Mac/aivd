@@ -339,6 +339,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const [editingField, editField] = useState<CanvasActions["editingField"]>(null);
   const menuOpenedAt = useRef(0);
   const flowBox = useRef<HTMLDivElement>(null);
+  const locatingNode = useRef<string | null>(null);
   const viewToolsWheel = useFixedOverlayWheel<HTMLDivElement>(true);
   const helpWheel = useFixedOverlayWheel<HTMLButtonElement>(true);
   useEffect(() => {
@@ -1854,10 +1855,13 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const absolute = (node: FlowNode) => worldPosition(node, nodesRef.current);
 
   const focusNode = (node: FlowNode) => {
+    locatingNode.current = node.id;
     setNodes((list) => list.map((item) => ({ ...item, selected: item.id === node.id })));
-    const measured = flow.getNode(node.id) ?? node;
-    const abs = measured.positionAbsolute ?? absolute(node);
-    flow.setCenter(abs.x + (measured.width ?? node.width ?? 280) / 2, abs.y + (measured.height ?? node.height ?? 200) / 2, { zoom: 1, duration: prefersReducedMotion() || nodesRef.current.length > viewOptions.focusAnimationLimit ? 0 : 250 });
+    requestAnimationFrame(() => {
+      const measured = flow.getNode(node.id) ?? node;
+      const abs = measured.positionAbsolute ?? worldPosition(measured, nodesRef.current);
+      flow.setCenter(abs.x + (measured.width ?? node.width ?? 280) / 2, abs.y + (measured.height ?? node.height ?? 200) / 2, { zoom: 1, duration: 0 });
+    });
   };
 
   const groupSelected = useCallback(() => {
@@ -2412,6 +2416,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const singleId = selected.length === 1 ? selected[0].id : null;
   useEffect(() => {
     if (!singleId) return;
+    if (locatingNode.current === singleId) { locatingNode.current = null; return; }
     const frame = requestAnimationFrame(() => {
       if (nodesRef.current.some((node) => node.dragging)) return;
       const panel = document.querySelector(".nc-panel-toolbar")?.getBoundingClientRect();
@@ -2488,10 +2493,10 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     const left = parent.left + 216;
     return { left: left + 210 <= width ? left : Math.max(4, parent.left - 216), top: toLocal(point, 210, 325).top };
   };
-  const creatableKinds: CanvasKind[] = ["text", "image", "video", "audio", "agent", "group"];
+  const creatableKinds: CanvasKind[] = ["text", "image", "video", "agent", "group"];
   const link = menu?.from;
   const targetKind = link?.side === "target" ? nodeById(link.id)?.data.kind : undefined;
-  const menuKinds = targetKind ? creatableKinds.filter((kind) => kind !== "group" && inputTypes(targetKind).includes(kind === "agent" ? "text" : kind as PortType)) : link?.type ? kindsAccepting(link.type) : creatableKinds;
+  const menuKinds = (targetKind ? creatableKinds.filter((kind) => kind !== "group" && inputTypes(targetKind).includes(kind === "agent" ? "text" : kind as PortType)) : link?.type ? kindsAccepting(link.type) : creatableKinds).filter((kind) => kind !== "audio");
   const openContext = (event: ReactMouseEvent, id?: string) => {
     event.preventDefault();
     const point = { x: event.clientX, y: event.clientY };
@@ -2620,11 +2625,6 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
             data-preview-assets={viewOptions.previewCanvasAssets}
             style={{ ...appearance, backgroundColor: viewOptions.themeColor || undefined, "--du-canvas-toolbar-scale": viewOptions.toolbarScale * canvasZoom, "--nc-top-toolbar-scale": viewOptions.topToolbarScale, "--nc-group-label-scale": viewOptions.groupLabelScale, "--nc-wire-width": `${viewOptions.wireWidth}px`, "--nc-wire-color": viewOptions.wireColor } as CSSProperties}
             className={`nc-flow${showEdges ? "" : " edges-hidden"}${viewOptions.simple && farOut ? " is-far-out" : ""}`}
-            onDoubleClick={(event) => {
-              if (!(event.target as Element).closest(".react-flow__pane, .react-flow__background")) return;
-              setMenu(null);
-              setPanel("add");
-            }}
             onDragOver={(event: DragEvent) => event.preventDefault()}
             onDrop={(event: DragEvent) => {
               event.preventDefault();
@@ -2643,7 +2643,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
               onConnect={onConnect}
               onConnectStart={onConnectStart}
               onConnectEnd={onConnectEnd}
-              onNodeContextMenu={(event) => event.preventDefault()}
+              onNodeContextMenu={(event) => { event.preventDefault(); setMenu(null); setPanel("add"); }}
               onSelectionContextMenu={(event) => event.preventDefault()}
               onPaneContextMenu={(event) => openContext(event)}
               nodeDragThreshold={3}
@@ -2786,7 +2786,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
               onAction={(action) => {
                 if (action === "add") { setMenu({ ...menu, palette: !menu.palette }); return; }
                 setMenu(null);
-                if (action === "asset") openPicker();
+                if (action === "asset") fileInput.current?.click();
+                if (action === "site-asset") openPicker("global");
                 if (action === "paste") pasteSelection(menu.flow);
                 if (action === "undo") restore(-1);
                 if (action === "redo") restore(1);
@@ -2821,8 +2822,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
                 })}
                 {!menu.from ? (
                   <>
-                    <button type="button" role="menuitem" onClick={() => { setMenu(null); fileInput.current?.click(); }}><Upload className="h-4 w-4" />{L("上传素材", "Upload")}</button>
-                    <button type="button" role="menuitem" onClick={() => { setMenu(null); openPicker(); }}><ImageIcon className="h-4 w-4" />{L("从画布素材库添加", "From canvas library")}</button>
+                    <button type="button" role="menuitem" onClick={() => { setMenu(null); fileInput.current?.click(); }}><Upload className="h-4 w-4" />{L("添加本地资产", "Add local asset")}</button>
+                    <button type="button" role="menuitem" onClick={() => { setMenu(null); openPicker("global"); }}><ImageIcon className="h-4 w-4" />{L("添加站内资产", "Add site asset")}</button>
                   </>
                 ) : null}
               </div>

@@ -1,11 +1,11 @@
 "use client";
 
-import { Bookmark, ChevronRight, ClipboardPaste, Copy, CopyPlus, FolderOpen, Group, MessageSquare, Pencil, Plus, Redo2, RefreshCw, Trash2, Undo2, Ungroup } from "lucide-react";
+import { Bookmark, ChevronRight, ClipboardPaste, Copy, CopyPlus, FolderOpen, Group, Image as ImageIcon, MessageSquare, Pencil, Plus, Redo2, RefreshCw, Trash2, Undo2, Ungroup } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { CanvasData } from "@/lib/creative-space/canvas-graph";
 import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
-type MenuAction = "add" | "asset" | "paste" | "undo" | "redo" | "refresh" | "copy" | "duplicate" | "group" | "ungroup" | "delete" | "save" | "title" | "annotation";
+type MenuAction = "add" | "asset" | "site-asset" | "paste" | "undo" | "redo" | "refresh" | "copy" | "duplicate" | "group" | "ungroup" | "delete" | "save" | "title" | "annotation";
 
 export function GraphContextMenu({ style, zh, node, count, canUndo, canRedo, canPaste, onAction }: {
   style: CSSProperties;
@@ -37,7 +37,8 @@ export function GraphContextMenu({ style, zh, node, count, canUndo, canRedo, can
       {item("delete", Trash2, label("删除", "Delete"), "⌫")}
     </> : <>
       {item("add", Plus, label("添加节点", "Add node"), "Tab")}
-      {item("asset", FolderOpen, label("添加资产", "Add asset"))}
+      {item("asset", FolderOpen, label("添加本地资产", "Add local asset"))}
+      {item("site-asset", ImageIcon, label("添加站内资产", "Add site asset"))}
       <hr />
       {item("paste", ClipboardPaste, label("粘贴", "Paste"), "⌘/Ctrl V", !canPaste)}
       {item("undo", Undo2, label("撤销", "Undo"), "⌘/Ctrl Z", !canUndo)}

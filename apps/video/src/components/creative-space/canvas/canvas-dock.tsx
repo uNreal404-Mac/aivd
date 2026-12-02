@@ -47,7 +47,7 @@ export function CanvasDock({
     <div ref={overlayRef} className="nc-dock-wrap">
       {open === "add" && (
         <CanvasFloatingPanel id="nc-add-elements" title={zh ? "添加元素" : "Add elements"} onClose={() => onPanel(null)} className="nc-add-floating" width={280}>
-          {(["text", "image", "video", "audio", "agent", "group"] as const).map((kind) => {
+          {(["text", "image", "video", "agent", "group"] as const).map((kind) => {
             const Icon = kindIcon(kind);
             return (
               <button type="button" key={kind} onClick={() => done(() => onCreate(kind))}>
