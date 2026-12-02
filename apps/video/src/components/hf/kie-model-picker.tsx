@@ -112,7 +112,7 @@ const BACKUP_IMAGE_FEATURED = [
 
 // Keep the image model order from final-003; video follows the older Seedance-first menu.
 const FINAL003_IMAGE_ORDER = [
-  "seedream-5-5", "gpt-image-2-6-sunburst", "gpt-image-2-6-flare", "nano-banana-2-1",
+  "seedream-5-5", "gpt-image-2-6-sunburst", "gpt-image-2-6-flare", "nano-banana-2-1", "midjourney-v8-1",
   "kling-image-4", "minimax-h3-image", "nano-banana-pro", "flux3/klein-text-to-image",
   "grok-imagine-image-2-0/text-to-image", "flux2/pro-text-to-image",
   "flux2/flex-text-to-image", "seedream/5-pro-text-to-image",
@@ -161,6 +161,7 @@ const MODEL_BADGES: Record<string, { label: string; tone: "top" | "new" | "fast"
   "seedream-5-5": { label: "TOP", tone: "top" },
   "gpt-image-2-6-sunburst": { label: "NEW", tone: "new" },
   "gpt-image-2": { label: "NEW", tone: "new" },
+  "midjourney-v8-1": { label: "NEW", tone: "new" },
   "minimax-h3-image": { label: "FAST", tone: "fast" },
 };
 

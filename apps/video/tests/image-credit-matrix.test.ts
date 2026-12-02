@@ -202,6 +202,13 @@ const extraCases: ExtraCase[] = [
       expect(input).toEqual({ prompt: "a cat", ...(refs.length ? { image_urls: refs } : { enable_pro: false, aspect_ratio: aspect }) });
     },
   },
+  {
+    id: "midjourney-v8-1", sizes: { "1K": .1, "2K": .12 }, maxRefs: 0, refUsd: 0,
+    textModel: "midjourney/midjourney-v8.1", editModel: "midjourney/midjourney-v8.1",
+    wire: (input, size, aspect) => {
+      expect(input).toEqual({ prompt: `a cat --ar ${aspect}`, speed: "fast", quality: size === "2K" ? "hd" : "standard" });
+    },
+  },
 ];
 
 it("covers every selectable image model, featured model and public nav entry", () => {

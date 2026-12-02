@@ -24,7 +24,8 @@ import { creditService } from "./credit";
 import { generateSignedCallbackUrl } from "@/ai/utils/callback-signature";
 import { emitVideoEvent } from "@/lib/video-events";
 import { ApiError } from "@/lib/api/error";
-import { getConfiguredAIProvider } from "@/ai/provider-config";
+import { getConfiguredAIProvider, getProviderApiKey } from "@/ai/provider-config";
+import { createSandbaseRun } from "@/ai/providers/sandbase";
 import { allowedDuration, createMarketTask, getMarketModel, imageResolution, marketCredits, supportsSingleImageReference, type MarketRequest } from "@/ai/kie-market";
 import { imageOutputCount } from "@/lib/image-output-count";
 import { WAN_REFERENCE_MAX_BYTES, WAN_REFERENCE_MAX_FILES, isWanVideoMime } from "@/lib/wan-video-references";
@@ -702,7 +703,8 @@ export class VideoService {
     if (params.outputFormat && !model.options.outputFormats?.includes(params.outputFormat)) {
       throw new ApiError("This model does not support the selected output format.", 400, { code: "INVALID_VIDEO_OPTIONS" });
     }
-    const apiKey = process.env.KIE_API_KEY;
+    const marketProvider: ProviderType = model.provider ?? "kie";
+    const apiKey = getProviderApiKey(marketProvider);
     if (!apiKey) {
       throw new ApiError("Generation is not configured", 503, { code: "PROVIDER_NOT_CONFIGURED" });
     }
@@ -859,7 +861,7 @@ export class VideoService {
     const uuid = `${prefix}_${nanoid(21)}`;
     // Signing can fail locally before a task exists. Only reserve credits once
     // the complete provider request is ready.
-    const callbackUrl = this.callbackBaseUrl ? generateSignedCallbackUrl(`${this.callbackBaseUrl}/kie`, uuid) : undefined;
+    const callbackUrl = this.callbackBaseUrl ? generateSignedCallbackUrl(`${this.callbackBaseUrl}/${marketProvider}`, uuid) : undefined;
     const providerRequest = {
       ...request,
       imageUrls: imageInputs.map((value) => this.signImageInput(value)),
@@ -892,7 +894,7 @@ export class VideoService {
       duration: model.kind === "video" ? (request.duration ?? null) : null,
       resolution: request.resolution ?? null,
       aspectRatio: request.aspectRatio ?? null,
-      provider: "kie",
+      provider: marketProvider,
       updatedAt: new Date(),
     });
     const [inserted] = idempotencyKey
@@ -932,7 +934,9 @@ export class VideoService {
 
     let taskId: string;
     try {
-      taskId = await createMarketTask(model, providerRequest, callbackUrl, apiKey);
+      taskId = marketProvider === "sandbase"
+        ? await createSandbaseRun(model.buildTask(providerRequest), callbackUrl, apiKey)
+        : await createMarketTask(model, providerRequest, callbackUrl, apiKey);
     } catch (error) {
       if (error instanceof ProviderRejectedError) {
         if (model.kind === "image") {
@@ -977,7 +981,7 @@ export class VideoService {
           .where(eq(videos.uuid, uuid))
           .returning({ status: videos.status, creditsUsed: videos.creditsUsed });
         if (!saved) throw new Error("Generation record was not found");
-        return { videoUuid: uuid, taskId, provider: "kie", ...saved };
+        return { videoUuid: uuid, taskId, provider: marketProvider, ...saved };
       } catch (error) {
         if (attempt === SUBMIT_SAVE_MAX_ATTEMPTS) {
           console.error(`Submitted but local save failed; needs reconciliation. uuid=${uuid} taskId=${taskId}`, error);
@@ -1069,7 +1073,7 @@ export class VideoService {
     videoUuid: string
   ): Promise<void> {
     const provider = getProvider(providerType);
-    const result = provider.parseCallback(payload);
+    let result = provider.parseCallback(payload);
 
     const [video] = await db
       .select()
@@ -1080,6 +1084,12 @@ export class VideoService {
     if (!video) {
       console.error(`Video not found: ${videoUuid}`);
       return;
+    }
+
+    // SandBase's webhook body is not documented: treat it as a nudge and read
+    // the run itself, the same way the studio's polling does.
+    if (providerType === "sandbase" && video.externalTaskId) {
+      result = await provider.getTaskStatus(video.externalTaskId);
     }
 
     if (video.externalTaskId && video.externalTaskId !== result.taskId) {

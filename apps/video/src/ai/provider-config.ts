@@ -36,6 +36,8 @@ export function getProviderApiKey(
       return process.env.KIE_API_KEY;
     case "apimart":
       return process.env.APIMART_API_KEY;
+    case "sandbase":
+      return process.env.SANDBASE_API_KEY;
     default:
       return undefined;
   }
