@@ -51,6 +51,7 @@ jobs:
           while :; do
             wake kie-usage-report.yml
             wake site-ops-report.yml
+            wake seo-geo-report.yml
             beats=$((beats + 1))
             [ $(( $(date +%s) + 600 )) -gt "$end" ] && break
             sleep 600

@@ -1,0 +1,79 @@
+# Posts a daily SEO & GEO traffic + bot-crawl brief to the dedicated Feishu bot
+# once a day after 09:00 Beijing time (for the previous Beijing calendar day).
+#
+# Also woken by feishu-heartbeat.yml so GitHub cron drift never misses a day;
+# state caching guarantees each Beijing day is sent at most once unless `force`
+# is triggered manually.
+#
+# Secrets:
+#   CLOUDFLARE_D1_API_TOKEN (or CLOUDFLARE_API_TOKEN) with D1 Read
+#   CLOUDFLARE_ACCOUNT_ID
+#   FEISHU_SEO_WEBHOOK_URL (dedicated SEO/GEO Feishu bot webhook)
+# Optional (set when cutting over to https://aivd.ai production):
+#   SEO_D1_DATABASE_ID
+#   SEO_SITE_URL
+#   FEISHU_WEBHOOK_SECRET
+name: SEO & GEO Feishu report
+
+on:
+  schedule:
+    - cron: "5 1 * * *"
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: "Send a sample SEO/GEO card with example numbers"
+        type: boolean
+        default: false
+      force:
+        description: "Send yesterday's real report now even if already sent today"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seo-geo-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Post daily SEO & GEO brief to Feishu
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Restore last run
+        uses: actions/cache/restore@v4
+        with:
+          path: .seo-geo-state
+          key: seo-geo-state-${{ github.run_id }}
+          restore-keys: seo-geo-state-
+
+      - name: Run SEO & GEO report
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SEO_D1_DATABASE_ID: ${{ secrets.SEO_D1_DATABASE_ID }}
+          SEO_SITE_URL: ${{ vars.SEO_SITE_URL || secrets.SEO_SITE_URL }}
+          FEISHU_SEO_WEBHOOK_URL: ${{ secrets.FEISHU_SEO_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          SEO_GEO_STATE_FILE: .seo-geo-state/state.json
+          SAMPLE: ${{ inputs.sample && '--sample' || '' }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: node scripts/seo-geo-report.mjs $SAMPLE $FORCE
+
+      - name: Remember last run
+        if: always() && hashFiles('.seo-geo-state/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .seo-geo-state
+          key: seo-geo-state-${{ github.run_id }}
