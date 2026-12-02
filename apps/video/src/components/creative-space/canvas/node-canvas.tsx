@@ -131,6 +131,7 @@ import "./node-interactions.css";
 import { canvasGroupPlan, runCanvasGroup } from "@/lib/creative-space/canvas-group-run";
 import { CANVAS_EDGE_TYPES } from "./canvas-wire";
 import { GraphContextMenu } from "./graph-context-menu";
+import { closestAlignment } from "./canvas-alignment";
 
 type FlowNode = Node<CanvasData>;
 type CanvasSummary = { id: string; name: string; updatedAt: string | number };
@@ -363,7 +364,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     element.addEventListener("wheel", onWheel, { passive: false, capture: true });
     return () => element.removeEventListener("wheel", onWheel, { capture: true });
   }, [flow]);
-  const dragGuides = useRef<{ x: number[]; y: number[] } | null>(null);
+  const dragGuides = useRef<{ x: number[]; y: number[]; dragged: string } | null>(null);
   const runLocks = useRef(new Set<string>());
   const startedJobs = useRef(new Set<string>());
   const notifiedStatuses = useRef(new Map<string, string>());
@@ -2214,10 +2215,42 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
 
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
-      onNodesChangeBase(changes);
+      let adjusted = changes;
+      const targets = dragGuides.current;
+      const dragging = targets && changes.find(change => change.type === "position" && change.id === targets.dragged && change.position);
+      if (dragging?.type === "position" && dragging.position && targets) {
+        const moving = nodesRef.current.find(node => node.id === dragging.id);
+        if (moving) {
+          const positions = new Map<string, { x: number; y: number }>();
+          for (const change of changes) if (change.type === "position" && change.position) positions.set(change.id, change.position);
+          const positioned = nodesRef.current.map(node => positions.has(node.id) ? { ...node, position: positions.get(node.id)! } : node);
+          const point = worldPosition({ ...moving, position: dragging.position }, positioned);
+          const measured = flow.getNode(moving.id) ?? moving;
+          const viewport = flow.getViewport();
+          const tolerance = 6 / viewport.zoom;
+          const x = closestAlignment(targets.x, point.x, measured.width ?? moving.width ?? 0, tolerance);
+          const y = closestAlignment(targets.y, point.y, measured.height ?? moving.height ?? 0, tolerance);
+          const dx = x?.delta ?? 0;
+          const dy = y?.delta ?? 0;
+          if (dx || dy) {
+            const changedIds = new Set(positions.keys());
+            adjusted = changes.map(change => {
+              if (change.type !== "position" || !change.position) return change;
+              const node = nodesRef.current.find(item => item.id === change.id);
+              if (node?.parentNode && changedIds.has(node.parentNode)) return change;
+              return { ...change, position: { x: change.position.x + dx, y: change.position.y + dy },
+                ...(change.positionAbsolute ? { positionAbsolute: { x: change.positionAbsolute.x + dx, y: change.positionAbsolute.y + dy } } : {}) };
+            });
+          }
+          const screenX = x ? viewport.x + x.target * viewport.zoom : undefined;
+          const screenY = y ? viewport.y + y.target * viewport.zoom : undefined;
+          setGuides(previous => previous.x === screenX && previous.y === screenY ? previous : { x: screenX, y: screenY });
+        }
+      }
+      onNodesChangeBase(adjusted);
       if (changes.some((change) => change.type === "remove")) commit();
     },
-    [commit, onNodesChangeBase],
+    [commit, flow, onNodesChangeBase],
   );
 
   const onConnect = useCallback(
@@ -2313,27 +2346,16 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     moving.add(dragged.id);
     for (const other of nodesRef.current) {
       if (moving.has(other.id) || other.id === dragged.parentNode || other.parentNode === dragged.id) continue;
-      const point = absolute(other);
-      x.push(point.x, point.x + (other.width ?? 0) / 2, point.x + (other.width ?? 0));
-      y.push(point.y, point.y + (other.height ?? 0) / 2, point.y + (other.height ?? 0));
+      const measured = flow.getNode(other.id) ?? other;
+      const point = measured.positionAbsolute ?? absolute(other);
+      const width = measured.width ?? other.width ?? 0;
+      const height = measured.height ?? other.height ?? 0;
+      x.push(point.x);
+      y.push(point.y);
+      if (width > 0) x.push(point.x + width / 2, point.x + width);
+      if (height > 0) y.push(point.y + height / 2, point.y + height);
     }
-    dragGuides.current = { x, y };
-  };
-  const showAlignment = (_: ReactMouseEvent, dragged: FlowNode) => {
-    const guides = dragGuides.current;
-    if (!guides || !viewOptions.alignGuides) return;
-    const viewport = flow.getViewport();
-    const point = absolute(dragged);
-    const width = dragged.width ?? 0;
-    const height = dragged.height ?? 0;
-    const tolerance = 4 / viewport.zoom;
-    const matches = (target: number, start: number, size: number) =>
-      Math.abs(target - start) <= tolerance || Math.abs(target - start - size / 2) <= tolerance || Math.abs(target - start - size) <= tolerance;
-    const targetX = guides.x.find((x) => matches(x, point.x, width));
-    const targetY = guides.y.find((y) => matches(y, point.y, height));
-    const x = targetX === undefined ? undefined : viewport.x + targetX * viewport.zoom;
-    const y = targetY === undefined ? undefined : viewport.y + targetY * viewport.zoom;
-    setGuides((prev) => prev.x === x && prev.y === y ? prev : { x, y });
+    dragGuides.current = { x, y, dragged: dragged.id };
   };
 
   const onNodeDragStop = useCallback(
@@ -2717,7 +2739,6 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
               onPaneContextMenu={(event) => openContext(event)}
               nodeDragThreshold={3}
               onNodeDragStart={onNodeDragStart}
-              onNodeDrag={showAlignment}
               selectNodesOnDrag={viewOptions.dragSelect}
               onNodeDragStop={onNodeDragStop}
               onEdgeClick={(event, edge) => setEdgeMenu({ id: edge.id, x: event.clientX, y: event.clientY })}

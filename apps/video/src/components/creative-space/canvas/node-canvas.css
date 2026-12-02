@@ -656,9 +656,9 @@
 .nc-reference-list { position: absolute; top: 100%; left: 0; right: 0; z-index: 6; display: grid; max-height: 180px; overflow-y: auto; padding: var(--ds-space-1); border: 1px solid var(--ds-line-2); border-radius: var(--ds-r-md); background: var(--ds-surface-3); box-shadow: var(--ds-shadow-float); }
 .nc-reference-list button { width: 100%; padding: var(--ds-space-2); text-align: left; font-size: var(--ds-fs-xs); border-radius: var(--ds-r-sm); }
 .nc-reference-list button:hover, .nc-reference-list button[aria-current=true] { background: var(--ds-fill-2); }
-.nc-guide-x, .nc-guide-y { position: absolute; z-index: 4; pointer-events: none; background: var(--du-accent); }
-.nc-guide-x { top: 0; bottom: 0; width: 1px; }
-.nc-guide-y { left: 0; right: 0; height: 1px; }
+.nc-guide-x, .nc-guide-y { position: absolute; z-index: 4; pointer-events: none; opacity: .9; }
+.nc-guide-x { top: 0; bottom: 0; width: 1px; background: repeating-linear-gradient(to bottom, var(--du-accent) 0 5px, transparent 5px 10px); }
+.nc-guide-y { left: 0; right: 0; height: 1px; background: repeating-linear-gradient(to right, var(--du-accent) 0 5px, transparent 5px 10px); }
 .nc-flow[data-backdrop=slate] { background-color: var(--ds-surface-2); }
 .nc-flow[data-backdrop=graphite] { background-color: var(--ds-surface-3); }
 .nc-flow .nc-wire-text .react-flow__edge-path { stroke: var(--du-warning); }
