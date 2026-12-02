@@ -751,6 +751,7 @@
       "gpt_image_2_6_flare": "Text · image to image",
       "gpt_image_2": "Text · image to image",
       "nano_banana_2_1": "Text · image to image",
+      "midjourney_v8_1": "Text to image · 4 per run",
       "nano_banana_pro": "Up to 4K",
       "kling_image_4": "Up to 8K · up to 9 images",
       "minimax_h3_image": "Text · image to image",

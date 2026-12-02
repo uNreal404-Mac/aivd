@@ -94,6 +94,12 @@ export interface MarketModel {
    * model to pick in the studio: never listed by marketModelsOf().
    */
   tool?: "extend" | "edit" | "motion";
+  /**
+   * Who runs the task. Unset means KIE (createMarketTask). "sandbase" models
+   * are submitted to SandBase's unified Run API instead; buildTask then
+   * returns SandBase's model id and fields.
+   */
+  provider?: "sandbase";
 }
 
 const KIE_BASE = "https://api.kie.ai";
@@ -774,6 +780,13 @@ const VIDEO_MODELS: MarketModel[] = [
 const refs = (req: MarketRequest, max: number) => (req.imageUrls ?? []).slice(0, max);
 const count = (req: MarketRequest, max: number) => imageOutputCount(req.count, max);
 const IMAGE_ASPECTS = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3"];
+const MIDJOURNEY_ASPECTS = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9"];
+/** Midjourney takes the ratio as a prompt parameter; one already typed wins. */
+export function midjourneyPrompt(prompt: string, aspectRatio?: string): string {
+  const text = prompt.trim();
+  if (!aspectRatio || !MIDJOURNEY_ASPECTS.includes(aspectRatio) || /(^|\s)--(ar|aspect)\s/i.test(text)) return text;
+  return `${text} --ar ${aspectRatio}`;
+}
 
 // GPT Image 2.6 is billed per token. KIE's own per-image estimator (medium
 // quality) is used at its most expensive shape, 1:1, plus its allowance per
@@ -1241,6 +1254,34 @@ const IMAGE_MODELS: MarketModel[] = [
         ? { model: "grok-imagine/image-to-image", input: { prompt: bindImageTags(req.prompt, images.length, (index) => `@image${index}`), image_urls: images } }
         : { model: "grok-imagine/text-to-image", input: { prompt: req.prompt, aspect_ratio: option(req.aspectRatio, ["1:1", "2:3", "3:2", "16:9", "9:16"], "1:1"), enable_pro: false } };
     },
+  },
+  // Midjourney V8.1 through SandBase (KIE no longer lists Midjourney).
+  // https://www.sandbase.ai/models/midjourney/midjourney-v8.1, read 2026-12-02:
+  // text to image only, prompt up to 1,024 characters, speed draft | fast,
+  // quality standard | hd; $0.10 fast standard, $0.12 fast HD, failed runs
+  // free. One run returns a grid of four PNGs (a test 16:9 run gave 1456x816),
+  // so 1K maps to standard and 2K to HD. The ratio goes in the prompt as --ar.
+  {
+    id: "midjourney-v8-1",
+    kind: "image",
+    name: "Midjourney V8.1",
+    provider: "sandbase",
+    options: {
+      aspects: MIDJOURNEY_ASPECTS,
+      resolutions: ["1K", "2K"],
+      maxCount: 1,
+      maxImages: 0,
+      maxPromptLength: 1000,
+    },
+    costUsd: (req) => (req.resolution === "2K" ? 0.12 : 0.1),
+    buildTask: (req) => ({
+      model: "midjourney/midjourney-v8.1",
+      input: {
+        prompt: midjourneyPrompt(req.prompt, req.aspectRatio),
+        speed: "fast",
+        quality: req.resolution === "2K" ? "hd" : "standard",
+      },
+    }),
   },
 ];
 
