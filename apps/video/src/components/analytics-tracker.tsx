@@ -29,5 +29,25 @@ export function AnalyticsTracker() {
     document.addEventListener("click", click, true);
     return () => document.removeEventListener("click", click, true);
   }, []);
+  useEffect(() => {
+    // Page errors for the Feishu error sync: at most 5 per page load, each message once.
+    const seen = new Set<string>();
+    const report = (raw: unknown) => {
+      const message = (raw instanceof Error ? `${raw.name}: ${raw.message}` : String(raw ?? "")).slice(0, 300);
+      // Browser extensions and cross-origin scripts only say "Script error." and are not ours to fix.
+      if (!message || /^Script error\.?$/i.test(message) || seen.has(message) || seen.size >= 5) return;
+      if (/\/admin(?:\/|$|-login)/.test(window.location.pathname)) return;
+      seen.add(message);
+      trackClientEvent("client_error", { path: window.location.pathname, message });
+    };
+    const onError = (event: ErrorEvent) => report(event.error ?? event.message);
+    const onRejection = (event: PromiseRejectionEvent) => report(event.reason);
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
   return null;
 }
