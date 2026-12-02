@@ -335,6 +335,7 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
     };
     writeState(stateFile, state);
     log(`已发送 v${nextVer}（Cloudflare #${cfNumber ?? "?"}，${effectiveKind}）`);
+    annotate(env, `已发送 v${nextVer}（Cloudflare #${cfNumber ?? "?"}，${effectiveKind}）`);
   }
   if (!sent) log(`没有新的部署，当前 v${state.lastVersion}`);
   return { skipped: false, sent, state };
@@ -343,8 +344,59 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
 const executedDirectly =
   Boolean(process.argv[1]) && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
+/**
+ * In GitHub Actions, also write a notice annotation: annotations are readable through the
+ * check-runs API, so whether a card went out can be checked without opening the run log.
+ */
+export function annotate(env, message) {
+  if (env?.GITHUB_ACTIONS !== "true") return;
+  console.log(`::notice title=预览站版本::${String(message).replace(/\r?\n/g, " ")}`);
+}
+
+const sleepFor = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Check repeatedly inside one job (GitHub's cron is too unreliable to rely on alone).
+ * One failed check is logged and the loop goes on; state lives on disk between checks.
+ */
+export async function runLoop({
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  log = console.log,
+  config = PREVIEW,
+  minutes = Number(env.WATCH_LOOP_MINUTES) || 0,
+  intervalSeconds = Number(env.WATCH_INTERVAL_SECONDS) || 300,
+  sleep = sleepFor,
+  now = () => Date.now(),
+} = {}) {
+  const end = now() + Math.max(0, minutes) * 60_000;
+  let checks = 0;
+  let sent = 0;
+  let failures = 0;
+  let last = null;
+  for (;;) {
+    checks += 1;
+    try {
+      last = await runWatch({ env, fetchImpl, log, config });
+      sent += last?.sent || 0;
+      if (checks === 1 && last?.state) annotate(env, `开始检查，当前登记到 v${last.state.lastVersion}`);
+      // Not configured: nothing to watch, stop instead of spinning.
+      if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) break;
+    } catch (error) {
+      failures += 1;
+      log(`第 ${checks} 次检查失败：${redactSecrets(error?.message || error, env)}`);
+    }
+    if (now() + intervalSeconds * 1000 > end) break;
+    await sleep(intervalSeconds * 1000);
+  }
+  const version = last?.state?.lastVersion;
+  annotate(env, `本轮检查 ${checks} 次，发送 ${sent} 张卡片${failures ? `，失败 ${failures} 次` : ""}${version ? `，当前 v${version}` : ""}`);
+  return { checks, sent, failures, last };
+}
+
 if (executedDirectly) {
-  runWatch().catch((error) => {
+  const loop = Number(process.env.WATCH_LOOP_MINUTES) > 0;
+  (loop ? runLoop() : runWatch()).catch((error) => {
     console.error(redactSecrets(error?.message || error, process.env));
     process.exit(1);
   });
