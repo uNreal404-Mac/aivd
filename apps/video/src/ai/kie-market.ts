@@ -1882,7 +1882,11 @@ const SANDBASE_ROUTES: Record<string, SandbaseRoute> = {
       return images.length ? sb("google/nano-banana-2/edit", { ...input, images }) : sb("google/nano-banana-2", input);
     },
   },
-  "google/nano-banana-2-lite": flatImageRoute("google/nano-banana-2-lite", 0.0336, 0.0336, 10, SB_ASPECTS_10, { output_format: "png" }),
+  "google/nano-banana-2-lite": {
+    ...flatImageRoute("google/nano-banana-2-lite", 0.0336, 0.0336, 10, SB_ASPECTS_10, { output_format: "png" }),
+    // SandBase takes no 1:4, 4:1, 1:8 or 8:1 here.
+    options: { resolutions: [], aspects: ["auto", ...SB_ASPECTS_10] },
+  },
   "kling-image-4": {
     costUsd: (req) => rate({ "2K": 0.063, "4K": 0.094, "8K": 0.157 }, req.resolution, "2K") * count(req, 9) + refs(req, 10).length * 0.003,
     buildTask: (req) => {
@@ -1913,7 +1917,7 @@ const SANDBASE_ROUTES: Record<string, SandbaseRoute> = {
     buildTask: (req) => {
       const images = refs(req, 16);
       const input = {
-        prompt: req.prompt.slice(0, 32000), resolution: imageSize(req), output_format: "png",
+        prompt: req.prompt.slice(0, 32000), resolution: pick(req.resolution, ["1K", "2K", "4K"]) ?? "2K", output_format: "png",
         ...withAspect(req.aspectRatio, ["21:9", "16:9", "2:1", "3:2", "4:3", "5:4", "1:1", "4:5", "3:4", "2:3", "1:2", "9:16", "9:21", "3:1", "1:3"]),
       };
       return images.length ? sb("minimax/h3-image/edit", { ...input, images }) : sb("minimax/h3-image", input);
