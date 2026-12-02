@@ -103,3 +103,84 @@ export function readAttributionCookie(): Record<string, string> | null {
 
   return result;
 }
+
+const AI_REFERRERS: readonly [RegExp, string][] = [
+  [/(^|\.)(chatgpt\.com|chat\.openai\.com)$/i, "chatgpt"],
+  [/(^|\.)perplexity\.ai$/i, "perplexity"],
+  [/(^|\.)claude\.ai$/i, "claude"],
+  [/(^|\.)gemini\.google\.com$/i, "gemini"],
+  [/(^|\.)copilot\.microsoft\.com$/i, "copilot"],
+  [/(^|\.)grok\.com$/i, "grok"],
+  [/(^|\.)deepseek\.com$/i, "deepseek"],
+  [/(^|\.)(kimi\.moonshot\.cn|kimi\.com)$/i, "kimi"],
+];
+
+const ORGANIC_REFERRERS: readonly [RegExp, string][] = [
+  [/(^|\.)google\.[a-z.]+$/i, "google"],
+  [/(^|\.)bing\.com$/i, "bing"],
+  [/(^|\.)duckduckgo\.com$/i, "duckduckgo"],
+  [/(^|\.)search\.yahoo\.com$/i, "yahoo"],
+  [/(^|\.)yandex\.[a-z]+$/i, "yandex"],
+  [/(^|\.)baidu\.com$/i, "baidu"],
+];
+
+const SOCIAL_REFERRERS: readonly [RegExp, string][] = [
+  [/(^|\.)reddit\.com$/i, "reddit"],
+  [/(^|\.)(x\.com|twitter\.com|t\.co)$/i, "x"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/i, "youtube"],
+  [/(^|\.)github\.com$/i, "github"],
+  [/(^|\.)producthunt\.com$/i, "producthunt"],
+  [/(^|\.)news\.ycombinator\.com$/i, "hackernews"],
+  [/(^|\.)linkedin\.com$/i, "linkedin"],
+];
+
+/**
+ * Derive source/medium from an external document.referrer when URL parameters
+ * have no UTM tags, so organic search, AI search (ChatGPT/Perplexity/Claude),
+ * community posts and directories are attributed instead of falling into Direct.
+ */
+export function pickReferrerAttribution(
+  referrer: string,
+  currentHost?: string,
+): Record<string, string> | null {
+  const trimmed = referrer.trim();
+  if (!trimmed) return null;
+
+  let hostname: string;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    hostname = parsed.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+
+  const normalizedCurrent = currentHost?.trim().toLowerCase().replace(/^www\./, "");
+  const normalizedRef = hostname.replace(/^www\./, "");
+  if (!normalizedRef || (normalizedCurrent && normalizedRef === normalizedCurrent)) {
+    return null;
+  }
+
+  for (const [pattern, source] of AI_REFERRERS) {
+    if (pattern.test(hostname)) {
+      return { utm_source: source, utm_medium: "ai" };
+    }
+  }
+
+  for (const [pattern, source] of ORGANIC_REFERRERS) {
+    if (pattern.test(hostname)) {
+      return { utm_source: source, utm_medium: "organic" };
+    }
+  }
+
+  for (const [pattern, source] of SOCIAL_REFERRERS) {
+    if (pattern.test(hostname)) {
+      return { utm_source: source, utm_medium: "social" };
+    }
+  }
+
+  return {
+    utm_source: sanitizeValue(normalizedRef),
+    utm_medium: "referral",
+  };
+}

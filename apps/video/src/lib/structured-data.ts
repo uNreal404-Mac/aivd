@@ -177,6 +177,25 @@ export function pricingGraph(locale: string, faqs: { q: string; a: string }[]): 
   };
 }
 
+/** SoftwareApplication with live pricing offers for the homepage. */
+export function homeAppGraph(locale: string): Json {
+  const zh = isZh(locale);
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": `${siteConfig.url}/#software`,
+    name: siteConfig.name,
+    url: getLocaleUrl("/", locale as (typeof i18n.locales)[number]),
+    description: siteConfig.description,
+    applicationCategory: "MultimediaApplication",
+    operatingSystem: "Web",
+    inLanguage: zh ? "zh-CN" : "en",
+    publisher: { "@id": ORGANIZATION_ID },
+    dateModified: CONTENT_UPDATED.models,
+    offers: pricingOffers(locale),
+  };
+}
+
 /**
  * A feature page (/text-to-video and the like): where it sits in the site,
  * when its facts were last checked, and its questions.

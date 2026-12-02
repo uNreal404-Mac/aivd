@@ -1,0 +1,194 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { GET as getIndexNowKey } from "@/app/indexnow-key.txt/route";
+import { GET as llms } from "@/app/llms.txt/route";
+import sitemap from "@/app/sitemap";
+import { CONTENT_UPDATED } from "@/config/content-dates";
+import { NAMED_CRAWLERS } from "@/config/indexing-paths";
+import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
+import { pickReferrerAttribution } from "@/lib/attribution";
+import { identifyCrawler, isTrackableCrawlRequest, recordCrawlerHit } from "@/lib/crawler-telemetry";
+import { LIMITS, displayWidth } from "@/lib/site-check";
+import { homeAppGraph } from "@/lib/structured-data";
+
+const read = (path: string) => readFileSync(resolve(__dirname, "..", path), "utf8");
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("homepage GEO table and SoftwareApplication schema", () => {
+  it("builds valid SoftwareApplication JSON-LD with live offers", () => {
+    for (const locale of ["en", "zh"] as const) {
+      const graph = homeAppGraph(locale);
+      expect(graph["@type"]).toBe("SoftwareApplication");
+      expect(Array.isArray(graph.offers)).toBe(true);
+      expect((graph.offers as unknown[]).length).toBeGreaterThan(3);
+      expect(graph.dateModified).toBe(CONTENT_UPDATED.models);
+      expect(JSON.stringify(graph)).not.toMatch(/undefined|NaN/);
+    }
+  });
+
+  it("renders a server-side <table> on the homepage without client JS", () => {
+    const tableFile = read("src/components/hf/home-models-table.tsx");
+    const homePage = read("src/app/[locale]/(marketing)/page.tsx");
+    expect(tableFile).not.toContain("use client");
+    expect(tableFile).toContain("<table");
+    expect(tableFile).toContain("homeAppGraph(");
+    expect(homePage).toContain("<HomeModelsTable");
+  });
+});
+
+describe("crawler access, sitemap freshness, and IndexNow", () => {
+  it("explicitly allows ChatGPT-User alongside other AI and search crawlers", () => {
+    expect(NAMED_CRAWLERS).toContain("ChatGPT-User");
+    expect(NAMED_CRAWLERS).toContain("OAI-SearchBot");
+    expect(NAMED_CRAWLERS).toContain("PerplexityBot");
+    expect(NAMED_CRAWLERS).toContain("ClaudeBot");
+    expect(NAMED_CRAWLERS).toContain("GPTBot");
+  });
+
+  it("sets honest lastModified dates on sitemap entries", () => {
+    vi.stubEnv("NEXT_PUBLIC_NOINDEX", "false");
+    const entries = sitemap();
+    expect(entries.length).toBeGreaterThan(0);
+    for (const entry of entries) {
+      expect(entry.lastModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+    const pricing = entries.find((entry) => entry.url.endsWith("/pricing"));
+    expect(pricing?.lastModified).toBe(CONTENT_UPDATED.pricing);
+  });
+
+  it("serves /indexnow-key.txt only in indexable environments with a valid key", async () => {
+    vi.stubEnv("NEXT_PUBLIC_NOINDEX", "true");
+    vi.stubEnv("INDEXNOW_KEY", "aivd-indexnow-key-1234");
+    expect(getIndexNowKey().status).toBe(404);
+
+    vi.stubEnv("NEXT_PUBLIC_NOINDEX", "false");
+    vi.stubEnv("INDEXNOW_KEY", "");
+    expect(getIndexNowKey().status).toBe(404);
+
+    vi.stubEnv("INDEXNOW_KEY", "aivd-indexnow-key-1234");
+    const res = getIndexNowKey();
+    expect(res.status).toBe(200);
+    expect(await res.text()).toBe("aivd-indexnow-key-1234");
+  });
+});
+
+describe("AI search, organic, social, and referral attribution", () => {
+  it("classifies AI assistants, organic search, social, and directory referrers", () => {
+    expect(pickReferrerAttribution("https://chatgpt.com/c/abc", "aivd.ai")).toEqual({
+      utm_source: "chatgpt",
+      utm_medium: "ai",
+    });
+    expect(pickReferrerAttribution("https://www.perplexity.ai/search/123", "aivd.ai")).toEqual({
+      utm_source: "perplexity",
+      utm_medium: "ai",
+    });
+    expect(pickReferrerAttribution("https://claude.ai/", "aivd.ai")).toEqual({
+      utm_source: "claude",
+      utm_medium: "ai",
+    });
+    expect(pickReferrerAttribution("https://www.google.com/", "aivd.ai")).toEqual({
+      utm_source: "google",
+      utm_medium: "organic",
+    });
+    expect(pickReferrerAttribution("https://www.bing.com/search?q=veo+3.1", "aivd.ai")).toEqual({
+      utm_source: "bing",
+      utm_medium: "organic",
+    });
+    expect(pickReferrerAttribution("https://www.reddit.com/r/aivideo/", "aivd.ai")).toEqual({
+      utm_source: "reddit",
+      utm_medium: "social",
+    });
+    expect(pickReferrerAttribution("https://www.saashub.com/aivd-ai", "aivd.ai")).toEqual({
+      utm_source: "saashub.com",
+      utm_medium: "referral",
+    });
+  });
+
+  it("ignores empty, invalid, and same-host referrers", () => {
+    expect(pickReferrerAttribution("", "aivd.ai")).toBeNull();
+    expect(pickReferrerAttribution("not-a-url", "aivd.ai")).toBeNull();
+    expect(pickReferrerAttribution("https://aivd.ai/pricing", "aivd.ai")).toBeNull();
+    expect(pickReferrerAttribution("https://www.aivd.ai/models/veo-3-1", "aivd.ai")).toBeNull();
+  });
+});
+
+describe("crawler telemetry", () => {
+  it("identifies major search and AI crawlers", () => {
+    expect(identifyCrawler("Mozilla/5.0 AppleWebKit/537.36 (compatible; OAI-SearchBot/1.0)")).toBe("OAI-SearchBot");
+    expect(identifyCrawler("ChatGPT-User/1.0")).toBe("ChatGPT-User");
+    expect(identifyCrawler("GPTBot/1.0")).toBe("GPTBot");
+    expect(identifyCrawler("ClaudeBot/1.0")).toBe("ClaudeBot");
+    expect(identifyCrawler("PerplexityBot/1.0")).toBe("PerplexityBot");
+    expect(identifyCrawler("Googlebot/2.1")).toBe("Googlebot");
+    expect(identifyCrawler("bingbot/2.0")).toBe("Bingbot");
+    expect(identifyCrawler("Mozilla/5.0 Chrome/130.0.0.0")).toBeNull();
+  });
+
+  it("tracks HTML routes and discovery files while ignoring API and static assets", () => {
+    expect(isTrackableCrawlRequest("GET", "/")).toBe(true);
+    expect(isTrackableCrawlRequest("GET", "/models/veo-3-1")).toBe(true);
+    expect(isTrackableCrawlRequest("GET", "/llms.txt")).toBe(true);
+    expect(isTrackableCrawlRequest("GET", "/sitemap.xml")).toBe(true);
+    expect(isTrackableCrawlRequest("POST", "/")).toBe(false);
+    expect(isTrackableCrawlRequest("GET", "/api/v1/health")).toBe(false);
+    expect(isTrackableCrawlRequest("GET", "/_next/static/chunk.js")).toBe(false);
+    expect(isTrackableCrawlRequest("GET", "/og.png")).toBe(false);
+  });
+
+  it("writes bot_crawl events safely and swallows DB errors", async () => {
+    const run = vi.fn().mockResolvedValue({});
+    const bind = vi.fn().mockReturnValue({ run });
+    const prepare = vi.fn().mockReturnValue({ bind });
+    await recordCrawlerHit({ prepare }, "PerplexityBot", "/compare/veo-3-1-vs-kling-4");
+    expect(prepare).toHaveBeenCalledOnce();
+    expect(bind).toHaveBeenCalledWith(
+      "bot_crawl",
+      "PerplexityBot",
+      JSON.stringify({ bot: "PerplexityBot", path: "/compare/veo-3-1-vs-kling-4" }),
+    );
+
+    const failingDb = {
+      prepare: () => ({
+        bind: () => ({
+          run: () => Promise.reject(new Error("D1 unavailable")),
+        }),
+      }),
+    };
+    await expect(recordCrawlerHit(failingDb, "GPTBot", "/")).resolves.toBeUndefined();
+  });
+});
+
+describe("competitor alternative pages", () => {
+  const SUFFIX = " | aivd.ai";
+
+  it("covers the four priority alternatives with valid titles, descriptions, tables and honest copy", async () => {
+    expect(ALTERNATIVE_SLUGS).toEqual(["higgsfield", "pollo-ai", "kling-ai", "runway"]);
+    const llmsText = await llms().text();
+    for (const slug of ALTERNATIVE_SLUGS) {
+      expect(llmsText).toContain(`/alternatives/${slug}`);
+      for (const zh of [false, true]) {
+        const page = alternativePage(slug, zh);
+        if (!page) throw new Error(slug);
+        expect(displayWidth(page.title + SUFFIX), `${slug}:${zh}`).toBeLessThanOrEqual(LIMITS.title[1]);
+        expect(displayWidth(page.description), `${slug}:${zh}`).toBeGreaterThanOrEqual(LIMITS.description[0]);
+        expect(displayWidth(page.description), `${slug}:${zh}`).toBeLessThanOrEqual(LIMITS.description[1]);
+        expect(page.rows.length).toBeGreaterThanOrEqual(5);
+        expect(page.featuredModels.length).toBeGreaterThanOrEqual(4);
+        expect(page.faqs.length).toBe(5);
+        const serialized = JSON.stringify(page);
+        expect(serialized).not.toContain("undefined");
+        expect(serialized).not.toContain("NaN");
+        expect(serialized).not.toMatch(/unlimited|无限|no sign[- ]?up|免登录|\bSora\b/i);
+      }
+    }
+    expect(alternativePage("unknown-tool", false)).toBeNull();
+    expect(read("src/components/alternatives/alternative-page.tsx")).not.toContain("use client");
+    expect(read("src/components/alternatives/alternative-page.tsx")).toContain("<table");
+  });
+});

@@ -18,7 +18,13 @@ const isAdminPath = (path: string) => /\/(?:admin(?:\/|$|-login))/.test(path);
 const isPricing = (path: string) => /\/(?:pricing|credits)\/?$/.test(path);
 const isLogin = (path: string) => /\/(?:login|register)\/?$/.test(path);
 const isStudio = (path: string) => /\/(?:ai\/(?:video|image|audio)|creative-space|video|image|audio|text-to-video|reference-to-video)(?:\/|$)/.test(path);
-const isSearchSource = (source: string) => /(?:^|\.)(?:google|bing|yahoo|duckduckgo|baidu|yandex)\./i.test(source);
+const isAiSource = (source: string) =>
+  /^(?:chatgpt|perplexity|claude|gemini|copilot|grok|deepseek|kimi)$/i.test(source) ||
+  /(?:^|\.)(?:chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com|deepseek\.com|kimi\.com|kimi\.moonshot\.cn)$/i.test(source);
+const isSearchSource = (source: string) =>
+  /^(?:google|bing|yahoo|duckduckgo|baidu|yandex)$/i.test(source) ||
+  /(?:^|\.)(?:google|bing|yahoo|duckduckgo|baidu|yandex)\./i.test(source) ||
+  isAiSource(source);
 
 function props(value: string): Properties {
   try { return JSON.parse(value) as Properties; } catch { return {}; }
@@ -30,7 +36,7 @@ async function all<T>(query: string, ...bindings: Array<string | number>): Promi
 
 export async function getGrowthData(days: number) {
   const since = Math.floor(Date.now() / 1000) - days * 86400;
-  const [events, firstRows, adminRows, links, users, payments, paidVideos] = await Promise.all([
+  const [events, firstRows, adminRows, links, users, payments, paidVideos, botRows] = await Promise.all([
     all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? ORDER BY occurred_at,id", since),
     all<FirstRow>(`WITH active AS (SELECT DISTINCT anonymous_id FROM analytics_events WHERE occurred_at>=? AND anonymous_id IS NOT NULL),
       ranked AS (SELECT e.anonymous_id anonymousId,e.properties,e.occurred_at occurredAt,
@@ -42,6 +48,16 @@ export async function getGrowthData(days: number) {
     all<UserRow>("SELECT id,createdAt FROM user WHERE isAdmin=0 AND createdAt>=?", since),
     all<PaymentRow>("SELECT c.user_id userId,coalesce(c.order_no,c.trans_no) orderNo,c.created_at createdAt FROM credit_transactions c JOIN user u ON u.id=c.user_id AND u.isAdmin=0 WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=?", since),
     all<VideoRow>("SELECT v.user_id userId,v.created_at createdAt FROM videos v JOIN user u ON u.id=v.user_id AND u.isAdmin=0 WHERE v.media_type='video' AND v.status='COMPLETED' AND v.credits_used>0 AND v.created_at>=?", since),
+    all<{ bot: string; hits: number; uniquePaths: number; lastSeen: number }>(
+      `SELECT coalesce(nullif(json_extract(properties,'$.bot'),''), anonymous_id, 'unknown') bot,
+        count(*) hits,
+        count(DISTINCT json_extract(properties,'$.path')) uniquePaths,
+        max(occurred_at) lastSeen
+      FROM analytics_events
+      WHERE event_name='bot_crawl' AND occurred_at>=?
+      GROUP BY bot ORDER BY hits DESC`,
+      since,
+    ),
   ]);
 
   const adminIds = new Set(adminRows.map(row => row.anonymousId));
@@ -158,13 +174,20 @@ export async function getGrowthData(days: number) {
       pages: v.pages.length, observedSeconds: v.pages.length > 1 ? v.pages.at(-1)!.at-landed : 0,
       journey: v.pages.map(p => `${p.path} +${Math.max(0,p.at-landed)}秒`).join(" → ") };
   });
+  const aiSources = rollup(v => v.source).filter(row => isAiSource(row.label));
+  const botCrawls = botRows.map(row => ({
+    bot: row.bot,
+    hits: Number(row.hits),
+    uniquePaths: Number(row.uniquePaths),
+    lastSeen: Number(row.lastSeen),
+  }));
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
   return {
     days, since, daily: sortedDaily,
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
       payments: orderKeys.size, paidVideos: paidVideos.length },
-    trafficSources: rollup(v => v.source), landingPages: rollup(v => v.landing),
+    trafficSources: rollup(v => v.source), aiSources, botCrawls, landingPages: rollup(v => v.landing),
     allPages: (() => { const map = new Map<string, { label: string; visitors: Set<string>; pageviews: number }>();
       for (const v of activity) for (const p of v.pages) { const row = map.get(p.path) || { label: p.path, visitors: new Set<string>(), pageviews: 0 }; row.visitors.add(v.id); row.pageviews++; map.set(p.path,row); }
       return [...map.values()].map(r => ({ label: r.label, visitors: r.visitors.size, pageviews: r.pageviews })).sort((a,b) => b.pageviews-a.pageviews); })(),
