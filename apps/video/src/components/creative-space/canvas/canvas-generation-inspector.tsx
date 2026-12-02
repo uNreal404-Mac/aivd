@@ -76,7 +76,7 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
   };
   const references = <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading}
     onMention={(ref, role) => setMention(current => ({ text: canvasMention(ref.token, role), nonce: (current?.nonce ?? 0) + 1 }))}/>;
-  return <><InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
+  return <><InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind} expandable={false}>
     {!isVideo && references}
     {isVideo && <div className="nci-directions" role="group" aria-label={zh ? "视频创作选项" : "Video creative direction"}>
       {directionButtons.map(direction => {

@@ -6,14 +6,14 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import "./canvas-inspector.css";
 
-export function InspectorFrame({ title, zh, children, kind }: { title: string; zh: boolean; children: ReactNode; kind: string }) {
+export function InspectorFrame({ title, zh, children, kind, expandable = true }: { title: string; zh: boolean; children: ReactNode; kind: string; expandable?: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const stopEditingKeys = (event: React.KeyboardEvent) => {
     if (event.key !== "Escape" && event.key !== "Tab") event.stopPropagation();
   };
   return <>
     {!expanded && <section className={`nc-inspector nc-inspector-${kind} nodrag nopan nowheel`} aria-label={title} onKeyDown={stopEditingKeys}>
-      <button type="button" className="nci-expand" aria-label={zh ? "展开编辑器" : "Expand editor"} onClick={() => setExpanded(true)}><Maximize2 size={14}/></button>
+      {expandable && <button type="button" className="nci-expand" aria-label={zh ? "展开编辑器" : "Expand editor"} onClick={() => setExpanded(true)}><Maximize2 size={14}/></button>}
       {children}
     </section>}
     <Dialog open={expanded} onOpenChange={setExpanded}>
