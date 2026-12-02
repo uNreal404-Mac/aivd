@@ -5,28 +5,19 @@ import {
   Bot,
   Camera,
   Check,
-  Clapperboard,
   Copy,
   Download,
   FileText,
   MessageSquare,
-  Eraser,
-  Expand,
   Film,
   Image as ImageIcon,
   Layers,
   Loader2,
   Maximize2,
   Music,
-  Paintbrush,
-  Replace,
-  Scissors,
-  SplitSquareHorizontal,
   Sparkles,
-  Type,
   Upload,
   Video,
-  ZoomIn,
 } from "lucide-react";
 import { createContext, memo, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Handle, NodeResizer, NodeToolbar, Position, type NodeProps } from "reactflow";
@@ -260,7 +251,7 @@ function ToolButton({ label, onClick, children, disabled }: { label: string; onC
 }
 
 /** Edit tools above a node that has a finished image or video. */
-function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, assetKey, snapshot = false, generated = false }: { id: string; media: "image" | "video" | "audio"; url?: string; selected: boolean; resultUuid?: string; resultIndex?: number; assetKey?: string; snapshot?: boolean; generated?: boolean }) {
+function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, assetKey, generated = false }: { id: string; media: "image" | "video" | "audio"; url?: string; selected: boolean; resultUuid?: string; resultIndex?: number; assetKey?: string; generated?: boolean }) {
   const actions = useActions();
   const { zh } = actions;
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -268,10 +259,15 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
   useEffect(() => setCopyState("idle"), [url]);
   if (!url) return null;
   const downloadUrl = resultUuid ? generatedDownloadUrl(resultUuid, resultIndex) : assetKey ? `/api/v1/creative-space/asset?key=${encodeURIComponent(assetKey)}&download=1` : url;
-  const copyImage = async () => {
+  const copyMedia = async () => {
     if (copyState === "copying") return;
     setCopyState("copying");
     try {
+      if (media !== "image") {
+        await navigator.clipboard.writeText(new URL(url, window.location.href).href);
+        setCopyState("copied");
+        return;
+      }
       const imageUrl = resultUuid ? `/api/v1/creative-space/asset?uuid=${encodeURIComponent(resultUuid)}&index=${resultIndex}` : url;
       const png = (async () => {
         const response = await fetch(imageUrl, { credentials: "include" });
@@ -293,34 +289,19 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
   };
   return <>
     <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} className="nc-node-tools">
-      {media === "image" && !snapshot && !generated ? (
-        <>
-          <ToolButton label={zh ? "局部重绘" : "Inpaint"} onClick={() => actions.edit(id, "inpaint")}><Paintbrush className="h-4 w-4" /></ToolButton>
-          <ToolButton label={zh ? "消除" : "Erase"} onClick={() => actions.edit(id, "erase")}><Eraser className="h-4 w-4" /></ToolButton>
-          <ToolButton label={zh ? "扩图" : "Expand"} onClick={() => actions.edit(id, "outpaint")}><Expand className="h-4 w-4" /></ToolButton>
-          <ToolButton label={zh ? "抠图" : "Cutout"} onClick={() => actions.edit(id, "cutout")}><Scissors className="h-4 w-4" /></ToolButton>
-          <ToolButton label={zh ? "高清放大" : "Upscale"} onClick={() => actions.edit(id, "upscale")}><ZoomIn className="h-4 w-4" /></ToolButton>
-          <ToolButton label={zh ? "改文字" : "Edit text"} onClick={() => actions.edit(id, "text-edit")}><Type className="h-4 w-4" /></ToolButton>
-          <ToolButton label={zh ? "多机位分镜" : "Multi-angle shots"} onClick={() => actions.shots(id)}><Camera className="h-4 w-4" /></ToolButton>
-          <ToolButton label={zh ? "图生视频" : "Animate"} onClick={() => actions.edit(id, "animate")}><Clapperboard className="h-4 w-4" /></ToolButton>
-          {actions.canCompare(id) ? (
-            <ToolButton label={zh ? "前后对比" : "Before / after"} onClick={() => actions.compare(id)}><SplitSquareHorizontal className="h-4 w-4" /></ToolButton>
-          ) : null}
-        </>
-      ) : null}
-      {media === "video" ? (
+      {generated && media === "video" ? (
         <ToolButton label={zh ? "截取当前帧" : "Capture frame"} onClick={() => actions.captureFrame(id)}><Camera className="h-4 w-4" /></ToolButton>
       ) : null}
-      {generated && media !== "audio" ? <ToolButton label={zh ? "放大预览" : "Enlarge preview"} onClick={() => setPreviewOpen(true)}><Maximize2 className="h-4 w-4" /></ToolButton> : null}
-      {generated && media === "image" ? <ToolButton label={copyState === "copied" ? (zh ? "已复制，可在画布粘贴" : "Copied; paste on canvas") : copyState === "failed" ? (zh ? "复制失败，请重试" : "Copy failed; retry") : (zh ? "复制图片" : "Copy image")} onClick={() => void copyImage()} disabled={copyState === "copying"}>{copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</ToolButton> : null}
+      <ToolButton label={zh ? "放大预览" : "Enlarge preview"} onClick={() => setPreviewOpen(true)}><Maximize2 className="h-4 w-4" /></ToolButton>
+      {(media === "image" || !generated) ? <ToolButton label={copyState === "copied" ? (zh ? "已复制" : "Copied") : copyState === "failed" ? (zh ? "复制失败，请重试" : "Copy failed; retry") : media === "image" ? (zh ? "复制图片" : "Copy image") : (zh ? "复制链接" : "Copy link")} onClick={() => void copyMedia()} disabled={copyState === "copying"}>{copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</ToolButton> : null}
       <a className="nc-tool" href={downloadUrl} download title={zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"}>
         <Download className="h-4 w-4" />
       </a>
     </NodeToolbar>
     <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
       <DialogContent className="nc-output-preview nodrag nopan nowheel" aria-describedby={undefined}>
-        <DialogTitle className="sr-only">{zh ? "生成结果预览" : "Generated result preview"}</DialogTitle>
-        {media === "video" ? <CanvasVideoPreview url={url} zh={zh} /> : <img src={url} alt={zh ? "生成图片" : "Generated image"} />}
+        <DialogTitle className="sr-only">{zh ? "素材预览" : "Asset preview"}</DialogTitle>
+        {media === "video" ? <CanvasVideoPreview url={url} zh={zh} /> : media === "audio" ? <audio src={url} controls /> : <img src={url} alt={zh ? "图片预览" : "Image preview"} />}
       </DialogContent>
     </Dialog>
   </>;
@@ -352,31 +333,14 @@ export const TextNode = memo(function TextNode({ id, data, selected }: NodeProps
 });
 
 export const MediaNode = memo(function MediaNode({ id, data, selected }: NodeProps<MediaData>) {
-  const { zh, replaceMedia } = useActions();
-  const [replacing, setReplacing] = useState(false);
+  const { zh } = useActions();
   const missing = !data.url && !data.busy;
   return (
     <>
-      <OutputTools id={id} media={data.media} url={data.url} selected={selected} resultUuid={data.resultUuid} resultIndex={data.resultIndex} assetKey={data.assetKey} snapshot={data.snapshot} />
-      {selected && data.media !== "audio" && !data.snapshot && !data.busy && <NodeToolbar position={Position.Bottom} className="nc-node-tools">
-        <label className="nc-replace">
-          {replacing ? <Loader2 className="nc-spin" size={15} /> : <Replace size={15} />}
-          {zh ? "替换素材" : "Replace asset"}
-          <input type="file" aria-label={zh ? "替换素材" : "Replace asset"} disabled={replacing}
-            accept={data.media === "image" ? "image/png,image/jpeg,image/webp" : "video/mp4,video/webm,video/quicktime"}
-            onChange={async (event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (!file) return;
-              setReplacing(true);
-              try { await replaceMedia(id, file); } finally { setReplacing(false); }
-            }}
-          />
-        </label>
-      </NodeToolbar>}
-      <Shell id={id} data={data} selected={selected} status={data.busy || replacing ? "running" : missing ? "failed" : "done"}>
+      <OutputTools id={id} media={data.media} url={data.url} selected={selected} resultUuid={data.resultUuid} resultIndex={data.resultIndex} assetKey={data.assetKey} />
+      <Shell id={id} data={data} selected={selected} status={data.busy ? "running" : missing ? "failed" : "done"}>
         <div className={`nc-preview nc-preview-${data.media}`}>
-          {data.busy || replacing ? (
+          {data.busy ? (
             <output className="nc-empty"><Loader2 className="h-5 w-5 nc-spin" aria-hidden="true" />{zh ? "上传中…" : "Uploading…"}</output>
           ) : null}
           {missing ? (
