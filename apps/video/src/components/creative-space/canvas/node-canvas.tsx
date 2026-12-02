@@ -2589,7 +2589,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
 
   return (
     <CanvasActionsContext.Provider value={actions}>
-      <div className="nc-shell">
+      <div className="nc-shell" data-agent-open={agentOpen}>
         <CanvasHeader zh={zh} title={title} onTitle={setTitle} back={localizedHref(locale,"/creative-space")} creditsHref={localizedHref(locale,"/credits")} contactHref={localizedHref(locale,"/contact")}
           save={saveLabel[saveState]} saveState={saveState} account={!!userId} balance={balance} signIn={requireLogin}
           canvases={canvases} canvasId={canvasId} onChoose={id => void openCanvas(id)} onNew={() => void newCanvas()} onDeleteCanvas={id => void deleteCanvases([id])} onDeleteCanvases={deleteCanvases}

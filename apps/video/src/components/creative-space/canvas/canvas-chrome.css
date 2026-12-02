@@ -3,7 +3,9 @@
   height: 100dvh;
   min-height: 0;
   isolation: isolate;
+  --nc-canvas-left: clamp(280px, 24vw, 340px);
 }
+.nc-shell[data-agent-open="false"] { --nc-canvas-left: 0px; }
 .nc-flow[data-backdrop="dark"] {
   background-color: var(--du-bg);
 }
@@ -19,12 +21,13 @@
   justify-content: flex-start;
   gap: 12px;
   pointer-events: none;
-  scale: var(--nc-top-toolbar-scale, 1);
-  transform-origin: top left;
 }
 .nc-glass-header > * {
   pointer-events: auto;
+  scale: var(--nc-top-toolbar-scale, 1);
+  transform-origin: top left;
 }
+.nc-session-tools { transform-origin: top right; }
 .nc-home-brand {
   display: inline-flex;
   align-items: center;
@@ -175,11 +178,20 @@
   gap: 3px;
 }
 .nc-project-chip {
+  position: absolute;
+  top: 0;
+  left: var(--nc-canvas-left);
   max-width: 62vw;
   min-height: 38px;
   padding: 2px 6px;
-  margin-right: auto;
   align-items: center;
+}
+.nc-shell[data-agent-open="false"] .nc-home-brand { margin-left: auto; }
+.nc-shell[data-agent-open="false"] .nc-session-tools { margin-left: 0; }
+@media (max-width: 760px) {
+  .nc-shell { --nc-canvas-left: 0px; }
+  .nc-home-brand { margin-left: auto; }
+  .nc-session-tools { margin-left: 0; }
 }
 .nc-project-chip :is(button, output, svg) { align-self: center; }
 .nc-project-mark,
@@ -227,6 +239,7 @@
   color: var(--ds-text-3);
 }
 .nc-session-tools {
+  margin-left: auto;
   gap: 7px;
 }
 .nc-account-chip {
