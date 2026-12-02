@@ -4,11 +4,14 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET as getIndexNowKey } from "@/app/indexnow-key.txt/route";
+import { GET as llms } from "@/app/llms.txt/route";
 import sitemap from "@/app/sitemap";
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { NAMED_CRAWLERS } from "@/config/indexing-paths";
+import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { pickReferrerAttribution } from "@/lib/attribution";
 import { identifyCrawler, isTrackableCrawlRequest, recordCrawlerHit } from "@/lib/crawler-telemetry";
+import { LIMITS, displayWidth } from "@/lib/site-check";
 import { homeAppGraph } from "@/lib/structured-data";
 
 const read = (path: string) => readFileSync(resolve(__dirname, "..", path), "utf8");
@@ -158,5 +161,34 @@ describe("crawler telemetry", () => {
       }),
     };
     await expect(recordCrawlerHit(failingDb, "GPTBot", "/")).resolves.toBeUndefined();
+  });
+});
+
+describe("competitor alternative pages", () => {
+  const SUFFIX = " | aivd.ai";
+
+  it("covers the four priority alternatives with valid titles, descriptions, tables and honest copy", async () => {
+    expect(ALTERNATIVE_SLUGS).toEqual(["higgsfield", "pollo-ai", "kling-ai", "runway"]);
+    const llmsText = await llms().text();
+    for (const slug of ALTERNATIVE_SLUGS) {
+      expect(llmsText).toContain(`/alternatives/${slug}`);
+      for (const zh of [false, true]) {
+        const page = alternativePage(slug, zh);
+        if (!page) throw new Error(slug);
+        expect(displayWidth(page.title + SUFFIX), `${slug}:${zh}`).toBeLessThanOrEqual(LIMITS.title[1]);
+        expect(displayWidth(page.description), `${slug}:${zh}`).toBeGreaterThanOrEqual(LIMITS.description[0]);
+        expect(displayWidth(page.description), `${slug}:${zh}`).toBeLessThanOrEqual(LIMITS.description[1]);
+        expect(page.rows.length).toBeGreaterThanOrEqual(5);
+        expect(page.featuredModels.length).toBeGreaterThanOrEqual(4);
+        expect(page.faqs.length).toBe(5);
+        const serialized = JSON.stringify(page);
+        expect(serialized).not.toContain("undefined");
+        expect(serialized).not.toContain("NaN");
+        expect(serialized).not.toMatch(/unlimited|无限|no sign[- ]?up|免登录|\bSora\b/i);
+      }
+    }
+    expect(alternativePage("unknown-tool", false)).toBeNull();
+    expect(read("src/components/alternatives/alternative-page.tsx")).not.toContain("use client");
+    expect(read("src/components/alternatives/alternative-page.tsx")).toContain("<table");
   });
 });

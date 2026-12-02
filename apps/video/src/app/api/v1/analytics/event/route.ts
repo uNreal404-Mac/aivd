@@ -24,7 +24,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const user = await getAuthUser(request).catch(() => null);
-  const country = getCloudflareContext().cf?.country;
+  let country: string | undefined;
+  try {
+    country = getCloudflareContext().cf?.country;
+  } catch {
+    country = undefined;
+  }
   const agent = request.headers.get("user-agent") || "";
   const device = /iPad|Tablet/i.test(agent) ? "平板" : /Mobi|Android|iPhone/i.test(agent) ? "手机" : "桌面";
   await recordAnalyticsEvent({ name: parsed.data.name, userId: user?.id, anonymousId: parsed.data.anonymousId,

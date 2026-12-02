@@ -1,3 +1,4 @@
+import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
 import { packOffers } from "@/lib/pricing-offers";
 import { existsSync } from "node:fs";
@@ -84,6 +85,7 @@ describe("sitemap", () => {
       "/help",
       ...HELP_SLUGS.map((slug) => `/help/${slug}`),
       ...compareSlugs().map((slug) => `/compare/${slug}`),
+      ...ALTERNATIVE_SLUGS.map((slug) => `/alternatives/${slug}`),
     ];
     expect(entries).toHaveLength(paths.length * i18n.locales.length);
 
