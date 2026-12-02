@@ -23,6 +23,7 @@ import { postFeishuWebhook, redactSecrets } from "./feishu-notify.mjs";
 import {
   areasFromFiles,
   buildPreviewVersionCard,
+  buildCatchUpCard,
   headlinesFromCommits,
   summarizeChangesWithLlm,
   llmConfigFromEnv,
@@ -176,6 +177,13 @@ export async function listDeployments({ env, fetchImpl, config = PREVIEW }) {
   return normalizeDeployments(body?.result?.deployments || body?.result || []);
 }
 
+export async function listVersions({ env, fetchImpl, config = PREVIEW }) {
+  const url = `${CF_API}/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${config.workerName}/versions?per_page=100`;
+  const body = await getJson(url, { fetchImpl, headers: cfHeaders(env) });
+  const items = body?.result?.items || body?.result || [];
+  return (Array.isArray(items) ? items : []).filter((v) => v?.id && Number(v?.number));
+}
+
 export async function getVersion(versionId, { env, fetchImpl, config = PREVIEW }) {
   const url = `${CF_API}/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/workers/scripts/${config.workerName}/versions/${versionId}`;
   const body = await getJson(url, { fetchImpl, headers: cfHeaders(env) });
@@ -256,17 +264,71 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
     log("Cloudflare 没有返回部署记录");
     return { skipped: true, sent: 0 };
   }
-  const pending = pendingDeployments(deployments, state.lastDeploymentId);
-  if (pending === null) {
-    const newest = deployments[deployments.length - 1];
-    log(`上次登记的部署已不在列表里，从最新部署 ${newest.id.slice(0, 8)} 重新开始计数（版本号保持 v${state.lastVersion}）`);
-    state = { ...state, lastDeploymentId: newest.id };
-    writeState(stateFile, state);
-    return { skipped: true, sent: 0, resynced: true };
+  const uploaderMap = parseUploaderMap(env.FEISHU_UPLOADER_MAP);
+  let pending = pendingDeployments(deployments, state.lastDeploymentId);
+  let sent = 0;
+
+  // Catch up when notices stopped for a while: Cloudflare lists only the last 10 deployments,
+  // so the last announced one can drop off (pending === null), or an older run may already
+  // have skipped ahead without announcing (the listed deployment is newer than lastCfNumber).
+  const anchor = pending === null
+    ? deployments[deployments.length - 1]
+    : deployments.find((d) => d.id.startsWith(String(state.lastDeploymentId)));
+  const anchorVersion = anchor
+    ? await getVersion(anchor.versionId, { env, fetchImpl, config }).catch(() => null)
+    : null;
+  const anchorNumber = Number(anchorVersion?.number) || 0;
+  if (pending === null || (state.lastCfNumber && anchorNumber > state.lastCfNumber)) {
+    const from = Number(state.lastCfNumber) || 0;
+    const missed = from
+      ? (await listVersions({ env, fetchImpl, config }))
+          .filter((v) => Number(v.number) > from && Number(v.number) <= anchorNumber)
+          .sort((a, b) => Number(a.number) - Number(b.number))
+      : [];
+    if (missed.length) {
+      let ver = state.lastVersion;
+      const items = missed.map((v) => {
+        ver = nextVersion(ver);
+        return {
+          version: ver,
+          cfNumber: Number(v.number),
+          createdOn: v.metadata?.created_on || v.created_on,
+          uploader: uploaderLabel(v.metadata, uploaderMap, "local"),
+          previewUrl: versionPreviewUrl(v.id, config),
+        };
+      });
+      const card = buildCatchUpCard({
+        fromVersion: items[0].version,
+        toVersion: items[items.length - 1].version,
+        items,
+        siteUrl: config.siteUrl,
+      });
+      const result = await postFeishuWebhook(card, { env, fetchImpl });
+      if (result.skipped) {
+        log(result.reason);
+        return { skipped: true, sent };
+      }
+      sent += 1;
+      state = {
+        ...state,
+        lastDeploymentId: anchor.id,
+        lastVersion: ver,
+        lastCfNumber: anchorNumber,
+        maxCfNumber: Math.max(state.maxCfNumber || 0, anchorNumber),
+        lastCommitSha: "",
+      };
+      writeState(stateFile, state);
+      const message = `已补发 v${items[0].version}–v${ver}（Cloudflare #${items[0].cfNumber}–#${anchorNumber}，共 ${items.length} 个）`;
+      log(message);
+      annotate(env, message);
+    } else if (pending === null) {
+      log(`上次登记的部署已不在列表里，从最新部署 ${anchor.id.slice(0, 8)} 重新开始计数（版本号保持 v${state.lastVersion}）`);
+      state = { ...state, lastDeploymentId: anchor.id, lastCfNumber: anchorNumber || state.lastCfNumber };
+      writeState(stateFile, state);
+    }
+    if (pending === null) pending = [];
   }
 
-  const uploaderMap = parseUploaderMap(env.FEISHU_UPLOADER_MAP);
-  let sent = 0;
   for (const deployment of pending) {
     const version = await getVersion(deployment.versionId, { env, fetchImpl, config });
     const cfNumber = Number(version?.number) || null;
