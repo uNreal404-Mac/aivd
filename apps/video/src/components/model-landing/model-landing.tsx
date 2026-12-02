@@ -17,6 +17,7 @@ import {
   landingPrice,
   landingPriceAnswer,
   landingPriceRows,
+  landingPromptTips,
   landingSpecs,
   landingTitle,
   landingUseCases,
@@ -26,9 +27,11 @@ import {
   type LandingModel,
 } from "@/lib/model-landing";
 import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
+import { siteConfig } from "@/config/site";
 import { comparisonsFor } from "@/lib/compare-pages";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
-import { breadcrumbList, faqPage, jsonLd } from "@/lib/structured-data";
+import { getLocaleUrl } from "@/lib/seo";
+import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers } from "@/lib/structured-data";
 import "@/components/hf/home-showcase.css";
 import "./model-landing.css";
 
@@ -53,16 +56,42 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
   const alternative = model.live ? undefined : liveAlternative(model);
   const target = model.live ? model : alternative;
   const title = landingTitle(model, zh);
-  // FAQ and breadcrumb (home > the model's kind section > the model). There
-  // is no /models index, so the middle step is /video, /image or /audio.
+  const promptTips = landingPromptTips(model, zh);
+  const pageUrl = getLocaleUrl(landingHref(model.slug), zh ? "zh" : "en");
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${pageUrl}#webpage`,
+        url: pageUrl,
+        name: title,
+        description: landingIntro(model, zh),
+        inLanguage: zh ? "zh-CN" : "en",
+        dateModified: CONTENT_UPDATED.models,
+        isPartOf: { "@id": WEBSITE_ID },
+        publisher: { "@id": ORGANIZATION_ID },
+      },
+      ...(model.live
+        ? [
+            {
+              "@type": "SoftwareApplication",
+              name: `${model.name} on ${siteConfig.name}`,
+              url: pageUrl,
+              description: landingIntro(model, zh),
+              applicationCategory: "MultimediaApplication",
+              operatingSystem: "Web",
+              publisher: { "@id": ORGANIZATION_ID },
+              dateModified: CONTENT_UPDATED.models,
+              offers: pricingOffers(lang),
+            },
+          ]
+        : []),
       faqPage(faqs, lang),
       breadcrumbList(
         [
           { name: zh ? "首页" : "Home", path: "/" },
-          { name: zh ? `AI ${kind.zh}` : `AI ${kind.en}`, path: `/${model.kind}` },
+          { name: zh ? "AI 模型" : "Models", path: "/models" },
           { name: model.name, path: landingHref(model.slug) },
         ],
         lang,
@@ -244,6 +273,24 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             ))}
           </ul>
         </div>
+      </section>
+
+      {/* 4b. Practical prompting & workflow tips */}
+      <section className="ml-section" aria-labelledby="ml-tips">
+        <div className="ml-head-c">
+          <p className="ml-eyebrow">{zh ? "技巧" : "Tips"}</p>
+          <h2 id="ml-tips" className="ml-h2">
+            {zh ? `用好 ${model.name} 的实用建议` : `Practical tips for ${model.name}`}
+          </h2>
+        </div>
+        <ul className="ml-uses">
+          {promptTips.map((tip) => (
+            <li key={tip}>
+              <Check aria-hidden="true" />
+              {tip}
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* Price: a one-sentence answer and the table behind it, for price searches. */}

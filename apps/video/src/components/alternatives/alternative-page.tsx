@@ -24,7 +24,7 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
         <nav className="help-crumbs" aria-label={zh ? "面包屑" : "Breadcrumb"}>
           <Link href={href("/")}>{zh ? "首页" : "Home"}</Link>
           <span aria-hidden="true">/</span>
-          <span>{zh ? "替代方案" : "Alternatives"}</span>
+          <Link href={href("/alternatives")}>{zh ? "替代方案" : "Alternatives"}</Link>
         </nav>
 
         <h1 className="help-title">{page.h1}</h1>
