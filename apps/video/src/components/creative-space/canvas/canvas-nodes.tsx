@@ -63,6 +63,7 @@ export interface CanvasActions {
   patch: (id: string, partial: Partial<CanvasData>) => void;
   commit: () => void;
   run: (id: string) => void;
+  openRunHistory: (id: string) => void;
   pendingSeconds: Record<string, number>;
   inputsOf: (id: string) => NodeInputsSummary;
   quoteOf: (id: string) => number | null;
@@ -468,11 +469,14 @@ export const GenerateNode = memo(function GenerateNode({ id, data, selected }: N
   const shown = completedUrl ? lastCompleted.current : data.status === "running" || data.status === "submitting" || data.status === "failed" ? lastCompleted.current : null;
   const url = shown?.url;
   const Icon = kindIcon(data.kind);
+  const historyCount = (data.resultUuid ? 1 : 0) + (data.history?.length ?? 0);
   return (
     <>
       <OutputTools id={id} media={data.kind} url={url} selected={selected} resultUuid={shown?.uuid} resultIndex={shown?.index} generated />
       <Shell id={id} data={data} selected={selected} status={data.status}>
         <div className={`nc-preview nc-preview-${data.kind}`} style={data.kind === "audio" ? undefined : { width: frameWidth(data.aspect), minHeight: frameHeight(data.aspect) }}>
+          {data.kind !== "audio" && (data.history?.length ?? 0) > 0 && <button type="button" className="nc-run-history-trigger nodrag nowheel" onClick={() => actions.openRunHistory(id)}
+            aria-label={`${zh ? "查看历史记录" : "View generation history"} ${historyCount}`} title={zh ? "查看历史结果" : "View past results"}>{historyCount}<span aria-hidden="true">›</span></button>}
           {url ? <MediaPreview media={data.kind} url={url} id={id} alt={data.prompt || data.title} generated /> : null}
           {!url ? (
             <span className={`nc-empty${data.status === "failed" ? " is-error" : ""}`} role={data.status === "failed" ? "alert" : undefined}>

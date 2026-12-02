@@ -396,6 +396,16 @@ export function acceptGeneration(data: GenerateData, uuid: string, at: number): 
   };
 }
 
+/** Show an earlier completed output on the same node without changing its wires. */
+export function activateGenerationRecord(data: GenerateData, record: GenerationRecord, index: number, urls: string[]): Partial<GenerateData> | null {
+  if (data.status !== "done" || !data.history?.some((item) => item.uuid === record.uuid) ||
+      !Number.isInteger(index) || index < 0 || !urls[index]) return null;
+  return {
+    ...acceptGeneration(data, record.uuid, record.at),
+    status: "done", urls, resultIndex: index, pending: undefined, error: null,
+  };
+}
+
 /** A copied generation node starts with its own empty job history. */
 export function copyGenerationSettings(data: GenerateData, target: "duplicate" | "template"): GenerateData {
   const { resultUuid, resultIndex, resultAt, resultModelId, inheritedResult, history, urls, pending, error, ...settings } = data;

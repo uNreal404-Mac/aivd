@@ -25,6 +25,7 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PreviewBadge } from "@/components/layout/preview-badge";
+import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
 interface Props {
   zh: boolean;
@@ -66,6 +67,7 @@ export function CanvasHeader(p: Props) {
   const [deleting, setDeleting] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const root = useRef<HTMLElement>(null);
+  const projectWheel = useFixedOverlayWheel<HTMLDivElement>(true);
   const name = useRef<HTMLInputElement>(null);
   const filterInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -118,7 +120,7 @@ export function CanvasHeader(p: Props) {
         <strong>aivd.ai</strong>
         <PreviewBadge lang={p.zh ? "zh" : "en"} />
       </button>
-      <div className="nc-project-chip">
+      <div ref={projectWheel} className="nc-project-chip">
         <span className="nc-project-mark" aria-hidden="true">
           <Layers size={18} />
         </span>

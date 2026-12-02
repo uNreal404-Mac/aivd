@@ -9,7 +9,7 @@ import { GET as open, PUT as save } from "@/app/api/v1/creative-space/workflows/
 import { CanvasResources } from "@/components/creative-space/canvas/canvas-resources";
 import { db, videos } from "@/db";
 import {
-  acceptGeneration, copyGenerationSettings, fromStoredGraph, toStoredGraph, type GenerateData,
+  acceptGeneration, activateGenerationRecord, copyGenerationSettings, fromStoredGraph, toStoredGraph, type GenerateData,
 } from "@/lib/creative-space/canvas-graph";
 
 const owner = "canvas-history-owner";
@@ -23,6 +23,7 @@ vi.mock("@/components/ui/dialog", () => {
   return { Dialog: content, DialogTitle: content, DialogContent: content };
 });
 vi.mock("@/components/creative-space/canvas/canvas-nodes", () => ({ kindIcon: () => () => null }));
+vi.mock("@/components/creative-space/canvas/canvas-floating-panel", () => ({ CanvasFloatingPanel: ({ children }: { children: React.ReactNode }) => children }));
 afterEach(() => vi.unstubAllGlobals());
 
 const settings: GenerateData = { kind: "image", title: "Image", prompt: "daylight", modelId: "flux3/klein-text-to-image", status: "idle" };
@@ -69,6 +70,19 @@ describe("per-node generation history", () => {
     expect(promoted.resultAt).toBe(firstAt);
     expect(promoted.history?.map((item) => item.uuid)).toEqual(["img_next"]);
     expect(promoted.history?.[0]).not.toHaveProperty("status");
+  });
+
+  it("switches a completed node to an earlier output while preserving its downstream wire", () => {
+    const first = run(settings, "img_first", firstAt);
+    const second = run({ ...first, status: "done", urls: ["blob:first"] }, "img_next", nextAt);
+    const finished = { ...second, status: "done" as const, urls: ["blob:next"] };
+    const chosen = activateGenerationRecord(finished, first.history?.[0] ?? { uuid: "img_first", at: firstAt }, 1, ["blob:old-0", "blob:old-1"]);
+    expect(chosen).toMatchObject({ status: "done", resultUuid: "img_first", resultIndex: 1, urls: ["blob:old-0", "blob:old-1"] });
+    expect(chosen?.history?.map((item) => item.uuid)).toEqual(["img_next"]);
+    const downstream = { ...node(settings), id: "downstream", position: { x: 300, y: 0 } };
+    const graph = toStoredGraph([node({ ...finished, ...chosen }), downstream], [{ id: "wire", source: "generator", target: "downstream" }]);
+    expect(graph.edges).toMatchObject([{ source: "generator", target: "downstream" }]);
+    expect((graph.nodes[0].data as GenerateData).resultUuid).toBe("img_first");
   });
 
   it("reopens with the current job and only the twelve most recent predecessors", () => {
@@ -132,7 +146,7 @@ describe("per-node generation history", () => {
     expect(html.match(/class="ncr-card"/g)).toHaveLength(2);
     expect(html).toContain("Status unconfirmed");
     expect(html).toContain("2026");
-    expect(html).not.toMatch(/Completed|blob:|src=/);
+    expect(html).not.toMatch(/Current job · Completed|blob:|src=/);
   });
 
   it("authorizes archived previews and returns bytes only for a completed job owned by the viewer", async () => {

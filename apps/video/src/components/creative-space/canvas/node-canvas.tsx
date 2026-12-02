@@ -66,6 +66,7 @@ import { useSession } from "@/lib/auth/client";
 import {
   type AgentData,
   acceptGeneration,
+  activateGenerationRecord,
   arrangeBoxes,
   type CanvasData,
   type CanvasKind,
@@ -122,6 +123,7 @@ import { CanvasDock, type CanvasPanel } from "./canvas-dock";
 import { CanvasHeader } from "./canvas-header";
 import { CanvasAgentSidebar } from "./canvas-agent-sidebar";
 import { CanvasResources } from "./canvas-resources";
+import { CanvasRunHistory } from "./canvas-run-history";
 import { getCanvasSound } from "@/lib/creative-space/canvas-sounds";
 import "./node-canvas.css";
 import "./canvas-chrome.css";
@@ -274,6 +276,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const agentMessagesRef = useRef(agentMessages);
   agentMessagesRef.current = agentMessages;
   const [panel, setPanel] = useState<CanvasPanel | null>(null);
+  const [runHistoryNodeId, setRunHistoryNodeId] = useState<string | null>(null);
   const [agentOpen, setAgentOpen] = useState(true);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [balance, setBalance] = useState<number | null>(null);
@@ -2391,7 +2394,11 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     };
     const onPaste = (event: ClipboardEvent) => {
       if (typing(event.target) || document.querySelector('[role="dialog"]:not([data-state="closed"]), dialog[open]')) return;
-      if (!flowBox.current?.contains(event.target as globalThis.Node)) return;
+      const box = flowBox.current;
+      const point = cursor.current;
+      const bounds = box?.getBoundingClientRect();
+      const pointerOnCanvas = point && bounds && point.x >= bounds.left && point.x <= bounds.right && point.y >= bounds.top && point.y <= bounds.bottom;
+      if (!box || (!box.contains(event.target as globalThis.Node) && !pointerOnCanvas)) return;
       const files = Array.from(event.clipboardData?.files ?? []);
       const text = event.clipboardData?.getData("text/plain") ?? "";
       if (files.length) {
@@ -2449,6 +2456,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       patch,
       commit,
       run,
+      openRunHistory: setRunHistoryNodeId,
       pendingSeconds,
       editingField,
       editField,
@@ -2590,6 +2598,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     }
   };
 
+  const runHistoryNode = nodes.find((node) => node.id === runHistoryNodeId && isGen(node.data));
+
   return (
     <CanvasActionsContext.Provider value={actions}>
       <div className="nc-shell" data-agent-open={agentOpen}>
@@ -2622,6 +2632,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
             ref={flowBox}
             tabIndex={-1}
             onPointerMove={(event) => { cursor.current = { x: event.clientX, y: event.clientY }; }}
+            onPointerLeave={() => { cursor.current = null; }}
             data-backdrop={viewOptions.backdrop}
             data-wire-hover={viewOptions.wireHoverHighlight}
             data-grid-glow={viewOptions.gridGlow}
@@ -2887,6 +2898,16 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
             if (!sound) return;
             addNodes([makeNode({ kind:"media", media:"audio", title:sound.name[zh ? "zh" : "en"], mime:"audio/wav", soundId:sound.id, url:sound.url }, viewCenter())]);
             setPanel(null);
+          }} />}
+        {runHistoryNode && isGen(runHistoryNode.data) && <CanvasRunHistory key={runHistoryNode.id} data={runHistoryNode.data} zh={zh} canvasFetch={canvasFetch}
+          onClose={() => setRunHistoryNodeId(null)} onChoose={(record, index, urls) => {
+            const current = nodesRef.current.find((node) => node.id === runHistoryNode.id)?.data;
+            if (!current || !isGen(current)) return;
+            const chosen = activateGenerationRecord(current, record, index, urls);
+            if (!chosen) return;
+            patch(runHistoryNode.id, chosen);
+            setRunHistoryNodeId(null);
+            void saveRemote();
           }} />}
         {panel === "locate" ? (
           <NodeSearch

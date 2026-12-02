@@ -89,8 +89,8 @@ export function NodeSearch({ zh, nodes, onClose, onPick }: { zh: boolean; nodes:
           return (
             <button key={node.id} type="button" aria-current={index === active ? "true" : undefined} className={index === active ? "is-active" : ""} onClick={() => onPick(node)}>
               <Icon className="h-4 w-4" aria-hidden="true" />
-              <span>{data.title || KIND_LABEL[data.kind][zh ? "zh" : "en"]}</span>
-              <em>{(data.prompt || data.text || "").slice(0, 60)}</em>
+              <span title={data.title || KIND_LABEL[data.kind][zh ? "zh" : "en"]}>{data.title || KIND_LABEL[data.kind][zh ? "zh" : "en"]}</span>
+              <em title={data.prompt || data.text || ""}>{data.prompt || data.text || ""}</em>
             </button>
           );
         }) : <p className="nc-muted">{zh ? "没有匹配的节点" : "No matching nodes"}</p>}
