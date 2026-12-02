@@ -35,6 +35,8 @@ import {
   runLoop,
   runWatch,
   uploaderLabel,
+  versionForCf,
+  wrongNumbering,
 } from "./cf-deploy-watch.mjs";
 
 const fail = [];
@@ -262,6 +264,53 @@ for (const scenario of ["dropped", "resynced"]) {
   posted.length = 0;
   const again = await runWatch({ env, fetchImpl, log: () => {} });
   check(again.sent === 0 && posted.length === 0, `${scenario}: next run sends nothing again`);
+}
+
+
+// ---- numbering tied to Cloudflare numbers, one correction for old state ----
+check(versionForCf(372) === "1.23" && versionForCf(357) === "1.8" && versionForCf(377) === "1.28" && versionForCf(355) === "1.6", "version follows Cloudflare number (#372 = v1.23)");
+check(versionForCf(354) === null && versionForCf(undefined) === null, "no derived version before #355");
+{
+  const w = wrongNumbering({ lastVersion: "1.10", lastCfNumber: 375 });
+  check(w && w.wrongFrom === "1.8" && w.wrongTo === "1.10" && w.rightFrom === "1.24" && w.rightTo === "1.26", "wrong cards v1.8–v1.10 = v1.24–v1.26");
+  check(wrongNumbering({ lastVersion: "1.7", lastCfNumber: 356 }) === null, "no wrong cards before #373");
+}
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pvn-fix-"));
+  const stateFile = path.join(dir, "state.json");
+  fs.writeFileSync(stateFile, JSON.stringify({ lastDeploymentId: "d-375", lastVersion: "1.10", lastCfNumber: 375, maxCfNumber: 375, lastCommitSha: "" }));
+  const posted = [];
+  const at = (n) => new Date(Date.UTC(2026, 11, 2, 0, n - 350)).toISOString();
+  const ver = (n) => ({ id: `ver-${n}-xxxx`, number: n, metadata: { created_on: at(n), source: "wrangler", author_email: "p@example.com" }, annotations: {} });
+  const dep = (n) => ({ id: `d-${n}`, created_on: at(n), source: "wrangler", versions: [{ version_id: `ver-${n}-xxxx`, percentage: 100 }] });
+  const fetchImpl = async (url, init = {}) => {
+    const u = String(url);
+    if (u.endsWith("/deployments")) return jsonResponse({ result: { deployments: [dep(377), dep(376), dep(375)] } });
+    if (u.includes("/versions?")) {
+      const items = [];
+      for (let n = 377; n >= 350; n -= 1) items.push(ver(n));
+      return jsonResponse({ result: { items } });
+    }
+    const m = u.match(/\/versions\/ver-(\d+)-/);
+    if (m) return jsonResponse({ result: ver(Number(m[1])) });
+    if (u.startsWith("https://open.feishu.cn/")) {
+      posted.push(JSON.parse(init.body));
+      return jsonResponse({ code: 0 });
+    }
+    return jsonResponse({ message: "not found" }, 404);
+  };
+  const env = { CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ACCOUNT_ID: "acc", FEISHU_WEBHOOK_URL: HOOK_A, PREVIEW_STATE_FILE: stateFile };
+  const res = await runWatch({ env, fetchImpl, log: () => {} });
+  const titles = posted.map((p) => p.card.header.title.content);
+  const first = JSON.stringify(posted[0] || {});
+  check(res.sent === 3 && titles[0] === "预览站补发与更正 · v1.8–v1.26", `correction card first: ${titles[0]}`);
+  check(first.includes("v1.8–v1.10") && first.includes("v1.24–v1.26") && first.includes("#357") && first.includes("#375") && !first.includes("#356") && !first.includes("p@example.com"), "correction card names the wrong cards and lists #357–#375");
+  check(titles[1].endsWith("v1.27") && titles[2].endsWith("v1.28"), `newer deployments follow with v1.27, v1.28: ${titles.slice(1).join(" / ")}`);
+  const state = JSON.parse(fs.readFileSync(stateFile, "utf8"));
+  check(state.lastVersion === "1.28" && state.lastCfNumber === 377 && state.numberingRev === 2, "state at v1.28 / #377, corrected");
+  posted.length = 0;
+  const again = await runWatch({ env, fetchImpl, log: () => {} });
+  check(again.sent === 0 && posted.length === 0, "correction sent only once");
 }
 
 // ---- loop mode ----

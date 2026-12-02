@@ -13,7 +13,9 @@
  *   PREVIEW_STATE_FILE      where the last notified deployment is remembered (default .preview-version-state/state.json)
  *   LLM_BASE_URL / LLM_MODEL / LLM_API_KEY   optional Chinese rewrite of the change list
  *
- * Version numbers: vX.Y, Y + 1 for every deployment that goes live (see SEED for the starting point).
+ * Version numbers: vX.Y tied to the Cloudflare version number (see VERSION_ANCHOR): #372 = v1.23,
+ * #373 = v1.24 and so on, the same numbering as preview-versions/CHANGELOG.md. Numbering never drifts,
+ * even if a run is cancelled or the saved state is lost.
  * Uploaders are shown as GitHub usernames or repository names, never as emails.
  */
 import fs from "node:fs";
@@ -46,6 +48,33 @@ export const SEED = {
   maxCfNumber: 354,
   commitSha: "",
 };
+
+/** Cloudflare #372 is v1.23; every later Cloudflare version number adds 1 (valid from #355 = v1.6). */
+export const VERSION_ANCHOR = { cfNumber: 372, version: "1.23", validFrom: 355 };
+/** State written before numbering was tied to Cloudflare numbers gets one correction card. */
+export const NUMBERING_REV = 2;
+/** First Cloudflare number the correction card lists (#357 = v1.8, the first version never announced). */
+export const CORRECTION_FROM_CF = 357;
+
+/** Cards the old numbering already sent (after #372) under the wrong vX.Y, for the correction note. */
+export function wrongNumbering(state) {
+  const count = Number(state.lastCfNumber) - VERSION_ANCHOR.cfNumber;
+  if (!(count > 0) || !state.lastVersion) return null;
+  const [major, minor] = String(state.lastVersion).split(".").map((x) => Number.parseInt(x, 10) || 0);
+  const wrongFrom = `${major}.${minor - count + 1}`;
+  const wrongTo = `${major}.${minor}`;
+  const rightFrom = versionForCf(VERSION_ANCHOR.cfNumber + 1);
+  const rightTo = versionForCf(state.lastCfNumber);
+  if (wrongTo === rightTo) return null;
+  return { wrongFrom, wrongTo, rightFrom, rightTo, count };
+}
+
+export function versionForCf(cfNumber, anchor = VERSION_ANCHOR) {
+  const n = Number(cfNumber);
+  if (!Number.isFinite(n) || n <= 0 || n < anchor.validFrom) return null;
+  const [major, minor] = anchor.version.split(".").map((x) => Number.parseInt(x, 10) || 0);
+  return `${major}.${minor + (n - anchor.cfNumber)}`;
+}
 
 const CF_API = "https://api.cloudflare.com/client/v4";
 const GH_API = "https://api.github.com";
@@ -249,6 +278,7 @@ export function seedState(seed = SEED) {
     lastCfNumber: seed.cfNumber,
     maxCfNumber: seed.maxCfNumber || seed.cfNumber,
     lastCommitSha: seed.commitSha || "",
+    numberingRev: NUMBERING_REV,
   };
 }
 
@@ -278,8 +308,9 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
     ? await getVersion(anchor.versionId, { env, fetchImpl, config }).catch(() => null)
     : null;
   const anchorNumber = Number(anchorVersion?.number) || 0;
-  if (pending === null || (state.lastCfNumber && anchorNumber > state.lastCfNumber)) {
-    const from = Number(state.lastCfNumber) || 0;
+  const needsCorrection = state.numberingRev !== NUMBERING_REV && Number(state.lastCfNumber) >= CORRECTION_FROM_CF;
+  if (needsCorrection || pending === null || (state.lastCfNumber && anchorNumber > state.lastCfNumber)) {
+    const from = needsCorrection ? CORRECTION_FROM_CF - 1 : Number(state.lastCfNumber) || 0;
     const missed = from
       ? (await listVersions({ env, fetchImpl, config }))
           .filter((v) => Number(v.number) > from && Number(v.number) <= anchorNumber)
@@ -288,7 +319,7 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
     if (missed.length) {
       let ver = state.lastVersion;
       const items = missed.map((v) => {
-        ver = nextVersion(ver);
+        ver = versionForCf(v.number) || nextVersion(ver);
         return {
           version: ver,
           cfNumber: Number(v.number),
@@ -302,6 +333,7 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
         toVersion: items[items.length - 1].version,
         items,
         siteUrl: config.siteUrl,
+        correction: needsCorrection ? wrongNumbering(state) : null,
       });
       const result = await postFeishuWebhook(card, { env, fetchImpl });
       if (result.skipped) {
@@ -316,14 +348,21 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
         lastCfNumber: anchorNumber,
         maxCfNumber: Math.max(state.maxCfNumber || 0, anchorNumber),
         lastCommitSha: "",
+        numberingRev: NUMBERING_REV,
       };
       writeState(stateFile, state);
-      const message = `已补发 v${items[0].version}–v${ver}（Cloudflare #${items[0].cfNumber}–#${anchorNumber}，共 ${items.length} 个）`;
+      const message = `${needsCorrection ? "已更正并补发" : "已补发"} v${items[0].version}–v${ver}（Cloudflare #${items[0].cfNumber}–#${anchorNumber}，共 ${items.length} 个）`;
       log(message);
       annotate(env, message);
     } else if (pending === null) {
       log(`上次登记的部署已不在列表里，从最新部署 ${anchor.id.slice(0, 8)} 重新开始计数（版本号保持 v${state.lastVersion}）`);
-      state = { ...state, lastDeploymentId: anchor.id, lastCfNumber: anchorNumber || state.lastCfNumber };
+      state = {
+        ...state,
+        lastDeploymentId: anchor.id,
+        lastCfNumber: anchorNumber || state.lastCfNumber,
+        lastVersion: versionForCf(anchorNumber) || state.lastVersion,
+        numberingRev: NUMBERING_REV,
+      };
       writeState(stateFile, state);
     }
     if (pending === null) pending = [];
@@ -333,7 +372,7 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
     const version = await getVersion(deployment.versionId, { env, fetchImpl, config });
     const cfNumber = Number(version?.number) || null;
     const { kind, rollback, sha } = classifyDeployment(deployment, version, state);
-    const nextVer = nextVersion(state.lastVersion);
+    const nextVer = versionForCf(cfNumber) || nextVersion(state.lastVersion);
 
     let git = null;
     if (sha) git = await gitChanges({ sha, previousSha: rollback ? "" : state.lastCommitSha, env, fetchImpl, config });
@@ -394,6 +433,7 @@ export async function runWatch({ env = process.env, fetchImpl = globalThis.fetch
       lastCfNumber: cfNumber,
       maxCfNumber: Math.max(state.maxCfNumber || 0, cfNumber || 0),
       lastCommitSha: git?.sha || (effectiveKind === "git" ? state.lastCommitSha : ""),
+      numberingRev: NUMBERING_REV,
     };
     writeState(stateFile, state);
     log(`已发送 v${nextVer}（Cloudflare #${cfNumber ?? "?"}，${effectiveKind}）`);
