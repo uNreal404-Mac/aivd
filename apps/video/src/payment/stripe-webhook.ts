@@ -17,6 +17,9 @@ export type GrantCreditsOnce = (args: {
   orderNo: string;
   userId: string;
   productId: string;
+  /** What Stripe charged, in the smallest currency unit, for the revenue figures. */
+  amountCents?: number | null;
+  currency?: string | null;
 }) => Promise<"granted" | "duplicate" | "unknown_product">;
 
 /**
@@ -30,6 +33,9 @@ export type RevokeCreditsForOrder = (args: {
   revokeOrderNo: string;
   ratio: number;
   reason: "refund" | "dispute";
+  /** Refunded (or disputed) total so far, in the smallest currency unit, for the revenue figures. */
+  refundedCents?: number | null;
+  currency?: string | null;
 }) => Promise<"revoked" | "duplicate" | "not_found" | "nothing_to_revoke">;
 
 /**
@@ -119,6 +125,8 @@ async function grantForCheckoutSession(
     orderNo: `stripe_${session.id}`,
     userId,
     productId,
+    amountCents: session.amount_total,
+    currency: session.currency,
   });
 
   // A subscription checkout links the account to its Stripe customer. The
@@ -260,6 +268,8 @@ async function processEvent(
         orderNo: `stripe_${event.id}`,
         userId,
         productId,
+        amountCents: invoice.amount_paid,
+        currency: invoice.currency,
       });
 
       return { status: 200, body: { received: true, result } };
@@ -298,6 +308,8 @@ async function processEvent(
         revokeOrderNo: `stripe_refund_${event.id}`,
         ratio,
         reason: "refund",
+        refundedCents: charge.amount_refunded,
+        currency: charge.currency,
       });
 
       return { status: 200, body: { received: true, result } };
@@ -334,6 +346,8 @@ async function processEvent(
         revokeOrderNo: `stripe_dispute_${dispute.id}`,
         ratio: 1,
         reason: "dispute",
+        refundedCents: dispute.amount,
+        currency: dispute.currency,
       });
 
       return { status: 200, body: { received: true, result } };

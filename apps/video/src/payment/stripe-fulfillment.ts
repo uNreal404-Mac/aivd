@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { getProductById, getProductExpiryDays } from "@/config/credits";
 import { db, stripeWebhookEvents } from "@/db";
 import { bonusOrderNo, hasPaidBefore, launchBonusCredits } from "@/payment/offers";
+import { recordPaymentCompleted, recordPaymentRefunded } from "@/lib/revenue-events";
 import { CreditTransType, creditService } from "@/services/credit";
 
 import type {
@@ -26,6 +27,8 @@ export const grantCreditsOnce: GrantCreditsOnce = async ({
   orderNo,
   userId,
   productId,
+  amountCents,
+  currency,
 }) => {
   const product = getProductById(productId);
   if (!product) {
@@ -47,7 +50,16 @@ export const grantCreditsOnce: GrantCreditsOnce = async ({
   // Launch offer: extra credits on an account's first payment. The bonus has
   // its own order number, so a redelivered webhook cannot grant it twice.
   const bonus = launchBonusCredits(product);
-  if (bonus > 0 && !(await hasPaidBefore(userId, orderNo))) {
+  const firstPurchase = !(await hasPaidBefore(userId, orderNo));
+  if (result.created) {
+    await recordPaymentCompleted({
+      orderNo, userId, productId: product.id, productType: product.type,
+      amountCents: amountCents ?? product.price.amount,
+      currency: currency ?? product.price.currency,
+      firstPurchase, provider: "stripe", estimated: amountCents == null,
+    });
+  }
+  if (bonus > 0 && firstPurchase) {
     await creditService.recharge({
       userId,
       credits: bonus,
@@ -70,6 +82,8 @@ export const revokeCreditsForOrder: RevokeCreditsForOrder = async ({
   revokeOrderNo,
   ratio,
   reason,
+  refundedCents,
+  currency,
 }) => {
   const result = await creditService.revokeForOrder({
     orderNo,
@@ -85,6 +99,11 @@ export const revokeCreditsForOrder: RevokeCreditsForOrder = async ({
     ratio,
     remark: `Stripe ${reason}: launch bonus of ${orderNo}`,
   });
+  if (refundedCents != null && result.status !== "not_found") {
+    await recordPaymentRefunded({
+      orderNo, refundKey: revokeOrderNo, refundedCents, currency: currency ?? "usd", reason,
+    });
+  }
   return result.status;
 };
 

@@ -23,6 +23,8 @@ export function sanitizeAnalyticsProperties(input: unknown): Record<string, stri
   return result;
 }
 
+import { attributionProperties } from "@/lib/analytics-attribution";
+
 export async function recordAnalyticsEvent(input: {
   name: AnalyticsEvent; userId?: string | null; anonymousId?: string | null; eventKey?: string | null; properties?: unknown;
 }): Promise<void> {
@@ -30,5 +32,5 @@ export async function recordAnalyticsEvent(input: {
     INSERT OR IGNORE INTO analytics_events (event_name, anonymous_id, user_id, event_key, properties)
     VALUES (?, ?, ?, ?, ?)
   `).bind(input.name, input.anonymousId ?? null, input.userId ?? null, input.eventKey ?? null,
-    JSON.stringify(sanitizeAnalyticsProperties(input.properties))).run();
+    JSON.stringify({ ...sanitizeAnalyticsProperties(input.properties), ...attributionProperties(input.name, input.properties) })).run();
 }

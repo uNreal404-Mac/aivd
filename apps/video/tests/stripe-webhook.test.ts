@@ -554,6 +554,8 @@ describe("handleStripeWebhook refunds and disputes", () => {
         revokeOrderNo: "stripe_refund_evt_refund_full",
         ratio: 1,
         reason: "refund",
+        refundedCents: 1000,
+        currency: undefined,
       },
     ]);
   });
@@ -579,6 +581,8 @@ describe("handleStripeWebhook refunds and disputes", () => {
       revokeOrderNo: "stripe_refund_evt_refund_half",
       ratio: 0.5,
       reason: "refund",
+      refundedCents: 500,
+      currency: undefined,
     });
   });
 
