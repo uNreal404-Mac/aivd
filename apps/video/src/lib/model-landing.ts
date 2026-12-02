@@ -2,16 +2,16 @@
 // page comes from data the site already has — the nav lineup, what each model
 // accepts (studio and KIE options), the credit calculator and the sample
 // library — plus the hand-written copy in model-seo.ts where it exists.
-import { getMarketModel, marketCredits, type MarketModel } from "@/ai/kie-market";
+import { getMarketModel, isMarketModelAvailable, marketCredits, type MarketModel } from "@/ai/kie-market";
 import { STUDIO_MODELS, estimateCredits } from "@/lib/ai-video-studio";
 import { MEDIA, SAMPLE_PROMPTS, type Bi, type ShowMedia } from "@/lib/home-showcase";
 import { MODEL_EDITORIAL } from "@/lib/model-editorial";
 import { MODEL_SEO, type ModelSeoEntry } from "@/lib/model-seo";
 import { planCostRange } from "@/lib/pricing-offers";
 import {
-  NAV_AUDIO_MODELS,
-  NAV_IMAGE_MODELS,
-  NAV_VIDEO_MODELS,
+  ALL_NAV_AUDIO_MODELS,
+  ALL_NAV_IMAGE_MODELS,
+  ALL_NAV_VIDEO_MODELS,
   navModelHref,
   type NavModel,
   type NavModelKind,
@@ -45,6 +45,8 @@ export function landingSlug(name: string): string {
 const LIVE_VIDEO = new Set(STUDIO_MODELS.filter((model) => model.available).map((model) => model.id));
 
 function isLive(kind: NavModelKind, id: string): boolean {
+  // A model hidden while SandBase lacks it keeps its page, shown as not open.
+  if (!isMarketModelAvailable(id)) return false;
   if (kind === "video") return LIVE_VIDEO.has(id) || Boolean(getMarketModel(id));
   return Boolean(getMarketModel(id));
 }
@@ -67,11 +69,11 @@ function fromNav(kind: NavModelKind, model: NavModel): LandingModel {
 }
 
 export const LANDING_MODELS: LandingModel[] = [
-  ...NAV_VIDEO_MODELS.map((model) => fromNav("video", model)),
-  ...NAV_IMAGE_MODELS.map((model) => fromNav("image", model)),
-  ...NAV_AUDIO_MODELS.map((model) => fromNav("audio", model)),
+  ...ALL_NAV_VIDEO_MODELS.map((model) => fromNav("video", model)),
+  ...ALL_NAV_IMAGE_MODELS.map((model) => fromNav("image", model)),
+  ...ALL_NAV_AUDIO_MODELS.map((model) => fromNav("audio", model)),
   // Older pages that still have links in the wild; shown as coming soon.
-  ...MODEL_SEO.filter((entry) => !NAV_VIDEO_MODELS.some((model) => landingSlug(model.name) === entry.slug)).map(
+  ...MODEL_SEO.filter((entry) => !ALL_NAV_VIDEO_MODELS.some((model) => landingSlug(model.name) === entry.slug)).map(
     (entry): LandingModel => ({
       slug: entry.slug,
       id: entry.modelId,
