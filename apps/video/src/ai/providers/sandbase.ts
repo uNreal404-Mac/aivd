@@ -1,4 +1,5 @@
 import { ProviderRejectedError, type AIVideoProvider, type VideoGenerationParams, type VideoTaskResponse } from "../types";
+import { getProviderConfig, getProviderModelId, transformParamsForProvider } from "../model-mapping";
 
 /**
  * SandBase unified Run API (https://www.sandbase.ai/openapi.json).
@@ -11,8 +12,8 @@ import { ProviderRejectedError, type AIVideoProvider, type VideoGenerationParams
  * copied, and a completed response without `outputs` means "not transferred
  * yet", so both stay pending here. Failed runs are not charged by SandBase.
  *
- * Only market models with `provider: "sandbase"` use this (Midjourney today);
- * they are submitted through createSandbaseRun(), not createTask().
+ * Market models with `provider: "sandbase"` are submitted through
+ * createSandbaseRun(); the legacy-mapped Veo 3.1 and Wan 2.6 use createTask().
  */
 export const SANDBASE_BASE_URL = "https://api.sandbase.ai";
 
@@ -92,8 +93,16 @@ export class SandbaseProvider implements AIVideoProvider {
 
   constructor(private apiKey: string) {}
 
-  async createTask(_params: VideoGenerationParams): Promise<VideoTaskResponse> {
-    throw new Error("SandBase models are submitted through createSandbaseRun()");
+  /** Legacy-mapped models (Veo 3.1, Wan 2.6); market models use createSandbaseRun(). */
+  async createTask(params: VideoGenerationParams): Promise<VideoTaskResponse> {
+    const internalModelId = params.model ?? "";
+    if (!getProviderConfig(internalModelId, "sandbase")?.supported) {
+      throw new ProviderRejectedError(`Model ${internalModelId} is not available on SandBase`);
+    }
+    const model = getProviderModelId(internalModelId, "sandbase", params);
+    const input = transformParamsForProvider(internalModelId, "sandbase", params);
+    const taskId = await createSandbaseRun({ model, input }, params.callbackUrl, this.apiKey);
+    return { taskId, provider: "sandbase", status: "pending" };
   }
 
   async getTaskStatus(taskId: string): Promise<VideoTaskResponse> {

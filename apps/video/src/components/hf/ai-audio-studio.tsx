@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { ChevronRight, Info, RotateCcw, SlidersHorizontal, Sparkles } from "lucide-react";
-import { getMarketModel, marketCredits, marketModelsOf } from "@/ai/kie-market";
+import { getMarketModel, isMarketModelAvailable, marketCredits, marketModelsOf } from "@/ai/kie-market";
 import { usePromptDraft } from "@/hooks/use-prompt-draft";
 import { useCreditReturnDraft } from "@/hooks/use-credit-return-draft";
 import { usePresence } from "@/hooks/use-presence";
@@ -19,6 +19,7 @@ import {
   MODE_PARAMS,
   MODES,
   type Mode,
+  modeAvailable,
   MUSIC_STYLE_CHIPS,
   SFX_QUICK_IDEAS,
   SPEED_MAX,
@@ -93,11 +94,13 @@ function AiAudioStudioForm({
   const earlierKey = `aivd:draft:${draftScope}:earlier`;
   const zh = locale.toLowerCase().startsWith("zh");
   const signIn = useSigninModal();
-  const initialModel = getMarketModel(initialModelId || (initialVoiceMode === "effects" ? "suno-sounds" : ""));
-  const startMode: Mode =
+  const requestedModel = getMarketModel(initialModelId || (initialVoiceMode === "effects" ? "suno-sounds" : ""));
+  const initialModel = requestedModel && isMarketModelAvailable(requestedModel.id) ? requestedModel : undefined;
+  const requestedMode: Mode =
     initialModel?.kind === "audio"
       ? ((Object.keys(MODE_MODELS) as Mode[]).find((key) => MODE_MODELS[key].includes(initialModel.id)) ?? "tts")
       : (Object.hasOwn(MODE_PARAMS, initialVoiceMode) ? MODE_PARAMS[initialVoiceMode] : "tts");
+  const startMode: Mode = modeAvailable(requestedMode) ? requestedMode : "tts";
   const [mode, setMode] = useState<Mode>(startMode);
   const [modelId, setModelId] = useState(
     initialModel?.kind === "audio" ? initialModel.id : (MODE_MODELS[startMode][0] ?? AUDIO_MODELS[0].id),
@@ -213,9 +216,9 @@ function AiAudioStudioForm({
   }, [jobs.length]);
   const [localTool, setLocalTool] = useState<LocalVoiceTool | null>(initialVoiceMode === "change" || initialVoiceMode === "change-voice" ? "change-voice" : initialVoiceMode === "translate" ? "translate" : null);
   useCreditReturnDraft(draftScope, () => ({ mode, localTool, modelId, voice, script, detail, tab, speed, voiceSettings, instrumental, customMode }), (saved) => {
-    if (MODES.includes(saved.mode as Mode)) setMode(saved.mode as Mode);
+    if (MODES.includes(saved.mode as Mode) && modeAvailable(saved.mode as Mode)) setMode(saved.mode as Mode);
     if (saved.localTool === "change-voice" || saved.localTool === "translate" || saved.localTool === null) setLocalTool(saved.localTool);
-    if (getMarketModel(saved.modelId)?.kind === "audio") setModelId(saved.modelId);
+    if (getMarketModel(saved.modelId)?.kind === "audio" && isMarketModelAvailable(saved.modelId)) setModelId(saved.modelId);
     const savedModel = getMarketModel(saved.modelId);
     const savedVoices = savedModel?.options.voices ?? [];
     setVoice(savedVoices.find((item) => item.id === saved.voice)?.id ?? savedVoices.find((item) => item.name === saved.voice)?.id ?? saved.voice ?? "");
@@ -278,6 +281,7 @@ function AiAudioStudioForm({
   };
 
   const chooseMode = (next: Mode) => {
+    if (!modeAvailable(next)) return;
     preview.stopAll();
     setLocalTool(null);
     setMode(next);
@@ -296,6 +300,7 @@ function AiAudioStudioForm({
   };
 
   const applyShowcasePreset = (item: AudioShowcaseItem) => {
+    if (!isMarketModelAvailable(item.modelId)) return;
     setLocalTool(null);
     setMode(item.mode);
     chooseModel(item.modelId);

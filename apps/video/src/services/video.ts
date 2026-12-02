@@ -26,7 +26,7 @@ import { emitVideoEvent } from "@/lib/video-events";
 import { ApiError } from "@/lib/api/error";
 import { getConfiguredAIProvider, getProviderApiKey } from "@/ai/provider-config";
 import { createSandbaseRun } from "@/ai/providers/sandbase";
-import { allowedDuration, createMarketTask, getMarketModel, imageResolution, marketCredits, supportsSingleImageReference, type MarketRequest } from "@/ai/kie-market";
+import { allowedDuration, createMarketTask, getMarketModel, imageResolution, isMarketModelAvailable, marketCredits, supportsSingleImageReference, type MarketRequest } from "@/ai/kie-market";
 import { imageOutputCount } from "@/lib/image-output-count";
 import { WAN_REFERENCE_MAX_BYTES, WAN_REFERENCE_MAX_FILES, isWanVideoMime } from "@/lib/wan-video-references";
 import { assertWithinConcurrencyLimit } from "@/lib/plan-limits";
@@ -381,7 +381,7 @@ export class VideoService {
     }
 
     const actualProvider = configuredProvider || modelConfig.provider;
-    if (videoKeys.length && actualProvider !== "kie") {
+    if (videoKeys.length && actualProvider !== "kie" && actualProvider !== "sandbase") {
       throw new ApiError("Video reference inputs require the KIE Wan 2.6 model.", 400, { code: "MODE_NOT_SUPPORTED" });
     }
     if (!isModelModeSupported(params.model, actualProvider, resolvedMode)) {
@@ -699,6 +699,9 @@ export class VideoService {
     const model = getMarketModel(params.model);
     if (!model) {
       throw new ApiError(`Unsupported model: ${params.model}`, 400, { code: "UNSUPPORTED_MODEL", model: params.model });
+    }
+    if (!isMarketModelAvailable(model.id)) {
+      throw new ApiError("This model is temporarily unavailable.", 400, { code: "MODEL_UNAVAILABLE", model: params.model });
     }
     if (params.outputFormat && !model.options.outputFormats?.includes(params.outputFormat)) {
       throw new ApiError("This model does not support the selected output format.", 400, { code: "INVALID_VIDEO_OPTIONS" });

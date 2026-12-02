@@ -3,6 +3,7 @@
 // in our KIE catalogue links with its catalogue id; the rest use a slug, open
 // the matching studio pre-selected, and show as coming soon there.
 import { IMAGE_CATALOG, VIDEO_CATALOG } from "@/lib/kie-model-catalog";
+import { isMarketModelAvailable } from "@/ai/kie-market";
 
 export type NavModelKind = "image" | "video" | "audio";
 
@@ -38,7 +39,7 @@ export const NAV_VIDEO_MODELS: NavModel[] = [
   m("grok-imagine/text-to-video", "Grok Imagine", "从文字或图片快速生成实惠视频", "Fast, affordable video from text or an image"),
   m("grok-imagine-1-5", "Grok Imagine 1.5", "以一张图片为起点，音画同步的电影级视频", "Cinematic video with synced sound from a start image"),
   m("happyhorse-1-1", "HappyHorse 1.1", "风格鲜明的趣味短视频", "Playful short clips with a strong style"),
-];
+].filter((item) => isMarketModelAvailable(item.id));
 
 export const NAV_IMAGE_MODELS: NavModel[] = [
   m("seedream-5-5", "Seedream 5.5", "智能图像生成，支持透明背景", "Smart image generation with transparent backgrounds", "new"),
@@ -52,7 +53,7 @@ export const NAV_IMAGE_MODELS: NavModel[] = [
   m("nano-banana-pro", "Nano Banana Pro", "出色的 4K 图像模型", "An excellent 4K image model", "hot"),
   m("flux3/klein-text-to-image", "FLUX 3 Image", "Black Forest Labs 打造的新一代图片生成与编辑", "Black Forest Labs' latest generation and editing"),
   m("grok-imagine-image-2-0/text-to-image", "Grok Imagine 2.0", "xAI 出品的高分辨率图像生成", "High-resolution images from xAI"),
-];
+].filter((item) => isMarketModelAvailable(item.id));
 
 export const NAV_AUDIO_MODELS: NavModel[] = [
   m("elevenlabs-v3", "Eleven v3", "富有表现力的情绪化配音", "Expressive, emotional voiceover", "new"),
@@ -62,7 +63,7 @@ export const NAV_AUDIO_MODELS: NavModel[] = [
   m("suno-music", "Suno V6", "一句话生成完整歌曲", "A full song from one line", "hot"),
   m("suno-sounds", "Suno Sounds", "用文字生成音效和氛围声", "Sound effects and ambience from text"),
   m("suno-speech", "Suno Speech", "描述场景，生成带情绪的人声", "Describe a scene, get an expressive voice"),
-];
+].filter((item) => isMarketModelAvailable(item.id));
 
 const LISTS: Record<NavModelKind, NavModel[]> = {
   image: NAV_IMAGE_MODELS,

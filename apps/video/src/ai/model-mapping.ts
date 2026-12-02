@@ -317,6 +317,87 @@ function apimartParamsTransformer(
 // Model Mappings
 // ============================================================================
 
+// ---------------------------------------------------------------------------
+// SandBase (unified Run API, flat fields). The transformer returns the full
+// run body without `model`; providerModelId picks the endpoint. Fields from
+// each model's page on sandbase.ai, read 2026-12-02.
+// ---------------------------------------------------------------------------
+
+function sandboxImageUrls(params: Record<string, any>): string[] {
+  return Array.isArray(params.imageUrls) && params.imageUrls.length
+    ? params.imageUrls
+    : params.imageUrl
+      ? [params.imageUrl]
+      : [];
+}
+
+/** Veo 3.1 Quality for high / 1080p / 4k (as on KIE), Fast otherwise. */
+export function sandbaseVeoIsQuality(quality: unknown): boolean {
+  const value = String(quality ?? "").trim().toLowerCase();
+  return value === "high" || value === "1080p" || value === "4k";
+}
+
+function sandbaseVeoModelId(params: Record<string, any>): string {
+  const base = sandbaseVeoIsQuality(params.quality) ? "google/veo3.1" : "google/veo3.1/fast";
+  const images = sandboxImageUrls(params);
+  if (params.mode === "frames-to-video" && images.length >= 2) return `${base}/first-last-frame-to-video`;
+  if (params.mode === "reference-to-video" && images.length) return `${base}/reference-to-video`;
+  if (images.length) return `${base}/image-to-video`;
+  return `${base}/text-to-video`;
+}
+
+function sandbaseVeoParams(_id: string, params: Record<string, any>): Record<string, any> {
+  const images = sandboxImageUrls(params);
+  const model = sandbaseVeoModelId(params);
+  const input: Record<string, any> = {
+    prompt: params.prompt,
+    duration: 8,
+    resolution: sandbaseVeoIsQuality(params.quality) ? "1080p" : "720p",
+    aspect_ratio: params.aspectRatio === "9:16" ? "9:16" : "16:9",
+    generate_audio: params.generateAudio ?? true,
+  };
+  if (model.endsWith("/first-last-frame-to-video")) Object.assign(input, { image: images[0], end_image: images[1] });
+  else if (model.endsWith("/reference-to-video")) input.images = images.slice(0, 3);
+  else if (model.endsWith("/image-to-video")) input.image = images[0];
+  return input;
+}
+
+/** Wan 2.6 on SandBase renders 5 or 10 seconds. */
+export function sandbaseWan26Duration(duration: unknown): 5 | 10 {
+  return Number(duration) > 5 ? 10 : 5;
+}
+/** As on KIE: anything not explicitly 720p is 1080p. */
+export function sandbaseWan26Resolution(quality: unknown): "720p" | "1080p" {
+  const value = String(quality ?? "").trim().toLowerCase();
+  return value === "720p" || value === "standard" ? "720p" : "1080p";
+}
+
+function sandbaseWan26ModelId(params: Record<string, any>): string {
+  if (params.mode === "reference-to-video" || params.videoUrls?.length) return "alibaba/wan/2.6/reference-to-video";
+  return sandboxImageUrls(params).length ? "alibaba/wan/2.6/image-to-video" : "alibaba/wan/2.6/text-to-video";
+}
+
+function sandbaseWan26Params(_id: string, params: Record<string, any>): Record<string, any> {
+  const images = sandboxImageUrls(params);
+  const model = sandbaseWan26ModelId(params);
+  const input: Record<string, any> = {
+    prompt: params.prompt,
+    duration: sandbaseWan26Duration(params.duration),
+    resolution: sandbaseWan26Resolution(params.quality),
+  };
+  const aspects = ["1:1", "4:3", "3:4", "16:9", "9:16"];
+  if (model.endsWith("/reference-to-video")) {
+    if (images.length) input.images = images;
+    if (params.videoUrls?.length) input.videos = params.videoUrls;
+    if (!params.videoUrls?.length && aspects.includes(params.aspectRatio)) input.aspect_ratio = params.aspectRatio;
+  } else if (model.endsWith("/image-to-video")) {
+    input.image = images[0];
+  } else {
+    input.aspect_ratio = aspects.includes(params.aspectRatio) ? params.aspectRatio : "16:9";
+  }
+  return input;
+}
+
 export const MODEL_MAPPINGS: Record<string, ModelMapping> = {
   // -------------------------------------------------------------------------
   // Sora 2
@@ -374,6 +455,11 @@ export const MODEL_MAPPINGS: Record<string, ModelMapping> = {
         supported: true,
         transformParams: kieParamsTransformer,
       },
+      sandbase: {
+        providerModelId: sandbaseWan26ModelId,
+        supported: true,
+        transformParams: sandbaseWan26Params,
+      },
     },
   },
 
@@ -428,6 +514,11 @@ export const MODEL_MAPPINGS: Record<string, ModelMapping> = {
 
           return result;
         },
+      },
+      sandbase: {
+        providerModelId: sandbaseVeoModelId,
+        supported: true,
+        transformParams: sandbaseVeoParams,
       },
     },
   },
@@ -499,10 +590,17 @@ const MODEL_MODE_SUPPORT: Record<
   "wan2.6": {
     evolink: ["text-to-video", "image-to-video", "reference-to-video"],
     kie: ["text-to-video", "image-to-video", "reference-to-video"],
+    sandbase: ["text-to-video", "image-to-video", "reference-to-video"],
   },
   "veo-3.1": {
     evolink: ["text-to-video", "image-to-video"],
     kie: [
+      "text-to-video",
+      "image-to-video",
+      "reference-to-video",
+      "frames-to-video",
+    ],
+    sandbase: [
       "text-to-video",
       "image-to-video",
       "reference-to-video",
