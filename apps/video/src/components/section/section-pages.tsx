@@ -173,7 +173,7 @@ export function VideoSectionPage({ lang, models, initialPrompt }: { lang: string
     <div className="sp-page">
       <div className="sp-glow" aria-hidden="true" />
       <section className="sp-hero">
-        <h1 className="sp-title">{zh ? "用 AI 将任何视频创意变为现实" : "Turn any video idea into reality with AI"}</h1>
+        <h1 className="sp-title">{zh ? "AI 视频制作：将任何视频创意变为现实" : "AI Video Maker: turn any video idea into reality"}</h1>
         <HomeGenerator lang={lang} models={models} onModelChange={noop} preset={preset} initialKind="video" initialPrompt={initialPrompt} hideKindTabs />
       </section>
       <TemplateRow lang={lang} onUse={applyTemplate} />

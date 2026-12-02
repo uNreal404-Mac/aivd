@@ -496,7 +496,8 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
             {primaryDropdowns.filter((menu) => menu.id === "video").map((menu) => (
               <Link
                 key={menu.id}
-                href={href("/ai/video")}
+                // The landing page with the same studio; /ai/video points its canonical there.
+                href={href("/text-to-video")}
                 aria-expanded={open === menu.id}
                 aria-haspopup="true"
                 onFocus={(event) => openNow(menu.id, event.currentTarget)}
