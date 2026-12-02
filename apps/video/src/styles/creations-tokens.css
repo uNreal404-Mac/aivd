@@ -24,11 +24,18 @@
   --cr-gap: var(--du-gap, 16px);
 }
 
+.db-page.db-page-creations {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
 .cr-library {
   display: flex;
   flex-direction: column;
   gap: var(--cr-gap);
   width: 100%;
+  min-width: 0;
   color: var(--cr-text);
 }
 
@@ -112,26 +119,15 @@
 
 .cr-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: var(--cr-gap);
-}
-
-@media (min-width: 768px) {
-  .cr-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1280px) {
-  .cr-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 .cr-card {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
   padding: 12px;
   border: 1px solid var(--cr-border);
   border-radius: var(--cr-radius-lg);
@@ -265,6 +261,7 @@
 .cr-list {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   border: 1px solid var(--cr-border);
   border-radius: var(--cr-radius-lg);
   background: var(--cr-surface);
@@ -276,6 +273,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
+  min-width: 0;
   padding: 12px;
   border: 0;
   border-bottom: 1px solid var(--cr-border);
@@ -304,7 +302,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
 }
 
 .cr-prompt {
@@ -322,6 +320,13 @@
   font-size: 0.75rem;
   color: var(--cr-text-muted);
   min-width: 0;
+}
+
+.cr-row-sub > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cr-row-actions {

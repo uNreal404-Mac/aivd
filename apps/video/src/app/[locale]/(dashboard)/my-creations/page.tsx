@@ -15,7 +15,7 @@ interface PageProps {
 export default async function MyCreationsRoute({ params }: PageProps) {
   const { locale } = await params;
   return (
-    <div className="db-page">
+    <div className="db-page db-page-creations">
       <CreationsLibrary locale={locale} />
     </div>
   );
