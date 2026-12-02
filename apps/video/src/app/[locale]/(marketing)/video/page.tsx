@@ -27,7 +27,7 @@ function videoMakerSeoContent(zh: boolean): SectionSeoContent {
           },
           {
             q: "生成一条视频大概需要多少成本？",
-            a: "起步档位从 30 积分（Grok Imagine）到 75 积分（Veo 3.1 带声音）不等，所有模型实时积分都会在点击生成前直接显示在按钮上。",
+            a: "起步档位低至 35 积分（Wan 3.0 带声音）与 65 积分（MiniMax H3），高端电影级档位如 Seedance 2.5 与 Veo 3.1 也会在点击生成前直接把准确积分显示在按钮上。",
           },
           {
             q: "可以在不同模型之间对比同一句提示词吗？",
@@ -57,7 +57,7 @@ function videoMakerSeoContent(zh: boolean): SectionSeoContent {
           },
           {
             q: "How much does one AI video clip cost?",
-            a: "Starting options run from 30 credits on Grok Imagine and 35 on Wan 3.0 to 75 credits on Veo 3.1 with sound; the exact cost always shows on the button first.",
+            a: "Starting options begin at 35 credits on Wan 3.0 with sound and 65 credits on MiniMax H3, up to flagship tiers like Seedance 2.5 and Veo 3.1 — the exact cost always shows on the button first.",
           },
           {
             q: "Can I compare models on the same prompt?",

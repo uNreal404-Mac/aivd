@@ -92,7 +92,7 @@ export function modelsHubDoc(zh: boolean): HubDoc {
       ? [
           "需要原生声音和电影质感：优先对比 Veo 3.1、Seedance 2.5 与 Wan 3.0，在提示词里直接写出环境音或台词。",
           "需要同一人物或商品跨镜头一致：先用 Nano Banana Pro 或 Seedream 5.5 出清晰参考图，再交给 Kling 4.0 生成连续镜头。",
-          "想低成本快速测 5–10 条脚本创意：先用 Grok Imagine（30 积分起）或 Wan 3.0（35 积分起）试镜，定稿后再切旗舰模型出高清成片。",
+          "想低成本快速测 5–10 条脚本创意：先用 Wan 3.0（35 积分起）或 MiniMax H3（65 积分起）试镜，定稿后再切旗舰模型出高清成片。",
           "无声视频补配音与多语言旁白：直接在同账号调用 Eleven v3、Eleven Multilingual v2 或 Gemini 3.8 Flash TTS，无需开多份会员。",
         ]
       : [
