@@ -21,9 +21,11 @@ import {
 import "@/lib/proxy-config";
 
 import { VIDEO_MOTION_MODEL } from "@/lib/video-tool";
+import { applyVideoPalette, videoPalettePrompt } from "@/lib/creative-space/video-palette-prompts";
 
 const generateSchema = z.object({
   prompt: z.string().max(10000),
+  canvasPaletteId: z.string().regex(/^(0[1-9]|[12][0-9]|3[0-7])$/).optional(),
   model: z.string().min(1),
   duration: z.number().optional(),
   outputFormat: z.enum(["mp4", "mov"]).optional(),
@@ -62,6 +64,8 @@ export async function POST(request: NextRequest) {
       throw parsed.error;
     }
     const data = parsed.data;
+    const paletteId = videoPalettePrompt(data.canvasPaletteId) ? data.canvasPaletteId : undefined;
+    const promptForModel = applyVideoPalette(data.prompt, paletteId);
     const idempotencyKey = generationRequestKey(request, data.idempotencyKey);
     const replay = await readGenerationReplay(user.id, idempotencyKey);
     if (replay) return apiSuccess(replay);
@@ -97,7 +101,7 @@ export async function POST(request: NextRequest) {
     // exact output index, immediately before reserving credits.
     if (!data.keyframes && data.model !== VIDEO_MOTION_MODEL) {
       const safety = await moderateContent({
-        text: data.prompt,
+        text: promptForModel,
         images: imageUrls.map((imageUrl, index) => ({
           url: /^https?:\/\//i.test(imageUrl) ? imageUrl : getStorage().getSignedUrl(imageUrl),
           label: `reference-${index + 1}`,
@@ -114,6 +118,7 @@ export async function POST(request: NextRequest) {
     const result = await videoService.generate({
       userId: user.id,
       prompt: data.prompt,
+      paletteId,
       model: data.model,
       duration: data.duration,
       outputFormat: data.outputFormat,

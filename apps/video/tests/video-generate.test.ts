@@ -106,6 +106,7 @@ import { ApiError } from "@/lib/api/error";
 import { getModelConfig, calculateModelCredits } from "@/config/credits";
 import { transformParamsForProvider, getProviderModelId } from "@/ai/model-mapping";
 import { getStorage } from "@/lib/storage";
+import { VIDEO_PALETTE_PROMPTS } from "@/lib/creative-space/video-palette-prompts";
 import {
   countHoldsForUser,
   countTransactions,
@@ -173,6 +174,17 @@ describe("videoService.generate / creditService integration", () => {
   afterEach(() => {
     failState.failExternalTaskIdWrite = false;
     vi.restoreAllMocks();
+  });
+
+  it("sends the palette lock to the video provider while storing only the user's prompt", async () => {
+    process.env.DEFAULT_AI_PROVIDER = "kie";
+    const userId = uniqueUserId();
+    await giveCredits(userId, 1000);
+    fakeProvider.createTask.mockResolvedValue({ taskId: "palette-test", provider: "kie", status: "pending" });
+    const request = { ...baseParams(userId), paletteId: "01" };
+    const result = await videoService.generate(request);
+    expect(fakeProvider.createTask.mock.calls[0][0].prompt).toBe(`${request.prompt}\n${VIDEO_PALETTE_PROMPTS["01"]}`);
+    expect(await getVideoRow(result.videoUuid)).toMatchObject({ prompt: request.prompt, parameters: { canvasPaletteId: "01" } });
   });
 
   it("dispatches owned Wan video references in order, with the existing quote and a stable replay", async () => {

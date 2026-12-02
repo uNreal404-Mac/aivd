@@ -41,7 +41,8 @@ import {
 import { errorMessage } from "@/lib/media-studio";
 import { creditService } from "@/services/credit";
 import { videoService, type GenerateVideoParams } from "@/services/video";
-import { getBalance, giveCredits, uniqueOrderNo, uniqueUserId } from "./helpers";
+import { VIDEO_PALETTE_PROMPTS } from "@/lib/creative-space/video-palette-prompts";
+import { getBalance, getVideoRow, giveCredits, uniqueOrderNo, uniqueUserId } from "./helpers";
 
 const MODEL = ["wan2.6", "veo-3.1"].find((id) => getModelConfig(id)?.enabled !== false)!;
 const MARKET_VIDEO = marketModelsOf("video").find((model) => !model.options.requiresImage)!;
@@ -233,6 +234,14 @@ describe("generate(): concurrency limit", () => {
 });
 
 describe("generateMedia(): concurrency limit", () => {
+  it("keeps a market video palette out of saved prompt fields while sending it to KIE", async () => {
+    const userId = uniqueUserId();
+    await giveCredits(userId, 1000);
+    const prompt = "a cat riding a skateboard";
+    const result = await videoService.generateMedia({ userId, model: MARKET_VIDEO.id, prompt, paletteId: "37" });
+    expect(createMarketTask.mock.calls[0][1].prompt).toBe(`${prompt}\n${VIDEO_PALETTE_PROMPTS["37"]}`);
+    expect(await getVideoRow(result.videoUuid)).toMatchObject({ prompt, parameters: { prompt, canvasPaletteId: "37" } });
+  });
   it("applies the limit to market video models", async () => {
     const userId = uniqueUserId();
     await giveCredits(userId, 50_000);

@@ -4,6 +4,10 @@ import { buildRequest, choicesFor, defaultsFor, followsReferenceAspect, quote, w
 import { canvasTextLines } from "@/lib/creative-space/text-editor";
 import { appendCanvasMention, canvasMention } from "@/components/creative-space/canvas/canvas-mentions";
 import { getMarketModel } from "@/ai/kie-market";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { VIDEO_PALETTES } from "@/lib/creative-space/video-palettes";
+import { applyVideoPalette, VIDEO_PALETTE_PROMPTS } from "@/lib/creative-space/video-palette-prompts";
 
 describe("canvas inspector", () => {
   it("initializes supported image and video controls to the observed canvas presets", () => {
@@ -36,16 +40,26 @@ describe("canvas inspector", () => {
     expect(task?.input).toMatchObject({ reference_image_urls: ["uploads/ref.png"] });
     expect(task?.input).not.toHaveProperty("first_frame_url");
   });
-  it("adds the four selected video directions to the generated prompt without changing the editor text", () => {
-    const data = { ...defaultsFor("video", "Video", "海边日落"), palette: "warm", visualStyle: "cinematic", rhythm: "slow", cameraMotion: "push" };
+  it("submits the chosen palette id while keeping the user's prompt visible and unchanged", () => {
+    const data = { ...defaultsFor("video", "Video", "海边日落"), palette: "01" };
     const request = buildRequest(data, data.prompt, []);
-    expect(request.body.prompt).toContain("海边日落\nVisual direction:");
-    expect(request.body.prompt).toContain("warm amber and cream color palette");
-    expect(request.body.prompt).toContain("cinematic photorealistic style");
-    expect(request.body.prompt).toContain("slow, unhurried pacing");
-    expect(request.body.prompt).toContain("slow camera push in");
+    expect(request.body).toMatchObject({ prompt: "海边日落", canvasPaletteId: "01" });
+    expect(applyVideoPalette(data.prompt, data.palette)).toBe(`海边日落\n${VIDEO_PALETTE_PROMPTS["01"]}`);
     expect(data.prompt).toBe("海边日落");
-    expect(buildRequest({ ...data, cameraMotion: undefined }, data.prompt, []).body.prompt).not.toContain("camera push in");
+    expect(buildRequest({ ...data, palette: undefined }, data.prompt, []).body).not.toHaveProperty("canvasPaletteId");
+    expect(buildRequest({ ...data, palette: "warm" }, data.prompt, []).body).not.toHaveProperty("canvasPaletteId");
+  });
+  it("keeps all 37 uploaded previews, names, swatches and exact prompt paragraphs together", () => {
+    const document = readFileSync(resolve(process.cwd(), "../../color/37套色卡-配色插件-color palette.txt"), "utf8");
+    expect(VIDEO_PALETTES).toHaveLength(37);
+    for (const [index, palette] of VIDEO_PALETTES.entries()) {
+      expect(palette.id).toBe(String(index + 1).padStart(2, "0"));
+      expect(existsSync(resolve(process.cwd(), `public${palette.image}`))).toBe(true);
+      expect(palette.colors.length).toBeGreaterThanOrEqual(3);
+      expect(palette.colors.length).toBeLessThanOrEqual(6);
+      expect(document).toContain(VIDEO_PALETTE_PROMPTS[palette.id]);
+      expect(applyVideoPalette("a shot", palette.id)).toBe(`a shot\n${VIDEO_PALETTE_PROMPTS[palette.id]}`);
+    }
   });
   it("inserts a bare mention inline and role instructions on their own lines without punctuation", () => {
     expect(appendCanvasMention("描述场景", canvasMention("图片1", ""))).toBe("描述场景 @图片1 ");

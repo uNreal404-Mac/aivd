@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, AudioLines, Camera, Check, ChevronDown, ChevronRight, Clapperboard, Sparkle, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square } from "lucide-react";
+import { ArrowUp, AudioLines, Camera, Check, ChevronRight, Clapperboard, Sparkle, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square } from "lucide-react";
 import { useState } from "react";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
 import type { CanvasActions } from "./canvas-nodes";
@@ -11,9 +11,15 @@ import { InspectorFrame, InspectorMenu, InspectorOptions } from "./inspector-con
 import { choicesFor, followsReferenceAspect, modelsFor, withModel } from "./model-options";
 import { VIDEO_CATALOG } from "@/lib/kie-model-catalog";
 import { supportsSingleImageReference } from "@/ai/kie-market";
-import { VIDEO_DIRECTIONS } from "./video-directions";
+import { videoPalette } from "@/lib/creative-space/video-palettes";
+import { CanvasPaletteDialog } from "./canvas-palette-dialog";
 
-const directionIcons = { palette: Palette, visualStyle: Clapperboard, rhythm: AudioLines, cameraMotion: Camera };
+const directionButtons = [
+  { key: "palette", zh: "配色", en: "Palette", icon: Palette },
+  { key: "visualStyle", zh: "风格", en: "Style", icon: Clapperboard },
+  { key: "rhythm", zh: "节奏", en: "Pacing", icon: AudioLines },
+  { key: "cameraMotion", zh: "运镜", en: "Camera", icon: Camera },
+] as const;
 
 function modelFamily(name: string) {
   if (/^nano banana/i.test(name)) return "Nano Banana";
@@ -45,6 +51,7 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
   const { zh } = actions;
   const isVideo = data.kind === "video";
   const [uploading, setUploading] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [mention, setMention] = useState<{ text: string; nonce: number } | null>(null);
   const inputs = actions.inputsOf(id);
   const choices = choicesFor(data.kind, data.modelId);
@@ -56,6 +63,7 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
   const busy = data.status === "submitting" || data.status === "running";
   const credits = actions.quoteOf(id);
   const patch = (changes: Partial<GenerateData>) => actions.patch(id, changes);
+  const selectedPalette = videoPalette(data.palette);
   const dimensions = (type: "aspect" | "resolution") => {
     const ratio = type === "aspect";
     const options = ratio ? choices.aspects : choices.resolutions;
@@ -68,30 +76,19 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
   };
   const references = <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading}
     onMention={(ref, role) => setMention(current => ({ text: canvasMention(ref.token, role), nonce: (current?.nonce ?? 0) + 1 }))}/>;
-  return <InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
+  return <><InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
     {!isVideo && references}
     {isVideo && <div className="nci-directions" role="group" aria-label={zh ? "视频创作选项" : "Video creative direction"}>
-      {VIDEO_DIRECTIONS.map(direction => {
-        const Icon = directionIcons[direction.key];
-        const selected = direction.choices.find(choice => choice.id === data[direction.key]);
+      {directionButtons.map(direction => {
+        const Icon = direction.icon;
         const label = zh ? direction.zh : direction.en;
-        const setDirection = (value?: string) => patch({ [direction.key]: value } as Partial<GenerateData>);
-        return <InspectorMenu key={direction.key} label={label} triggerClass="nci-direction-trigger" className="nci-direction-pop"
-          button={<>
+        const enabled = direction.key === "palette";
+        return <button key={direction.key} type="button" className="nci-direction-trigger" disabled={!enabled}
+          aria-label={enabled ? label : `${label} · ${zh ? "暂未开放" : "Coming soon"}`}
+          aria-pressed={enabled ? Boolean(selectedPalette) : undefined} onClick={enabled ? () => setPaletteOpen(true) : undefined}>
             <span className="nci-direction-icon"><Icon size={18} aria-hidden="true"/></span>
-            <span className="nci-direction-copy"><strong>{label}</strong><small data-selected={Boolean(selected)}>{selected ? (zh ? selected.zh : selected.en) : (zh ? "添加 +" : "Add +")}</small></span>
-            <ChevronDown className="nci-direction-chevron" size={14} aria-hidden="true"/>
-          </>}>
-          {close => <div className="nci-direction-options">
-            <button type="button" className="nci-row" aria-pressed={!selected} onClick={() => { setDirection(); close(); }}>
-              {zh ? "不指定" : "No preference"}{!selected && <Check size={14} aria-hidden="true"/>}
-            </button>
-            {direction.choices.map(choice => <button type="button" className="nci-row" key={choice.id}
-              aria-pressed={selected?.id === choice.id} onClick={() => { setDirection(choice.id); close(); }}>
-              {zh ? choice.zh : choice.en}{selected?.id === choice.id && <Check size={14} aria-hidden="true"/>}
-            </button>)}
-          </div>}
-        </InspectorMenu>;
+            <span className="nci-direction-copy"><strong>{label}</strong><small data-selected={enabled && Boolean(selectedPalette)}>{enabled ? selectedPalette ? (zh ? selectedPalette.zh : selectedPalette.en) : (zh ? "添加 +" : "Add +") : (zh ? "暂未开放" : "Coming soon")}</small></span>
+        </button>;
       })}
     </div>}
     {isVideo && references}
@@ -139,5 +136,8 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
           {pending ? <><Square size={11}/>{pending}</> : busy ? <Loader2 className="nc-spin"/> : <ArrowUp/>}
         </button></div>
     </div>
-  </InspectorFrame>;
+  </InspectorFrame>
+    {isVideo && <CanvasPaletteDialog open={paletteOpen} onOpenChange={setPaletteOpen} selected={selectedPalette?.id}
+      onSelect={palette => patch({ palette })} zh={zh}/>}
+  </>;
 }

@@ -36,10 +36,12 @@ import { isSafetyApproved, moderateContent, safetyMessage } from "@/lib/content-
 
 import { isMeasuredVideoTool, VIDEO_MOTION_MODEL, type VideoToolOrientation } from "@/lib/video-tool";
 import { measuredVideoSource, ownedExtendUpload, validateCharacterImage } from "./video-tool-source";
+import { applyVideoPalette } from "@/lib/creative-space/video-palette-prompts";
 
 export interface GenerateVideoParams {
   userId: string;
   prompt: string;
+  paletteId?: string;
   model: string; // "sora-2"
   duration?: number;
   outputFormat?: "mp4" | "mov";
@@ -70,6 +72,7 @@ export interface GenerateMediaParams {
   userId: string;
   model: string;
   prompt: string;
+  paletteId?: string;
   preset?: string;
   mode?: string;
   aspectRatio?: string;
@@ -213,6 +216,7 @@ export class VideoService {
    * Create video generation task
    */
   async generate(params: GenerateVideoParams): Promise<VideoGenerationResult> {
+    const promptForModel = applyVideoPalette(params.prompt, params.paletteId);
     const videoKeys = params.videoKeys ?? [];
     if (params.mode === "reference-to-video" && (params.imageUrls?.length ?? 0) === 1 && !supportsSingleImageReference(params.model)) {
       throw new ApiError("This model cannot use a single image as a reference.", 400, { code: "UNSUPPORTED_IMAGE_REFERENCE" });
@@ -265,6 +269,7 @@ export class VideoService {
         userId: params.userId,
         model: params.model,
         prompt: params.prompt,
+        paletteId: params.paletteId,
         preset: params.preset,
         mode: params.mode,
         aspectRatio: params.aspectRatio,
@@ -440,6 +445,7 @@ export class VideoService {
       outputNumber,
       mode: resolvedMode,
       ...(params.preset ? { preset: params.preset } : {}),
+      ...(params.paletteId ? { canvasPaletteId: params.paletteId } : {}),
       imageUrl: params.imageUrl,
       imageUrls: params.imageUrls,
       ...(videoKeys.length ? { videoKeys } : {}),
@@ -574,7 +580,7 @@ export class VideoService {
     try {
       providerResult = await provider.createTask({
         model: params.model,
-        prompt: params.prompt,
+        prompt: promptForModel,
         duration: effectiveDuration,  // ✅ 使用计算后的时长
         aspectRatio,
         quality: params.quality,
@@ -688,6 +694,7 @@ export class VideoService {
    * unknown outcome so the job can be reconciled.
    */
   async generateMedia(params: GenerateMediaParams): Promise<VideoGenerationResult> {
+    const promptForModel = applyVideoPalette(params.prompt, params.paletteId);
     const model = getMarketModel(params.model);
     if (!model) {
       throw new ApiError(`Unsupported model: ${params.model}`, 400, { code: "UNSUPPORTED_MODEL", model: params.model });
@@ -738,7 +745,7 @@ export class VideoService {
       if (motion) {
         character = await validateCharacterImage(params.userId, params.characterKey);
         const safety = await moderateContent({
-          text: params.prompt,
+          text: promptForModel,
           images: [{ url: character.signedUrl, label: "character" }],
           context: "generation",
         });
@@ -773,11 +780,11 @@ export class VideoService {
       throw new ApiError(`${model.name} needs a start image`, 400, { code: "MISSING_INPUT_MEDIA", model: model.id });
     }
     const minPrompt = model.options.minPromptLength;
-    if (minPrompt && params.prompt.trim().length < minPrompt) {
+    if (minPrompt && promptForModel.trim().length < minPrompt) {
       throw new ApiError(`Prompt is shorter than ${minPrompt} characters`, 400, { code: "PROMPT_TOO_SHORT", min: minPrompt });
     }
     const maxPrompt = model.options.maxPromptLength;
-    if (maxPrompt && params.prompt.length > maxPrompt) {
+    if (maxPrompt && promptForModel.length > maxPrompt) {
       throw new ApiError(`Prompt is longer than ${maxPrompt} characters`, 400, { code: "PROMPT_TOO_LONG", max: maxPrompt });
     }
     if (model.options.voices?.length && params.voice && !model.options.voices.some((voice) => voice.id === params.voice)) {
@@ -788,7 +795,7 @@ export class VideoService {
     const pick = (value: string | undefined, allowed?: string[]) =>
       value && (!allowed || allowed.length === 0 || allowed.includes(value)) ? value : undefined;
     const request: MarketRequest = {
-      prompt: params.prompt,
+      prompt: promptForModel,
       mode: params.mode,
       // A ratio the model ignores is not saved, so history shows what was made.
       aspectRatio: params.keyframes || (model.options.aspectFollowsSingleImage && imageInputs.length === 1)
@@ -834,7 +841,7 @@ export class VideoService {
       startFrame = orderedKlingFrames(storedFrames)[0];
       providerFrames = mapKlingFrames(storedFrames, (value) => this.signImageInput(value));
       const safety = await moderateContent({
-        text: params.prompt,
+        text: promptForModel,
         images: orderedKlingFrames(providerFrames).map((url, index) => ({ url, label: `keyframe-${index + 1}` })),
         context: "generation",
       });
@@ -867,6 +874,8 @@ export class VideoService {
       mediaType: model.kind,
       parameters: {
         ...request,
+        prompt: params.prompt,
+        ...(params.paletteId ? { canvasPaletteId: params.paletteId } : {}),
         ...(params.preset ? { preset: params.preset } : {}),
         ...(params.mode ? { mode: params.mode } : {}),
         imageUrls: imageInputs,
