@@ -1,0 +1,78 @@
+# Posts to Feishu what users run into on the preview site, and the admin numbers:
+#   「用户报错同步」 every run: failed generations, API errors and page errors since
+#                   the last run, same feature + model + reason merged into one line;
+#                   nothing new posts nothing.
+#   「后台数据日报」 once a day after 09:00 Beijing time, for the previous Beijing day.
+#
+# GitHub delays or skips scheduled runs on quiet repositories, so the schedule is
+# only a fallback: anything that can call workflow_dispatch (for example the site's
+# own 10-minute Cloudflare cron) can wake this up sooner.
+#
+# Secrets: CLOUDFLARE_D1_API_TOKEN (or CLOUDFLARE_API_TOKEN) with D1 Read, CLOUDFLARE_ACCOUNT_ID,
+# FEISHU_OPS_WEBHOOK_URL (or FEISHU_WEBHOOK_URL). Optional: FEISHU_WEBHOOK_SECRET, KIE_D1_DATABASE_ID.
+# Without the Cloudflare secrets the job does nothing and succeeds.
+# Only reads D1; never deploys or changes the site.
+name: Site ops report
+
+on:
+  schedule:
+    - cron: "3,13,23,33,43,53 * * * *"
+  workflow_dispatch:
+    inputs:
+      sample:
+        description: "Post sample cards with made-up rows instead of real data"
+        type: boolean
+        default: false
+      daily:
+        description: "Send yesterday's daily report now, even if it was already sent"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-ops-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Post site errors and admin numbers to Feishu
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Restore last run
+        uses: actions/cache/restore@v4
+        with:
+          path: .site-ops-state
+          key: site-ops-state-${{ github.run_id }}
+          restore-keys: site-ops-state-
+
+      - name: Report
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KIE_D1_DATABASE_ID: ${{ secrets.KIE_D1_DATABASE_ID }}
+          FEISHU_OPS_WEBHOOK_URL: ${{ secrets.FEISHU_OPS_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          SITE_OPS_STATE_FILE: .site-ops-state/state.json
+          SAMPLE: ${{ inputs.sample && '--sample' || '' }}
+          DAILY: ${{ inputs.daily && '--daily' || '' }}
+        run: node scripts/site-ops-report.mjs $SAMPLE $DAILY
+
+      - name: Remember last run
+        if: always() && hashFiles('.site-ops-state/state.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .site-ops-state
+          key: site-ops-state-${{ github.run_id }}

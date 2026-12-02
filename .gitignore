@@ -20,3 +20,6 @@ nohup.out
 # Python cache files
 __pycache__/
 *.py[cod]
+
+# Feishu report state (GitHub Actions cache)
+.site-ops-state/

@@ -1,0 +1,269 @@
+#!/usr/bin/env node
+/**
+ * Posts what users run into on the preview site, and the admin numbers, to Feishu.
+ * Runs from .github/workflows/site-ops-report.yml; only reads D1, never writes to the site.
+ *
+ *   node scripts/site-ops-report.mjs            error sync since the last run, plus the daily report when due
+ *   node scripts/site-ops-report.mjs --sample   post a sample of both cards with made-up rows
+ *   add --dry-run to print the cards instead of posting them
+ *   add --daily to send yesterday's daily report again even if it was sent
+ *
+ * 「用户报错同步」 every run: failed generations (videos.status = FAILED, by updated_at)
+ *   and, once the site records them, client_error / api_error events in analytics_events.
+ *   Same feature + model + reason are merged into one line; nothing new posts nothing.
+ * 「后台数据日报」 once a day after 09:00 Beijing time, for the previous Beijing day.
+ *
+ * Env (credentials only from env):
+ *   CLOUDFLARE_API_TOKEN       token with D1 Read on the account (required, else exits 0)
+ *   CLOUDFLARE_ACCOUNT_ID      the account that owns the database (required, else exits 0)
+ *   SITE_D1_DATABASE_ID        D1 database id (default: dreamutopia-video-preview's)
+ *   FEISHU_OPS_WEBHOOK_URL     groups to post to; falls back to FEISHU_WEBHOOK_URL (several allowed)
+ *   FEISHU_WEBHOOK_SECRET      optional custom-bot signing secret
+ *   SITE_OPS_STATE_FILE        where the last run is remembered (default .site-ops-state/state.json)
+ *   SITE_OPS_DAILY_HOUR        Beijing hour after which the daily report goes out (default 9)
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { postFeishuWebhook, redactSecrets } from "./feishu-notify.mjs";
+import { beijingDate, buildDailyCard, buildErrorCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
+
+export const SITE_URL = "https://aivd-preview.pages.dev";
+const PREVIEW_D1_ID = "2d38ed50-8b20-4d9e-bd2a-5b805762b8fa";
+const HOUR = 3600;
+const DAY = 24 * HOUR;
+const BEIJING = 8 * HOUR;
+/** A first run, or one after a long gap, looks back at most this far for errors. */
+const MAX_ERROR_LOOKBACK = 6 * HOUR;
+/** Errors this recent may still be getting written; the next run picks them up. */
+const SETTLE = 30;
+const ONGOING_WINDOW = HOUR;
+
+export function makeD1(env, fetchImpl = fetch) {
+  const db = env.SITE_D1_DATABASE_ID?.trim() || env.KIE_D1_DATABASE_ID?.trim() || PREVIEW_D1_ID;
+  const url = `https://api.cloudflare.com/client/v4/accounts/${env.CLOUDFLARE_ACCOUNT_ID}/d1/database/${db}/query`;
+  return async function query(sql, params = []) {
+    const response = await fetchImpl(url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ sql, params }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.success) {
+      const detail = body?.errors?.map((e) => `${e.code} ${e.message}`).join("; ") || `HTTP ${response.status}`;
+      throw new Error(`D1 查询失败：${detail}`);
+    }
+    return body.result?.[0]?.results ?? [];
+  };
+}
+
+const isMissingTable = (error) => /no such table/i.test(String(error?.message || error));
+
+/** Runs a query that needs analytics_events; [] (and available=false) when the table is not there yet. */
+async function optional(query, sql, params, flag) {
+  try {
+    return await query(sql, params);
+  } catch (error) {
+    if (isMissingTable(error)) {
+      if (flag) flag.available = false;
+      return [];
+    }
+    throw error;
+  }
+}
+
+export async function fetchIncidents(query, from, to) {
+  const failed = await query(
+    `SELECT 'generation' AS kind, media_type AS mediaType, model, error_message AS error, user_id AS userId, updated_at AS at
+     FROM videos WHERE status = 'FAILED' AND updated_at >= ? AND updated_at < ? ORDER BY updated_at`,
+    [from, to],
+  );
+  const events = await optional(
+    query,
+    `SELECT event_name AS kind, properties, user_id AS userId, occurred_at AS at
+     FROM analytics_events WHERE event_name IN ('client_error', 'api_error') AND occurred_at >= ? AND occurred_at < ? ORDER BY occurred_at`,
+    [from, to],
+  );
+  return [...failed, ...events].map(toIncident).sort((a, b) => a.at - b.at);
+}
+
+const num = async (query, sql, params) => Number((await query(sql, params))[0]?.total ?? 0);
+
+/** One Beijing day of admin numbers, with the same definitions as the admin analytics page. */
+export async function collectDailyStats(query, from, to) {
+  const p = [from, to];
+  const traffic = { available: true };
+  const one = (sql) => num(query, sql, p);
+  const event = async (sql) => Number((await optional(query, sql, p, traffic))[0]?.total ?? 0);
+
+  const pageViews = await event("SELECT count(*) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<?");
+  const visitors = await event("SELECT count(DISTINCT coalesce(anonymous_id,user_id)) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<?");
+  const generatorOpens = await event("SELECT count(*) total FROM analytics_events WHERE event_name='generator_opened' AND occurred_at>=? AND occurred_at<?");
+  const pricingViews = await event("SELECT count(*) total FROM analytics_events WHERE event_name='pricing_viewed' AND occurred_at>=? AND occurred_at<?");
+  const checkoutUsers = await event("SELECT count(DISTINCT user_id) total FROM analytics_events WHERE event_name='checkout_started' AND occurred_at>=? AND occurred_at<?");
+  const siteErrors = await event("SELECT count(*) total FROM analytics_events WHERE event_name IN ('client_error','api_error') AND occurred_at>=? AND occurred_at<?");
+  const sources = await optional(query,
+    "SELECT coalesce(nullif(json_extract(properties,'$.utm_source'),''),'直接访问/未知') label,count(DISTINCT coalesce(anonymous_id,user_id)) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? GROUP BY label ORDER BY total DESC LIMIT 4", p);
+  const blocked = await optional(query,
+    "SELECT coalesce(nullif(json_extract(properties,'$.reason'),''),'其他') label,count(*) total FROM analytics_events WHERE event_name='generation_blocked' AND occurred_at>=? AND occurred_at<? GROUP BY label ORDER BY total DESC LIMIT 5", p);
+
+  const signups = await one("SELECT count(*) total FROM user WHERE createdAt>=? AND createdAt<?");
+  const totalUsers = await num(query, "SELECT count(*) total FROM user WHERE createdAt<?", [to]);
+  const signupsGenerated = await one("SELECT count(*) total FROM user u WHERE u.createdAt>=? AND u.createdAt<? AND EXISTS (SELECT 1 FROM videos v WHERE v.user_id=u.id AND v.created_at>=u.createdAt AND v.created_at<u.createdAt+86400)");
+  const generationUsers = await one("SELECT count(DISTINCT user_id) total FROM videos WHERE created_at>=? AND created_at<?");
+  const jobs = await one("SELECT count(*) total FROM videos WHERE created_at>=? AND created_at<?");
+  const completed = await one("SELECT count(*) total FROM videos WHERE status='COMPLETED' AND created_at>=? AND created_at<?");
+  const failed = await one("SELECT count(*) total FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<?");
+  const stuck = await num(query, "SELECT count(*) total FROM videos WHERE status IN ('PENDING','GENERATING','UPLOADING') AND created_at<?", [to - 1800]);
+  const byMedia = await query("SELECT media_type label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? GROUP BY media_type ORDER BY total DESC", p);
+  const byModel = await query("SELECT model label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? GROUP BY model ORDER BY total DESC LIMIT 5", p);
+  const failedRows = await query("SELECT model, error_message AS error FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<?", p);
+
+  const paidUsers = await one("SELECT count(DISTINCT user_id) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
+  const payments = await one("SELECT count(*) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
+  const creditsBought = await one("SELECT coalesce(sum(credits),0) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
+  const creditsSpent = await one("SELECT coalesce(-sum(credits),0) total FROM credit_transactions WHERE trans_type='VIDEO_CONSUME' AND created_at>=? AND created_at<?");
+  const creditsGranted = await one("SELECT coalesce(sum(credits),0) total FROM credit_transactions WHERE trans_type IN ('NEW_USER','SYSTEM_ADJUST') AND created_at>=? AND created_at<?");
+
+  return {
+    trafficAvailable: traffic.available,
+    pageViews, visitors, generatorOpens, pricingViews, checkoutUsers, siteErrors,
+    sources: sources.map((r) => ({ label: r.label, total: Number(r.total) })),
+    blocked: blocked.map((r) => ({ label: r.label, total: Number(r.total) })),
+    signups, totalUsers, signupsGenerated, generationUsers,
+    jobs, completed, failed, stuck,
+    byMedia: byMedia.map((r) => ({ label: r.label, total: Number(r.total), failed: Number(r.failed || 0) })),
+    byModel: byModel.map((r) => ({ label: r.label, total: Number(r.total), failed: Number(r.failed || 0) })),
+    failureReasons: failureReasons(failedRows),
+    paidUsers, payments, creditsBought, creditsSpent, creditsGranted,
+  };
+}
+
+/** What is due at `now`, given the previous run's state. */
+export function plan(now, state, dailyHour = 9) {
+  const to = now - SETTLE;
+  const from = Math.max(state.lastErrorTo ?? to - 15 * 60, to - MAX_ERROR_LOOKBACK);
+  const dayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
+  const yesterday = beijingDate(dayStart - DAY);
+  const afterHour = now - dayStart >= dailyHour * HOUR;
+  return {
+    errors: from < to ? { from, to } : null,
+    daily: afterHour && state.lastDailyDate !== yesterday ? { from: dayStart - DAY, to: dayStart, date: yesterday } : null,
+  };
+}
+
+/** Group keys announced within the last hour, for marking repeats 持续中. */
+export function recentKeys(state, now) {
+  const seen = state.seenGroups ?? {};
+  return new Set(Object.entries(seen).filter(([, at]) => now - at < ONGOING_WINDOW).map(([key]) => key));
+}
+
+export function rememberKeys(state, incidents, now) {
+  const seen = Object.fromEntries(Object.entries(state.seenGroups ?? {}).filter(([, at]) => now - at < ONGOING_WINDOW));
+  for (const item of incidents) seen[groupKey(item)] = now;
+  return seen;
+}
+
+function readState(file) {
+  try {
+    return JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function writeState(file, state) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+}
+
+function feishuEnv(env) {
+  return { ...env, FEISHU_WEBHOOK_URL: env.FEISHU_OPS_WEBHOOK_URL?.trim() || env.FEISHU_WEBHOOK_URL };
+}
+
+export function sampleIncidents(now) {
+  const t = now - 600;
+  return [
+    { kind: "generation", mediaType: "video", model: "veo-3.1", error: "kie: The current credits are insufficient. Please top up.", userId: "3fa9c2e1", at: t - 420 },
+    { kind: "generation", mediaType: "video", model: "veo-3.1", error: "kie: The current credits are insufficient. Please top up.", userId: "b71d04aa", at: t - 300 },
+    { kind: "generation", mediaType: "video", model: "veo-3.1", error: "kie: The current credits are insufficient. Please top up.", userId: "b71d04aa", at: t - 60 },
+    { kind: "generation", mediaType: "image", model: "nano-banana-pro", error: "Content flagged by safety system", userId: "c02f19d3", at: t - 200 },
+    { kind: "api_error", properties: JSON.stringify({ endpoint: "/api/v1/video/generate", status: 500, message: "Internal Server Error", feature: "video", model: "wan2.6" }), userId: "3fa9c2e1", at: t - 120 },
+    { kind: "client_error", properties: JSON.stringify({ path: "/zh/canvas", message: "TypeError: Cannot read properties of undefined (reading 'id')" }), userId: null, at: t },
+  ].map(toIncident);
+}
+
+export function sampleDay(scale = 1) {
+  const s = (n) => Math.round(n * scale);
+  return {
+    trafficAvailable: true, pageViews: s(1240), visitors: s(318), generatorOpens: s(206), pricingViews: s(41), checkoutUsers: s(6), siteErrors: s(3),
+    sources: [{ label: "直接访问/未知", total: s(250) }, { label: "twitter", total: s(40) }, { label: "google", total: s(28) }],
+    blocked: [{ label: "积分不足", total: s(17) }, { label: "未登录", total: s(9) }],
+    signups: s(23), totalUsers: 1180, signupsGenerated: s(14), generationUsers: s(52),
+    jobs: s(164), completed: s(141), failed: s(19), stuck: 2,
+    byMedia: [{ label: "video", total: s(98), failed: s(14) }, { label: "image", total: s(66), failed: s(5) }],
+    byModel: [{ label: "veo-3.1", total: s(51), failed: s(9) }, { label: "nano-banana-pro", total: s(40), failed: 0 }, { label: "wan2.6", total: s(30), failed: s(3) }],
+    failureReasons: [{ label: "上游账户余额不足（需要充值 kie 等）", total: s(9), models: "veo-3.1 9" }, { label: "内容审核未通过", total: s(6), models: "nano-banana-pro 3、wan2.6 3" }],
+    paidUsers: s(4), payments: s(5), creditsBought: s(3200), creditsSpent: s(8650), creditsGranted: s(1150),
+  };
+}
+
+export async function main(argv = process.argv.slice(2), env = process.env, fetchImpl = fetch) {
+  const dryRun = argv.includes("--dry-run");
+  const sample = argv.includes("--sample");
+  const now = Math.floor(Date.now() / 1000);
+  const send = async (card) => {
+    if (dryRun) return console.log(JSON.stringify(card, null, 2));
+    const result = await postFeishuWebhook(card, { env: feishuEnv(env), fetchImpl });
+    console.log(result.skipped ? result.reason : `已发到 ${result.sentTo} 个飞书群`);
+  };
+
+  if (sample) {
+    await send(buildErrorCard({ from: now - 900, to: now, incidents: sampleIncidents(now), siteUrl: SITE_URL }));
+    const dayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
+    await send(buildDailyCard({ date: `${beijingDate(dayStart - DAY)}（示例数据）`, day: sampleDay(), prev: sampleDay(0.9), siteUrl: SITE_URL }));
+    return;
+  }
+
+  if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) {
+    console.log("未配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID，跳过报错同步和后台日报");
+    return;
+  }
+
+  const query = makeD1(env, fetchImpl);
+  const stateFile = env.SITE_OPS_STATE_FILE || ".site-ops-state/state.json";
+  const state = readState(stateFile);
+  const dailyHour = Number.isFinite(Number(env.SITE_OPS_DAILY_HOUR)) && env.SITE_OPS_DAILY_HOUR !== "" ? Number(env.SITE_OPS_DAILY_HOUR) : 9;
+  const due = plan(now, state, dailyHour);
+  if (argv.includes("--daily") && !due.daily) {
+    const dayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
+    due.daily = { from: dayStart - DAY, to: dayStart, date: beijingDate(dayStart - DAY) };
+  }
+
+  if (due.errors) {
+    const incidents = await fetchIncidents(query, due.errors.from, due.errors.to);
+    if (incidents.length) {
+      await send(buildErrorCard({ ...due.errors, incidents, seenRecently: recentKeys(state, now), siteUrl: SITE_URL }));
+      state.seenGroups = rememberKeys(state, incidents, now);
+    } else {
+      console.log("这段时间没有新的报错");
+    }
+    state.lastErrorTo = due.errors.to;
+  }
+
+  if (due.daily) {
+    const day = await collectDailyStats(query, due.daily.from, due.daily.to);
+    const prev = await collectDailyStats(query, due.daily.from - DAY, due.daily.from).catch(() => undefined);
+    await send(buildDailyCard({ date: due.daily.date, day, prev, siteUrl: SITE_URL }));
+    state.lastDailyDate = due.daily.date;
+  }
+
+  if (!dryRun) writeState(stateFile, state);
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch((error) => {
+    console.error(redactSecrets(String(error?.stack || error), process.env));
+    process.exitCode = 1;
+  });
+}
