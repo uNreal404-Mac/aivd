@@ -17,7 +17,7 @@
  *   FEISHU_WEBHOOK_SECRET      optional custom-bot signing secret
  *   KIE_USD_PER_CREDIT         USD per KIE credit (default 0.005, kie.ai/pricing)
  *   KIE_LOW_BALANCE_CREDITS    optional; the card turns red below this KIE balance
- *   KIE_REPORT_USER_LABEL      "masked" (default: ab***@gmail.com（#3fa9c2）) or "id" (#3fa9c2 only)
+ *   KIE_REPORT_USER_LABEL      "masked" (default: ab•••@gmail.com（#3fa9c2）) or "id" (#3fa9c2 only)
  *   KIE_REPORT_STATE_FILE      where the last report is remembered (default .kie-usage-state/state.json)
  */
 import fs from "node:fs";

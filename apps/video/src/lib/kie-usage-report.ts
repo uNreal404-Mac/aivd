@@ -65,13 +65,13 @@ export interface UserTotals extends UsageTotals {
 
 export type UserLabelMode = "masked" | "id";
 
-/** "ab***@gmail.com": the first two characters of the name part, never the whole address. */
+/** "ab•••@gmail.com": the first two characters of the name part, never the whole address. */
 export function maskEmail(email: string | null | undefined): string {
   const value = String(email ?? "").trim();
   const at = value.lastIndexOf("@");
   if (at <= 0) return "";
   const name = value.slice(0, at);
-  return `${name.slice(0, Math.min(2, name.length - 1) || 1)}***${value.slice(at)}`;
+  return `${name.slice(0, Math.min(2, name.length - 1) || 1)}•••${value.slice(at)}`;
 }
 
 /** How a user appears in the group: a short id, plus a masked email unless mode is "id". */
@@ -132,7 +132,12 @@ function describe(row: UsageRow, params: Record<string, unknown>): { modelName: 
 }
 
 function shortPrompt(text: string | null, max = 24): string {
-  const value = String(text ?? "").replace(/\s+/g, " ").trim();
+  // Prompts are user text: keep Feishu's lark_md from reading * _ ~ ` [ ] < > as markup.
+  const value = String(text ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/[*_~`[\]<>]/g, " ")
+    .replace(/ {2,}/g, " ")
+    .trim();
   return value.length > max ? `${value.slice(0, max)}…` : value;
 }
 

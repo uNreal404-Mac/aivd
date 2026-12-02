@@ -19,10 +19,10 @@ const row = (over: Partial<UsageRow> = {}): UsageRow => ({
 
 describe("kie usage report", () => {
   it("never shows a whole email", () => {
-    expect(maskEmail("chen.demo@gmail.com")).toBe("ch***@gmail.com");
-    expect(maskEmail("a@b.com")).toBe("a***@b.com");
+    expect(maskEmail("chen.demo@gmail.com")).toBe("ch•••@gmail.com");
+    expect(maskEmail("a@b.com")).toBe("a•••@b.com");
     expect(maskEmail(null)).toBe("");
-    expect(userLabel("3fa9c2e1-aaaa", "chen.demo@gmail.com")).toBe("ch***@gmail.com（#3fa9c2）");
+    expect(userLabel("3fa9c2e1-aaaa", "chen.demo@gmail.com")).toBe("ch•••@gmail.com（#3fa9c2）");
     expect(userLabel("3fa9c2e1-aaaa", "chen.demo@gmail.com", "id")).toBe("#3fa9c2");
   });
 
@@ -37,6 +37,7 @@ describe("kie usage report", () => {
     expect(item.kieCredits).toBeCloseTo(60);
     expect(item.siteCredits).toBe(75);
     expect(item.what).toContain("8秒");
+    expect(toUsageItem(row({ prompt: "**粗体** _斜体_ <b>x</b>" })).prompt).toBe("粗体 斜体 b x /b");
   });
 
   it("sums per user and counts unpriced rows apart", () => {
@@ -52,6 +53,7 @@ describe("kie usage report", () => {
     const card = buildUsageCard({ kind: "hourly", from: 1_764_496_400, to: 1_764_500_000, items: [toUsageItem(row())], balance: { credits: 100 }, lowBalance: 500 });
     const text = JSON.stringify(card);
     expect(text).not.toContain("chen.demo@gmail.com");
+    expect(text).not.toContain("***");
     expect(text).toContain("kie 消耗播报");
     expect(card.card.header.template).toBe("red");
   });
