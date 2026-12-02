@@ -138,6 +138,19 @@ node scripts/feishu-notify.mjs acceptance \
 node scripts/test-feishu-notify.mjs
 ```
 
+### 用户报错同步和后台数据日报
+
+工作流 [`.github/workflows/site-ops-report.yml`](.github/workflows/site-ops-report.yml) 只读预览站的 D1 数据库，往群里发两张卡片：
+
+- **用户报错同步**（每次运行）：上次运行以来的生成失败（`videos.status = FAILED`），以及网站上报后会有的接口报错和页面报错（`analytics_events` 里的 `api_error` / `client_error`）。同一功能、同一模型、同一原因合并成一行，写明次数、涉及几位用户、时间段和一条示例报错；一小时内重复出现的标「持续中」。上游余额不足或鉴权失败时卡片变红。没有新报错就不发。
+- **后台数据日报**（每天北京时间 9 点后一次，统计前一天北京时间 0–24 点）：访客、页面浏览、来源；新注册、累计用户；生成提交数、成功率、按类型和模型、卡住的任务；付费人数和笔数、购得和消耗的积分；失败原因前 5，以及和前一天的对比。口径与后台「数据分析」页一致。
+
+用户只显示 6 位编号，报错文字里的邮箱、链接和密钥会被抹掉。密钥沿用 kie 播报的 `CLOUDFLARE_D1_API_TOKEN`（或 `CLOUDFLARE_API_TOKEN`）、`CLOUDFLARE_ACCOUNT_ID` 和 `FEISHU_WEBHOOK_URL`；想发到另一个群就设 `FEISHU_OPS_WEBHOOK_URL`。在 Actions 页面手动运行时可勾选「sample」发示例卡片，或勾选「daily」立刻补发昨天的日报。GitHub 的定时任务在不活跃的仓库会被推迟，所以要及时同步，最好让网站自己的 10 分钟定时任务触发这个工作流（`workflow_dispatch`）。
+
+```bash
+node --test scripts/test-site-ops.mjs
+```
+
 
 ## 中文预览
 
