@@ -366,8 +366,15 @@ export function buildCatchUpCard(info) {
       (item.previewUrl ? ` · ${link("预览", item.previewUrl)}` : ""),
   );
   const range = items.length > 1 ? `v${info.fromVersion}–v${info.toVersion}` : `v${info.fromVersion}`;
+  const fix = info.correction;
   const elements = [
-    md(`通知停了一段时间，这期间预览站上线了 **${items.length}** 个版本，按 Cloudflare 记录一次补上。最后一个 v${info.toVersion} 是现在线上的版本。`),
+    md(
+      fix
+        ? `版本号已和版本记录对齐：Cloudflare #372 是 v1.23，之后每个 Cloudflare 版本加 1。` +
+            `之前群里的 **${fix.count > 1 ? `v${fix.wrongFrom}–v${fix.wrongTo}` : `v${fix.wrongTo}`}** 编号有误，` +
+            `实际是 **${fix.count > 1 ? `v${fix.rightFrom}–v${fix.rightTo}` : `v${fix.rightTo}`}**。下面按 Cloudflare 记录把 ${items.length} 个版本一次列全。`
+        : `通知停了一段时间，这期间预览站上线了 **${items.length}** 个版本，按 Cloudflare 记录一次补上。最后一个 v${info.toVersion} 是现在线上的版本。`,
+    ),
     { tag: "hr" },
     md(lines.join("\n")),
   ];
@@ -380,7 +387,10 @@ export function buildCatchUpCard(info) {
     msg_type: "interactive",
     card: {
       config: { wide_screen_mode: true },
-      header: { template: "turquoise", title: { tag: "plain_text", content: `预览站补发 · ${range}` } },
+      header: {
+        template: "turquoise",
+        title: { tag: "plain_text", content: `${fix ? "预览站补发与更正" : "预览站补发"} · ${range}` },
+      },
       elements,
     },
   };
