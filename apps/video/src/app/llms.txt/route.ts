@@ -48,10 +48,12 @@ export function GET() {
     "",
     "## Models",
     "",
+    `- [All Live AI Models](${url("/models")}): full directory of every live video, image and audio model with starting credits`,
     ...models,
     "",
     "## Comparisons",
     "",
+    `- [All Model Comparisons](${url("/compare")}): side-by-side specs, sound and per-clip credit comparisons`,
     ...compareSlugs().flatMap((slug) => {
       const page = comparePage(slug, false);
       return page ? [`- [${page.h1}](${url(`/compare/${slug}`)}): ${page.description}`] : [];
@@ -59,6 +61,7 @@ export function GET() {
     "",
     "## Alternatives",
     "",
+    `- [All Platform Alternatives](${url("/alternatives")}): multi-model pay-as-you-go alternatives overview`,
     ...ALTERNATIVE_SLUGS.flatMap((slug) => {
       const page = alternativePage(slug, false);
       return page ? [`- [${page.competitor} Alternative](${url(`/alternatives/${slug}`)}): ${page.description}`] : [];

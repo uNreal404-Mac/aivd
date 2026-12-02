@@ -26,7 +26,7 @@ export async function generateMetadata({
   const from = short(planOffers()[0].monthlyPriceUsd);
   const packFrom = short(Math.min(...packOffers().map((pack) => pack.priceUsd)));
   const title = isZh
-    ? `AI 视频生成器价格与套餐：月付 ${from} 起 | ${siteConfig.name}`
+    ? `AI 视频套餐与价格：月付 ${from} 起 | ${siteConfig.name}`
     : `AI Video Generator Pricing: Plans from ${from}/mo | ${siteConfig.name}`;
   const description = isZh
     ? `月付 ${from} 起，一站调用 Veo 3.1、Kling 4.0、Seedance 2.5、Wan 2.6 等全部模型。成片无水印、可商用，生成失败自动退积分；不想订阅可买 ${packFrom} 起的积分包。`

@@ -11,6 +11,9 @@ import { NAMED_CRAWLERS } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { pickReferrerAttribution } from "@/lib/attribution";
 import { identifyCrawler, isTrackableCrawlRequest, recordCrawlerHit } from "@/lib/crawler-telemetry";
+import { alternativesHubDoc, compareHubDoc, modelsHubDoc } from "@/lib/hub-pages";
+import { MODEL_EDITORIAL } from "@/lib/model-editorial";
+import { getLandingModel, landingPromptTips } from "@/lib/model-landing";
 import { LIMITS, displayWidth } from "@/lib/site-check";
 import { homeAppGraph } from "@/lib/structured-data";
 
@@ -190,5 +193,53 @@ describe("competitor alternative pages", () => {
     expect(alternativePage("unknown-tool", false)).toBeNull();
     expect(read("src/components/alternatives/alternative-page.tsx")).not.toContain("use client");
     expect(read("src/components/alternatives/alternative-page.tsx")).toContain("<table");
+  });
+});
+
+describe("deep model editorial & topic cluster hubs", () => {
+  const SUFFIX = " | aivd.ai";
+
+  it("gives every top-demand model honest, valid EN/ZH editorial copy and prompt tips", () => {
+    const slugs = Object.keys(MODEL_EDITORIAL);
+    expect(slugs.length).toBeGreaterThanOrEqual(10);
+    for (const slug of slugs) {
+      const model = getLandingModel(slug);
+      expect(model?.live, slug).toBe(true);
+      const entry = MODEL_EDITORIAL[slug];
+      for (const locale of ["en", "zh"] as const) {
+        expect(displayWidth(entry.title[locale] + SUFFIX), `${slug}:${locale}:title`).toBeLessThanOrEqual(LIMITS.title[1]);
+        expect(displayWidth(entry.description[locale]), `${slug}:${locale}:desc`).toBeGreaterThanOrEqual(LIMITS.description[0]);
+        expect(displayWidth(entry.description[locale]), `${slug}:${locale}:desc`).toBeLessThanOrEqual(LIMITS.description[1]);
+        expect(entry.useCases[locale].length).toBe(3);
+        expect(entry.promptTips[locale].length).toBe(3);
+        expect(entry.faqs[locale].length).toBeGreaterThanOrEqual(5);
+      }
+      if (model) {
+        expect(landingPromptTips(model, false)).toHaveLength(3);
+        expect(landingPromptTips(model, true)).toHaveLength(3);
+      }
+      const serialized = JSON.stringify(entry);
+      expect(serialized).not.toContain("undefined");
+      expect(serialized).not.toContain("NaN");
+      expect(serialized).not.toMatch(/unlimited|无限|no sign[- ]?up|免登录|\bSora\b/i);
+    }
+  });
+
+  it("builds valid /models, /compare and /alternatives hub docs listed in llms.txt", async () => {
+    const llmsText = await llms().text();
+    for (const build of [modelsHubDoc, compareHubDoc, alternativesHubDoc]) {
+      for (const zh of [false, true]) {
+        const doc = build(zh);
+        expect(llmsText).toContain(doc.path);
+        expect(displayWidth(doc.title + SUFFIX), `${doc.path}:${zh}:title`).toBeLessThanOrEqual(LIMITS.title[1]);
+        expect(displayWidth(doc.description), `${doc.path}:${zh}:desc`).toBeGreaterThanOrEqual(LIMITS.description[0]);
+        expect(displayWidth(doc.description), `${doc.path}:${zh}:desc`).toBeLessThanOrEqual(LIMITS.description[1]);
+        expect(doc.tables.length).toBeGreaterThanOrEqual(1);
+        expect(doc.faqs.length).toBeGreaterThanOrEqual(4);
+        const serialized = JSON.stringify(doc);
+        expect(serialized).not.toContain("undefined");
+        expect(serialized).not.toContain("NaN");
+      }
+    }
   });
 });
