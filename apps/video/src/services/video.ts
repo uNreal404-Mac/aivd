@@ -1515,7 +1515,7 @@ export class VideoService {
       mediaType?: "video" | "image" | "audio";
     }
   ) {
-    const limit = options?.limit || 20;
+    const limit = Math.min(100, Math.max(1, options?.limit || 20));
 
     const conditions = [
       eq(videos.userId, userId),
@@ -1529,21 +1529,20 @@ export class VideoService {
 
     if (options?.cursor) {
       const [cursorVideo] = await db
-        .select({ createdAt: videos.createdAt })
+        .select({ createdAt: videos.createdAt, uuid: videos.uuid })
         .from(videos)
-        .where(eq(videos.uuid, options.cursor))
+        .where(and(eq(videos.uuid, options.cursor), eq(videos.userId, userId), eq(videos.isDeleted, false), eq(videos.mediaType, options.mediaType ?? "video")))
         .limit(1);
 
-      if (cursorVideo) {
-        conditions.push(lt(videos.createdAt, cursorVideo.createdAt));
-      }
+      if (!cursorVideo) return { videos: [], nextCursor: undefined };
+      conditions.push(or(lt(videos.createdAt, cursorVideo.createdAt), and(eq(videos.createdAt, cursorVideo.createdAt), lt(videos.uuid, cursorVideo.uuid)))!);
     }
 
     const list = await db
       .select()
       .from(videos)
       .where(and(...conditions))
-      .orderBy(desc(videos.createdAt))
+      .orderBy(desc(videos.createdAt), desc(videos.uuid))
       .limit(limit + 1);
 
     const hasMore = list.length > limit;

@@ -354,6 +354,12 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       if (!(event.target instanceof Element) || !event.target.closest(".nc-panel-toolbar")) return;
       if (event.target.closest(".nc-prompt")) {
         // Keep native textarea scrolling while preventing React Flow from zooming.
+        if (event.ctrlKey || event.metaKey) event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (event.target.closest(".nci-assets, .nci-directions, .nci-styles")) {
+        event.preventDefault();
         event.stopPropagation();
         return;
       }
@@ -361,8 +367,19 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       event.stopPropagation();
       flow.zoomTo(Math.max(0.1, Math.min(3, flow.getZoom() * Math.exp(-event.deltaY * 0.002))));
     };
+    const onGesture = (event: Event) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".nci-assets, .nci-directions, .nci-styles")) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
     element.addEventListener("wheel", onWheel, { passive: false, capture: true });
-    return () => element.removeEventListener("wheel", onWheel, { capture: true });
+    element.addEventListener("gesturestart", onGesture, { passive: false, capture: true });
+    element.addEventListener("gesturechange", onGesture, { passive: false, capture: true });
+    return () => {
+      element.removeEventListener("wheel", onWheel, { capture: true });
+      element.removeEventListener("gesturestart", onGesture, { capture: true });
+      element.removeEventListener("gesturechange", onGesture, { capture: true });
+    };
   }, [flow]);
   const dragGuides = useRef<{ x: number[]; y: number[]; dragged: string } | null>(null);
   const runLocks = useRef(new Set<string>());

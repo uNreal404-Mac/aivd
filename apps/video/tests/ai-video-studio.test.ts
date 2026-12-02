@@ -4,6 +4,7 @@ import {
   applyResultStatus,
   buildGenerateRequest,
   fetchRecentResults,
+  fetchResultPage,
   fetchResultStatus,
   isResultPending,
   mergeResults,
@@ -658,6 +659,15 @@ describe("studio results", () => {
       { id: "vid_1", videoUuid: "vid_1", status: "failed", videoUrl: null, prompt: null, message: "boom" },
     ]);
     expect(await fetchRecentResults(signedOut as unknown as typeof fetch)).toEqual([]);
+  });
+
+  it("loads the next history page with its cursor", async () => {
+    const http = vi.fn(async (_url: string) => fakeResponse(200, { success: true, data: {
+      videos: [{ uuid: "vid_old", status: "PENDING" }], nextCursor: "vid_older",
+    } }));
+    const page = await fetchResultPage(http as unknown as typeof fetch, 12, "vid_new");
+    expect(http.mock.calls[0][0]).toContain("limit=12&cursor=vid_new");
+    expect(page).toEqual({ results: [{ id: "vid_old", videoUuid: "vid_old", status: "queued", videoUrl: null, prompt: null, message: null }], nextCursor: "vid_older" });
   });
 
   it("merges history under local entries without duplicates", () => {

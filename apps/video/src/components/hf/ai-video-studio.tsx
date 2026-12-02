@@ -25,6 +25,7 @@ import { useCreditsStore } from "@/stores/credits-store";
 import { Coins, Loader2 } from "lucide-react";
 import {
   RESULT_POLL_INTERVAL_MS,
+  RESULT_HISTORY_LIMIT,
   STUDIO_MODELS,
   applyResultStatus,
   bestAffordableModel,
@@ -32,7 +33,7 @@ import {
   defaultSettings,
   buildGenerateRequest,
   estimateCredits,
-  fetchRecentResults,
+  fetchResultPage,
   fetchResultStatus,
   isResultPending,
   mergeResults,
@@ -422,6 +423,9 @@ function AiVideoStudioForm({
   }, [extendSource, sourceRestored, sourceSlot, session?.user?.id]);
 
   const [results, setResults] = useState<StudioResult[]>([]);
+  const [historyCursor, setHistoryCursor] = useState<string>();
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
   const [pendingSubmission, setPendingSubmission] = useState<StudioResult | null>(() => homeHandoffToken ? {
     id: `submitting:${homeHandoffToken}`, status: "submitting", prompt: initialSettings?.prompt ?? "",
     model: initialCatalogModelId ?? initialSettings?.modelId, createdAt: Date.now(),
@@ -620,9 +624,11 @@ function AiVideoStudioForm({
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
-    fetchRecentResults().then((history) => {
-      if (cancelled || history.length === 0) return;
-      setResults((previous) => mergeResults(previous, history));
+    fetchResultPage().then((page) => {
+      if (cancelled) return;
+      setHistoryCursor(page.nextCursor);
+      if (page.results.length === 0) return;
+      setResults((previous) => mergeResults(previous, page.results));
       // Returning users see their clips first, not the introduction.
       setActiveTab("History");
     });
@@ -630,6 +636,20 @@ function AiVideoStudioForm({
       cancelled = true;
     };
   }, [session]);
+
+  const loadMoreHistory = async () => {
+    if (!historyCursor || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(false);
+    let failed = false;
+    const page = await fetchResultPage(fetch, RESULT_HISTORY_LIMIT, historyCursor, { onError: () => { failed = true; } });
+    if (failed) setMoreError(true);
+    else {
+      setResults((previous) => mergeResults(previous, page.results));
+      setHistoryCursor(page.nextCursor);
+    }
+    setLoadingMore(false);
+  };
 
   // Poll unfinished clips until they complete or fail. The timer is keyed on
   // the set of pending ids, so it stops by itself once nothing is pending.
@@ -1553,6 +1573,9 @@ function AiVideoStudioForm({
               }}
             />
           )}
+          {activeTab === "History" && historyCursor ? <button type="button" className="vst-more" disabled={loadingMore} onClick={() => void loadMoreHistory()}>
+            {loadingMore ? (isChinese ? "加载中…" : "Loading…") : moreError ? (isChinese ? "加载失败，重试" : "Couldn’t load. Retry") : (isChinese ? "更多" : "More")}
+          </button> : null}
         </div>
         <PresetLibrary
           open={presetsOpen}

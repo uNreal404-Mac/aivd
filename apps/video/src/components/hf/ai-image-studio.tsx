@@ -155,7 +155,7 @@ function AiImageStudioForm({
   const [notice, setNotice] = useState<string | null>(null);
   const creditsShortfall = useCreditsShortfall(zh);
   const promptRef = useRef<HTMLTextAreaElement>(null);
-  const { jobs, add } = useMediaJobs("image", Boolean(session));
+  const { jobs, add, hasMore, loadMore, loadingMore, moreError } = useMediaJobs("image", Boolean(session));
   const [pendingSubmission, setPendingSubmission] = useState<import("@/lib/media-studio").MediaJob | null>(() => homeHandoffToken ? {
     uuid: `submitting:${homeHandoffToken}`, status: "submitting", urls: [], prompt: initialPrompt,
     model: initialModel, createdAt: Date.now(),
@@ -491,6 +491,9 @@ function AiImageStudioForm({
         ) : (
           <StudioHero zh={zh} modelName={model.name} />
         )}
+        {hasMore ? <button type="button" className="is-more" disabled={loadingMore} onClick={() => void loadMore()}>
+          {loadingMore ? (zh ? "加载中…" : "Loading…") : moreError ? (zh ? "加载失败，重试" : "Couldn’t load. Retry") : (zh ? "更多" : "More")}
+        </button> : null}
 
         <div className="is-dock" id="image-composer">
           {/* Floats just above the bar, so a message never moves the page. */}

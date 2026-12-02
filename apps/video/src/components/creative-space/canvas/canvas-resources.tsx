@@ -113,6 +113,27 @@ function entriesFor(node: CanvasNode, history: boolean, lang: Language): Entry[]
 
 function ResourceCard({ entry, result, lang, onFocus }: { entry: Entry; result?: ResolvedResult; lang: Language; onFocus: (node: CanvasNode) => void }) {
   const [failedUrl, setFailedUrl] = useState<string>();
+  const [failedThumbnailUrl, setFailedThumbnailUrl] = useState<string>();
+  const [visible, setVisible] = useState(false);
+  const previewRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const element = previewRef.current;
+    if (!element || visible) return;
+    if (typeof IntersectionObserver === "undefined") { setVisible(true); return; }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setVisible(true); observer.disconnect(); }
+    }, { root: element.closest(".ncr-scroll"), rootMargin: "180px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [visible]);
+  const thumbnail = result?.thumbnailUrl === failedThumbnailUrl ? undefined : result?.thumbnailUrl;
+  useEffect(() => {
+    if (!visible || !thumbnail || entry.type !== "video") return;
+    const image = new window.Image();
+    image.onerror = () => setFailedThumbnailUrl(thumbnail);
+    image.src = thumbnail;
+    return () => { image.onerror = null; };
+  }, [visible, thumbnail, entry.type]);
   const { node, type, text, uuid, at } = entry;
   const status = result?.status;
   const runStatus = status === "COMPLETED" ? STATUS.done[lang] : status === "FAILED" ? STATUS.failed[lang] :
@@ -130,12 +151,12 @@ function ResourceCard({ entry, result, lang, onFocus }: { entry: Entry; result?:
   const failed = () => setFailedUrl(url);
   return (
     <li className="ncr-card">
-      <div className="ncr-preview">
+      <div className="ncr-preview" ref={previewRef}>
         {canPreview && type === "image" ? <img src={result?.thumbnailUrl ?? url} alt="" loading="lazy" onError={event => {
           if (result?.thumbnailUrl && url && event.currentTarget.getAttribute("src") === result.thumbnailUrl) event.currentTarget.src = url;
           else failed();
         }} /> :
-          canPreview && type === "video" ? <video src={url} poster={result?.thumbnailUrl} controls playsInline preload="none" aria-label={title} onError={failed} /> :
+          canPreview && type === "video" ? <video src={visible ? (thumbnail ? url : `${url}#t=0.1`) : undefined} poster={thumbnail} controls playsInline preload={visible && !thumbnail ? "auto" : "none"} aria-label={title} onError={failed} /> :
           canPreview && type === "audio" ? <><AudioLines aria-hidden="true" /><audio src={url} controls preload="none" aria-label={title} onError={failed} /></> :
           text ? <p>{text}</p> : <><Icon aria-hidden="true" /><span>{unavailable}</span></>}
       </div>

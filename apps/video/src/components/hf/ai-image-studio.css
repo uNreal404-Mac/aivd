@@ -138,6 +138,9 @@
 .is-first-results {
   align-items: stretch;
 }
+.is-more { align-self: center; flex-shrink: 0; margin: 0 auto var(--ds-space-5); padding: 9px 24px; border: 1px solid var(--ds-line-2); border-radius: var(--ds-r-full); background: var(--ds-fill-2); color: var(--ds-text-1); font-size: var(--ds-fs-ui); }
+.is-more:hover { border-color: var(--du-accent); color: var(--du-accent); }
+.is-more:disabled { opacity: .6; cursor: wait; }
 
 /* "View": 8px under the header, at the right edge of the page. */
 .is-topbar {

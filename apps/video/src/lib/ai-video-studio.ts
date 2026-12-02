@@ -575,6 +575,7 @@ export async function fetchResultStatus(
 type ListPayload = {
   success?: boolean;
   data?: {
+    nextCursor?: string;
     videos?: Array<{
       uuid?: string;
       status?: string;
@@ -596,24 +597,26 @@ type ListPayload = {
  * empty list when signed out or on any error: history is a convenience and
  * must never block the studio.
  */
-export async function fetchRecentResults(
+export async function fetchResultPage(
   fetchImpl: typeof fetch = fetch,
   limit: number = RESULT_HISTORY_LIMIT,
+  cursor?: string,
   options?: { completedOnly?: boolean; onError?: () => void },
-): Promise<StudioResult[]> {
+): Promise<{ results: StudioResult[]; nextCursor?: string }> {
   try {
     const filter = options?.completedOnly ? "&status=COMPLETED" : "";
-    const response = await fetchImpl(`/api/v1/video/list?type=video&limit=${limit}${filter}`, {
+    const page = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+    const response = await fetchImpl(`/api/v1/video/list?type=video&limit=${limit}${page}${filter}`, {
       cache: "no-store",
     });
     if (response.status !== 200) {
       options?.onError?.();
-      return [];
+      return { results: [] };
     }
     const payload = (await response.json()) as ListPayload;
     if (!payload?.success || !Array.isArray(payload.data?.videos)) {
       options?.onError?.();
-      return [];
+      return { results: [] };
     }
     const results: StudioResult[] = [];
     for (const video of payload.data.videos) {
@@ -638,11 +641,19 @@ export async function fetchRecentResults(
         createdAt: toMillis(video.createdAt),
       });
     }
-    return results;
+    return { results, nextCursor: payload.data.nextCursor };
   } catch {
     options?.onError?.();
-    return [];
+    return { results: [] };
   }
+}
+
+export async function fetchRecentResults(
+  fetchImpl: typeof fetch = fetch,
+  limit: number = RESULT_HISTORY_LIMIT,
+  options?: { completedOnly?: boolean; onError?: () => void },
+): Promise<StudioResult[]> {
+  return (await fetchResultPage(fetchImpl, limit, undefined, options)).results;
 }
 
 /**

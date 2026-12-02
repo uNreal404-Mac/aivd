@@ -925,6 +925,9 @@
   flex: 1;
   flex-direction: column;
 }
+.vst-more { align-self: center; flex-shrink: 0; margin: 0 auto var(--ds-space-4); padding: 9px 24px; border: 1px solid var(--ds-line-2); border-radius: var(--ds-r-full); background: var(--ds-fill-2); color: var(--ds-text-1); font-size: var(--ds-fs-ui); }
+.vst-more:hover { border-color: var(--du-accent); color: var(--du-accent); }
+.vst-more:disabled { opacity: .6; cursor: wait; }
 
 @media (min-width: 1024px) {
   .vst-stage-body {

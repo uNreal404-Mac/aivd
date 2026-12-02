@@ -300,13 +300,14 @@ async function fetchStatus(uuid: string): Promise<Partial<MediaJob> | null> {
   }
 }
 
-async function fetchHistory(kind: MediaKind, limit = 24): Promise<MediaJob[]> {
+async function fetchHistory(kind: MediaKind, limit = 24, cursor?: string): Promise<{ jobs: MediaJob[]; nextCursor?: string; error?: boolean }> {
   try {
-    const response = await fetch(`/api/v1/video/list?type=${kind}&limit=${limit}`, { cache: "no-store" });
-    if (response.status !== 200) return [];
+    const page = cursor ? `&cursor=${encodeURIComponent(cursor)}` : "";
+    const response = await fetch(`/api/v1/video/list?type=${kind}&limit=${limit}${page}`, { cache: "no-store" });
+    if (response.status !== 200) return { jobs: [], error: true };
     const payload = await response.json();
     const rows: unknown[] = Array.isArray(payload?.data?.videos) ? payload.data.videos : [];
-    return rows.map((row) => {
+    return { jobs: rows.map((row) => {
       const item = row as {
         uuid: string;
         status: string;
@@ -334,30 +335,46 @@ async function fetchHistory(kind: MediaKind, limit = 24): Promise<MediaJob[]> {
         message: item.errorMessage ?? null,
         createdAt: toMillis(item.createdAt),
       };
-    });
+    }), nextCursor: typeof payload?.data?.nextCursor === "string" ? payload.data.nextCursor : undefined };
   } catch {
-    return [];
+    return { jobs: [], error: true };
   }
 }
 
 /** Jobs for one studio: history on load, new submissions, and polling. */
 export function useMediaJobs(kind: MediaKind, enabled = true) {
   const [jobs, setJobs] = useState<MediaJob[]>([]);
+  const [cursor, setCursor] = useState<string>();
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreError, setMoreError] = useState(false);
   const jobsRef = useRef(jobs);
   jobsRef.current = jobs;
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    fetchHistory(kind).then((history) => {
-      if (!cancelled && history.length > 0) {
-        setJobs((current) => [...current, ...history.filter((item) => !current.some((job) => job.uuid === item.uuid))]);
-      }
+    fetchHistory(kind).then((page) => {
+      if (cancelled) return;
+      setCursor(page.nextCursor);
+      if (page.jobs.length > 0) setJobs((current) => [...current, ...page.jobs.filter((item) => !current.some((job) => job.uuid === item.uuid))]);
     });
     return () => {
       cancelled = true;
     };
   }, [kind, enabled]);
+
+  const loadMore = useCallback(async () => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    setMoreError(false);
+    const page = await fetchHistory(kind, 24, cursor);
+    if (page.error) setMoreError(true);
+    else {
+      setJobs((current) => [...current, ...page.jobs.filter((item) => !current.some((job) => job.uuid === item.uuid))]);
+      setCursor(page.nextCursor);
+    }
+    setLoadingMore(false);
+  }, [cursor, kind, loadingMore]);
 
   const pendingKey = jobs
     .filter((job) => job.status === "queued" || job.status === "generating")
@@ -386,6 +403,6 @@ export function useMediaJobs(kind: MediaKind, enabled = true) {
   }, [pendingKey]);
 
   const add = useCallback((job: MediaJob) => setJobs((current) => [job, ...current]), []);
-  return { jobs, add };
+  return { jobs, add, hasMore: Boolean(cursor), loadMore, loadingMore, moreError };
 }
 
