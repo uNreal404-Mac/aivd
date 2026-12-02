@@ -106,6 +106,12 @@ describe("stored upload keys", () => {
 });
 
 describe("saving and opening", () => {
+  it("restores video direction selections with the canvas", () => {
+    const source = at("v", { kind: "video", title: "V", prompt: "Seaside", modelId: "bytedance/seedance-2-5", status: "idle",
+      palette: "cool", visualStyle: "film", rhythm: "steady", cameraMotion: "orbit" });
+    const restored = fromStoredGraph(toStoredGraph([source], []), "?");
+    expect(restored.nodes[0].data).toMatchObject({ palette: "cool", visualStyle: "film", rhythm: "steady", cameraMotion: "orbit" });
+  });
   it("keeps known pin colours and reads canvases that predate pins", () => {
     const graph = toStoredGraph([image("i", { pins: ["blue", "red"] }), text("t")], []);
     const raw = { ...graph, nodes: graph.nodes.map((node) => node.id === "i" ? { ...node, data: { ...node.data, pins: ["blue", "other", "red", "red"] } } : node) };

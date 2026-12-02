@@ -5,6 +5,7 @@ import { allowedDuration, getMarketModel, marketCredits, marketModelsOf } from "
 import { estimateCredits, STUDIO_MODELS } from "@/lib/ai-video-studio";
 import { maxVideoReferences } from "@/lib/video-references";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
+import { applyVideoDirections } from "./video-directions";
 
 export const IMAGE_MODELS = marketModelsOf("image");
 export const AUDIO_MODELS = marketModelsOf("audio");
@@ -170,7 +171,7 @@ export function buildRequest(data: GenerateData, prompt: string, images: string[
       endpoint: "/api/v1/video/generate",
       body: {
         model: data.modelId,
-        prompt,
+        prompt: applyVideoDirections(data, prompt),
         duration: data.duration,
         aspectRatio: data.aspect,
         quality: data.resolution,

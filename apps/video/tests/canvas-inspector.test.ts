@@ -36,6 +36,17 @@ describe("canvas inspector", () => {
     expect(task?.input).toMatchObject({ reference_image_urls: ["uploads/ref.png"] });
     expect(task?.input).not.toHaveProperty("first_frame_url");
   });
+  it("adds the four selected video directions to the generated prompt without changing the editor text", () => {
+    const data = { ...defaultsFor("video", "Video", "海边日落"), palette: "warm", visualStyle: "cinematic", rhythm: "slow", cameraMotion: "push" };
+    const request = buildRequest(data, data.prompt, []);
+    expect(request.body.prompt).toContain("海边日落\nVisual direction:");
+    expect(request.body.prompt).toContain("warm amber and cream color palette");
+    expect(request.body.prompt).toContain("cinematic photorealistic style");
+    expect(request.body.prompt).toContain("slow, unhurried pacing");
+    expect(request.body.prompt).toContain("slow camera push in");
+    expect(data.prompt).toBe("海边日落");
+    expect(buildRequest({ ...data, cameraMotion: undefined }, data.prompt, []).body.prompt).not.toContain("camera push in");
+  });
   it("inserts a bare mention inline and role instructions on their own lines without punctuation", () => {
     expect(appendCanvasMention("描述场景", canvasMention("图片1", ""))).toBe("描述场景 @图片1 ");
     for (const role of ["作为参考素材", "作为首帧", "作为尾帧", "参考主体、构图和风格"]) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Check, ChevronRight, Sparkle, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square, WandSparkles } from "lucide-react";
+import { ArrowUp, AudioLines, Camera, Check, ChevronDown, ChevronRight, Clapperboard, Sparkle, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
 import type { CanvasActions } from "./canvas-nodes";
@@ -11,6 +11,9 @@ import { InspectorFrame, InspectorMenu, InspectorOptions } from "./inspector-con
 import { choicesFor, followsReferenceAspect, modelsFor, withModel } from "./model-options";
 import { VIDEO_CATALOG } from "@/lib/kie-model-catalog";
 import { supportsSingleImageReference } from "@/ai/kie-market";
+import { VIDEO_DIRECTIONS } from "./video-directions";
+
+const directionIcons = { palette: Palette, visualStyle: Clapperboard, rhythm: AudioLines, cameraMotion: Camera };
 
 function modelFamily(name: string) {
   if (/^nano banana/i.test(name)) return "Nano Banana";
@@ -75,6 +78,30 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
   return <InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind}>
     <InspectorReferences id={id} actions={actions} limit={12} busy={busy} onBusy={setUploading}
       onMention={(ref, role) => setMention(current => ({ text: canvasMention(ref.token, role), nonce: (current?.nonce ?? 0) + 1 }))}/>
+    {isVideo && <div className="nci-directions" role="group" aria-label={zh ? "视频创作选项" : "Video creative direction"}>
+      {VIDEO_DIRECTIONS.map(direction => {
+        const Icon = directionIcons[direction.key];
+        const selected = direction.choices.find(choice => choice.id === data[direction.key]);
+        const label = zh ? direction.zh : direction.en;
+        const setDirection = (value?: string) => patch({ [direction.key]: value } as Partial<GenerateData>);
+        return <InspectorMenu key={direction.key} label={label} triggerClass="nci-direction-trigger" className="nci-direction-pop"
+          button={<>
+            <span className="nci-direction-icon"><Icon size={18} aria-hidden="true"/></span>
+            <span className="nci-direction-copy"><strong>{label}</strong><small data-selected={Boolean(selected)}>{selected ? (zh ? selected.zh : selected.en) : (zh ? "添加 +" : "Add +")}</small></span>
+            <ChevronDown className="nci-direction-chevron" size={14} aria-hidden="true"/>
+          </>}>
+          {close => <div className="nci-direction-options">
+            <button type="button" className="nci-row" aria-pressed={!selected} onClick={() => { setDirection(); close(); }}>
+              {zh ? "不指定" : "No preference"}{!selected && <Check size={14} aria-hidden="true"/>}
+            </button>
+            {direction.choices.map(choice => <button type="button" className="nci-row" key={choice.id}
+              aria-pressed={selected?.id === choice.id} onClick={() => { setDirection(choice.id); close(); }}>
+              {zh ? choice.zh : choice.en}{selected?.id === choice.id && <Check size={14} aria-hidden="true"/>}
+            </button>)}
+          </div>}
+        </InspectorMenu>;
+      })}
+    </div>}
     {!isVideo && <div className="nci-styles">
       <InspectorMenu label={zh ? "风格转绘" : "Restyle reference"} triggerClass="nci-small" disabled={!attached.length} button={<>{zh ? "风格转绘" : "Restyle"}<WandSparkles/></>}>
         {close => (zh ? ["水彩画", "电影写实", "铅笔素描", "剪纸"] : ["Watercolor", "Cinematic realism", "Pencil sketch", "Paper cutout"]).map(style =>

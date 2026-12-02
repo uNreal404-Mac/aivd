@@ -78,6 +78,10 @@ export interface GenerateData extends Pinnable {
   audio?: boolean;
   voice?: string;
   style?: string;
+  palette?: string;
+  visualStyle?: string;
+  rhythm?: string;
+  cameraMotion?: string;
   status: RunStatus;
   resultUuid?: string;
   resultAt?: number;
@@ -545,6 +549,10 @@ export function normalizeData(raw: Record<string, unknown>, unknownRequest: stri
       ...(typeof raw.audio === "boolean" ? { audio: raw.audio } : {}),
       ...(typeof raw.voice === "string" ? { voice: raw.voice } : {}),
       ...(typeof raw.style === "string" ? { style: raw.style } : {}),
+      ...(typeof raw.palette === "string" ? { palette: raw.palette } : {}),
+      ...(typeof raw.visualStyle === "string" ? { visualStyle: raw.visualStyle } : {}),
+      ...(typeof raw.rhythm === "string" ? { rhythm: raw.rhythm } : {}),
+      ...(typeof raw.cameraMotion === "string" ? { cameraMotion: raw.cameraMotion } : {}),
       status,
       ...fields,
       ...(resultUuid && raw.inheritedResult === true ? { inheritedResult: true } : {}),
