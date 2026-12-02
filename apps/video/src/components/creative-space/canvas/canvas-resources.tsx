@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Node } from "reactflow";
 
 import { hasOutput, isGenerationUuid, MAX_PAST_GENERATIONS, outputType, textOf, type CanvasData, type PortType, type RunStatus } from "@/lib/creative-space/canvas-graph";
-import { resolveMedia } from "@/lib/creative-space/canvas-submit";
+import { resolveMedia, type ResolvedResult } from "@/lib/creative-space/canvas-submit";
 import { CANVAS_SOUNDS, getCanvasSound, SOUND_CATEGORIES, type SoundCategory } from "@/lib/creative-space/canvas-sounds";
 import { kindIcon } from "./canvas-nodes";
 import { CanvasFloatingPanel } from "./canvas-floating-panel";
@@ -111,13 +111,15 @@ function entriesFor(node: CanvasNode, history: boolean, lang: Language): Entry[]
   });
 }
 
-function ResourceCard({ entry, status, lang, onFocus }: { entry: Entry; status?: string; lang: Language; onFocus: (node: CanvasNode) => void }) {
+function ResourceCard({ entry, result, lang, onFocus }: { entry: Entry; result?: ResolvedResult; lang: Language; onFocus: (node: CanvasNode) => void }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const { node, type, text, uuid, at } = entry;
+  const status = result?.status;
   const runStatus = status === "COMPLETED" ? STATUS.done[lang] : status === "FAILED" ? STATUS.failed[lang] :
     status === "PENDING" || status === "GENERATING" ? STATUS.running[lang] : entry.label;
   const label = entry.currentRun ? `${lang === "zh" ? "当前任务" : "Current job"} · ${runStatus}` : runStatus;
-  const url = uuid ? (status === "COMPLETED" ? `/api/v1/creative-space/asset?uuid=${encodeURIComponent(uuid)}&index=0` : undefined) : entry.url;
+  const url = uuid ? (status === "COMPLETED" ? result?.urls[0] : undefined) : entry.url;
+  const elapsed = result?.generationSeconds ? (lang === "zh" ? `生成耗时 ${result.generationSeconds < 60 ? `${result.generationSeconds} 秒` : `${Math.floor(result.generationSeconds / 60)} 分 ${result.generationSeconds % 60} 秒`}` : `Generated in ${result.generationSeconds < 60 ? `${result.generationSeconds}s` : `${Math.floor(result.generationSeconds / 60)}m ${result.generationSeconds % 60}s`}`) : undefined;
   const date = at ? new Date(at).toLocaleString(lang === "zh" ? "zh-CN" : "en-US", { dateStyle: "medium", timeStyle: "short" }) : undefined;
   const recorded = date ? (lang === "zh" ? `记录于 ${date}` : `Recorded ${date}`) : (lang === "zh" ? "日期未记录" : "Date not recorded");
   const Icon = kindIcon(type);
@@ -129,13 +131,13 @@ function ResourceCard({ entry, status, lang, onFocus }: { entry: Entry; status?:
   return (
     <li className="ncr-card">
       <div className="ncr-preview">
-        {canPreview && type === "image" ? <img src={url} alt="" loading="lazy" onError={failed} /> :
-          canPreview && type === "video" ? <video src={url} controls playsInline preload="metadata" aria-label={title} onError={failed} /> :
+        {canPreview && type === "image" ? <img src={result?.thumbnailUrl ?? url} alt="" loading="lazy" onError={failed} /> :
+          canPreview && type === "video" ? <video src={url} poster={result?.thumbnailUrl} controls playsInline preload="none" aria-label={title} onError={failed} /> :
           canPreview && type === "audio" ? <><AudioLines aria-hidden="true" /><audio src={url} controls preload="none" aria-label={title} onError={failed} /></> :
           text ? <p>{text}</p> : <><Icon aria-hidden="true" /><span>{unavailable}</span></>}
       </div>
       <button type="button" className="ncr-locate" onClick={() => onFocus(node)} aria-label={`${action} · ${title} · ${label}${uuid ? ` · ${recorded}` : ""}`} title={action}>
-        <span><strong>{title}</strong><small><Icon aria-hidden="true" />{label}</small>{uuid && <small>{recorded}</small>}</span>
+        <span><strong>{title}</strong><small><Icon aria-hidden="true" />{label}</small>{uuid && <small>{recorded}</small>}{elapsed && <small>{elapsed}</small>}</span>
         <Crosshair aria-hidden="true" />
       </button>
     </li>
@@ -153,12 +155,12 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
     return history ? list.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)) : list;
   }, [nodes, history, lang]);
   const jobIds = [...new Set(entries.flatMap((entry) => entry.uuid ? [entry.uuid] : []))].sort().join(",");
-  const [statuses, setStatuses] = useState<Map<string, string>>(() => new Map());
+  const [statuses, setStatuses] = useState<Map<string, ResolvedResult>>(() => new Map());
   useEffect(() => {
     if (!jobIds) return;
     let open = true;
     let timer: ReturnType<typeof setTimeout>;
-    const checked = new Map<string, string>();
+    const checked = new Map<string, ResolvedResult>();
     async function check(ids: string[]) {
       const pending: string[] = [];
       // The authorized resolver accepts at most 200 UUIDs per request.
@@ -168,7 +170,7 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
         if (!open) return;
         for (const id of batch) {
           const status = results[id]?.status ?? "";
-          checked.set(id, status);
+          if (results[id]) checked.set(id, results[id]);
           if (status === "PENDING" || status === "GENERATING") pending.push(id);
         }
         setStatuses(new Map(checked));
@@ -181,7 +183,7 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
   const results = entries.filter((entry) => type === "all" || type === entry.type);
   const zh = lang === "zh";
   const stateOf = (entry: Entry): "active" | "queued" | "completed" | "failed" | "unknown" => {
-    const remote = entry.uuid ? statuses.get(entry.uuid) : undefined;
+    const remote = entry.uuid ? statuses.get(entry.uuid)?.status : undefined;
     if (remote === "COMPLETED") return "completed";
     if (remote === "FAILED") return "failed";
     if (remote === "PENDING") return "queued";
@@ -242,7 +244,7 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
                 for (const player of event.currentTarget.querySelectorAll<HTMLMediaElement>("audio,video")) {
                   if (player !== event.target && !player.paused) player.pause();
                 }
-              }}>{items.map(entry => <ResourceCard key={entry.key} entry={entry} status={entry.uuid ? statuses.get(entry.uuid) : undefined} lang={lang} onFocus={onFocus} />)}</ul>
+              }}>{items.map(entry => <ResourceCard key={entry.key} entry={entry} result={entry.uuid ? statuses.get(entry.uuid) : undefined} lang={lang} onFocus={onFocus} />)}</ul>
                 : <p className="ncr-job-empty">{zh ? "暂无任务" : "No jobs"}</p>}
             </section>;
           })}
@@ -252,7 +254,7 @@ function NodeResults({ nodes, history, lang, onFocus, canvasFetch }: {
               if (player !== event.target && !player.paused) player.pause();
             }
           }}>
-            {results.map((entry) => <ResourceCard key={entry.key} entry={entry} status={entry.uuid ? statuses.get(entry.uuid) : undefined} lang={lang} onFocus={onFocus} />)}
+            {results.map((entry) => <ResourceCard key={entry.key} entry={entry} result={entry.uuid ? statuses.get(entry.uuid) : undefined} lang={lang} onFocus={onFocus} />)}
           </ul>
         ) : <p className="ncr-empty">{entries.length ? (zh ? "当前类型没有结果" : "No results of this type") :
           history ? (zh ? "当前画布还没有生成记录" : "No generations on this canvas yet") :

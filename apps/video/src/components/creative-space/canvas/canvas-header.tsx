@@ -6,6 +6,7 @@ import {
   ChevronDown,
   CircleAlert,
   CloudCheck,
+  Clock3,
   Coins,
   Ellipsis,
   History,
@@ -56,6 +57,7 @@ interface Props {
   mapOn: boolean;
   toggleMap: () => void;
   historyOpen: boolean;
+  historyBusy: boolean;
   onHistory: () => void;
 }
 export function CanvasHeader(p: Props) {
@@ -161,8 +163,8 @@ export function CanvasHeader(p: Props) {
         <output className="nc-status-icon" aria-label={p.save} title={p.save}>
           <Status size={15} />
         </output>
-        <button type="button" className="nc-project-history" aria-label={l("生成历史", "Generation history")} title={l("生成历史", "Generation history")}
-          aria-expanded={p.historyOpen} onClick={() => { setOpen(null); p.onHistory(); }}><History size={18} /></button>
+        <button type="button" className="nc-project-history" data-busy={p.historyBusy} aria-label={p.historyBusy ? l("正在生成 · 查看生成历史", "Generating · View history") : l("生成历史", "Generation history")} title={p.historyBusy ? l("正在生成 · 查看生成历史", "Generating · View history") : l("生成历史", "Generation history")}
+          aria-expanded={p.historyOpen} onClick={() => { setOpen(null); p.onHistory(); }}>{p.historyBusy ? <Clock3 size={18} /> : <History size={18} />}</button>
         {open === "list" && (
           <section className="nc-chip-pop nc-project-list">
             <label>

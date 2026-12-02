@@ -41,7 +41,7 @@ export function CanvasRunHistory({ data, zh, canvasFetch, onClose, onChoose }: {
     return <article key={record.uuid} className={`ncrh-card${isCurrent ? " is-current" : ""}`}>
       <div className="ncrh-card-head"><span>{isCurrent ? zh ? "当前结果" : "Current result" : date || (zh ? "历史结果" : "Past result")}</span><small>{record.modelId || ""}</small></div>
       <div className="ncrh-preview" onDoubleClick={(event) => { event.preventDefault(); choose(selected); }} title={available ? zh ? "双击作为当前节点结果" : "Double-click to use this result" : undefined}>
-        {preview ? data.kind === "video" ? <video src={preview} playsInline preload="metadata" /> : <img src={preview} alt="" loading="lazy" />
+        {preview ? data.kind === "video" ? result?.thumbnailUrl ? <img src={result.thumbnailUrl} alt="" loading="lazy" /> : <><Film aria-hidden="true"/><span>{zh ? "视频结果" : "Video result"}</span></> : <img src={preview} alt="" loading="lazy" />
           : loading ? <Loader2 className="nc-spin" aria-hidden="true" /> : <><Icon aria-hidden="true" /><span>{result?.status === "PENDING" || result?.status === "GENERATING" ? zh ? "生成中" : "Generating" : zh ? "结果暂不可用" : "Result unavailable"}</span></>}
       </div>
       <div className="ncrh-card-foot">

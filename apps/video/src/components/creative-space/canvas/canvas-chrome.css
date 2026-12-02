@@ -247,6 +247,10 @@
   color: var(--ds-text-2);
 }
 .nc-project-history:hover, .nc-project-history[aria-expanded="true"] { background: var(--ds-fill-2); color: var(--ds-text-1); }
+.nc-project-history[data-busy="true"] { color: var(--du-accent); }
+.nc-project-history[data-busy="true"] svg { animation: nc-history-tick 1.6s ease-in-out infinite; transform-origin: center; }
+@keyframes nc-history-tick { 0%, 100% { transform: rotate(-18deg); } 50% { transform: rotate(18deg); } }
+@media (prefers-reduced-motion: reduce) { .nc-project-history[data-busy="true"] svg { animation: none; } }
 .nc-session-tools {
   margin-left: auto;
   gap: 7px;

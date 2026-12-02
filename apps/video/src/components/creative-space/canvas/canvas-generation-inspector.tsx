@@ -51,9 +51,8 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
   const refs = actions.referencesFor(id);
   const attached = refs.filter(ref => ref.connected);
   const choices = choicesFor(data.kind, data.modelId);
-  const durationMarks = choices.durations.length > 8
-    ? choices.durations.filter((duration, index) => index === 0 || index === choices.durations.length - 1 || duration % 4 === 0)
-    : choices.durations;
+  const durationMarks = choices.durations.filter((duration, index) =>
+    index === 0 || index === choices.durations.length - 1 || duration === 10 || (duration > 10 && duration % 5 === 0));
   const autoAspect = isVideo && inputs.images > 0 && followsReferenceAspect(data.modelId, inputs.images);
   const unsupportedSingleReference = isVideo && Math.min(inputs.images, choices.maxImages) === 1 && !supportsSingleImageReference(data.modelId);
   const pending = actions.pendingSeconds[id];
@@ -133,7 +132,7 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
             <label className="nci-duration">{zh ? "时长" : "Duration"} <output>{data.duration}s</output>
               <input type="range" min={0} max={Math.max(0, choices.durations.length - 1)} value={Math.max(0, choices.durations.indexOf(data.duration ?? 0))}
                 aria-label={zh ? "时长" : "Duration"} aria-valuetext={`${data.duration}s`} disabled={choices.durations.length < 2} onChange={e => patch({ duration: choices.durations[Number(e.target.value)] })}/></label>
-            <div className="nci-range-marks">{durationMarks.map(duration => <span key={duration}>{duration}s</span>)}</div>
+            <div className="nci-range-marks">{durationMarks.map(duration => <span key={duration} style={{ left: `${choices.durations.length < 2 ? 0 : choices.durations.indexOf(duration) / (choices.durations.length - 1) * 100}%` }}>{duration}s</span>)}</div>
             {choices.resolutions.length > 0 && <><small>{zh ? "分辨率" : "Resolution"}</small><InspectorOptions grid label={zh ? "分辨率" : "Resolution"} options={choices.resolutions.includes("4k") ? choices.resolutions : [...choices.resolutions, "4k"]} disabledOptions={choices.resolutions.includes("4k") ? [] : ["4k"]} value={data.resolution} set={v => patch({ resolution: v })}/></>}
             {autoAspect ? <p className="nci-info">{zh ? "画幅跟随参考图片" : "The video follows the reference image’s aspect ratio"}</p> : choices.aspects.length > 0 && <><small>{zh ? "宽高比" : "Aspect ratio"}</small><InspectorOptions grid label={zh ? "宽高比" : "Aspect ratio"} options={choices.aspects} value={data.aspect} set={v => patch({ aspect: v })}/></>}
             <small>{zh ? "输出格式" : "Output format"}</small>

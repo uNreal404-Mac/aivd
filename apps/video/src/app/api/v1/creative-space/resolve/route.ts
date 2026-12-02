@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) throw new ApiError("The request is not valid.", 400, { code: "INVALID_REQUEST" });
     const { uuids, keys } = parsed.data;
-    const results: Record<string, { status: string; urls: string[]; mediaType?: string; error?: string }> = {};
+    const results: Record<string, { status: string; urls: string[]; mediaType?: string; thumbnailUrl?: string; generationSeconds?: number; error?: string }> = {};
     // D1 allows 100 bound parameters per query: ask in chunks.
     for (const chunk of chunks(uuids)) {
       const rows = await db
@@ -41,6 +41,9 @@ export async function POST(request: Request) {
           status: videos.status,
           mediaType: videos.mediaType,
           videoUrl: videos.videoUrl,
+          thumbnailUrl: videos.thumbnailUrl,
+          createdAt: videos.createdAt,
+          completedAt: videos.completedAt,
           parameters: videos.parameters,
           errorMessage: videos.errorMessage,
         })
@@ -54,10 +57,13 @@ export async function POST(request: Request) {
               .map((value) => signMediaRef(value))
               .filter((value): value is string => Boolean(value))
           : [];
+        const thumbnailUrl = row.status === "COMPLETED" && row.thumbnailUrl ? signMediaRef(row.thumbnailUrl) : null;
         results[row.uuid] = {
           status: row.status,
           urls,
           ...(row.mediaType ? { mediaType: row.mediaType } : {}),
+          ...(thumbnailUrl ? { thumbnailUrl } : {}),
+          ...(row.status === "COMPLETED" && row.completedAt && row.createdAt ? { generationSeconds: Math.max(1, Math.round((row.completedAt.getTime() - row.createdAt.getTime()) / 1000)) } : {}),
           ...(row.errorMessage ? { error: row.errorMessage } : {}),
         };
       }

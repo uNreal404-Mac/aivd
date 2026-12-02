@@ -64,7 +64,7 @@ export async function postGeneration(
   return { kind: "rejected", message, ...(code ? { code } : {}), ...(requiredCredits !== undefined ? { requiredCredits } : {}) };
 }
 
-export type ResolvedResult = { status: string; urls: string[]; mediaType?: string; error?: string };
+export type ResolvedResult = { status: string; urls: string[]; mediaType?: string; thumbnailUrl?: string; generationSeconds?: number; error?: string };
 export type Resolved = { results: Record<string, ResolvedResult>; assets: Record<string, string> };
 
 /** Fresh display URLs for saved references, in one request. */
