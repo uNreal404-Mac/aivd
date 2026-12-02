@@ -1,5 +1,7 @@
 {
-  // Preview-only Cloudflare Workers config for the Next.js app via @opennextjs/cloudflare.
+  // Cloudflare Workers config for the Next.js app via @opennextjs/cloudflare.
+  // Since the aivd.ai cutover this Worker serves the public site at https://aivd.ai;
+  // aivd-preview.pages.dev stays as a proxy to it until it is turned into a redirect.
   // Secrets (BETTER_AUTH_SECRET and provider credentials) are set with
   // `wrangler secret put <NAME>` and must never be committed to this file.
   "$schema": "node_modules/wrangler/config-schema.json",
@@ -35,6 +37,9 @@
       "migrations_dir": "src/db/admin-migrations"
     }
   ],
+  // aivd.ai is attached as a Worker custom domain; Cloudflare creates its DNS
+  // record and certificate. Removing it: Worker → Settings → Domains & Routes.
+  "routes": [{ "pattern": "aivd.ai", "custom_domain": true }],
   "workers_dev": true,
   "preview_urls": true,
   "observability": {
@@ -45,17 +50,17 @@
   // STRIPE_WEBHOOK_SECRET are secrets.
   // Set them with `wrangler secret put <NAME>` — never commit them to this file.
   "vars": {
-    "NEXT_PUBLIC_APP_URL": "https://aivd-preview.pages.dev",
-    "APP_URL": "https://aivd-preview.pages.dev",
-    "BETTER_AUTH_URL": "https://aivd-preview.pages.dev",
-    "NEXT_PUBLIC_IS_PREVIEW": "true",
-    "NEXT_PUBLIC_NOINDEX": "true",
+    "NEXT_PUBLIC_APP_URL": "https://aivd.ai",
+    "APP_URL": "https://aivd.ai",
+    "BETTER_AUTH_URL": "https://aivd.ai",
+    "NEXT_PUBLIC_IS_PREVIEW": "false",
+    "NEXT_PUBLIC_NOINDEX": "false",
     "VIDEO_GENERATION_ENABLED": "true",
     "DEFAULT_AI_PROVIDER": "sandbase",
     "NEXT_PUBLIC_BILLING_PROVIDER": "stripe",
     "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
     "STRIPE_LIVE_MODE": "false",
-    "AI_CALLBACK_URL": "https://aivd-preview.pages.dev/api/v1/video/callback",
+    "AI_CALLBACK_URL": "https://aivd.ai/api/v1/video/callback",
     "STORAGE_ENDPOINT": "https://3d16103f94443a1948212feedf4ddcc1.r2.cloudflarestorage.com",
     "STORAGE_REGION": "auto",
     "STORAGE_BUCKET": "dreamutopia-video-media"
