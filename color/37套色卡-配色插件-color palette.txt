@@ -1,0 +1,274 @@
+37 套色卡 · 配色插件（color palette）
+==================================================
+
+用法：每一条都是独立的「调色锁定」段落，与具体物体、场景、人物无关。
+把某一条标题行下面的色号行 + 锁定段落，整段贴进你自己的任何提示词里（放在画面描述之后、负向词之前最稳），
+它就会把画面配色锁死在这几个色号上，并且要求大面积平铺、不给点缀。
+
+只保留两样东西：用哪些色号（全部来自 命名确认/ 下对应编号的 _提示词.txt），以及「每个颜色都要大面积、近乎均分」的规则。
+不含构图、光影、材质、人物、场景 —— 那些由你原本的提示词决定。
+
+
+============================================================
+01 荷塘月色 Lotus Nocturne color palette
+#0A3323 deep forest green · #839958 moss olive · #F7F4D5 pale cream · #D3968C dusty rose · #105666 deep teal
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #0A3323 (deep forest green), #839958 (moss olive), #F7F4D5 (pale cream), #D3968C (dusty rose), #105666 (deep teal). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+02 秋日私语 Autumn Whisper color palette
+#A88362 warm oak tan · #56170F dark oxblood brown · #E4C9A4 pale wheat beige · #850811 crimson · #9C553E rust clay
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #A88362 (warm oak tan), #56170F (dark oxblood brown), #E4C9A4 (pale wheat beige), #850811 (crimson), #9C553E (rust clay). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+03 橘子海 Orange Sea color palette
+#F07412 burnt orange · #005371 deep petrol teal · #087592 mid ocean teal · #FD672C hot coral orange · #47B4D1 sky cyan
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #F07412 (burnt orange), #005371 (deep petrol teal), #087592 (mid ocean teal), #FD672C (hot coral orange), #47B4D1 (sky cyan). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+04 坠落霓虹 Neon Fall color palette
+#E1EFFA pale ice blue · #6BABC7 steel blue · #FF5321 sodium orange · #0B1C1E near-black deep teal
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #E1EFFA (pale ice blue), #6BABC7 (steel blue), #FF5321 (sodium orange), #0B1C1E (near-black deep teal). All four colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these four colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+05 宇宙中的恒星 Cosmic Star color palette
+#0A0C12 near-black · #023661 deep navy · #3F3A42 charcoal violet · #76828E cool grey · #DB5227 ember orange
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #0A0C12 (near-black), #023661 (deep navy), #3F3A42 (charcoal violet), #76828E (cool grey), #DB5227 (ember orange). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+06 故障霓虹 Glitch Neon color palette
+#0B2123 near-black teal · #326168 dull petrol · #931C1C dried blood red · #92D3D7 pale cyan · #2D2F32 gunmetal
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #0B2123 (near-black teal), #326168 (dull petrol), #931C1C (dried blood red), #92D3D7 (pale cyan), #2D2F32 (gunmetal). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+07 千里烟波 Miles of Mist color palette
+#0D2B45 ink indigo · #1E5A6E deep slate teal · #DCC8AA aged paper · #B7D4E6 pale mist blue · #73A39E celadon
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #0D2B45 (ink indigo), #1E5A6E (deep slate teal), #DCC8AA (aged paper), #B7D4E6 (pale mist blue), #73A39E (celadon). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+08 巷口晴光 Ochre Lane color palette
+#C3B091 warm stone · #B06500 burnt ochre · #996666 dusty mauve brown · #F8D568 sunlit yellow · #7A1113 vermilion
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #C3B091 (warm stone), #B06500 (burnt ochre), #996666 (dusty mauve brown), #F8D568 (sunlit yellow), #7A1113 (vermilion). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+09 奶霜胡桃 Cream & Walnut color palette
+#8B4513 walnut brown · #987654 toasted taupe · #ECEBBD cream linen · #321414 espresso black · #A99A86 greige stone
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #8B4513 (walnut brown), #987654 (toasted taupe), #ECEBBD (cream linen), #321414 (espresso black), #A99A86 (greige stone). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+10 旧院槐夏 Olive Afternoon color palette
+#897038 antique olive gold · #40300F deep umber brown · #6F6037 moss olive · #F0E0AF pale straw cream · #A18850 khaki gold
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #897038 (antique olive gold), #40300F (deep umber brown), #6F6037 (moss olive), #F0E0AF (pale straw cream), #A18850 (khaki gold). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+11 春日花笺 Blossom Note color palette
+#99B4AA pale sage · #6B6D45 olive drab · #ABA66F dry wheat gold · #CF7D65 faded coral · #E1B8A2 peach blush
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #99B4AA (pale sage), #6B6D45 (olive drab), #ABA66F (dry wheat gold), #CF7D65 (faded coral), #E1B8A2 (peach blush). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+12 沙漠绿洲 Desert Oasis color palette
+#1C352D deep pine green · #5D8AA8 dusty denim blue · #ADD8E6 pale sky blue · #8B4513 walnut brown · #FF9933 amber orange
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #1C352D (deep pine green), #5D8AA8 (dusty denim blue), #ADD8E6 (pale sky blue), #8B4513 (walnut brown), #FF9933 (amber orange). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+13 回忆杂货铺 Nostalgia Store color palette
+#986960 dusty rosewood · #6F4E37 coffee brown · #123524 bottle green · #721B1D oxblood red
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #986960 (dusty rosewood), #6F4E37 (coffee brown), #123524 (bottle green), #721B1D (oxblood red). All four colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these four colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+14 莫奈的梦境 Monet's Dream color palette
+#51395B dusky violet · #92ABB0 misty blue-grey · #8C4263 mulberry rose · #477495 slate blue · #CC5F58 poppy coral
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #51395B (dusky violet), #92ABB0 (misty blue-grey), #8C4263 (mulberry rose), #477495 (slate blue), #CC5F58 (poppy coral). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+15 青墙红影 Teal & Vermilion color palette
+#100C08 near black ink · #A81C07 vermilion red · #008B8B teal · #CFB53B brass gold · #918151 olive khaki
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #100C08 (near black ink), #A81C07 (vermilion red), #008B8B (teal), #CFB53B (brass gold), #918151 (olive khaki). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+16 林间云天 Canopy Sky color palette
+#70A9BC pale sky blue · #406868 slate teal · #19350C near-black forest green · #687D32 olive leaf green
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #70A9BC (pale sky blue), #406868 (slate teal), #19350C (near-black forest green), #687D32 (olive leaf green). All four colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these four colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+17 荧光奇袭 Neon Raid color palette
+#1C6A73 deep teal · #35F6DE electric aqua · #F56C2E hot orange · #F5F438 acid yellow · #0D161E near-black ink
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #1C6A73 (deep teal), #35F6DE (electric aqua), #F56C2E (hot orange), #F5F438 (acid yellow), #0D161E (near-black ink). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+18 冬日咖啡馆 Winter Café color palette
+#171719 near black · #FF9829 warm amber · #FFF0CF deep cream · #2A3845 slate navy · #D4C5A8 warm beige
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #171719 (near black), #FF9829 (warm amber), #FFF0CF (deep cream), #2A3845 (slate navy), #D4C5A8 (warm beige). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+19 落叶雨声 Autumn Rain color palette
+#7C3C28 rust brown · #36181A dark maroon brown · #0F0C13 wet near black · #BE7C46 tan ochre · #302B3A dark plum grey
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #7C3C28 (rust brown), #36181A (dark maroon brown), #0F0C13 (wet near black), #BE7C46 (tan ochre), #302B3A (dark plum grey). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+20 琥珀丹阳 Amber Sun color palette
+#6F0100 deep oxblood red · #A53005 burnt orange red · #240002 near-black red · #D97E0C amber · #FEC135 golden yellow
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #6F0100 (deep oxblood red), #A53005 (burnt orange red), #240002 (near-black red), #D97E0C (amber), #FEC135 (golden yellow). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+21 山谷秋歌 Valley Ballad color palette
+#9CB2BC pale blue grey · #C8D5D8 light mist grey · #191410 near black · #9E8163 tan brown · #3C2616 dark brown
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #9CB2BC (pale blue grey), #C8D5D8 (light mist grey), #191410 (near black), #9E8163 (tan brown), #3C2616 (dark brown). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+22 油菜花田 Canola Field color palette
+#1D1C18 near black · #5C451C dark ochre brown · #AFB6C0 cool grey · #CC9B25 canola gold · #6D6B5C olive grey
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #1D1C18 (near black), #5C451C (dark ochre brown), #AFB6C0 (cool grey), #CC9B25 (canola gold), #6D6B5C (olive grey). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+23 湖畔暮色 Fjord Dusk color palette
+#181822 near-black violet · #292E3A slate indigo · #C69A74 warm sand · #392C2A dark umber · #735142 muted chestnut
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #181822 (near-black violet), #292E3A (slate indigo), #C69A74 (warm sand), #392C2A (dark umber), #735142 (muted chestnut). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+24 峡谷余晖 Canyon Glow color palette
+#026C96 deep petrol blue · #DB806B coral clay · #7BC3BF pale turquoise · #288DA9 mid teal blue · #FEE3AC pale sand cream
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #026C96 (deep petrol blue), #DB806B (coral clay), #7BC3BF (pale turquoise), #288DA9 (mid teal blue), #FEE3AC (pale sand cream). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+25 花见之海 Sea of Blooms color palette
+#EBB469 apricot gold · #B49486 dusty rose beige · #5A878D sea slate · #8098B7 periwinkle blue
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #EBB469 (apricot gold), #B49486 (dusty rose beige), #5A878D (sea slate), #8098B7 (periwinkle blue). All four colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these four colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+26 热带洋珊瑚 Tropical Coral color palette
+#963F2E rust coral red · #56684E olive green · #CBEEB8 pale seafoam · #ECE491 soft coral yellow
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #963F2E (rust coral red), #56684E (olive green), #CBEEB8 (pale seafoam), #ECE491 (soft coral yellow). All four colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these four colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+27 苔藓玛瑙 Moss Agate color palette
+#364F32 deep moss green · #766633 olive ochre · #9BB284 sage green · #8FA96C lichen green · #BC9E60 antique gold
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #364F32 (deep moss green), #766633 (olive ochre), #9BB284 (sage green), #8FA96C (lichen green), #BC9E60 (antique gold). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+28 暮色花火 Twilight Bloom color palette
+#0D3942 deep teal night · #ACA5A5 smoke grey · #081E25 near-black blue · #C76944 coral ember · #315D66 dusk teal
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #0D3942 (deep teal night), #ACA5A5 (smoke grey), #081E25 (near-black blue), #C76944 (coral ember), #315D66 (dusk teal). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+29 麦田云影 Cloud Wheat color palette
+#E9D7C3 pale oat cream · #D3BCA7 warm bone · #362115 deep umber brown · #694026 burnt sienna brown · #9F6A40 muted amber brown
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #E9D7C3 (pale oat cream), #D3BCA7 (warm bone), #362115 (deep umber brown), #694026 (burnt sienna brown), #9F6A40 (muted amber brown). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+30 抹茶千层 Matcha Mille Crêpe color palette
+#78793F deep olive green · #BDB77D pale pistachio · #EEE9BF warm cream · #8A7C4B muted khaki · #78864B young leaf green
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #78793F (deep olive green), #BDB77D (pale pistachio), #EEE9BF (warm cream), #8A7C4B (muted khaki), #78864B (young leaf green). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+31 绯红午后 Crimson Bloom color palette
+#E8D6C6 pale plaster cream · #D4A07F sun-warmed tan · #B55242 faded brick red · #8F2F2A deep crimson · #4E5A3F dark olive green
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #E8D6C6 (pale plaster cream), #D4A07F (sun-warmed tan), #B55242 (faded brick red), #8F2F2A (deep crimson), #4E5A3F (dark olive green). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+32 蓝调午后 Blue Hour Tea color palette
+#F6EBD7 warm off-white · #B7CDE3 pale sky blue · #5B7FA6 dusk blue · #8FA77E sage green · #E3B74F amber gold
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #F6EBD7 (warm off-white), #B7CDE3 (pale sky blue), #5B7FA6 (dusk blue), #8FA77E (sage green), #E3B74F (amber gold). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+33 海平线之光 Horizon Light color palette
+#F7A866 apricot glow · #364763 deep slate blue · #FBFBB9 pale lemon light
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #F7A866 (apricot glow), #364763 (deep slate blue), #FBFBB9 (pale lemon light). All three colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these three colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+34 熟成蜜柑 Aged Mandarin color palette
+#E9783C ripe mandarin orange · #A5442A burnt red-brown · #6B4F32 dark walnut brown · #D6C2A1 dry sand beige · #596640 olive green
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #E9783C (ripe mandarin orange), #A5442A (burnt red-brown), #6B4F32 (dark walnut brown), #D6C2A1 (dry sand beige), #596640 (olive green). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+35 花园夜宴 Garden Soirée color palette
+#0F4C5C deep night teal · #2E7D6F teal green · #557F6A fig-leaf green · #A7C4BE pale blue-green · #D9E6E1 pale jade · #F4F7F6 off-white linen
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #0F4C5C (deep night teal), #2E7D6F (teal green), #557F6A (fig-leaf green), #A7C4BE (pale blue-green), #D9E6E1 (pale jade), #F4F7F6 (off-white linen). All six colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these six colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+36 陶土暖阳 Terracotta Glow color palette
+#432D1F dark umber brown · #F3B99F warm peach · #F8E3CF soft cream · #7E895E sage green · #8C5E40 terracotta brown
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #432D1F (dark umber brown), #F3B99F (warm peach), #F8E3CF (soft cream), #7E895E (sage green), #8C5E40 (terracotta brown). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+37 第一次牵手 First Hand in Hand color palette
+#2A2529 near-black plum · #C7B8BB dusty rose grey · #DCC7C6 faded rose · #ECD0CD pale blush · #AF6B58 muted coral clay
+
+Color palette lock: the whole frame is built from this exact palette and nothing else: #2A2529 (near-black plum), #C7B8BB (dusty rose grey), #DCC7C6 (faded rose), #ECD0CD (pale blush), #AF6B58 (muted coral clay). All five colours hold a large, near-equal share of the frame, each a solid unbroken mass — never an accent, a rim light, a shadow edge or a corner; the darkest one must read as a deliberate dark mass, not empty shadow. Highlights, midtones and shadows all resolve inside these five colours, never as flat posterisation. No neutral white, grey or black may appear outside this list, at any size or in any amount. Whatever the subject, every object, surface and light in the frame takes its colour from this list; the only exception is human skin and hair, which keep their natural colour.
+
+============================================================
+
+索引（编号 | 中文名 | 英文名 | 颜色数 | 色号）
+注：04 与 35 的提示词比色卡自带色号各多出 1–2 个（04 多 #0B1C1E，35 多 #0F4C5C、#A7C4BE），此处按提示词原文收录。
+01 | 荷塘月色 | Lotus Nocturne | 5 色 | #0A3323 #839958 #F7F4D5 #D3968C #105666
+02 | 秋日私语 | Autumn Whisper | 5 色 | #A88362 #56170F #E4C9A4 #850811 #9C553E
+03 | 橘子海 | Orange Sea | 5 色 | #F07412 #005371 #087592 #FD672C #47B4D1
+04 | 坠落霓虹 | Neon Fall | 4 色 | #E1EFFA #6BABC7 #FF5321 #0B1C1E
+05 | 宇宙中的恒星 | Cosmic Star | 5 色 | #0A0C12 #023661 #3F3A42 #76828E #DB5227
+06 | 故障霓虹 | Glitch Neon | 5 色 | #0B2123 #326168 #931C1C #92D3D7 #2D2F32
+07 | 千里烟波 | Miles of Mist | 5 色 | #0D2B45 #1E5A6E #DCC8AA #B7D4E6 #73A39E
+08 | 巷口晴光 | Ochre Lane | 5 色 | #C3B091 #B06500 #996666 #F8D568 #7A1113
+09 | 奶霜胡桃 | Cream & Walnut | 5 色 | #8B4513 #987654 #ECEBBD #321414 #A99A86
+10 | 旧院槐夏 | Olive Afternoon | 5 色 | #897038 #40300F #6F6037 #F0E0AF #A18850
+11 | 春日花笺 | Blossom Note | 5 色 | #99B4AA #6B6D45 #ABA66F #CF7D65 #E1B8A2
+12 | 沙漠绿洲 | Desert Oasis | 5 色 | #1C352D #5D8AA8 #ADD8E6 #8B4513 #FF9933
+13 | 回忆杂货铺 | Nostalgia Store | 4 色 | #986960 #6F4E37 #123524 #721B1D
+14 | 莫奈的梦境 | Monet's Dream | 5 色 | #51395B #92ABB0 #8C4263 #477495 #CC5F58
+15 | 青墙红影 | Teal & Vermilion | 5 色 | #100C08 #A81C07 #008B8B #CFB53B #918151
+16 | 林间云天 | Canopy Sky | 4 色 | #70A9BC #406868 #19350C #687D32
+17 | 荧光奇袭 | Neon Raid | 5 色 | #1C6A73 #35F6DE #F56C2E #F5F438 #0D161E
+18 | 冬日咖啡馆 | Winter Café | 5 色 | #171719 #FF9829 #FFF0CF #2A3845 #D4C5A8
+19 | 落叶雨声 | Autumn Rain | 5 色 | #7C3C28 #36181A #0F0C13 #BE7C46 #302B3A
+20 | 琥珀丹阳 | Amber Sun | 5 色 | #6F0100 #A53005 #240002 #D97E0C #FEC135
+21 | 山谷秋歌 | Valley Ballad | 5 色 | #9CB2BC #C8D5D8 #191410 #9E8163 #3C2616
+22 | 油菜花田 | Canola Field | 5 色 | #1D1C18 #5C451C #AFB6C0 #CC9B25 #6D6B5C
+23 | 湖畔暮色 | Fjord Dusk | 5 色 | #181822 #292E3A #C69A74 #392C2A #735142
+24 | 峡谷余晖 | Canyon Glow | 5 色 | #026C96 #DB806B #7BC3BF #288DA9 #FEE3AC
+25 | 花见之海 | Sea of Blooms | 4 色 | #EBB469 #B49486 #5A878D #8098B7
+26 | 热带洋珊瑚 | Tropical Coral | 4 色 | #963F2E #56684E #CBEEB8 #ECE491
+27 | 苔藓玛瑙 | Moss Agate | 5 色 | #364F32 #766633 #9BB284 #8FA96C #BC9E60
+28 | 暮色花火 | Twilight Bloom | 5 色 | #0D3942 #ACA5A5 #081E25 #C76944 #315D66
+29 | 麦田云影 | Cloud Wheat | 5 色 | #E9D7C3 #D3BCA7 #362115 #694026 #9F6A40
+30 | 抹茶千层 | Matcha Mille Crêpe | 5 色 | #78793F #BDB77D #EEE9BF #8A7C4B #78864B
+31 | 绯红午后 | Crimson Bloom | 5 色 | #E8D6C6 #D4A07F #B55242 #8F2F2A #4E5A3F
+32 | 蓝调午后 | Blue Hour Tea | 5 色 | #F6EBD7 #B7CDE3 #5B7FA6 #8FA77E #E3B74F
+33 | 海平线之光 | Horizon Light | 3 色 | #F7A866 #364763 #FBFBB9
+34 | 熟成蜜柑 | Aged Mandarin | 5 色 | #E9783C #A5442A #6B4F32 #D6C2A1 #596640
+35 | 花园夜宴 | Garden Soirée | 6 色 | #0F4C5C #2E7D6F #557F6A #A7C4BE #D9E6E1 #F4F7F6
+36 | 陶土暖阳 | Terracotta Glow | 5 色 | #432D1F #F3B99F #F8E3CF #7E895E #8C5E40
+37 | 第一次牵手 | First Hand in Hand | 5 色 | #2A2529 #C7B8BB #DCC7C6 #ECD0CD #AF6B58
