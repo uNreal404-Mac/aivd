@@ -90,17 +90,20 @@ describe("KIE market registry", () => {
     expect(multiple.omni_reference_task_type).toBe(omni ? "reference" : undefined);
   });
 
-  it("routes MAGI-2 to text, first-frame or reference input and prices it per second", () => {
+  it("runs MAGI-2 on SandBase with text, first-frame or reference input and prices it per second", () => {
     const magi = getMarketModel("magi-2")!;
+    expect(magi.provider).toBe("sandbase");
     const text = magi.buildTask(req({ duration: 12, aspectRatio: "21:9", audio: false }));
-    expect(text).toEqual({ model: "magi-2/text-to-video", input: { prompt: req().prompt, duration: 12, resolution: "1080p", generate_audio: false, aspect_ratio: "21:9" } });
+    expect(text).toEqual({ model: "sandai/magi-2", input: { prompt: req().prompt, duration: 12, resolution: "1080p", generate_audio: false, aspect_ratio: "21:9" } });
     const image = magi.buildTask(req({ imageUrls: ["https://x/a.png"], aspectRatio: "9:16" }));
-    expect(image.model).toBe("magi-2/image-to-video");
-    expect(image.input.first_frame_url).toBe("https://x/a.png");
+    expect(image.model).toBe("sandai/magi-2");
+    expect(image.input.image).toBe("https://x/a.png");
+    expect(image.input.images).toBeUndefined();
     expect(image.input.aspect_ratio).toBeUndefined();
     const refs = magi.buildTask(req({ imageUrls: Array.from({ length: 12 }, (_, i) => `https://x/${i}.png`) }));
-    expect(refs.model).toBe("magi-2/reference-to-video");
-    expect(refs.input.reference_image_urls).toHaveLength(10);
+    expect(refs.model).toBe("sandai/magi-2");
+    expect(refs.input.image).toBeUndefined();
+    expect(refs.input.images).toHaveLength(10);
     expect(magi.costUsd(req({ duration: 10 }))).toBeCloseTo(0.88);
     expect(magi.costUsd(req({ duration: 10, audio: false }))).toBeCloseTo(0.88);
   });
