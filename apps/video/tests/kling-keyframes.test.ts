@@ -5,6 +5,7 @@ import { getMarketModel, marketCredits } from "@/ai/kie-market";
 import { db, mediaAssets, videos, VideoStatus } from "@/db";
 import { videoService } from "@/services/video";
 import { countHoldsForUser, getBalance, getVideoRow, giveCredits, uniqueUserId } from "./helpers";
+import { SANDBASE_RUN_URL, sentTask as sentRun } from "./sandbase-fixtures";
 
 // Exercise the real provider task builder and credit ledger. Only HTTP and
 // object storage are replaced, so credentials and billable calls never leave this test.
@@ -70,31 +71,30 @@ async function expectInvalid(request: Promise<unknown>) {
 
 function sentTask(i: number) {
   const [url, init] = http.mock.calls[i];
-  expect(url).toBe("https://api.kie.ai/api/v1/jobs/createTask");
+  expect(url).toBe(SANDBASE_RUN_URL);
   expect(init?.method).toBe("POST");
   expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer local-keyframe-test");
-  return JSON.parse(String(init?.body)) as { model: string; input: Record<string, unknown> };
+  return sentRun(init?.body);
 }
 
 describe("Kling 4 keyframes through the generation service", () => {
   beforeEach(() => {
-    vi.stubEnv("KIE_API_KEY", "local-keyframe-test");
+    vi.stubEnv("SANDBASE_API_KEY", "local-keyframe-test");
     signKey.mockClear();
     moderate.mockReset().mockResolvedValue({ decision: "allow", reason: "fixture", categories: [], source: "rules" });
     http.mockReset();
-    http.mockImplementation(async () => Response.json({ code: 200, data: { taskId: `task_${nanoid()}` } }));
+    http.mockImplementation(async () => Response.json({ id: `task_${nanoid()}` }));
     vi.stubGlobal("fetch", http);
   });
   afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
-  it("signs the distinct frame slots in caller order, saves stable references, and bills one idempotent request", async () => {
+  // SandBase's Kling 4.0 takes a start frame and an optional end frame.
+  it("signs the start and end frames, saves stable references, and bills one idempotent request", async () => {
     const userId = await owner();
     const first = await upload(userId, "opening.png");
     const one = await gallery(userId);
-    const two = await upload(userId, "second-middle.png");
-    const last = await upload(userId, "ending.png");
     const work = `work:${one.uuid}:1`;
-    const frames = { first, middle: [work, two], last };
+    const frames = { first, last: work };
     const idempotencyKey = `keyframes-${nanoid()}`;
     const result = await submit(userId, frames, { idempotencyKey });
     const replay = await submit(userId, frames, { idempotencyKey });
@@ -102,23 +102,15 @@ describe("Kling 4 keyframes through the generation service", () => {
     expect(replay.videoUuid).toBe(result.videoUuid);
     expect(http).toHaveBeenCalledTimes(1);
     const task = sentTask(0);
-    expect(task.model).toBe("kling-4.0/keyframe-to-video");
-    expect(task.input).toMatchObject({
-      prompt, resolution: "1080p", duration: 10, first_frame_url: signed(first),
-      keyframe_urls: [signed(one.second), signed(two)], last_frame_url: signed(last),
-    });
-    expect(task.input).not.toHaveProperty("image_urls");
-    expect(task.input).not.toHaveProperty("aspect_ratio");
+    expect(task.model).toBe("kwaivgi/kling-video/v4/image-to-video");
+    expect(task.input).toEqual({ prompt, resolution: "1080p", duration: 10, image: signed(first), end_image: signed(one.second) });
     expect(moderate).toHaveBeenCalledTimes(1);
-    expect(moderate.mock.calls[0][0].images.map((image: { url: string }) => image.url)).toEqual([first, one.second, two, last].map(signed));
+    expect(moderate.mock.calls[0][0].images.map((image: { url: string }) => image.url)).toEqual([first, one.second].map(signed));
 
     const saved = (await getVideoRow(result.videoUuid))?.parameters;
     const stored = saved?.keyframes as Keyframes;
     expect(stored.first).toBe(first);
-    expect(stored.last).toBe(last);
-    expect(stored.middle).toHaveLength(2);
-    expect(stored.middle?.[0]).toBe(work);
-    expect(stored.middle?.[1]).toBe(two);
+    expect(stored.last).toBe(work);
     expect(JSON.stringify(saved)).not.toContain("signed.test");
     expect(result.creditsUsed).toBe(quote(10));
     expect(await countHoldsForUser(userId)).toBe(1);
@@ -129,15 +121,15 @@ describe("Kling 4 keyframes through the generation service", () => {
     const userId = await owner();
     const img = await upload(userId, "regular.png");
     const ordinary = await videoService.generate({ userId, model: kling, prompt, duration: 10, quality: "1080p", imageUrls: [img] });
-    expect(sentTask(0)).toMatchObject({ model: "kling-4.0/reference-to-video", input: { image_urls: [signed(img)], aspect_ratio: "auto" } });
-    expect(sentTask(0).input).not.toHaveProperty("first_frame_url");
+    expect(sentTask(0)).toMatchObject({ model: "kwaivgi/kling-video/v4/reference-to-video", input: { images: [signed(img)] } });
+    expect(sentTask(0).input).not.toHaveProperty("image");
     const frameOwner = await owner();
     const first = await upload(frameOwner, "regular.png");
     const withFrame = await submit(frameOwner, { first });
-    expect(sentTask(1)).toMatchObject({ model: "kling-4.0/keyframe-to-video", input: { first_frame_url: signed(first) } });
-    expect(sentTask(1).input).not.toHaveProperty("last_frame_url");
+    expect(sentTask(1)).toMatchObject({ model: "kwaivgi/kling-video/v4/image-to-video", input: { image: signed(first) } });
+    expect(sentTask(1).input).not.toHaveProperty("end_image");
     expect(withFrame.creditsUsed).toBe(ordinary.creditsUsed);
-    expect(getMarketModel(kling)!.costUsd({ prompt, duration: 10, resolution: "1080p" })).toBeCloseTo(2.125);
+    expect(getMarketModel(kling)!.costUsd({ prompt, duration: 10, resolution: "1080p" })).toBeCloseTo(2.35);
   });
 
   it("does not send the provider request or reserve credits when keyframe moderation refuses a frame", async () => {
@@ -149,7 +141,7 @@ describe("Kling 4 keyframes through the generation service", () => {
     expect(await countHoldsForUser(userId)).toBe(0);
   });
 
-  it("preserves the browser's last-frame-only request through the public video route and rejects malformed role lists", async () => {
+  it("sends a start-frame request through the public video route and rejects malformed role lists", async () => {
     vi.stubEnv("VIDEO_GENERATION_ENABLED", "true");
     const userId = await owner();
     requireAuth.mockResolvedValue({ id: userId });
@@ -164,13 +156,12 @@ describe("Kling 4 keyframes through the generation service", () => {
     expect(invalid.status).toBe(400);
     expect((await invalid.json()).error.details.code).toBe("INVALID_KEYFRAMES");
     expect(http).not.toHaveBeenCalled();
-    const accepted = await send({ last });
+    const accepted = await send({ first: last });
     expect(accepted.status).toBe(200);
     expect((await accepted.json()).data.videoUuid).toBeTruthy();
     const task = sentTask(0);
-    expect(task).toMatchObject({ model: "kling-4.0/keyframe-to-video", input: { last_frame_url: signed(last) } });
-    expect(task.input).not.toHaveProperty("first_frame_url");
-    expect(task.input).not.toHaveProperty("keyframe_urls");
+    expect(task).toMatchObject({ model: "kwaivgi/kling-video/v4/image-to-video", input: { image: signed(last) } });
+    expect(task.input).not.toHaveProperty("end_image");
   });
 
   it("rejects foreign, missing or non-image uploads and unusable gallery outputs before any provider call or hold", async () => {
@@ -209,14 +200,16 @@ describe("Kling 4 keyframes through the generation service", () => {
     expect((await getBalance(userId)).availableCredits).toBe(startingCredits);
   });
 
-  it.each([3, 10])("accepts the precise total-frame boundary for %i seconds", async duration => {
+  // SandBase has no middle keyframes and no end-only clip: refused before any
+  // run is created, with the held credits given back.
+  it.each([
+    ["middle frames", (slots: string[]) => ({ first: slots[0], middle: slots.slice(1, 3), last: slots[3] })],
+    ["an end frame only", (slots: string[]) => ({ last: slots[0] })],
+  ] as const)("refuses %s without charging", async (_label, frames) => {
     const userId = await owner();
-    const count = Math.min(10, duration + 1);
-    const slots = await Promise.all(Array.from({ length: count }, (_, n) => upload(userId, `slot-${n}.png`)));
-    await submit(userId, { first: slots[0], middle: slots.slice(1, -1), last: slots.at(-1) }, { duration });
-    expect(sentTask(0).input).toMatchObject({
-      duration, first_frame_url: signed(slots[0]), keyframe_urls: slots.slice(1, -1).map(signed), last_frame_url: signed(slots[count - 1]),
-    });
-    expect(http).toHaveBeenCalledTimes(1);
+    const slots = await Promise.all(Array.from({ length: 4 }, (_, n) => upload(userId, `slot-${n}.png`)));
+    await expect(submit(userId, frames(slots))).rejects.toBeTruthy();
+    expect(http).not.toHaveBeenCalled();
+    expect(await getBalance(userId)).toMatchObject({ availableCredits: startingCredits, frozenCredits: 0 });
   });
 });

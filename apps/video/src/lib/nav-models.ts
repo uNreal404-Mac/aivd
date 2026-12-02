@@ -25,7 +25,8 @@ const m = (id: string, name: string, zh: string, en: string, badge?: NavModel["b
   tag,
 });
 
-export const NAV_VIDEO_MODELS: NavModel[] = [
+/** Every model in the menu lineup, including ones hidden while SandBase lacks them. */
+export const ALL_NAV_VIDEO_MODELS: NavModel[] = [
   // On sale today, so they lead the list.
   m("veo-3.1", "Veo 3.1", "Google 出品，带同步声音的电影级短片", "Google's cinematic clips with synced sound", "hot"),
   m("wan2.6", "Wan 2.6", "5–15 秒，720p 与 1080p，性价比高", "5–15s at 720p or 1080p, good value"),
@@ -39,9 +40,10 @@ export const NAV_VIDEO_MODELS: NavModel[] = [
   m("grok-imagine/text-to-video", "Grok Imagine", "从文字或图片快速生成实惠视频", "Fast, affordable video from text or an image"),
   m("grok-imagine-1-5", "Grok Imagine 1.5", "以一张图片为起点，音画同步的电影级视频", "Cinematic video with synced sound from a start image"),
   m("happyhorse-1-1", "HappyHorse 1.1", "风格鲜明的趣味短视频", "Playful short clips with a strong style"),
-].filter((item) => isMarketModelAvailable(item.id));
+];
 
-export const NAV_IMAGE_MODELS: NavModel[] = [
+/** Every model in the menu lineup, including ones hidden while SandBase lacks them. */
+export const ALL_NAV_IMAGE_MODELS: NavModel[] = [
   m("seedream-5-5", "Seedream 5.5", "智能图像生成，支持透明背景", "Smart image generation with transparent backgrounds", "new"),
   m("gpt-image-2-6-sunburst", "GPT Image 2.6 Sunburst", "品质出众，编辑精准", "Outstanding quality, precise edits", "new"),
   m("gpt-image-2-6-flare", "GPT Image 2.6 Flare", "惊艳的日常图片，快速生成", "Striking everyday images, fast", "new"),
@@ -53,9 +55,10 @@ export const NAV_IMAGE_MODELS: NavModel[] = [
   m("nano-banana-pro", "Nano Banana Pro", "出色的 4K 图像模型", "An excellent 4K image model", "hot"),
   m("flux3/klein-text-to-image", "FLUX 3 Image", "Black Forest Labs 打造的新一代图片生成与编辑", "Black Forest Labs' latest generation and editing"),
   m("grok-imagine-image-2-0/text-to-image", "Grok Imagine 2.0", "xAI 出品的高分辨率图像生成", "High-resolution images from xAI"),
-].filter((item) => isMarketModelAvailable(item.id));
+];
 
-export const NAV_AUDIO_MODELS: NavModel[] = [
+/** Every model in the menu lineup, including ones hidden while SandBase lacks them. */
+export const ALL_NAV_AUDIO_MODELS: NavModel[] = [
   m("elevenlabs-v3", "Eleven v3", "富有表现力的情绪化配音", "Expressive, emotional voiceover", "new"),
   m("elevenlabs-multilingual-v2", "Eleven Multilingual v2", "自然流畅的多语种语音", "Natural multilingual speech"),
   m("elevenlabs-turbo-2-5", "Eleven Turbo 2.5", "低延迟、速度更快的语音", "Faster, low-latency speech"),
@@ -63,7 +66,12 @@ export const NAV_AUDIO_MODELS: NavModel[] = [
   m("suno-music", "Suno V6", "一句话生成完整歌曲", "A full song from one line", "hot"),
   m("suno-sounds", "Suno Sounds", "用文字生成音效和氛围声", "Sound effects and ambience from text"),
   m("suno-speech", "Suno Speech", "描述场景，生成带情绪的人声", "Describe a scene, get an expressive voice"),
-].filter((item) => isMarketModelAvailable(item.id));
+];
+
+// The menus list only models that can be generated right now.
+export const NAV_VIDEO_MODELS = ALL_NAV_VIDEO_MODELS.filter((item) => isMarketModelAvailable(item.id));
+export const NAV_IMAGE_MODELS = ALL_NAV_IMAGE_MODELS.filter((item) => isMarketModelAvailable(item.id));
+export const NAV_AUDIO_MODELS = ALL_NAV_AUDIO_MODELS.filter((item) => isMarketModelAvailable(item.id));
 
 const LISTS: Record<NavModelKind, NavModel[]> = {
   image: NAV_IMAGE_MODELS,

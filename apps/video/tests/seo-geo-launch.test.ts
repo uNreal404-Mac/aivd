@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { isMarketModelAvailable } from "@/ai/kie-market";
 import { GET as getIndexNowKey } from "@/app/indexnow-key.txt/route";
 import { GET as llms } from "@/app/llms.txt/route";
 import sitemap from "@/app/sitemap";
@@ -204,7 +205,8 @@ describe("deep model editorial & topic cluster hubs", () => {
     expect(slugs.length).toBeGreaterThanOrEqual(10);
     for (const slug of slugs) {
       const model = getLandingModel(slug);
-      expect(model?.live, slug).toBe(true);
+      // Models hidden while SandBase lacks them (Suno) keep their copy but are not open.
+      expect(model?.live, slug).toBe(isMarketModelAvailable(model?.id ?? ""));
       const entry = MODEL_EDITORIAL[slug];
       for (const locale of ["en", "zh"] as const) {
         expect(displayWidth(entry.title[locale] + SUFFIX), `${slug}:${locale}:title`).toBeLessThanOrEqual(LIMITS.title[1]);

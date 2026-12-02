@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { getMarketModel, marketCredits } from "@/ai/kie-market";
 import { calculateModelCredits, getAvailableModels } from "@/config/credits";
 import {
   CREDIT_BUDGET_USD,
@@ -59,25 +60,25 @@ describe("credit formula", () => {
   });
 });
 
-describe("charging what KIE will be asked for", () => {
+describe("charging what SandBase will be asked for", () => {
   it("charges Wan 2.6 as 1080p unless 720p is explicit", () => {
-    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "720p" })).toBe(0.35);
-    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "standard" })).toBe(0.35);
-    expect(kieVideoCostUsd("wan2.6", { duration: 5 })).toBe(0.525);
-    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "480p" })).toBe(0.525);
-    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "1080P" })).toBe(0.525);
+    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "720p" })).toBeCloseTo(0.5);
+    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "standard" })).toBeCloseTo(0.5);
+    expect(kieVideoCostUsd("wan2.6", { duration: 5 })).toBeCloseTo(0.75);
+    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "480p" })).toBeCloseTo(0.75);
+    expect(kieVideoCostUsd("wan2.6", { duration: 5, quality: "1080P" })).toBeCloseTo(0.75);
   });
 
-  it("rounds Wan 2.6 lengths up to the next billed length", () => {
-    expect(kieVideoCostUsd("wan2.6", { duration: 7, quality: "720p" })).toBe(0.7);
-    expect(kieVideoCostUsd("wan2.6", { duration: 15, quality: "720p" })).toBe(1.05);
+  it("rounds Wan 2.6 lengths to the 5 s or 10 s clip SandBase renders", () => {
+    expect(kieVideoCostUsd("wan2.6", { duration: 7, quality: "720p" })).toBeCloseTo(1);
+    expect(kieVideoCostUsd("wan2.6", { duration: 15, quality: "720p" })).toBeCloseTo(1);
   });
 
   it("charges Veo 3.1 Quality when the request selects it", () => {
-    expect(calculateModelCredits("veo-3.1", { duration: 8, quality: "720p" })).toBe(75);
-    expect(calculateModelCredits("veo-3.1", { duration: 8 })).toBe(75);
-    expect(calculateModelCredits("veo-3.1", { duration: 8, quality: "1080p" })).toBe(265);
-    expect(calculateModelCredits("veo-3.1", { duration: 8, quality: "high" })).toBe(265);
+    expect(calculateModelCredits("veo-3.1", { duration: 8, quality: "720p" })).toBe(175);
+    expect(calculateModelCredits("veo-3.1", { duration: 8 })).toBe(175);
+    expect(calculateModelCredits("veo-3.1", { duration: 8, quality: "1080p" })).toBe(640);
+    expect(calculateModelCredits("veo-3.1", { duration: 8, quality: "high" })).toBe(640);
   });
 
   it("has no price for models without a verified KIE cost", () => {
@@ -145,8 +146,12 @@ describe("plans", () => {
     }
   });
 
-  it("gives new users enough for one video on the default model, for under $0.50 of KIE cost", () => {
-    expect(NEW_USER_GIFT.credits).toBeGreaterThanOrEqual(calculateModelCredits("veo-3.1", { duration: 8, quality: "720p" }));
+  // At SandBase prices even Veo 3.1 Fast (175 credits) costs more than the
+  // gift, so the gift now covers images, not a default video.
+  it("gives new users enough for several images on the default image model, for under $0.50 of cost", () => {
+    const image = getMarketModel("seedream-5-5")!;
+    expect(NEW_USER_GIFT.credits).toBeGreaterThanOrEqual(5 * marketCredits(image, { prompt: "x" }));
+    expect(NEW_USER_GIFT.credits).toBeLessThan(calculateModelCredits("veo-3.1", { duration: 8, quality: "720p" }));
     expect(NEW_USER_GIFT.credits * MAX_VIDEO_COST_PER_CREDIT_USD).toBeLessThanOrEqual(0.5);
   });
 });

@@ -6,7 +6,7 @@ describe("homepage video references", () => {
   it("uses the selected model's reference limit", () => {
     expect(maxVideoReferences("veo-3.1")).toBe(3);
     expect(maxVideoReferences("kling/v4-reference-to-video")).toBe(10);
-    expect(maxVideoReferences("bytedance/seedance-2-5")).toBe(12);
+    expect(maxVideoReferences("bytedance/seedance-2-5")).toBe(9);
     expect(maxVideoReferences("seedance-2-5-flash")).toBe(10);
     expect(maxVideoReferences("bytedance/seedance-2")).toBe(9);
   });

@@ -40,13 +40,13 @@ beforeEach(async () => {
   await giveCredits(state.owner, 2000);
   state.provider.mockReset(); state.moderation.mockReset();
   stored = new Map(); keys = []; loseResponse = false; staleRejection = false; acceptedUuid = "";
-  vi.stubEnv("KIE_API_KEY", "test-only");
+  vi.stubEnv("SANDBASE_API_KEY", "test-only");
   vi.stubEnv("VIDEO_MOCK_PROVIDER", "false"); vi.stubEnv("VIDEO_GENERATION_ENABLED", "true");
   vi.stubGlobal("sessionStorage", { getItem: (k:string) => stored.get(k) ?? null, setItem: (k:string,v:string) => stored.set(k,v), removeItem: (k:string) => stored.delete(k) });
   vi.stubGlobal("fetch", vi.fn(async (input: string, init: RequestInit) => {
-    if (input.startsWith("https://api.kie.ai/")) {
+    if (input === "https://api.sandbase.ai/v1/run") {
       state.provider();
-      return Response.json({ code: 200, data: { taskId: "task-" + state.provider.mock.calls.length } });
+      return Response.json({ id: "task-" + state.provider.mock.calls.length });
     }
     if (input !== media && input !== video) throw new Error("Unexpected test request: " + input);
     const key = new Headers(init.headers).get("Idempotency-Key")!;
@@ -69,20 +69,20 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("generation replay after an accepted job loses its response", () => {
-  it("recovers the same 62-credit Kling batch even after an intervening 422 from an older worker", async () => {
+  it("recovers the same 69-credit Kling batch even after an intervening 422 from an older worker", async () => {
     loseResponse = true;
     expect(await submitMedia(image, false)).toMatchObject({ ok: false });
     expect(acceptedUuid).toBeTruthy();
-    expect(await getHoldRow(acceptedUuid)).toMatchObject({ credits: 62, status: "HOLDING" });
+    expect(await getHoldRow(acceptedUuid)).toMatchObject({ credits: 69, status: "HOLDING" });
     staleRejection = true;
     expect(await submitMedia(image, false)).toMatchObject({ ok: false, code: "CONTENT_BLOCKED" });
     state.blocked = true;
-    expect(await submitMedia(image, false)).toMatchObject({ ok: true, uuid: acceptedUuid, credits: 62 });
+    expect(await submitMedia(image, false)).toMatchObject({ ok: true, uuid: acceptedUuid, credits: 69 });
     expect(new Set(keys).size).toBe(1);
     expect(state.provider).toHaveBeenCalledTimes(1);
     expect(state.moderation).toHaveBeenCalledTimes(1);
     expect(await countHoldsForUser(state.owner)).toBe(1);
-    expect(await getBalance(state.owner)).toMatchObject({ availableCredits: 1938, frozenCredits: 62 });
+    expect(await getBalance(state.owner)).toMatchObject({ availableCredits: 1931, frozenCredits: 69 });
   });
 
   it("moderates new and corrected inputs and never replays a different account's reservation", async () => {

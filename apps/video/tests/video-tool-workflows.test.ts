@@ -9,6 +9,12 @@ vi.mock("@/ai/kie-market", async (base) => ({
   ...(await base<typeof import("@/ai/kie-market")>()),
   createMarketTask: kie,
 }));
+// Edit and motion control run on SandBase.
+const sandbase = vi.hoisted(() => vi.fn());
+vi.mock("@/ai/providers/sandbase", async (base) => ({
+  ...(await base<typeof import("@/ai/providers/sandbase")>()),
+  createSandbaseRun: sandbase,
+}));
 vi.mock("@/lib/api/auth", () => ({ requireAuth: auth }));
 vi.mock("@/lib/content-safety", () => ({
   moderateContent: approve,
@@ -29,6 +35,9 @@ import { db, mediaAssets, videos } from "@/db";
 import { getMarketModel, marketCredits, marketModelsOf } from "@/ai/kie-market";
 import { readMovieBox, readVideoTrack } from "@/lib/video-track";
 import { VIDEO_EDIT_MODEL, VIDEO_MOTION_MODEL } from "@/lib/video-tool";
+// Quotes at SandBase's list price for the 5 s test clip.
+const EDIT_CREDITS = marketCredits(getMarketModel(VIDEO_EDIT_MODEL)!, { prompt: "", duration: 5, resolution: "720p" });
+const MOTION_1080_CREDITS = marketCredits(getMarketModel(VIDEO_MOTION_MODEL)!, { prompt: "", duration: 5, resolution: "1080p" });
 import { POST as submit } from "@/app/api/v1/video/generate/route";
 import { POST as inspect } from "@/app/api/v1/video/tool-source/route";
 import { getBalance, giveCredits, uniqueUserId } from "./helpers";
@@ -110,11 +119,13 @@ beforeEach(async () => {
   await giveCredits(owner, 1000);
   input = await upload(owner, mp4(), "video/mp4");
   vi.stubEnv("KIE_API_KEY", "test");
+  vi.stubEnv("SANDBASE_API_KEY", "test");
   vi.stubEnv("VIDEO_GENERATION_ENABLED", "true");
   vi.stubEnv("NEXT_PUBLIC_IS_PREVIEW", "false");
   auth.mockReset().mockResolvedValue({ id: owner, isAdmin: false });
   approve.mockReset().mockResolvedValue({ allowed: true });
   kie.mockReset().mockResolvedValue("provider-123");
+  sandbase.mockReset().mockResolvedValue("provider-123");
   const realFetch = globalThis.fetch.bind(globalThis);
   vi.stubGlobal("fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
     if (!String(url).startsWith("https://test-files.invalid/"))
@@ -138,7 +149,7 @@ function inputBody(model = VIDEO_EDIT_MODEL) {
     sourceVideoKey: input,
     duration: 5,
     quality: "720p",
-    expectedCredits: 130,
+    expectedCredits: EDIT_CREDITS,
   };
 }
 describe("video edit and motion end-to-end request contract", () => {
@@ -154,22 +165,19 @@ describe("video edit and motion end-to-end request contract", () => {
       body = inputBody();
     const resp = await submit(req(body, owner, key)),
       result = await resp.json();
-    expect(result).toMatchObject({ success: true, data: { creditsUsed: 130 } });
+    expect(result).toMatchObject({ success: true, data: { creditsUsed: EDIT_CREDITS } });
     const repeated = await submit(req(body, owner, key));
     expect((await repeated.json()).data.videoUuid).toBe(result.data.videoUuid);
-    const [model, request] = kie.mock.calls[0];
-    expect(model.buildTask(request)).toEqual({
-      model: VIDEO_EDIT_MODEL,
+    expect(sandbase.mock.calls[0][0]).toEqual({
+      model: "kwaivgi/kling-video/3.0/omni/pro/video-to-video/edit",
       input: {
-        video_urls: [`https://test-files.invalid/${input}`],
-        resolution: "720p",
-        aspect_ratio: "auto",
-        audio: false,
         prompt: body.prompt,
+        video: `https://test-files.invalid/${input}`,
+        keep_audio: false,
       },
     });
-    expect(kie).toHaveBeenCalledTimes(1);
-    expect((await getBalance(owner)).availableCredits).toBe(870);
+    expect(sandbase).toHaveBeenCalledTimes(1);
+    expect((await getBalance(owner)).availableCredits).toBe(1000 - EDIT_CREDITS);
     const [row] = await db
       .select()
       .from(videos)
@@ -186,21 +194,20 @@ describe("video edit and motion end-to-end request contract", () => {
       ...inputBody(VIDEO_MOTION_MODEL),
       prompt: "",
       quality: "1080p",
-      expectedCredits: 165,
+      expectedCredits: MOTION_1080_CREDITS,
       orientation: "image",
       characterKey,
     };
     expect(
       await (await submit(req(body, owner, crypto.randomUUID()))).json(),
-    ).toMatchObject({ success: true, data: { creditsUsed: 165 } });
-    const [model, request] = kie.mock.calls[0];
-    expect(model.buildTask(request)).toEqual({
-      model: VIDEO_MOTION_MODEL,
+    ).toMatchObject({ success: true, data: { creditsUsed: MOTION_1080_CREDITS } });
+    // An empty prompt is left out.
+    expect(sandbase.mock.calls[0][0]).toEqual({
+      model: "kwaivgi/kling-video/v3/pro/motion-control",
       input: {
-        mode: "1080p",
+        image: `https://test-files.invalid/${characterKey}`,
+        video: `https://test-files.invalid/${input}`,
         character_orientation: "image",
-        video_urls: [`https://test-files.invalid/${input}`],
-        input_urls: [`https://test-files.invalid/${characterKey}`],
       },
     });
     expect(approve).toHaveBeenCalledWith(
@@ -245,7 +252,7 @@ describe("video edit and motion end-to-end request contract", () => {
         )
       ).status,
     ).toBe(422);
-    expect(kie).not.toHaveBeenCalled();
+    expect(sandbase).not.toHaveBeenCalled();
     expect((await getBalance(owner)).availableCredits).toBe(1000);
   });
   it("validates completed creation ownership and reads the stored timeline rather than the database duration", async () => {
@@ -278,7 +285,8 @@ describe("video edit and motion end-to-end request contract", () => {
       ).status,
     ).toBe(400);
   });
-  it("extends a private upload at the unchanged added-seconds price and rejects a mixed or foreign source", async () => {
+  // SandBase has no PixVerse extend, so extend is refused for now.
+  it("refuses extend while it is unavailable, without charging", async () => {
     const body = {
       model: "pixverse-v6/extend",
       prompt: "Continue the action",
@@ -287,38 +295,16 @@ describe("video edit and motion end-to-end request contract", () => {
       duration: 5,
       generateAudio: false,
     };
-    const foreign = await upload(uniqueUserId(), mp4(), "video/mp4");
-    expect(
-      (
-        await submit(
-          req(
-            { ...body, sourceVideoUuid: "vid_other" },
-            owner,
-            crypto.randomUUID(),
-          ),
-        )
-      ).status,
-    ).toBe(400);
-    expect(
-      (
-        await submit(
-          req({ ...body, sourceVideoKey: foreign }, owner, crypto.randomUUID()),
-        )
-      ).status,
-    ).toBe(400);
-    expect(
-      await (await submit(req(body, owner, crypto.randomUUID()))).json(),
-    ).toMatchObject({ success: true, data: { creditsUsed: 55 } });
-    const [model, request] = kie.mock.calls[0];
-    expect(model.buildTask(request)).toMatchObject({
-      model: "pixverse-v6/extend",
-      input: { video_url: `https://test-files.invalid/${input}`, duration: 5 },
-    });
-    expect(kie).toHaveBeenCalledTimes(1);
+    const response = await submit(req(body, owner, crypto.randomUUID()));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { details: { code: "MODEL_UNAVAILABLE" } } });
+    expect(kie).not.toHaveBeenCalled();
+    expect(sandbase).not.toHaveBeenCalled();
+    expect((await getBalance(owner)).availableCredits).toBe(1000);
   });
   it("releases the reservation on a definitive upstream rejection, and allows corrected inputs", async () => {
     const { ProviderRejectedError } = await import("@/ai");
-    kie.mockRejectedValueOnce(
+    sandbase.mockRejectedValueOnce(
       new ProviderRejectedError("Unsupported source", 422),
     );
     const first = await submit(req(inputBody(), owner, crypto.randomUUID()));
@@ -338,7 +324,7 @@ describe("video edit and motion end-to-end request contract", () => {
         )
       ).status,
     ).toBe(200);
-    expect((await getBalance(owner)).availableCredits).toBe(870);
+    expect((await getBalance(owner)).availableCredits).toBe(1000 - EDIT_CREDITS);
   });
   it("reports a replayed insufficient-credits failure as FAILED with its error message instead of starting a task", async () => {
     const broke = uniqueUserId();
@@ -353,9 +339,9 @@ describe("video edit and motion end-to-end request contract", () => {
     expect(replay.status).toBe(200);
     expect(await replay.json()).toMatchObject({
       success: true,
-      data: { status: "FAILED", errorMessage: expect.stringContaining("Insufficient credits. Required: 130") },
+      data: { status: "FAILED", errorMessage: expect.stringContaining(`Insufficient credits. Required: ${EDIT_CREDITS}`) },
     });
-    expect(kie).not.toHaveBeenCalled();
+    expect(sandbase).not.toHaveBeenCalled();
   });
   it("finds a tail movie atom without downloading megabytes of media samples", async () => {
     const movie = mp4();
@@ -370,15 +356,13 @@ describe("video edit and motion end-to-end request contract", () => {
     expect(ranges.reduce((sum, n) => sum + n, 0)).toBeLessThan(70000);
   });
   it("keeps the tools outside the creation catalog and prices all resolution options", () => {
-    for (const id of [VIDEO_EDIT_MODEL, VIDEO_MOTION_MODEL]) {
+    // SandBase: edit $0.168/s at any size; motion $0.126/s (720p) or $0.168/s (1080p).
+    for (const [id, usd720] of [[VIDEO_EDIT_MODEL, 0.84], [VIDEO_MOTION_MODEL, 0.63]] as const) {
       const m = getMarketModel(id)!;
       expect(marketModelsOf("video")).not.toContain(m);
-      expect(
-        m.costUsd({ prompt: "", duration: 5, resolution: "720p" }),
-      ).toBeCloseTo(0.5675);
-      expect(
-        marketCredits(m, { prompt: "", duration: 5, resolution: "1080p" }),
-      ).toBe(165);
+      expect(m.costUsd({ prompt: "", duration: 5, resolution: "720p" })).toBeCloseTo(usd720);
+      expect(m.costUsd({ prompt: "", duration: 5, resolution: "1080p" })).toBeCloseTo(0.84);
+      expect(marketCredits(m, { prompt: "", duration: 5, resolution: "1080p" })).toBe(MOTION_1080_CREDITS);
     }
     expect(readVideoTrack(mp4(5))).toEqual({
       seconds: 5,

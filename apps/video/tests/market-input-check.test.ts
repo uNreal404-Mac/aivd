@@ -36,7 +36,7 @@ describe("marketInputProblem", () => {
   it("uses the same prompt limits as the server", () => {
     expect(marketInputProblem("wan/2-5-text-to-video", { prompt: "x".repeat(801), imageCount: 0 })).toMatchObject({ code: "too_long", max: 800 });
     expect(marketInputProblem("wan/2-5-text-to-video", { prompt: "x".repeat(800), imageCount: 0 })).toBeNull();
-    expect(marketInputProblem("pixverse/text-to-video", { prompt: " ab ", imageCount: 0 })).toEqual({ code: "too_short", min: 3 });
+    expect(marketInputProblem("pixverse/text-to-video", { prompt: " ab ", imageCount: 1 })).toEqual({ code: "too_short", min: 3 });
   });
 
   it("says what to change in Chinese", () => {

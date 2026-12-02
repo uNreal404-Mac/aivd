@@ -18,10 +18,11 @@ vi.mock("@/ai", async (importOriginal) => {
   return { ...actual, getProvider: vi.fn(() => fakeProvider) };
 });
 
+// Market models run on SandBase: stand in for the run submission.
 const createMarketTask = vi.hoisted(() => vi.fn());
-vi.mock("@/ai/kie-market", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/ai/kie-market")>();
-  return { ...actual, createMarketTask };
+vi.mock("@/ai/providers/sandbase", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/ai/providers/sandbase")>();
+  return { ...actual, createSandbaseRun: createMarketTask };
 });
 
 vi.mock("@/lib/video-events", () => ({ emitVideoEvent: vi.fn() }));
@@ -99,6 +100,7 @@ async function limitError(promise: Promise<unknown>) {
 beforeEach(() => {
   Reflect.deleteProperty(process.env, "DEFAULT_AI_PROVIDER");
   process.env.KIE_API_KEY = "test-key";
+  process.env.SANDBASE_API_KEY = "test-key";
   fakeProvider.createTask.mockReset();
   fakeProvider.createTask.mockImplementation(async () => ({ taskId: `task_${nanoid(8)}`, status: "pending" }));
   createMarketTask.mockReset();
@@ -234,12 +236,12 @@ describe("generate(): concurrency limit", () => {
 });
 
 describe("generateMedia(): concurrency limit", () => {
-  it("keeps a market video palette out of saved prompt fields while sending it to KIE", async () => {
+  it("keeps a market video palette out of saved prompt fields while sending it to SandBase", async () => {
     const userId = uniqueUserId();
     await giveCredits(userId, 1000);
     const prompt = "a cat riding a skateboard";
     const result = await videoService.generateMedia({ userId, model: MARKET_VIDEO.id, prompt, paletteId: "37" });
-    expect(createMarketTask.mock.calls[0][1].prompt).toBe(`${prompt}\n${VIDEO_PALETTE_PROMPTS["37"]}`);
+    expect(createMarketTask.mock.calls[0][0].input.prompt).toBe(`${prompt}\n${VIDEO_PALETTE_PROMPTS["37"]}`);
     expect(await getVideoRow(result.videoUuid)).toMatchObject({ prompt, parameters: { prompt, canvasPaletteId: "37" } });
   });
   it("applies the limit to market video models", async () => {

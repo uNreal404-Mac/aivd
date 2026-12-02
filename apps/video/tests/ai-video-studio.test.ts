@@ -153,11 +153,12 @@ describe("estimateCredits", () => {
     const price = (modelId: string, duration: number, resolution: string) =>
       estimateCredits({ modelId, duration, resolution });
 
-    expect(price("veo-3.1", 8, "720p")).toBe(75);
-    expect(price("wan2.6", 5, "720p")).toBe(85);
-    expect(price("wan2.6", 5, "1080p")).toBe(120);
-    expect(price("wan2.6", 10, "720p")).toBe(155);
-    expect(price("wan2.6", 15, "1080p")).toBe(325);
+    // SandBase list prices: Veo 3.1 Fast $0.80, Wan 2.6 $0.10/s (720p) or $0.15/s (1080p).
+    expect(price("veo-3.1", 8, "720p")).toBe(175);
+    expect(price("wan2.6", 5, "720p")).toBe(115);
+    expect(price("wan2.6", 5, "1080p")).toBe(165);
+    expect(price("wan2.6", 10, "720p")).toBe(210);
+    expect(price("wan2.6", 10, "1080p")).toBe(310);
   });
 
   it("prices models that are off sale at zero", () => {
