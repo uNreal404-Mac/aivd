@@ -105,12 +105,12 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "Veo 3.1 AI 视频生成器：谷歌同步有声短视频",
     },
     description: {
-      en: "Run Google Veo 3.1 online with synced audio on aivd.ai. New accounts get 75 free credits covering 1 clip, pay-as-you-go packs from $4.9, auto-refunds on errors.",
-      zh: "在线使用 Google Veo 3.1 生成带同步声音的电影级 AI 视频。新账号 75 免费积分可直出首条短片，支持一次性积分包，生成前明码标价。",
+      en: "Run Google Veo 3.1 online with synced audio on aivd.ai. Transparent credit table, one-time credit packs from $4.9, no subscription, auto-refunds.",
+      zh: "在线使用 Google Veo 3.1 生成带同步声音的电影级 AI 视频。支持 US$4.9 起按量积分包，生成前明码显示积分，上游失败自动退回。",
     },
     intro: {
-      en: "Google's cinematic video model with synchronized dialogue, sound effects and ambience — ready to test with your sign-up credits and upfront pricing.",
-      zh: "Google 出品的电影级有声视频模型，原生同步生成环境声、音效与台词，注册赠送积分即可直接体验。",
+      en: "Google's cinematic video model with synchronized dialogue, sound effects and ambience — pay as you go with upfront pricing and automatic refunds.",
+      zh: "Google 出品的电影级有声视频模型，原生同步生成环境声、音效与台词，支持按量积分包与生成前明码标价。",
     },
     useCases: {
       en: [
@@ -139,8 +139,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
     faqs: {
       en: [
         {
-          q: "Can I try Veo 3.1 for free on aivd.ai?",
-          a: "Yes. New accounts receive 75 free sign-up credits (valid 7 days, no card required), which covers one 8-second 720p Veo 3.1 clip with sound.",
+          q: "Can I use Veo 3.1 without a monthly subscription on aivd.ai?",
+          a: "Yes. You can buy a one-time pay-as-you-go credit pack starting from US$4.9 (valid 365 days, no auto-renewal), and new accounts also receive 75 free credits usable toward eligible models or combined with a pack.",
         },
         {
           q: "Does Veo 3.1 generate audio together with video?",
@@ -161,8 +161,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       ],
       zh: [
         {
-          q: "可以免费试用 Veo 3.1 吗？",
-          a: "可以。新注册账号赠送 75 免费积分（7 天内有效、无需绑卡），刚好够生成 1 条 8 秒 720p 带声音的 Veo 3.1 视频。",
+          q: "不想包月订阅，能按量使用 Veo 3.1 吗？",
+          a: "可以。支持购买 US$4.9 起的一次性积分包（365 天有效、无自动续费）；新注册账号还会赠送 75 免费积分，可与积分包叠加使用或直接体验 Wan 3.0 等低门槛模型。",
         },
         {
           q: "Veo 3.1 生成的视频自带声音吗？",
@@ -441,12 +441,12 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "Grok Imagine AI 视频生成器：低成本快速出片",
     },
     description: {
-      en: "Create fast, affordable AI videos from text or images with Grok Imagine on aivd.ai. Starting at 30 credits per clip with upfront pricing and auto-refunds.",
-      zh: "在线使用 Grok Imagine 快速低成本生成 AI 视频，支持文字和图片输入。低至 30 积分/条，新用户免费积分可测多条。",
+      en: "Create fast AI videos from text or images with Grok Imagine on aivd.ai. Free 75 sign-up credits cover your first 6s clip, plus $4.9+ packs.",
+      zh: "在线使用 Grok Imagine 快速生成 6–15 秒 AI 视频，支持文字与起始图输入。新账号 75 免费积分可直出首条短片，失败自动退积分。",
     },
     intro: {
-      en: "One of the lowest-cost ways to turn prompts or images into 6-second clips — ideal for rapid storyboarding and testing 5–10 ideas fast.",
-      zh: "单条积分门槛极低的快速视频模型，非常适合 30 积分起批量测试脚本分镜、社媒创意和画面节奏。",
+      en: "Fast 6–15 second text-to-video and image-to-video generation — ready to test with your 75 free sign-up credits and upfront pricing.",
+      zh: "支持 6–15 秒的快速文生/图生视频模型，注册赠送的 75 免费积分即可直出首条 6 秒测试短片，适合快速验证分镜与画面节奏。",
     },
     useCases: {
       en: [
@@ -475,8 +475,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
     faqs: {
       en: [
         {
-          q: "How many Grok Imagine clips do the free sign-up credits cover?",
-          a: "New accounts receive 75 free credits (valid 7 days), enough for two starting-tier Grok Imagine clips right away with no card required.",
+          q: "Can I try Grok Imagine with the free sign-up credits?",
+          a: "Yes. New accounts receive 75 free credits (valid 7 days, no card required), which covers a starting 6-second 480p Grok Imagine clip right away.",
         },
         {
           q: "What is the difference between Grok Imagine and Grok Imagine 1.5?",
@@ -497,8 +497,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       ],
       zh: [
         {
-          q: "注册送的 75 免费积分能生成几条 Grok Imagine 视频？",
-          a: "在起步档位（30 积分/条）下，75 免费积分可以直接生成 2 条完整测试视频，无需绑卡。",
+          q: "注册送的 75 免费积分可以直接体验 Grok Imagine 吗？",
+          a: "可以。在起步档位（6 秒 480p）下，新账号赠送的 75 免费积分刚好可以直接生成 1 条完整测试视频，无需绑卡。",
         },
         {
           q: "Grok Imagine 和 Grok Imagine 1.5 有什么区别？",
