@@ -422,7 +422,7 @@
 .nc-settings-floating { height: min(520px, calc(100dvh - 24px)); }
 .nc-settings-floating .nc-floating-body { padding: 14px; }
 .nc-settings-floating .nc-settings { grid-template-columns: minmax(115px, 30%) minmax(0, 1fr); }
-.nc-locator-floating { height: min(420px, calc(100dvh - 24px)); }
+.nc-locator-floating { height: min(420px, calc(100dvh - 24px)); min-width: 320px; min-height: 260px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 24px); resize: both; }
 .nc-locator-floating .nc-floating-body { gap: 10px; padding: 12px; }
 .nc-locator-floating .nc-type-tabs { flex-wrap: wrap; }
 .nc-floating.nc-add-floating { height: min(390px, calc(100dvh - 110px)); }

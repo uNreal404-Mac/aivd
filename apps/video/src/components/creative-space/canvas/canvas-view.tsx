@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useReactFlow, useStore } from "reactflow";
 import { type MiniColors, readMiniColors } from "./canvas-appearance";
 import { CanvasCustomize } from "./canvas-customize";
+import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
 export interface CanvasViewOptions {
   grid: boolean;
@@ -216,6 +217,7 @@ export function CanvasViewMenu({
     }
   }, [settingsOpen]);
   const ref = useRef<HTMLDivElement>(null);
+  const wheelRef = useFixedOverlayWheel<HTMLDivElement>(true);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
@@ -234,7 +236,7 @@ export function CanvasViewMenu({
   const label = (a: string, b: string) => (zh ? a : b);
   return (
     <>
-      <div ref={ref} className="nc-view-menu">
+      <div ref={(element) => { ref.current = element; wheelRef.current = element; }} className="nc-view-menu">
         <button
           type="button"
           onClick={() => setOpen(open === "zoom" ? null : "zoom")}

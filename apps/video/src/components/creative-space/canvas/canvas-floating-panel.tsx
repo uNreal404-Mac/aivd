@@ -4,6 +4,7 @@ import { Grip, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./canvas-floating-panel.css";
+import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
 export function CanvasFloatingPanel({ title, onClose, children, className = "", width = 520, id }: {
   title: string;
@@ -18,6 +19,7 @@ export function CanvasFloatingPanel({ title, onClose, children, className = "", 
     y: 92,
   }));
   const panel = useRef<HTMLDialogElement>(null);
+  const wheelRef = useFixedOverlayWheel<HTMLDialogElement>();
   const drag = useRef<{ pointer: number; x: number; y: number; startX: number; startY: number } | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -44,7 +46,7 @@ export function CanvasFloatingPanel({ title, onClose, children, className = "", 
     });
   };
   if (typeof document === "undefined") return null;
-  return createPortal(<dialog open ref={panel} id={id} className={`nc-floating ${className}`} style={{ left: position.x, top: position.y, "--nc-floating-width": `${width}px` } as CSSProperties} aria-label={title} onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+  return createPortal(<dialog open ref={(element) => { panel.current = element; wheelRef.current = element; }} id={id} className={`nc-floating ${className}`} style={{ left: position.x, top: position.y, "--nc-floating-width": `${width}px` } as CSSProperties} aria-label={title} onPointerDown={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
     <header className="nc-floating-head" onPointerDown={start} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onLostPointerCapture={() => { drag.current = null; }}>
       <div><Grip size={15} aria-hidden="true" /><strong>{title}</strong></div>
       <button type="button" aria-label="Close" title="Close" onClick={onClose}><X size={17} /></button>

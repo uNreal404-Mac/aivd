@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** Keep screen-fixed canvas controls out of React Flow's wheel handling. */
-export function useFixedOverlayWheel<T extends HTMLElement>() {
+export function useFixedOverlayWheel<T extends HTMLElement>(lockScroll = false) {
   const ref = useRef<T>(null);
 
   useEffect(() => {
@@ -13,7 +13,7 @@ export function useFixedOverlayWheel<T extends HTMLElement>() {
       event.stopPropagation();
       // Pinch gestures arrive as Ctrl+wheel in Chromium. Without a non-passive
       // listener, the browser zooms the whole page when the pointer is here.
-      if (event.ctrlKey || event.metaKey) event.preventDefault();
+      if (lockScroll || event.ctrlKey || event.metaKey) event.preventDefault();
     };
     const onGesture = (event: Event) => {
       event.stopPropagation();
@@ -27,7 +27,7 @@ export function useFixedOverlayWheel<T extends HTMLElement>() {
       element.removeEventListener("gesturestart", onGesture);
       element.removeEventListener("gesturechange", onGesture);
     };
-  }, []);
+  }, [lockScroll]);
 
   return ref;
 }

@@ -3,6 +3,7 @@
 import { Bookmark, ChevronRight, ClipboardPaste, Copy, CopyPlus, FolderOpen, Group, MessageSquare, Pencil, Plus, Redo2, RefreshCw, Trash2, Undo2, Ungroup } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { CanvasData } from "@/lib/creative-space/canvas-graph";
+import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 
 type MenuAction = "add" | "asset" | "paste" | "undo" | "redo" | "refresh" | "copy" | "duplicate" | "group" | "ungroup" | "delete" | "save" | "title" | "annotation";
 
@@ -16,13 +17,14 @@ export function GraphContextMenu({ style, zh, node, count, canUndo, canRedo, can
   canPaste: boolean;
   onAction: (action: MenuAction) => void;
 }) {
+  const menuRef = useFixedOverlayWheel<HTMLDivElement>(true);
   const label = (cn: string, en: string) => zh ? cn : en;
   const item = (action: MenuAction, Icon: typeof Plus, name: string, hint?: string, disabled = false) => (
     <button key={action} type="button" role="menuitem" disabled={disabled} onClick={() => onAction(action)}>
       <Icon size={15} aria-hidden="true" />{name}{hint ? <kbd>{hint}</kbd> : null}{action === "add" ? <ChevronRight size={13} /> : null}
     </button>
   );
-  return <div className="nc-menu nc-context-menu" style={style} role="menu" aria-label={node ? label("节点操作", "Node actions") : label("画布操作", "Canvas actions")}>
+  return <div ref={menuRef} className="nc-menu nc-context-menu" style={style} role="menu" aria-label={node ? label("节点操作", "Node actions") : label("画布操作", "Canvas actions")}>
     {node ? <>
       {item("save", Bookmark, label("存为模板", "Save as template"))}
       {count === 1 && item("title", Pencil, label("修改节点名称", "Rename node"), "F2")}

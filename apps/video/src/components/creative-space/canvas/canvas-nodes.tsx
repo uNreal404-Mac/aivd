@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   Layers,
   Loader2,
+  Maximize2,
   Music,
   Paintbrush,
   Replace,
@@ -27,6 +28,7 @@ import {
 } from "lucide-react";
 import { createContext, memo, useContext, useRef, useState, type ReactNode } from "react";
 import { Handle, NodeResizer, NodeToolbar, Position, type NodeProps } from "reactflow";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
 import type {
   AgentData,
@@ -255,14 +257,15 @@ function ToolButton({ label, onClick, children, disabled }: { label: string; onC
 }
 
 /** Edit tools above a node that has a finished image or video. */
-function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, assetKey, snapshot = false }: { id: string; media: "image" | "video" | "audio"; url?: string; selected: boolean; resultUuid?: string; resultIndex?: number; assetKey?: string; snapshot?: boolean }) {
+function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, assetKey, snapshot = false, generated = false }: { id: string; media: "image" | "video" | "audio"; url?: string; selected: boolean; resultUuid?: string; resultIndex?: number; assetKey?: string; snapshot?: boolean; generated?: boolean }) {
   const actions = useActions();
   const { zh } = actions;
+  const [previewOpen, setPreviewOpen] = useState(false);
   if (!url) return null;
   const downloadUrl = resultUuid ? generatedDownloadUrl(resultUuid, resultIndex) : assetKey ? `/api/v1/creative-space/asset?key=${encodeURIComponent(assetKey)}&download=1` : url;
-  return (
+  return <>
     <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} className="nc-node-tools">
-      {media === "image" && !snapshot ? (
+      {media === "image" && !snapshot && !generated ? (
         <>
           <ToolButton label={zh ? "局部重绘" : "Inpaint"} onClick={() => actions.edit(id, "inpaint")}><Paintbrush className="h-4 w-4" /></ToolButton>
           <ToolButton label={zh ? "消除" : "Erase"} onClick={() => actions.edit(id, "erase")}><Eraser className="h-4 w-4" /></ToolButton>
@@ -280,11 +283,18 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
       {media === "video" ? (
         <ToolButton label={zh ? "截取当前帧" : "Capture frame"} onClick={() => actions.captureFrame(id)}><Camera className="h-4 w-4" /></ToolButton>
       ) : null}
+      {generated && media !== "audio" ? <ToolButton label={zh ? "放大预览" : "Enlarge preview"} onClick={() => setPreviewOpen(true)}><Maximize2 className="h-4 w-4" /></ToolButton> : null}
       <a className="nc-tool" href={downloadUrl} download title={zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"}>
         <Download className="h-4 w-4" />
       </a>
     </NodeToolbar>
-  );
+    <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
+      <DialogContent className="nc-output-preview nodrag nopan nowheel" aria-describedby={undefined}>
+        <DialogTitle className="sr-only">{zh ? "生成结果预览" : "Generated result preview"}</DialogTitle>
+        {media === "video" ? <CanvasVideoPreview url={url} zh={zh} /> : <img src={url} alt={zh ? "生成图片" : "Generated image"} />}
+      </DialogContent>
+    </Dialog>
+  </>;
 }
 
 export const TextNode = memo(function TextNode({ id, data, selected }: NodeProps<TextData>) {
@@ -460,7 +470,7 @@ export const GenerateNode = memo(function GenerateNode({ id, data, selected }: N
   const Icon = kindIcon(data.kind);
   return (
     <>
-      <OutputTools id={id} media={data.kind} url={url} selected={selected} resultUuid={shown?.uuid} resultIndex={shown?.index} />
+      <OutputTools id={id} media={data.kind} url={url} selected={selected} resultUuid={shown?.uuid} resultIndex={shown?.index} generated />
       <Shell id={id} data={data} selected={selected} status={data.status}>
         <div className={`nc-preview nc-preview-${data.kind}`} style={data.kind === "audio" ? undefined : { width: frameWidth(data.aspect), minHeight: frameHeight(data.aspect) }}>
           {url ? <MediaPreview media={data.kind} url={url} id={id} alt={data.prompt || data.title} generated /> : null}

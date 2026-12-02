@@ -107,6 +107,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { localizedHref } from "@/lib/locale-path";
 import { errorMessage } from "@/lib/media-studio";
 import { CanvasEditModal, type CanvasEditAction, type CanvasEditSubmit } from "../canvas-inpaint-modal";
+import { useFixedOverlayWheel } from "./use-fixed-overlay-wheel";
 import { CanvasActionsContext, type CanvasActions, KIND_LABEL, kindIcon, NODE_TYPES } from "./canvas-nodes";
 import { CanvasDialog, CompareOverlay, NodeSearch, ShortcutsDialog, ShotsDialog, TemplatesDialog, type CanvasTemplate } from "./canvas-overlays";
 import type { CanvasReference } from "./canvas-prompt";
@@ -338,11 +339,26 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const [editingField, editField] = useState<CanvasActions["editingField"]>(null);
   const menuOpenedAt = useRef(0);
   const flowBox = useRef<HTMLDivElement>(null);
+  const viewToolsWheel = useFixedOverlayWheel<HTMLDivElement>(true);
+  const helpWheel = useFixedOverlayWheel<HTMLButtonElement>(true);
+  useEffect(() => {
+    const element = flowBox.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".nc-panel-toolbar")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      flow.zoomTo(Math.max(0.1, Math.min(3, flow.getZoom() * Math.exp(-event.deltaY * 0.002))));
+    };
+    element.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    return () => element.removeEventListener("wheel", onWheel, { capture: true });
+  }, [flow]);
   const dragGuides = useRef<{ x: number[]; y: number[] } | null>(null);
   const runLocks = useRef(new Set<string>());
   const startedJobs = useRef(new Set<string>());
   const notifiedStatuses = useRef(new Map<string, string>());
   const clipboard = useRef<{ nodes: FlowNode[]; edges: Edge[] } | null>(null);
+  const clipboardText = useRef<string | null>(null);
   const lastSaved = useRef("");
   const saving = useRef<Promise<string | null> | null>(null);
   const saveAgain = useRef(false);
@@ -1839,8 +1855,9 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
 
   const focusNode = (node: FlowNode) => {
     setNodes((list) => list.map((item) => ({ ...item, selected: item.id === node.id })));
-    const abs = flow.getNode(node.id)?.positionAbsolute ?? absolute(node);
-    flow.setCenter(abs.x + (node.width ?? 280) / 2, abs.y + (node.height ?? 200) / 2, { zoom: 1, duration: prefersReducedMotion() || nodesRef.current.length > viewOptions.focusAnimationLimit ? 0 : 250 });
+    const measured = flow.getNode(node.id) ?? node;
+    const abs = measured.positionAbsolute ?? absolute(node);
+    flow.setCenter(abs.x + (measured.width ?? node.width ?? 280) / 2, abs.y + (measured.height ?? node.height ?? 200) / 2, { zoom: 1, duration: prefersReducedMotion() || nodesRef.current.length > viewOptions.focusAnimationLimit ? 0 : 250 });
   };
 
   const groupSelected = useCallback(() => {
@@ -1906,7 +1923,12 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
 
   const copySelection = useCallback(() => {
     const picked = selectionWithChildren(nodesRef.current);
-    if (picked.length) clipboard.current = { nodes: picked, edges: edgesRef.current };
+    if (picked.length) {
+      clipboard.current = { nodes: picked, edges: edgesRef.current };
+      const text = picked.map((node) => node.data.title || node.data.kind).join("\n");
+      clipboardText.current = text;
+      void navigator.clipboard?.writeText(text).catch(() => { clipboardText.current = null; });
+    }
   }, []);
 
   const pasteSelection = useCallback((at?: { x: number; y: number }) => {
@@ -2364,13 +2386,18 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     };
     const onPaste = (event: ClipboardEvent) => {
       if (typing(event.target) || document.querySelector('[role="dialog"]:not([data-state="closed"]), dialog[open]')) return;
+      if (!flowBox.current?.contains(event.target as globalThis.Node)) return;
       const files = Array.from(event.clipboardData?.files ?? []);
+      const text = event.clipboardData?.getData("text/plain") ?? "";
       if (files.length) {
         event.preventDefault();
         void addFiles(files);
-      } else if (clipboard.current) {
+      } else if (clipboard.current && (!text || text === clipboardText.current)) {
         event.preventDefault();
         pasteSelection();
+      } else if (text.trim()) {
+        event.preventDefault();
+        createKind("text", cursor.current ? flow.screenToFlowPosition(cursor.current) : viewCenter(), undefined, text.slice(0, 5000));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -2379,7 +2406,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("paste", onPaste);
     };
-  }, [addFiles, copySelection, deleteSelected, duplicateSelected, flow, groupSelected, pasteSelection, restore, setNodes, ungroup, viewOptions.speed, viewOptions.boost]);
+  }, [addFiles, copySelection, createKind, deleteSelected, duplicateSelected, flow, groupSelected, pasteSelection, restore, setNodes, ungroup, viewCenter, viewOptions.speed, viewOptions.boost]);
 
   // A selected node's prompt panel opens below it; keep that panel on screen.
   const singleId = selected.length === 1 ? selected[0].id : null;
@@ -2616,9 +2643,9 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
               onConnect={onConnect}
               onConnectStart={onConnectStart}
               onConnectEnd={onConnectEnd}
-              onNodeContextMenu={(event, node) => openContext(event, node.id)}
-              onSelectionContextMenu={(event, picked) => openContext(event, picked[0]?.id)}
-              onPaneContextMenu={(event) => { if (viewOptions.blankAction === "context") openContext(event); else event.preventDefault(); }}
+              onNodeContextMenu={(event) => event.preventDefault()}
+              onSelectionContextMenu={(event) => event.preventDefault()}
+              onPaneContextMenu={(event) => openContext(event)}
               nodeDragThreshold={3}
               onNodeDragStart={onNodeDragStart}
               onNodeDrag={showAlignment}
@@ -2681,11 +2708,11 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
                 replaceGraph(next, edgesRef.current);
               }}
             />
-            <div className="nc-view-tools" role="toolbar" aria-label={L("画布视图","View")}>
+            <div ref={viewToolsWheel} className="nc-view-tools" role="toolbar" aria-label={L("画布视图","View")}>
               <button type="button" aria-label={L("框选 (V)","Box select (V)")} title={L("框选 (V)","Box select (V)")} className={selectMode ? "is-on" : ""} onClick={() => setSelectMode(true)} aria-pressed={selectMode}><MousePointer2 size={16}/></button>
               <button type="button" aria-label={L("平移 (H)","Pan (H)")} title={L("平移 (H)","Pan (H)")} className={selectMode ? "" : "is-on"} onClick={() => setSelectMode(false)} aria-pressed={!selectMode}><Hand size={16}/></button>
             </div>
-            <button className="nc-help-button nc-round" type="button" aria-label={L("快捷键","Keyboard shortcuts")} title={L("快捷键","Keyboard shortcuts")} onClick={() => setShortcutsOpen(true)}><Keyboard size={16}/></button>
+            <button ref={helpWheel} className="nc-help-button nc-round" type="button" aria-label={L("快捷键","Keyboard shortcuts")} title={L("快捷键","Keyboard shortcuts")} onClick={() => setShortcutsOpen(true)}><Keyboard size={16}/></button>
             <CanvasDock zh={zh} open={panel} onPanel={setPanel} snap={viewOptions.snap} onSnap={() => setViewOptions(v => ({ ...v, snap: !v.snap }))}
               onCreate={kind => createKind(kind, viewCenter())} onUpload={() => fileInput.current?.click()} onTemplates={() => setTemplatesOpen(true)} onImport={() => openPicker("global")} />
             {selected.length > 0 && <button className="nc-round nc-touch-actions" type="button"
