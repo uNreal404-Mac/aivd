@@ -26,15 +26,16 @@ describe("kie usage report", () => {
     expect(userLabel("3fa9c2e1-aaaa", "chen.demo@gmail.com", "id")).toBe("#3fa9c2");
   });
 
-  it("prices legacy models from the KIE list price", () => {
-    expect(estimateKieUsd(row())).toBeCloseTo(0.3);
-    expect(estimateKieUsd(row({ parameters: { duration: 8, quality: "high" } }))).toBeCloseTo(1.275);
+  // Legacy models now run on SandBase: Veo 3.1 Fast $0.80, Quality $3.20.
+  it("prices legacy models from the provider list price", () => {
+    expect(estimateKieUsd(row())).toBeCloseTo(0.8);
+    expect(estimateKieUsd(row({ parameters: { duration: 8, quality: "high" } }))).toBeCloseTo(3.2);
     expect(estimateKieUsd(row({ model: "unknown-model" }))).toBeNull();
   });
 
   it("turns USD into KIE credits at the configured rate", () => {
     const item = toUsageItem(row(), { usdPerKieCredit: 0.005 });
-    expect(item.kieCredits).toBeCloseTo(60);
+    expect(item.kieCredits).toBeCloseTo(160);
     expect(item.siteCredits).toBe(75);
     expect(item.what).toContain("8秒");
     expect(toUsageItem(row({ prompt: "**粗体** _斜体_ <b>x</b>" })).prompt).toBe("粗体 斜体 b x /b");
@@ -45,7 +46,7 @@ describe("kie usage report", () => {
     const { totals, byUser } = summarize(items);
     expect(totals.count).toBe(3);
     expect(totals.unpriced).toBe(1);
-    expect(totals.kieUsd).toBeCloseTo(0.6);
+    expect(totals.kieUsd).toBeCloseTo(1.6);
     expect(byUser[0].count).toBe(2);
   });
 

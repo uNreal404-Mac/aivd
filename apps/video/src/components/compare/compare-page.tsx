@@ -22,7 +22,7 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
         <nav className="help-crumbs" aria-label={zh ? "面包屑" : "Breadcrumb"}>
           <Link href={href("/")}>{zh ? "首页" : "Home"}</Link>
           <span aria-hidden="true">/</span>
-          <span>{zh ? "模型对比" : "Compare"}</span>
+          <Link href={href("/compare")}>{zh ? "模型对比" : "Compare"}</Link>
         </nav>
         <h1 className="help-title">{page.h1}</h1>
         <p className="help-updated">
@@ -82,6 +82,27 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
             </section>
           ))}
         </div>
+
+        <section className="help-section" aria-labelledby="cmp-test">
+          <h2 id="cmp-test">{zh ? `如何用同一句提示词实测 ${page.a.name} 和 ${page.b.name}` : `How to test ${page.a.name} and ${page.b.name} side by side`}</h2>
+          <ul>
+            <li>
+              {zh
+                ? `固定同一句提示词和画面比例（如 16:9 或 9:16）：保持主体、动作、镜头运动和光线描述完全一致，先用 ${page.a.name} 生成一条，再切换到 ${page.b.name} 跑同一条，只对比画质、动作自然度和声音表现。`
+                : `Keep one prompt and aspect ratio (16:9 or 9:16) fixed: run a clip on ${page.a.name}, then switch to ${page.b.name} on the same credit balance so you compare motion, look and sound fairly.`}
+            </li>
+            <li>
+              {zh
+                ? "先从起步档位开始测：在生成器里调整时长和画质时，按钮会实时显示准确积分；确认风格对路后再升级到更高分辨率或更长时长，不浪费额度。"
+                : "Start on each model's lowest settings: the generate button updates exact credits live as you change length or resolution, so you only spend more once the prompt works."}
+            </li>
+            <li>
+              {zh
+                ? "同一个积分余额按需切换，失败自动退回：无需为两个模型分别开通月付订阅，支持 US$4.9 起一次性积分包（365 天有效），任意一次上游失败都会自动退回所占积分。"
+                : "One shared wallet with automatic refunds: you do not need two separate subscriptions — pay-as-you-go packs start at US$4.9 (365-day validity) and any failed run refunds automatically."}
+            </li>
+          </ul>
+        </section>
 
         <section className="help-section" aria-labelledby="cmp-faq">
           <h2 id="cmp-faq">{zh ? "常见问题" : "Questions"}</h2>

@@ -5,7 +5,7 @@ import { VIDEO_CATALOG, catalogVideoDurations } from "@/lib/kie-model-catalog";
 import { closestDuration, durationLabel, secondsBetween } from "@/lib/video-durations";
 
 describe("video duration choices", () => {
-  it("uses every whole second in the continuous KIE ranges", () => {
+  it("uses every whole second in the continuous SandBase ranges", () => {
     const ranges: Record<string, [number, number]> = {
       "bytedance/seedance-2-5": [4, 30],
       "seedance-2-5-flash": [4, 30],
@@ -14,7 +14,7 @@ describe("video duration choices", () => {
       "gemini-omni-flash-1-2": [3, 15],
       "minimax-h3/text-to-video": [4, 15],
       "wan/3-0-video": [2, 30],
-      "grok-imagine/text-to-video": [6, 30],
+      "grok-imagine/text-to-video": [6, 15],
       "grok-imagine-1-5": [1, 15],
       "happyhorse-1-1": [3, 15],
       "bytedance/seedance-2": [4, 15],
@@ -26,26 +26,20 @@ describe("video duration choices", () => {
       "magi-2": [4, 30],
       "bytedance/seedance-2-5-draft": [4, 30],
       "wan/2-7-text-to-video": [2, 15],
-      "kling/v3-turbo-text-to-video": [3, 15],
       "kling/v3-omni-text-to-video": [3, 15],
       "vidu-q4/image-to-video": [3, 16],
       "pixverse/text-to-video": [1, 15],
     };
-    // Models KIE only renders at fixed lengths.
+    // Models SandBase only renders at fixed lengths.
     const fixed: Record<string, number[]> = {
       "google/gemini-omni-flash-1-1": [4, 6, 8, 10],
-      "hailuo/02-text-to-video-pro": [6],
-      "hailuo/02-text-to-video-standard": [6, 10],
-      "bytedance/v1-pro-text-to-video": [5, 10],
-      "bytedance/v1-pro-fast-image-to-video": [5, 10],
       "wan/2-5-text-to-video": [5, 10],
       "wan/2-6-flash-image-to-video": [5, 10, 15],
       "kling/text-to-video": [5, 10],
       "kling/v25-turbo-text-to-video-pro": [5, 10],
       "hailuo/2-3-image-to-video-pro": [6],
-      "hailuo/2-3-image-to-video-standard": [6],
+      "hailuo/2-3-image-to-video-standard": [6, 10],
       "gemini-omni-video": [4, 6, 8, 10],
-      "wan/2-2-a14b-text-to-video-turbo": [5],
     };
     expect(marketModelsOf("video").map((model) => model.id).sort()).toEqual([...Object.keys(ranges), ...Object.keys(fixed)].sort());
     for (const [id, durations] of Object.entries(fixed)) {
@@ -69,7 +63,7 @@ describe("video duration choices", () => {
       expect(catalogVideoDurations(model.id).length || model.id === "bytedance/seedance-2-5-draft", model.id).toBeTruthy();
     }
     expect(catalogVideoDurations("sora-2")).toEqual([10, 15]);
-    expect(catalogVideoDurations("wan2.6")).toEqual([5, 10, 15]);
+    expect(catalogVideoDurations("wan2.6")).toEqual([5, 10]);
     expect(STUDIO_MODELS.find((item) => item.id === "seedance-1.5-pro")?.durations).toEqual(secondsBetween(4, 12));
     expect(STUDIO_MODELS.find((item) => item.id === "kling-3")?.durations).toEqual(secondsBetween(3, 15));
     expect(closestDuration([5, 10, 15], 9)).toBe(10);

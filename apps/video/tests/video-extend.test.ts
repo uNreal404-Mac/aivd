@@ -5,10 +5,12 @@ import { NextRequest } from "next/server";
 
 // Real local D1 and credit ledger, fake KIE call and storage (as in
 // plan-limits.test.ts and video-generate.test.ts).
+// SandBase has no extend model, so extend is hidden on the site for now. These
+// tests keep the KIE extend flow covered for when it comes back.
 const createMarketTask = vi.hoisted(() => vi.fn());
 vi.mock("@/ai/kie-market", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/ai/kie-market")>();
-  return { ...actual, createMarketTask };
+  return { ...actual, createMarketTask, isMarketModelAvailable: () => true };
 });
 const getObjectSize = vi.hoisted(() => vi.fn());
 const downloadAndUpload = vi.hoisted(() => vi.fn());

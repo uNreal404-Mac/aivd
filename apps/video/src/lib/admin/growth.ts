@@ -1,0 +1,206 @@
+import { analyticsDb } from "@/lib/analytics-events";
+import { normalizeCountry } from "@/lib/visitor-country";
+
+type EventRow = { id: number; name: string; anonymousId: string | null; userId: string | null; properties: string; occurredAt: number };
+type FirstRow = { anonymousId: string; properties: string; occurredAt: number };
+type UserRow = { id: string; createdAt: number };
+type PaymentRow = { userId: string; orderNo: string; createdAt: number };
+type VideoRow = { userId: string; createdAt: number };
+type UserLink = { userId: string; anonymousId: string };
+type Properties = { path?: string; source?: string; utm_source?: string; country?: string; device?: string };
+
+const losAngelesDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+const dayKey = (time: number) => {
+  const parts = Object.fromEntries(losAngelesDay.formatToParts(new Date(time * 1000)).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+const visitorKey = (row: EventRow) => row.anonymousId || (row.userId ? `user:${row.userId}` : null);
+const isAdminPath = (path: string) => /\/(?:admin(?:\/|$|-login))/.test(path);
+const isPricing = (path: string) => /\/(?:pricing|credits)\/?$/.test(path);
+const isLogin = (path: string) => /\/(?:login|register)\/?$/.test(path);
+const isStudio = (path: string) => /\/(?:ai\/(?:video|image|audio)|creative-space|video|image|audio|text-to-video|reference-to-video)(?:\/|$)/.test(path);
+const isAiSource = (source: string) =>
+  /^(?:chatgpt|perplexity|claude|gemini|copilot|grok|deepseek|kimi)$/i.test(source) ||
+  /(?:^|\.)(?:chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com|deepseek\.com|kimi\.com|kimi\.moonshot\.cn)$/i.test(source);
+const isSearchSource = (source: string) =>
+  /^(?:google|bing|yahoo|duckduckgo|baidu|yandex)$/i.test(source) ||
+  /(?:^|\.)(?:google|bing|yahoo|duckduckgo|baidu|yandex)\./i.test(source) ||
+  isAiSource(source);
+
+function props(value: string): Properties {
+  try { return JSON.parse(value) as Properties; } catch { return {}; }
+}
+
+async function all<T>(query: string, ...bindings: Array<string | number>): Promise<T[]> {
+  return (await analyticsDb().prepare(query).bind(...bindings).all()).results as T[];
+}
+
+export async function getGrowthData(days: number) {
+  const since = Math.floor(Date.now() / 1000) - days * 86400;
+  const [events, firstRows, adminRows, links, users, payments, paidVideos, botRows] = await Promise.all([
+    all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? ORDER BY occurred_at,id", since),
+    all<FirstRow>(`WITH active AS (SELECT DISTINCT anonymous_id FROM analytics_events WHERE occurred_at>=? AND anonymous_id IS NOT NULL),
+      ranked AS (SELECT e.anonymous_id anonymousId,e.properties,e.occurred_at occurredAt,
+      row_number() OVER (PARTITION BY e.anonymous_id ORDER BY e.occurred_at,e.id) rank
+      FROM analytics_events e JOIN active a ON a.anonymous_id=e.anonymous_id WHERE e.event_name='page_view')
+      SELECT anonymousId,properties,occurredAt FROM ranked WHERE rank=1`, since),
+    all<{ anonymousId: string }>("SELECT DISTINCT anonymous_id anonymousId FROM analytics_events WHERE event_name='admin_opened' AND anonymous_id IS NOT NULL"),
+    all<UserLink>("SELECT user_id userId,anonymous_id anonymousId FROM analytics_events WHERE user_id IS NOT NULL AND anonymous_id IS NOT NULL GROUP BY user_id,anonymous_id ORDER BY MIN(occurred_at)"),
+    all<UserRow>("SELECT id,createdAt FROM user WHERE isAdmin=0 AND createdAt>=?", since),
+    all<PaymentRow>("SELECT c.user_id userId,coalesce(c.order_no,c.trans_no) orderNo,c.created_at createdAt FROM credit_transactions c JOIN user u ON u.id=c.user_id AND u.isAdmin=0 WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=?", since),
+    all<VideoRow>("SELECT v.user_id userId,v.created_at createdAt FROM videos v JOIN user u ON u.id=v.user_id AND u.isAdmin=0 WHERE v.media_type='video' AND v.status='COMPLETED' AND v.credits_used>0 AND v.created_at>=?", since),
+    all<{ bot: string; hits: number; uniquePaths: number; lastSeen: number }>(
+      `SELECT coalesce(nullif(json_extract(properties,'$.bot'),''), anonymous_id, 'unknown') bot,
+        count(*) hits,
+        count(DISTINCT json_extract(properties,'$.path')) uniquePaths,
+        max(occurred_at) lastSeen
+      FROM analytics_events
+      WHERE event_name='bot_crawl' AND occurred_at>=?
+      GROUP BY bot ORDER BY hits DESC`,
+      since,
+    ),
+  ]);
+
+  const adminIds = new Set(adminRows.map(row => row.anonymousId));
+  const first = new Map(firstRows.map(row => [row.anonymousId, { ...props(row.properties), occurredAt: row.occurredAt }]));
+  const observedCountry = new Map<string, string>();
+  for (const row of events) {
+    const country = normalizeCountry(props(row.properties).country);
+    if (row.anonymousId && country && !observedCountry.has(row.anonymousId)) observedCountry.set(row.anonymousId, country);
+  }
+  const userVisitor = new Map<string, string>();
+  for (const row of links) if (!userVisitor.has(row.userId)) userVisitor.set(row.userId, row.anonymousId);
+
+  type Visit = { id: string; source: string; landing: string; country: string; device: string; firstAt: number; originalAt: number; pages: Array<{ path: string; at: number }>; events: Set<string> };
+  const visits = new Map<string, Visit>();
+  const publicEvents = events.filter(row => {
+    const key = visitorKey(row);
+    return !key || !adminIds.has(key);
+  });
+  for (const row of publicEvents) {
+    const key = visitorKey(row);
+    if (!key) continue;
+    const p = props(row.properties);
+    if (row.name === "page_view" && isAdminPath(p.path || "")) continue;
+    const touch = row.anonymousId ? first.get(row.anonymousId) : undefined;
+    let visit = visits.get(key);
+    if (!visit) {
+      visit = { id: key, source: touch?.utm_source || touch?.source || p.utm_source || p.source || "来源未知",
+        landing: touch?.path || (row.name === "page_view" ? p.path : undefined) || "路径未知",
+        country: normalizeCountry(touch?.country) || (row.anonymousId && observedCountry.get(row.anonymousId)) || normalizeCountry(p.country) || "未知", device: touch?.device || p.device || "未知",
+        firstAt: row.occurredAt, originalAt: touch?.occurredAt || row.occurredAt, pages: [], events: new Set() };
+      visits.set(key, visit);
+    }
+    visit.events.add(row.name);
+    if (row.name === "page_view") visit.pages.push({ path: p.path || "路径未知", at: row.occurredAt });
+  }
+
+  const activity = [...visits.values()].filter(visit => visit.pages.length > 0);
+  for (const visit of activity) visit.firstAt = visit.pages[0].at;
+  const firstMinute = new Map<number, number>();
+  for (const visit of activity) {
+    if (visit.originalAt < since) continue;
+    const minute = Math.floor(visit.originalAt / 60);
+    firstMinute.set(minute, (firstMinute.get(minute) || 0) + 1);
+  }
+  const rollup = <T extends { label: string; visitors: Set<string>; pageviews: number }>(key: (v: Visit) => string) => {
+    const map = new Map<string, T>();
+    for (const visit of activity) {
+      const label = key(visit);
+      const item = map.get(label) || { label, visitors: new Set<string>(), pageviews: 0 } as T;
+      item.visitors.add(visit.id); item.pageviews += visit.pages.length; map.set(label, item);
+    }
+    return [...map.values()].map(item => ({ label: item.label, visitors: item.visitors.size, pageviews: item.pageviews })).sort((a,b) => b.visitors-a.visitors || a.label.localeCompare(b.label));
+  };
+  const daily = new Map<string, { day: string; visitors: Set<string>; pageviews: number; signups: number; previews: number; checkouts: number; payments: number; paidVideos: number }>();
+  const getDay = (day: string) => {
+    let entry = daily.get(day);
+    if (!entry) { entry = { day, visitors: new Set(), pageviews: 0, signups: 0, previews: 0, checkouts: 0, payments: 0, paidVideos: 0 }; daily.set(day, entry); }
+    return entry;
+  };
+  for (const visit of activity) for (const page of visit.pages) {
+    const entry = getDay(dayKey(page.at)); entry.visitors.add(visit.id); entry.pageviews++;
+  }
+  const countEvents = (name: string, field: "previews" | "checkouts") => {
+    for (const row of publicEvents) if (row.name === name && visitorKey(row)) getDay(dayKey(row.occurredAt))[field]++;
+  };
+  countEvents("preview_opened", "previews"); countEvents("checkout_started", "checkouts");
+  for (const user of users) getDay(dayKey(user.createdAt)).signups++;
+  const orderKeys = new Set<string>();
+  for (const payment of payments) {
+    if (orderKeys.has(payment.orderNo)) continue;
+    orderKeys.add(payment.orderNo); getDay(dayKey(payment.createdAt)).payments++;
+  }
+  for (const video of paidVideos) getDay(dayKey(video.createdAt)).paidVideos++;
+
+  const payerIds = new Set(payments.map(row => row.userId));
+  const attribution = new Map<string, { label: string; signups: number; paying: number }>();
+  const landingAttribution = new Map<string, { label: string; signups: number; paying: number }>();
+  const addAttribution = (map: typeof attribution, label: string, paid: boolean) => {
+    const item = map.get(label) || { label, signups: 0, paying: 0 };
+    item.signups++; if (paid) item.paying++; map.set(label, item);
+  };
+  for (const user of users) {
+    const touch = first.get(userVisitor.get(user.id) || "");
+    addAttribution(attribution, touch?.utm_source || touch?.source || "来源未知", payerIds.has(user.id));
+    addAttribution(landingAttribution, touch?.path || "路径未知", payerIds.has(user.id));
+  }
+  const quality = new Map<string, { label: string; visitors: number; bursts: number; twoPages: number; stayed15s: number; enteredGenerator: number; sawLogin: number; reachedStudio: number }>();
+  for (const visit of activity) {
+    const item = quality.get(visit.source) || { label: visit.source, visitors: 0, bursts: 0, twoPages: 0, stayed15s: 0, enteredGenerator: 0, sawLogin: 0, reachedStudio: 0 };
+    item.visitors++;
+    if (visit.originalAt >= since && (firstMinute.get(Math.floor(visit.originalAt / 60)) || 0) >= 6) item.bursts++;
+    if (new Set(visit.pages.map(page => page.path)).size >= 2) item.twoPages++;
+    if (visit.events.has("stayed_15s")) item.stayed15s++;
+    if (visit.events.has("generator_opened")) item.enteredGenerator++;
+    if (visit.pages.some(page => isLogin(page.path))) item.sawLogin++;
+    if (visit.pages.some(page => isStudio(page.path))) item.reachedStudio++;
+    quality.set(visit.source, item);
+  }
+  const funnel = [
+    { label: "浏览任意页面", count: activity.length },
+    { label: "浏览价格页", count: activity.filter(v => v.pages.some(p => isPricing(p.path))).length },
+    { label: "浏览登录或注册页", count: activity.filter(v => v.pages.some(p => isLogin(p.path))).length },
+    { label: "进入生成器", count: activity.filter(v => v.pages.some(p => isStudio(p.path))).length },
+  ];
+  const searchVisits = new Map<string, { source: string; country: string; device: string; pages: Array<{ path: string; at: number }> }>();
+  for (const row of events) {
+    if (row.name !== "page_view" || !row.anonymousId) continue;
+    const touch = first.get(row.anonymousId);
+    const source = touch?.utm_source || touch?.source || "来源未知";
+    if (!isSearchSource(source)) continue;
+    const p = props(row.properties);
+    const visit = searchVisits.get(row.anonymousId) || { source, country: normalizeCountry(touch?.country) || observedCountry.get(row.anonymousId) || normalizeCountry(p.country) || "未知", device: touch?.device || p.device || "未知", pages: [] };
+    visit.pages.push({ path: p.path || "路径未知", at: row.occurredAt });
+    searchVisits.set(row.anonymousId, visit);
+  }
+  const journeys = [...searchVisits].sort((a,b) => b[1].pages[0].at-a[1].pages[0].at).slice(0, 50).map(([id,v]) => {
+    const landed = v.pages[0].at;
+    return { source: v.source, country: v.country, device: v.device, landed, adminBrowser: adminIds.has(id),
+      pages: v.pages.length, observedSeconds: v.pages.length > 1 ? v.pages.at(-1)!.at-landed : 0,
+      journey: v.pages.map(p => `${p.path} +${Math.max(0,p.at-landed)}秒`).join(" → ") };
+  });
+  const aiSources = rollup(v => v.source).filter(row => isAiSource(row.label));
+  const botCrawls = botRows.map(row => ({
+    bot: row.bot,
+    hits: Number(row.hits),
+    uniquePaths: Number(row.uniquePaths),
+    lastSeen: Number(row.lastSeen),
+  }));
+  const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
+  return {
+    days, since, daily: sortedDaily,
+    totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
+      previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
+      payments: orderKeys.size, paidVideos: paidVideos.length },
+    trafficSources: rollup(v => v.source), aiSources, botCrawls, landingPages: rollup(v => v.landing),
+    allPages: (() => { const map = new Map<string, { label: string; visitors: Set<string>; pageviews: number }>();
+      for (const v of activity) for (const p of v.pages) { const row = map.get(p.path) || { label: p.path, visitors: new Set<string>(), pageviews: 0 }; row.visitors.add(v.id); row.pageviews++; map.set(p.path,row); }
+      return [...map.values()].map(r => ({ label: r.label, visitors: r.visitors.size, pageviews: r.pageviews })).sort((a,b) => b.pageviews-a.pageviews); })(),
+    devices: rollup(v => v.device), countries: rollup(v => v.country), funnel,
+    sourceAttribution: [...attribution.values()].sort((a,b) => b.signups-a.signups),
+    landingAttribution: [...landingAttribution.values()].sort((a,b) => b.signups-a.signups),
+    quality: [...quality.values()].sort((a,b) => b.visitors-a.visitors), journeys,
+    coverage: { stayed15s: publicEvents.some(e => e.name === "stayed_15s"), previews: publicEvents.some(e => e.name === "preview_opened"), country: activity.some(v => v.country !== "未知"), device: activity.some(v => v.device !== "未知") },
+  };
+}

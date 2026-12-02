@@ -17,6 +17,11 @@ const PAIRS = [
   { slug: "veo-3-1-vs-kling-4", a: "veo-3-1", b: "kling-4-0" },
   { slug: "seedance-2-5-vs-kling-4", a: "seedance-2-5", b: "kling-4-0" },
   { slug: "seedance-2-5-vs-veo-3-1", a: "seedance-2-5", b: "veo-3-1" },
+  { slug: "seedance-2-5-vs-wan-3-0", a: "seedance-2-5", b: "wan-3-0" },
+  { slug: "veo-3-1-vs-wan-3-0", a: "veo-3-1", b: "wan-3-0" },
+  { slug: "kling-4-0-vs-wan-3-0", a: "kling-4-0", b: "wan-3-0" },
+  { slug: "seedance-2-5-vs-minimax-h3", a: "seedance-2-5", b: "minimax-h3" },
+  { slug: "grok-imagine-vs-veo-3-1", a: "grok-imagine", b: "veo-3-1" },
 ] as const;
 
 type Side = {
@@ -199,11 +204,14 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
         { q: `Can I use ${A} and ${B} from one account?`, a: "Yes. Both are in the aivd.ai generator and use the same credit balance; the button shows the cost before you start, and failed generations are refunded." },
       ];
 
+  const enTitleLong = `${A} vs ${B}: Price, Length and Sound`;
+  const enTitle = enTitleLong.length + " | aivd.ai".length <= 60 ? enTitleLong : `${A} vs ${B}: Price & Sound`;
+
   return {
     slug,
     a: a.model,
     b: b.model,
-    title: zh ? `${A} 和 ${B} 对比：价格、时长和声音` : `${A} vs ${B}: Price, Length and Sound`,
+    title: zh ? `${A} 和 ${B} 对比：价格、时长和声音` : enTitle,
     description: zh
       ? `${A} 还是 ${B}？对比每条价格、时长、分辨率和声音：${A} 最低 ${a.credits} 积分，${B} 最低 ${b.credits} 积分，同一个积分余额都能用。`
       : `${A} or ${B}? Compare price, length, resolution and sound: from ${a.credits} and ${b.credits} credits a clip on aivd.ai, both on one credit balance.`,

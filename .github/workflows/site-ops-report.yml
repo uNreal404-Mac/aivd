@@ -61,6 +61,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Reads the preview Worker's deployments, so each error says which version it happened on.
+          CF_WORKERS_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KIE_D1_DATABASE_ID: ${{ secrets.KIE_D1_DATABASE_ID }}
           FEISHU_OPS_WEBHOOK_URL: ${{ secrets.FEISHU_OPS_WEBHOOK_URL }}
           FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}

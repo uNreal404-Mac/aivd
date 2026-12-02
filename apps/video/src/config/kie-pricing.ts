@@ -67,23 +67,21 @@ function normalizedQuality(quality: string | undefined): string {
 // Models the app can run on KIE today
 // ---------------------------------------------------------------------------
 
-/** Wan 2.6 text/image/video-to-video: USD per clip by length and resolution. */
-const WAN_2_6_USD: Record<5 | 10 | 15, { "720p": number; "1080p": number }> = {
-  5: { "720p": 0.35, "1080p": 0.525 },
-  10: { "720p": 0.7, "1080p": 1.05 },
-  15: { "720p": 1.05, "1080p": 1.575 },
-};
-
-/** Veo 3.1 on KIE: USD per 8s clip. `veo3` is Quality, `veo3_fast` is Fast. */
-const VEO_3_1_USD = {
-  fast720p: 0.3,
-  quality1080p: 1.275,
-};
+/**
+ * Veo 3.1 and Wan 2.6 run on SandBase since 2026-12-02 (KIE ran out of
+ * balance). SandBase list prices, read 2026-12-02 from each model's page on
+ * sandbase.ai: Wan 2.6 $0.10/s at 720p and $0.15/s at 1080p, 5 or 10 s;
+ * Veo 3.1 Fast $0.10/s at 720p and Veo 3.1 $0.40/s at 1080p, both with sound,
+ * an 8 s clip. The old KIE prices are kept below for reference.
+ */
+const WAN_2_6_SANDBASE_USD_PER_SECOND = { "720p": 0.1, "1080p": 0.15 };
+const VEO_3_1_SANDBASE_USD = { fast720p: 0.8, quality1080p: 3.2 };
+// KIE (no longer used): Wan 2.6 $0.35 / $0.525 per 5 s; Veo 3.1 Fast $0.30, Quality $1.275 per clip.
 
 /**
- * KIE list cost in USD for one generation, or null when the model has no
- * verified KIE price. The branches mirror what src/ai/model-mapping.ts sends
- * to KIE, including its defaults, so the charge never undercuts the request.
+ * Provider list cost in USD for one generation, or null when the model has no
+ * verified price. The branches mirror what src/ai/model-mapping.ts sends to
+ * SandBase, including its defaults, so the charge never undercuts the request.
  */
 export function kieVideoCostUsd(
   modelId: string,
@@ -92,19 +90,16 @@ export function kieVideoCostUsd(
   const quality = normalizedQuality(params.quality);
 
   if (modelId === "wan2.6") {
-    // The KIE transformer sends 1080p unless the quality maps to 720p, so
-    // anything that is not explicitly 720p is charged as 1080p.
+    // Anything that is not explicitly 720p is rendered, and charged, as 1080p.
     const resolution = quality === "720p" || quality === "standard" ? "720p" : "1080p";
-    const length = params.duration <= 5 ? 5 : params.duration <= 10 ? 10 : 15;
-    return WAN_2_6_USD[length][resolution];
+    const length = params.duration > 5 ? 10 : 5;
+    return WAN_2_6_SANDBASE_USD_PER_SECOND[resolution] * length;
   }
 
   if (modelId === "veo-3.1") {
-    // The KIE mapping picks `veo3` (Quality) for high / 1080p / 4k and
-    // `veo3_fast` otherwise. Quality is charged at its 1080p price, which also
-    // covers a 720p Quality render.
+    // Quality (1080p) for high / 1080p / 4k, Fast (720p) otherwise.
     const isQuality = quality === "high" || quality === "1080p" || quality === "4k";
-    return isQuality ? VEO_3_1_USD.quality1080p : VEO_3_1_USD.fast720p;
+    return isQuality ? VEO_3_1_SANDBASE_USD.quality1080p : VEO_3_1_SANDBASE_USD.fast720p;
   }
 
   return null;

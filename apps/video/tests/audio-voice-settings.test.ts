@@ -5,6 +5,7 @@ import { POST } from "@/app/api/v1/media/generate/route";
 import { submitMedia, type SubmitBody } from "@/lib/media-studio";
 import { videoService } from "@/services/video";
 import { getHoldRow, giveCredits, uniqueUserId } from "./helpers";
+import { SANDBASE_RUN_URL, sentTask } from "./sandbase-fixtures";
 
 const account = vi.hoisted(() => ({ id: "" }));
 vi.mock("@/lib/api/auth", () => ({ requireAuth: async () => account }));
@@ -27,7 +28,7 @@ beforeEach(async () => {
   loseNextAnswer = false;
   account.id = uniqueUserId();
   await giveCredits(account.id, 100);
-  vi.stubEnv("KIE_API_KEY", "fixture");
+  vi.stubEnv("SANDBASE_API_KEY", "fixture");
   vi.stubEnv("VIDEO_GENERATION_ENABLED", "true");
   const tab = new Map<string, string>();
   vi.stubGlobal("sessionStorage", {
@@ -51,9 +52,10 @@ beforeEach(async () => {
       }
       return response;
     }
-    if (!url.startsWith("https://api.kie.ai/")) throw new Error("Unexpected upstream");
-    calls.push(JSON.parse(String(init.body)));
-    return Response.json({ code: 200, data: { taskId: "mock-audio-" + calls.length } });
+    if (url.startsWith(SANDBASE_RUN_URL + "/")) return Response.json({ id: url.split("/").pop(), status: "failed", error: { message: "fixture" } });
+    if (url !== SANDBASE_RUN_URL) throw new Error("Unexpected upstream");
+    calls.push(sentTask(init.body));
+    return Response.json({ id: "mock-audio-" + calls.length });
   });
 });
 afterEach(() => {
@@ -86,27 +88,13 @@ it.each(["elevenlabs-v3", "elevenlabs-multilingual-v2", "elevenlabs-turbo-2-5"])
     expect((requests[0].headers as Record<string, string>)["Idempotency-Key"]).toEqual(
       (requests[1].headers as Record<string, string>)["Idempotency-Key"],
     );
+    // SandBase's ElevenLabs models take stability and a language code (three
+    // letters on v3), not similarity or style.
     if (model === "elevenlabs-v3")
-      expect(calls[0].input).toEqual({
-        dialogue: [{ text: body.prompt, voice }],
-        stability: 1,
-        language_code: "en",
-      });
+      expect(calls[0].input).toEqual({ text: body.prompt, voice, stability: 1 });
     else
-      expect(calls[0].input).toEqual({
-        text: body.prompt,
-        voice,
-        speed: 1.15,
-        stability: 1,
-        similarity_boost: 0.82,
-        style: 0.31,
-        language_code: "en",
-      });
-    await videoService.handleCallback(
-      "kie",
-      { code: 200, data: { taskId: "mock-audio-1", state: "fail" } },
-      result.uuid,
-    );
+      expect(calls[0].input).toEqual({ text: body.prompt, voice, speed: 1.15, stability: 1, language_code: "en" });
+    await videoService.handleCallback("sandbase", { id: "mock-audio-1", status: "failed" }, result.uuid);
   },
 );
 it("rejects invalid audio controls before provider dispatch", async () => {

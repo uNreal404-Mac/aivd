@@ -40,7 +40,7 @@
   "observability": {
     "enabled": true
   },
-  // DEEPSEEK_API_KEY, KIE_API_KEY, FAL_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY,
+  // DEEPSEEK_API_KEY, KIE_API_KEY, SANDBASE_API_KEY, FAL_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY,
   // CALLBACK_HMAC_SECRET, STRIPE_SECRET_KEY (sk_test_/rk_test_) and
   // STRIPE_WEBHOOK_SECRET are secrets.
   // Set them with `wrangler secret put <NAME>` — never commit them to this file.
@@ -51,7 +51,7 @@
     "NEXT_PUBLIC_IS_PREVIEW": "true",
     "NEXT_PUBLIC_NOINDEX": "true",
     "VIDEO_GENERATION_ENABLED": "true",
-    "DEFAULT_AI_PROVIDER": "kie",
+    "DEFAULT_AI_PROVIDER": "sandbase",
     "NEXT_PUBLIC_BILLING_PROVIDER": "stripe",
     "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
     "STRIPE_LIVE_MODE": "false",

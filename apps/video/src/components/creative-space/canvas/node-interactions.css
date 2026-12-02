@@ -33,6 +33,7 @@
 .nc-flow .react-flow__node.selected .nc-node { box-shadow: 0 0 0 2px var(--du-accent), 0 0 0 8px color-mix(in srgb, var(--du-accent) 25%, transparent), 0 0 28px color-mix(in srgb, var(--du-accent) 42%, transparent); }
 .nc-output-preview { width: min(1100px, calc(100vw - 40px)); max-width: none; max-height: calc(100dvh - 40px); padding: 12px; background: var(--ds-surface-1); }
 .nc-output-preview > img, .nc-output-preview video { display: block; width: 100%; max-height: calc(100dvh - 80px); object-fit: contain; }
+.nc-output-preview audio { display: block; width: min(600px, 100%); }
 .nc-flow .nc-text-value { align-self: start; justify-self: stretch; white-space: pre-wrap; overflow-wrap: anywhere; }
 .nc-flow .nc-annotation { position: absolute; z-index: 4; top: -9px; left: calc(100% + 8px); display: flex; align-items: flex-start; gap: 5px; width: max-content; max-width: 220px; padding: 4px 8px; border: 1px solid var(--ds-line-2); border-radius: var(--ds-r-sm); background: var(--ds-surface-3); color: var(--ds-text-2); font-size: var(--ds-fs-xs); }
 .nc-flow .nc-annotation svg { flex: none; margin-top: 2px; }

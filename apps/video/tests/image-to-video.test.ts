@@ -52,7 +52,7 @@ describe("constants", () => {
   it("reads per-model durations from the shared config", () => {
     expect(durationsFor("sora-2")).toEqual([10, 15]);
     expect(durationsFor("veo-3.1")).toEqual([8]);
-    expect(durationsFor("wan2.6")).toEqual([5, 10, 15]);
+    expect(durationsFor("wan2.6")).toEqual([5, 10]);
     expect(durationsFor("seedance-1.5-pro")).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12]);
   });
 

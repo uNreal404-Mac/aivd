@@ -102,7 +102,7 @@ function seed() {
   const db = new DatabaseSync(":memory:");
   db.exec(`
     CREATE TABLE user (id TEXT PRIMARY KEY, email TEXT, createdAt INTEGER, isAdmin INTEGER DEFAULT 0, isSuperAccount INTEGER DEFAULT 0);
-    CREATE TABLE videos (id INTEGER PRIMARY KEY, uuid TEXT, user_id TEXT, model TEXT, media_type TEXT, status TEXT, error_message TEXT,
+    CREATE TABLE videos (id INTEGER PRIMARY KEY, uuid TEXT, user_id TEXT, model TEXT, provider TEXT, media_type TEXT, status TEXT, error_message TEXT,
       credits_used INTEGER DEFAULT 0, generation_time INTEGER, created_at INTEGER, updated_at INTEGER);
     CREATE TABLE credit_transactions (id INTEGER PRIMARY KEY, user_id TEXT, trans_type TEXT, credits INTEGER, balance_after INTEGER, created_at INTEGER);
     CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, event_name TEXT, anonymous_id TEXT, user_id TEXT, properties TEXT DEFAULT '{}', occurred_at INTEGER);`);
@@ -173,7 +173,12 @@ test("turns a card into a 动态流水 row", () => {
   assert.deepEqual(row.链接, { text: "打开预览站", link: "https://aivd-preview.pages.dev" });
   assert.equal(cardCategory("用户报错同步"), "用户报错");
   assert.equal(cardCategory("后台数据日报 12-01"), "后台日报");
-  assert.equal(cardCategory("kie 每小时用量"), "kie 用量");
+  assert.equal(cardCategory("kie 消耗播报"), "上游用量");
+  assert.equal(cardCategory("kie 消耗日报"), "上游用量");
+  assert.equal(cardCategory("SEO & GEO 流量与爬虫日报"), "SEO / GEO");
+  assert.equal(cardCategory("仓库更新 · uNreal404-Mac/aivd"), "仓库更新");
+  assert.equal(cardCategory("新的改动待审核"), "新的改动");
+  assert.equal(cardCategory("新的问题 / 报告"), "问题 / 需求");
   assert.deepEqual(flattenFields({ a: [{ text: "x" }, { text: "y" }], b: 3, c: { link: "https://l", text: "t" } }), { a: "xy", b: 3, c: "https://l" });
 });
 
@@ -233,7 +238,7 @@ test("sync fills 每日数据, 用户 and 生成记录, and a second run updates
   const gens = bitable.rows("生成记录");
   assert.equal(gens.length, 3);
   const failed = gens.find((g) => g.状态 === "失败");
-  assert.equal(failed.失败原因, "上游账户余额不足（需要充值 kie 等）");
+  assert.match(failed.失败原因, /^上游账户余额不足/);
   assert.doesNotMatch(failed.报错信息, /qq\.com|https/);
   assert.equal(gens.find((g) => g.模型 === "veo-3.1" && g.状态 === "成功")["耗时（秒）"], 140);
 

@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { getGrowthData } from "@/lib/admin/growth";
+import { localizedHref } from "@/lib/locale-path";
+import { countryName } from "@/lib/visitor-country";
+
+export const dynamic = "force-dynamic";
+
+const ranges = [7, 14, 30, 90] as const;
+const sections = [
+  ["daily", "每日漏斗"], ["geo", "SEO / GEO 爬虫"], ["quality", "访客质量"], ["funnel", "访问阶段"],
+  ["sources", "流量来源"], ["landing", "落地页"], ["pages", "页面浏览"],
+  ["attribution", "注册与付费归因"], ["geography", "设备与国家"], ["journeys", "搜索与 AI 访客路径"],
+] as const;
+
+function Table({ columns, rows, empty = "暂无记录" }: { columns: string[]; rows: Array<Array<string | number>>; empty?: string }) {
+  return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-muted-foreground"><tr>{columns.map(column => <th key={column} className="whitespace-nowrap border-b border-border px-3 py-3 font-medium">{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index} className="border-b border-border/70">{row.map((cell, cellIndex) => <td key={cellIndex} className="max-w-[30rem] px-3 py-3 align-top break-words">{cell}</td>)}</tr>)}</tbody></table>{rows.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{empty}</p>}</div>;
+}
+
+function Panel({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
+  return <section id={id} className="scroll-mt-24 rounded-2xl border border-border bg-card p-5"><h2 className="text-lg font-semibold">{title}</h2>{note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}<div className="mt-4">{children}</div></section>;
+}
+
+export default async function AdminGrowthPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ range?: string }> }) {
+  const { locale } = await params;
+  const query = await searchParams;
+  const days = ranges.find(value => String(value) === query.range) ?? 14;
+  const data = await getGrowthData(days);
+  const cards = [
+    ["访客日去重合计", data.totals.visitors], ["注册用户", data.totals.signups],
+    ["主动预览", data.totals.previews], ["发起支付", data.totals.checkouts],
+    ["确认付费订单", data.totals.payments], ["付费视频", data.totals.paidVideos],
+  ] as const;
+  const sourceRows = data.trafficSources.map(row => [row.label, row.visitors, row.pageviews]);
+  const landingRows = data.landingPages.map(row => [row.label, row.visitors]);
+  return <div className="space-y-7">
+    <div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-3xl font-bold">增长看板</h1><p className="mt-2 text-sm text-muted-foreground">独立展示访客来源、页面路径和转化行为；所有数字来自当前预览环境的实际记录。</p></div><nav className="flex flex-wrap gap-2" aria-label="时间范围">{ranges.map(value => <Link key={value} href={localizedHref(locale, `/admin/growth?range=${value}`)} className={`rounded-lg px-3 py-2 text-sm ${days === value ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}>近 {value} 天</Link>)}</nav></div>
+    <nav className="sticky top-0 z-10 rounded-2xl border border-border bg-background/95 p-4 backdrop-blur" aria-label="区块预览"><p className="mb-3 text-sm font-medium">区块预览 · 点击名称跳转</p><div className="flex flex-wrap gap-2">{sections.map(([id,label]) => <a key={id} href={`#${id}`} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:border-primary hover:text-primary">{label}</a>)}</div></nav>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([label,value]) => <div key={label} className="rounded-2xl border border-border bg-card p-5"><span className="text-sm text-muted-foreground">{label}</span><strong className="mt-3 block text-3xl">{value.toLocaleString()}</strong></div>)}</div>
+    <p className="text-xs text-muted-foreground">访客按每天的匿名浏览器标识去重，跨天回访会在每天各计一次。管理员浏览器仅在首次打开管理页并成功记录后可识别和排除；更早的历史无法反推。浏览器阻止埋点时，访问数据可能偏低。</p>
+    <Panel id="daily" title="每日增长漏斗" note="以下都是实际发生次数；访客为当天去重浏览器，付费订单按业务订单号去重。日期按洛杉矶时间划分，与截图口径一致。"><Table columns={["日期（洛杉矶时间）","访客","浏览量","注册","主动预览","发起支付","确认付费订单","付费视频"]} rows={data.daily.map(row => [row.day,row.visitors,row.pageviews,row.signups,row.previews,row.checkouts,row.payments,row.paidVideos])} /></Panel>
+    <div id="geo" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="geo-bots" title="SEO & GEO 爬虫抓取" note="由 Cloudflare Worker 零延迟记录 Googlebot / Bingbot / GPTBot / OAI-SearchBot / ChatGPT-User / PerplexityBot / ClaudeBot 对页面与 llms.txt / sitemap.xml 的抓取。"><Table columns={["爬虫","抓取次数","覆盖路径数","最近抓取（洛杉矶）"]} rows={data.botCrawls.map(row => [row.bot, row.hits, row.uniquePaths, new Date(row.lastSeen * 1000).toLocaleString("zh-CN", { timeZone: "America/Los_Angeles", hour12: false })])} empty="切正式域开放收录后将自动显示爬虫抓取记录" /></Panel><Panel id="geo-ai-referrals" title="AI 搜索引流（GEO）" note="自动归因来自 ChatGPT / Perplexity / Claude / Gemini / Copilot / Grok / DeepSeek / Kimi 的外部点击。"><Table columns={["AI 平台","独立访客","浏览量"]} rows={data.aiSources.map(row => [row.label, row.visitors, row.pageviews])} empty="暂无 AI 搜索引流记录" /></Panel></div>
+    <Panel id="quality" title="按首次来源查看访客质量" note="疑似突发访问指首次观测分钟内有至少 6 个新访客，并不等同于已确认机器人；15 秒停留和主动预览从本次埋点上线后起记录。"><Table columns={["首次来源","访客","疑似突发访问","浏览至少两页","停留至少15秒","进入生成器","看过登录页","到达创作区"]} rows={data.quality.map(row => [row.label,row.visitors,row.bursts,row.twoPages,row.stayed15s,row.enteredGenerator,row.sawLogin,row.reachedStudio])} /></Panel>
+    <Panel id="funnel" title="访问阶段" note="各行分别统计到达该页面类型的独立访客，不要求按顺序经过前一阶段。"><Table columns={["页面类型","独立访客"]} rows={data.funnel.map(row => [row.label,row.count])} /></Panel>
+    <div className="grid gap-5 xl:grid-cols-2"><Panel id="sources" title="流量来源" note="来源取首次访问时记录的 UTM 来源或站外引荐域名。"><Table columns={["来源","访客","浏览量"]} rows={sourceRows} /></Panel><Panel id="landing" title="落地页" note="取该浏览器首次记录的页面路径。"><Table columns={["路径","访客"]} rows={landingRows} /></Panel></div>
+    <Panel id="pages" title="所有页面浏览" note="排除管理页；路径为实际访问记录。"><Table columns={["页面路径","独立访客","浏览量"]} rows={data.allPages.map(row => [row.label,row.visitors,row.pageviews])} /></Panel>
+    <div id="attribution" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="source-attribution" title="按首次来源统计注册与付费" note="付费用户指所选时段注册且有确认付费记录的用户；无法关联匿名浏览器的用户归入来源未知。"><Table columns={["首次来源","注册用户","付费用户"]} rows={data.sourceAttribution.map(row => [row.label,row.signups,row.paying])} /></Panel><Panel id="landing-attribution" title="按落地页统计注册与付费"><Table columns={["首次落地页","注册用户","付费用户"]} rows={data.landingAttribution.map(row => [row.label,row.signups,row.paying])} /></Panel></div>
+    <div id="geography" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="devices" title="设备类型" note="设备由访问请求的浏览器标识推断；历史记录缺失时显示未知。"><Table columns={["设备","访客"]} rows={data.devices.map(row => [row.label,row.visitors])} /></Panel><Panel id="countries" title="访问国家或地区" note="使用首次访问的 Cloudflare 地区；若首次记录缺失，则使用该浏览器之后最早记录的实际地区。采集前完全没有地区记录的访客仍显示未知。"><Table columns={["国家或地区","访客"]} rows={data.countries.map(row => [countryName(row.label),row.visitors])} /></Panel></div>
+    <Panel id="journeys" title="搜索来源访客路径" note="展示最近 50 位搜索来源访客，包含并标记已识别的管理员浏览器；时间为洛杉矶时间，秒数是各页面相对本次可观测访问起点的间隔，末次浏览不等于实际离站时间。"><Table columns={["首次可见时间（洛杉矶）","来源","国家或地区","设备","页面数","可观测跨度","管理员浏览器","访问路径"]} rows={data.journeys.map(row => [new Date(row.landed * 1000).toLocaleString("zh-CN", { timeZone: "America/Los_Angeles", hour12: false }),row.source,row.country,row.device,row.pages,`${row.observedSeconds} 秒`,row.adminBrowser ? "是" : "否",row.journey])} /></Panel>
+    <p className="text-xs text-muted-foreground">数据范围：近 {days} 天。来源、国家、设备、15 秒停留、主动预览等字段在采集启用前无法补录；缺失字段显示“未知”或无记录。</p>
+  </div>;
+}

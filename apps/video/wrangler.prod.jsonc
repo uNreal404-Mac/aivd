@@ -65,7 +65,7 @@
     "NEXT_PUBLIC_SUPPORT_EMAIL": "REPLACE_support_email",
     // Decide before launch; kept off and in test mode until then.
     "VIDEO_GENERATION_ENABLED": "false",
-    "DEFAULT_AI_PROVIDER": "kie",
+    "DEFAULT_AI_PROVIDER": "sandbase",
     "NEXT_PUBLIC_BILLING_PROVIDER": "stripe",
     "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
     "STRIPE_LIVE_MODE": "false",

@@ -51,11 +51,12 @@ function buttonCost(markup: string) {
 }
 
 const defaults = [
-  ["seedream-5-5", "2K", "1:1", 9],
-  ["gpt-image-2-6-sunburst", "1K", "Auto", 12], ["gpt-image-2-6-flare", "1K", "Auto", 12],
-  ["gpt-image-2", "1K", "Auto", 9], ["nano-banana-2-1", "1K", "Auto", 6], ["nano-banana-pro", "1K", "3:4", 25],
-  ["kling-image-4", "2K", "Auto", 16], ["minimax-h3-image", "2K", "Auto", 3],
-  ["flux3/klein-text-to-image", "1K", "1:1", 3], ["grok-imagine-image-2-0/text-to-image", "", "1:1", 6],
+  // Default quotes at SandBase list prices.
+  ["seedream-5-5", "2K", "1:1", 10],
+  ["gpt-image-2-6-sunburst", "1K", "Auto", 7], ["gpt-image-2-6-flare", "1K", "Auto", 7],
+  ["gpt-image-2", "1K", "Auto", 17], ["nano-banana-2-1", "1K", "Auto", 12], ["nano-banana-pro", "1K", "3:4", 37],
+  ["kling-image-4", "2K", "Auto", 18], ["minimax-h3-image", "2K", "Auto", 9],
+  ["flux3/klein-text-to-image", "1K", "1:1", 14], ["grok-imagine-image-2-0/text-to-image", "", "1:1", 17],
 ] as const;
 
 it.each(defaults)("renders the %s default, plus every selectable resolution and batch price", (id, size, aspect, credits) => {
@@ -85,10 +86,11 @@ it.each(defaults)("renders the %s default, plus every selectable resolution and 
 });
 
 it("renders the default studio and applies the preview waiver only with both account flags", () => {
-  expect(buttonCost(render())).toBe(25);
+  // The studio opens on Nano Banana Pro: 37 credits at SandBase's price.
+  expect(buttonCost(render())).toBe(37);
   vi.stubEnv("NEXT_PUBLIC_IS_PREVIEW", "true");
   session.user.isAdmin = true;
-  expect(buttonCost(render())).toBe(25);
+  expect(buttonCost(render())).toBe(37);
   session.user.isSuperAccount = true;
   expect(buttonCost(render())).toBe(0);
 });

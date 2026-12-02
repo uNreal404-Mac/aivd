@@ -91,13 +91,14 @@ export function cardToText(payload) {
 /** What kind of card this is, for filtering the 动态流水 sheet. */
 export function cardCategory(title) {
   const rules = [
+    [/kie|sandbase|消耗|用量|余额/i, "上游用量"],
+    [/SEO|GEO|爬虫/i, "SEO / GEO"],
     [/预览站/, "预览站上线"],
     [/仓库/, "仓库更新"],
     [/待审核|PR/i, "新的改动"],
     [/问题|报告|需求/, "问题 / 需求"],
     [/报错/, "用户报错"],
     [/日报|后台数据/, "后台日报"],
-    [/kie|用量|余额/i, "kie 用量"],
     [/验收|部署/, "部署 / 验收"],
   ];
   return rules.find(([re]) => re.test(title))?.[1] || "其他";

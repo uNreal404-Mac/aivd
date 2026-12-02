@@ -26,6 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { postFeishuWebhook, redactSecrets } from "./feishu-notify.mjs";
+import { listDeployments, listVersions, versionForCf } from "./cf-deploy-watch.mjs";
 import { beijingDate, buildDailyCard, buildErrorCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
 
 export const SITE_URL = "https://aivd-preview.pages.dev";
@@ -74,7 +75,7 @@ async function optional(query, sql, params, flag) {
 
 export async function fetchIncidents(query, from, to) {
   const failed = await query(
-    `SELECT 'generation' AS kind, media_type AS mediaType, model, error_message AS error, user_id AS userId, updated_at AS at
+    `SELECT 'generation' AS kind, media_type AS mediaType, model, provider, error_message AS error, user_id AS userId, updated_at AS at
      FROM videos WHERE status = 'FAILED' AND updated_at >= ? AND updated_at < ? ORDER BY updated_at`,
     [from, to],
   );
@@ -117,7 +118,7 @@ export async function collectDailyStats(query, from, to) {
   const stuck = await num(query, "SELECT count(*) total FROM videos WHERE status IN ('PENDING','GENERATING','UPLOADING') AND created_at<?", [to - 1800]);
   const byMedia = await query("SELECT media_type label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? GROUP BY media_type ORDER BY total DESC", p);
   const byModel = await query("SELECT model label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? GROUP BY model ORDER BY total DESC LIMIT 5", p);
-  const failedRows = await query("SELECT model, error_message AS error FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<?", p);
+  const failedRows = await query("SELECT model, provider, error_message AS error FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<?", p);
 
   const paidUsers = await one("SELECT count(DISTINCT user_id) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
   const payments = await one("SELECT count(*) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
@@ -137,6 +138,34 @@ export async function collectDailyStats(query, from, to) {
     failureReasons: failureReasons(failedRows),
     paidUsers, payments, creditsBought, creditsSpent, creditsGranted,
   };
+}
+
+/**
+ * The preview Worker's recent deployments, oldest first: { at, cfNumber, version }.
+ * Needs Workers Scripts: Read (CF_WORKERS_API_TOKEN, else CLOUDFLARE_API_TOKEN);
+ * [] when that is missing or Cloudflare does not answer, and the card then leaves versions out.
+ */
+export async function recentDeployments(env, fetchImpl = fetch) {
+  const token = env.CF_WORKERS_API_TOKEN?.trim() || env.CLOUDFLARE_API_TOKEN;
+  if (!token || !env.CLOUDFLARE_ACCOUNT_ID) return [];
+  const cfEnv = { ...env, CLOUDFLARE_API_TOKEN: token };
+  try {
+    const [deployments, versions] = await Promise.all([
+      listDeployments({ env: cfEnv, fetchImpl }),
+      listVersions({ env: cfEnv, fetchImpl }).catch(() => []),
+    ]);
+    const numbers = new Map(versions.map((v) => [v.id, Number(v.number)]));
+    return deployments
+      .map((d) => {
+        const cfNumber = numbers.get(d.versionId) ?? null;
+        return { at: Math.floor(new Date(d.createdOn).getTime() / 1000), cfNumber, version: cfNumber ? versionForCf(cfNumber) : null };
+      })
+      .filter((d) => Number.isFinite(d.at))
+      .sort((a, b) => a.at - b.at);
+  } catch (error) {
+    console.log(`读不到 Cloudflare 部署记录，卡片不写版本：${redactSecrets(String(error?.message || error), env)}`);
+    return [];
+  }
 }
 
 /** What is due at `now`, given the previous run's state. */
@@ -184,9 +213,10 @@ function feishuEnv(env) {
 export function sampleIncidents(now) {
   const t = now - 600;
   return [
-    { kind: "generation", mediaType: "video", model: "veo-3.1", error: "kie: The current credits are insufficient. Please top up.", userId: "3fa9c2e1", at: t - 420 },
-    { kind: "generation", mediaType: "video", model: "veo-3.1", error: "kie: The current credits are insufficient. Please top up.", userId: "b71d04aa", at: t - 300 },
-    { kind: "generation", mediaType: "video", model: "veo-3.1", error: "kie: The current credits are insufficient. Please top up.", userId: "b71d04aa", at: t - 60 },
+    { kind: "generation", mediaType: "video", model: "veo-3.1", provider: "sandbase", error: "ProviderRejectedError: Credits insufficient : Your current balance isn't enough to run this request.", userId: "3fa9c2e1", at: t - 420 },
+    { kind: "generation", mediaType: "video", model: "veo-3.1", provider: "sandbase", error: "ProviderRejectedError: Credits insufficient : Your current balance isn't enough to run this request.", userId: "b71d04aa", at: t - 300 },
+    { kind: "generation", mediaType: "video", model: "veo-3.1", provider: "sandbase", error: "ProviderRejectedError: Credits insufficient : Your current balance isn't enough to run this request.", userId: "b71d04aa", at: t - 60 },
+    { kind: "generation", mediaType: "video", model: "bytedance/seedance-2-5", provider: "kie", error: "ProviderRejectedError: Credits insufficient : Your current balance isn't enough to run this request.", userId: "5o2swz11", at: t - 1500 },
     { kind: "generation", mediaType: "image", model: "nano-banana-pro", error: "Content flagged by safety system", userId: "c02f19d3", at: t - 200 },
     { kind: "api_error", properties: JSON.stringify({ endpoint: "/api/v1/video/generate", status: 500, message: "Internal Server Error", feature: "video", model: "wan2.6" }), userId: "3fa9c2e1", at: t - 120 },
     { kind: "client_error", properties: JSON.stringify({ path: "/zh/canvas", message: "TypeError: Cannot read properties of undefined (reading 'id')" }), userId: null, at: t },
@@ -203,7 +233,7 @@ export function sampleDay(scale = 1) {
     jobs: s(164), completed: s(141), failed: s(19), stuck: 2,
     byMedia: [{ label: "video", total: s(98), failed: s(14) }, { label: "image", total: s(66), failed: s(5) }],
     byModel: [{ label: "veo-3.1", total: s(51), failed: s(9) }, { label: "nano-banana-pro", total: s(40), failed: 0 }, { label: "wan2.6", total: s(30), failed: s(3) }],
-    failureReasons: [{ label: "上游账户余额不足（需要充值 kie 等）", total: s(9), models: "veo-3.1 9" }, { label: "内容审核未通过", total: s(6), models: "nano-banana-pro 3、wan2.6 3" }],
+    failureReasons: [{ label: "上游 SandBase 账户余额不足，需要给 SandBase 充值", total: s(9), models: "veo-3.1 9" }, { label: "内容审核未通过", total: s(6), models: "nano-banana-pro 3、wan2.6 3" }],
     paidUsers: s(4), payments: s(5), creditsBought: s(3200), creditsSpent: s(8650), creditsGranted: s(1150),
   };
 }
@@ -219,7 +249,9 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   };
 
   if (sample) {
-    await send(buildErrorCard({ from: now - 900, to: now, incidents: sampleIncidents(now), siteUrl: SITE_URL }));
+    const live = await recentDeployments(env, fetchImpl);
+    const deployments = live.length ? live : [{ at: now - 7200, cfNumber: 391, version: "1.42" }, { at: now - 1500, cfNumber: 392, version: "1.43" }];
+    await send(buildErrorCard({ from: now - 1800, to: now, incidents: sampleIncidents(now), siteUrl: SITE_URL, now, deployments }));
     const dayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
     await send(buildDailyCard({ date: `${beijingDate(dayStart - DAY)}（示例数据）`, day: sampleDay(), prev: sampleDay(0.9), siteUrl: SITE_URL }));
     return;
@@ -243,7 +275,8 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   if (due.errors) {
     const incidents = await fetchIncidents(query, due.errors.from, due.errors.to);
     if (incidents.length) {
-      await send(buildErrorCard({ ...due.errors, incidents, seenRecently: recentKeys(state, now), siteUrl: SITE_URL }));
+      const deployments = await recentDeployments(env, fetchImpl);
+      await send(buildErrorCard({ ...due.errors, incidents, seenRecently: recentKeys(state, now), siteUrl: SITE_URL, now, deployments }));
       state.seenGroups = rememberKeys(state, incidents, now);
     } else {
       console.log("这段时间没有新的报错");

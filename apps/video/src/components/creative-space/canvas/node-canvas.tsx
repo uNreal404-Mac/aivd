@@ -348,39 +348,30 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const viewToolsWheel = useFixedOverlayWheel<HTMLDivElement>(true);
   const helpWheel = useFixedOverlayWheel<HTMLButtonElement>(true);
   useEffect(() => {
-    const element = flowBox.current;
-    if (!element) return;
+    const insideEditor = (event: Event) => event.target instanceof Element && Boolean(event.target.closest(
+      ".nc-panel-toolbar, .nci-pop, .nci-expanded, .nci-palette-dialog, .nci-palette-hover-preview, .nci-text-editor, .nc-output-preview",
+    ));
     const onWheel = (event: WheelEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".nc-panel-toolbar")) return;
-      if (event.target.closest(".nc-prompt")) {
-        // Keep native textarea scrolling while preventing React Flow from zooming.
-        if (event.ctrlKey || event.metaKey) event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      if (event.target.closest(".nci-assets, .nci-directions, .nci-bottom")) {
-        event.preventDefault();
-        event.stopPropagation();
-        return;
-      }
-      event.preventDefault();
+      if (!insideEditor(event)) return;
+      // Keep native scrolling inside the editor, but never pan or zoom the canvas
+      // or let a pinch gesture zoom the browser page.
+      if (event.ctrlKey || event.metaKey) event.preventDefault();
       event.stopPropagation();
-      flow.zoomTo(Math.max(0.1, Math.min(3, flow.getZoom() * Math.exp(-event.deltaY * 0.002))));
     };
     const onGesture = (event: Event) => {
-      if (!(event.target instanceof Element) || !event.target.closest(".nci-assets, .nci-directions, .nci-bottom")) return;
+      if (!insideEditor(event)) return;
       event.preventDefault();
       event.stopPropagation();
     };
-    element.addEventListener("wheel", onWheel, { passive: false, capture: true });
-    element.addEventListener("gesturestart", onGesture, { passive: false, capture: true });
-    element.addEventListener("gesturechange", onGesture, { passive: false, capture: true });
+    document.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    document.addEventListener("gesturestart", onGesture, { passive: false, capture: true });
+    document.addEventListener("gesturechange", onGesture, { passive: false, capture: true });
     return () => {
-      element.removeEventListener("wheel", onWheel, { capture: true });
-      element.removeEventListener("gesturestart", onGesture, { capture: true });
-      element.removeEventListener("gesturechange", onGesture, { capture: true });
+      document.removeEventListener("wheel", onWheel, { capture: true });
+      document.removeEventListener("gesturestart", onGesture, { capture: true });
+      document.removeEventListener("gesturechange", onGesture, { capture: true });
     };
-  }, [flow]);
+  }, []);
   const dragGuides = useRef<{ x: number[]; y: number[]; dragged: string } | null>(null);
   const runLocks = useRef(new Set<string>());
   const startedJobs = useRef(new Set<string>());

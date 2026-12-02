@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowUp, AudioLines, Camera, Check, ChevronRight, Clapperboard, Sparkle, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square } from "lucide-react";
+import { ArrowUp, AudioLines, Camera, Check, ChevronRight, Clapperboard, Sparkle, Files, Layers, Loader2, Maximize, Palette, Ratio, SlidersHorizontal, Square, X } from "lucide-react";
 import { useState } from "react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GenerateData } from "@/lib/creative-space/canvas-graph";
 import type { CanvasActions } from "./canvas-nodes";
 import { CanvasPrompt } from "./canvas-prompt";
@@ -78,21 +79,34 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
     onMention={(ref, role) => setMention(current => ({ text: canvasMention(ref.token, role), nonce: (current?.nonce ?? 0) + 1 }))}/>;
   return <><InspectorFrame zh={zh} title={isVideo ? zh ? "视频生成参数" : "Video generation settings" : zh ? "图片生成参数" : "Image generation settings"} kind={data.kind} expandable={false}>
     {!isVideo && references}
-    {isVideo && <div className="nci-directions" role="group" aria-label={zh ? "视频创作选项" : "Video creative direction"}>
+    {isVideo && <fieldset className="nci-directions" aria-label={zh ? "视频创作选项" : "Video creative direction"}>
       {directionButtons.map(direction => {
         const Icon = direction.icon;
         const label = zh ? direction.zh : direction.en;
         const enabled = direction.key === "palette";
         const displayLabel = enabled && selectedPalette ? (zh ? selectedPalette.zh : selectedPalette.en) : label;
-        return <button key={direction.key} type="button" className="nci-direction-trigger" disabled={!enabled}
+        const button = <button key={direction.key} type="button" className="nci-direction-trigger" disabled={!enabled}
           aria-label={enabled ? `${zh ? "选择配色" : "Choose palette"}：${displayLabel}` : label}
-          title={displayLabel}
+          title={selectedPalette && enabled ? undefined : displayLabel}
           aria-pressed={enabled ? Boolean(selectedPalette) : undefined} onClick={enabled ? () => setPaletteOpen(true) : undefined}>
             <span className="nci-direction-icon"><Icon size={18} aria-hidden="true"/></span>
             <span className="nci-direction-label">{displayLabel}</span>
         </button>;
+        if (enabled && selectedPalette) return <div key={direction.key} className="nci-direction-selected">
+          <TooltipProvider delayDuration={120}><Tooltip>
+            <TooltipTrigger asChild>{button}</TooltipTrigger>
+            <TooltipContent side="top" align="center" sideOffset={10} collisionPadding={12} className="nci-palette-hover-preview nodrag nopan nowheel">
+              <img src={selectedPalette.image} alt={`${displayLabel}${zh ? "配色示意图" : " palette preview"}`} />
+            </TooltipContent>
+          </Tooltip></TooltipProvider>
+          <button type="button" className="nci-direction-clear" aria-label={zh ? "取消当前配色" : "Clear selected palette"}
+            title={zh ? "取消当前配色" : "Clear selected palette"} onClick={(event) => { event.stopPropagation(); patch({ palette: undefined }); }}>
+            <X size={12} aria-hidden="true"/>
+          </button>
+        </div>;
+        return button;
       })}
-    </div>}
+    </fieldset>}
     {isVideo && references}
     <CanvasPrompt value={data.prompt} label={zh ? "提示词" : "Prompt"} zh={zh} onSubmit={actions.shiftEnterSubmit ? () => actions.run(id) : undefined}
       placeholder={isVideo ? zh ? "请输入视频描述…" : "Describe the video…" : zh ? "请输入图片描述…" : "Describe the image…"}

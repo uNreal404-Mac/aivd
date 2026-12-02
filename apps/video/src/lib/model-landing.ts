@@ -2,15 +2,16 @@
 // page comes from data the site already has — the nav lineup, what each model
 // accepts (studio and KIE options), the credit calculator and the sample
 // library — plus the hand-written copy in model-seo.ts where it exists.
-import { getMarketModel, marketCredits, type MarketModel } from "@/ai/kie-market";
+import { getMarketModel, isMarketModelAvailable, marketCredits, type MarketModel } from "@/ai/kie-market";
 import { STUDIO_MODELS, estimateCredits } from "@/lib/ai-video-studio";
 import { MEDIA, SAMPLE_PROMPTS, type Bi, type ShowMedia } from "@/lib/home-showcase";
+import { MODEL_EDITORIAL } from "@/lib/model-editorial";
 import { MODEL_SEO, type ModelSeoEntry } from "@/lib/model-seo";
 import { planCostRange } from "@/lib/pricing-offers";
 import {
-  NAV_AUDIO_MODELS,
-  NAV_IMAGE_MODELS,
-  NAV_VIDEO_MODELS,
+  ALL_NAV_AUDIO_MODELS,
+  ALL_NAV_IMAGE_MODELS,
+  ALL_NAV_VIDEO_MODELS,
   navModelHref,
   type NavModel,
   type NavModelKind,
@@ -44,6 +45,8 @@ export function landingSlug(name: string): string {
 const LIVE_VIDEO = new Set(STUDIO_MODELS.filter((model) => model.available).map((model) => model.id));
 
 function isLive(kind: NavModelKind, id: string): boolean {
+  // A model hidden while SandBase lacks it keeps its page, shown as not open.
+  if (!isMarketModelAvailable(id)) return false;
   if (kind === "video") return LIVE_VIDEO.has(id) || Boolean(getMarketModel(id));
   return Boolean(getMarketModel(id));
 }
@@ -66,11 +69,11 @@ function fromNav(kind: NavModelKind, model: NavModel): LandingModel {
 }
 
 export const LANDING_MODELS: LandingModel[] = [
-  ...NAV_VIDEO_MODELS.map((model) => fromNav("video", model)),
-  ...NAV_IMAGE_MODELS.map((model) => fromNav("image", model)),
-  ...NAV_AUDIO_MODELS.map((model) => fromNav("audio", model)),
+  ...ALL_NAV_VIDEO_MODELS.map((model) => fromNav("video", model)),
+  ...ALL_NAV_IMAGE_MODELS.map((model) => fromNav("image", model)),
+  ...ALL_NAV_AUDIO_MODELS.map((model) => fromNav("audio", model)),
   // Older pages that still have links in the wild; shown as coming soon.
-  ...MODEL_SEO.filter((entry) => !NAV_VIDEO_MODELS.some((model) => landingSlug(model.name) === entry.slug)).map(
+  ...MODEL_SEO.filter((entry) => !ALL_NAV_VIDEO_MODELS.some((model) => landingSlug(model.name) === entry.slug)).map(
     (entry): LandingModel => ({
       slug: entry.slug,
       id: entry.modelId,
@@ -289,17 +292,23 @@ export function landingMedia(model: LandingModel, count = 6): { hero: ShowMedia;
 /* -------------------------------------------------------------------------- */
 
 export function landingTitle(model: LandingModel, zh: boolean): string {
+  const editorial = MODEL_EDITORIAL[model.slug];
+  if (editorial) return zh ? editorial.title.zh : editorial.title.en;
   if (model.seo) return zh ? model.seo.zh.title : model.seo.title;
   const kind = kindLabel(model.kind);
   return zh ? `${model.name} AI ${kind.zh}生成器` : `${model.name} AI ${kind.en} Generator`;
 }
 
 export function landingIntro(model: LandingModel, zh: boolean): string {
+  const editorial = MODEL_EDITORIAL[model.slug];
+  if (editorial) return zh ? editorial.intro.zh : editorial.intro.en;
   if (model.seo) return zh ? model.seo.zh.intro : model.seo.intro;
   return zh ? model.desc.zh : model.desc.en;
 }
 
 export function landingDescription(model: LandingModel, zh: boolean): string {
+  const editorial = MODEL_EDITORIAL[model.slug];
+  if (editorial) return zh ? editorial.description.zh : editorial.description.en;
   if (model.seo) return zh ? model.seo.zh.description : model.seo.description;
   const kind = kindLabel(model.kind);
   return zh
@@ -308,6 +317,8 @@ export function landingDescription(model: LandingModel, zh: boolean): string {
 }
 
 export function landingUseCases(model: LandingModel, zh: boolean): string[] {
+  const editorial = MODEL_EDITORIAL[model.slug];
+  if (editorial) return zh ? editorial.useCases.zh : editorial.useCases.en;
   if (model.seo) return zh ? model.seo.zh.useCases : model.seo.useCases;
   const cases: Record<NavModelKind, { zh: string[]; en: string[] }> = {
     video: {
@@ -324,6 +335,50 @@ export function landingUseCases(model: LandingModel, zh: boolean): string[] {
     },
   };
   return zh ? cases[model.kind].zh : cases[model.kind].en;
+}
+
+export function landingPromptTips(model: LandingModel, zh: boolean): string[] {
+  const editorial = MODEL_EDITORIAL[model.slug];
+  if (editorial) return zh ? editorial.promptTips.zh : editorial.promptTips.en;
+  const tips: Record<NavModelKind, { zh: string[]; en: string[] }> = {
+    video: {
+      zh: [
+        "先写主体和核心动作，再交代一种主运镜与光线氛围，成片最稳定。",
+        "如果支持声音，把想听到的环境音或音效直接写进提示词，音画匹配更自然。",
+        "先用较低画质或短时长快速试镜，确认构图后再出高分辨率终版更省积分。",
+      ],
+      en: [
+        "Lead with the subject and one clear action, then specify a single camera move and lighting mood.",
+        "When the model supports audio, describe the ambient sound or effects directly inside the prompt.",
+        "Test framing at lower settings first, then render the approved prompt at full resolution to save credits.",
+      ],
+    },
+    image: {
+      zh: [
+        "明确写出构图机位、光线来源和材质细节，比堆砌抽象形容词更容易出高质量画面。",
+        "若准备拿成图去做图生视频，给主体四周留出适当空间，避免镜头推进时被裁切。",
+        "同一积分余额下可直接把成图送入 Veo 3.1、Seedance 2.5 或 Kling 4.0 生成动态视频。",
+      ],
+      en: [
+        "Name the camera angle, lighting source and surface materials instead of stacking vague adjectives.",
+        "Leave breathing room around the subject if you plan to animate the image as a video start frame.",
+        "Reuse your output directly as a start frame or reference in Veo 3.1, Seedance 2.5 or Kling 4.0 on the same credit balance.",
+      ],
+    },
+    audio: {
+      zh: [
+        "配音脚本善用逗号、句号和换行控制停顿节奏，数字和缩写按实际读法写出更自然。",
+        "生成音乐或音效时写清曲风、情绪、乐器与使用场景（如“纯音乐无人声，适合产品开场”）。",
+        "先用一两句短脚本试听音色，满意后再贴入长文，省积分且情绪更一致。",
+      ],
+      en: [
+        "Use commas, periods and line breaks to pace narration, and spell numbers or acronyms the way they should be spoken.",
+        "For music or sound effects, state genre, mood, lead instruments and whether you want an instrumental backing track.",
+        "Audition a voice on one or two sentences before submitting a full script to save credits and lock in tone.",
+      ],
+    },
+  };
+  return zh ? tips[model.kind].zh : tips[model.kind].en;
 }
 
 export type LandingPriceRow = { option: Bi; credits: number; cost: string };
@@ -372,6 +427,8 @@ export function landingPriceAnswer(model: LandingModel, zh: boolean, giftCredits
 }
 
 export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: string }[] {
+  const editorial = MODEL_EDITORIAL[model.slug];
+  if (editorial) return zh ? editorial.faqs.zh : editorial.faqs.en;
   if (model.seo) return zh ? model.seo.zh.faqs : model.seo.faqs;
   const price = landingPrice(model);
   const kind = kindLabel(model.kind);
@@ -379,7 +436,7 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
     ? [
         {
           q: `${model.name} 能做什么？`,
-          a: `${model.desc.zh}。上方的参数表列出了它目前在本站支持的时长、比例和画质等选项。`,
+          a: `${model.desc.zh}。上方的参数表列出了它目前在本站支持的时长、比例、画质或音色等选项。`,
         },
         {
           q: `用 ${model.name} 生成一次要多少积分？`,
@@ -388,18 +445,22 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
             : "这个模型还没有开放生成，开放后会在生成按钮上显示每次消耗的积分。",
         },
         {
+          q: `不想按月订阅，也能按量用 ${model.name} 吗？`,
+          a: "可以。在 aivd.ai 可以购买 US$4.9 起的一次性积分包（365 天有效，无自动续费），与站内所有视频、图片和音频模型共用一个积分余额。",
+        },
+        {
           q: "生成失败会扣积分吗？",
-          a: "不会。提交时积分会先冻结，生成失败会自动退回。",
+          a: "不会。提交时积分会先冻结，如果上游生成失败或超时中止，积分会自动退回余额，不需要人工申诉。",
         },
         {
           q: `生成的${kind.zh}可以商用吗？`,
-          a: "可以，包括用免费积分生成的作品。请确保提示词和参考素材不侵犯他人权利。",
+          a: "可以，包括用新用户免费积分生成的作品；付费套餐导出无水印。请确保提示词和参考素材不侵犯他人权利。",
         },
       ]
     : [
         {
           q: `What can ${model.name} do?`,
-          a: `${model.desc.en}. The table above lists the lengths, ratios and quality options it supports on this site today.`,
+          a: `${model.desc.en}. The table above lists the lengths, ratios, quality or voice options it supports on this site today.`,
         },
         {
           q: `How many credits does ${model.name} use?`,
@@ -408,12 +469,16 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
             : "Generation with this model is not open yet. Once it is, the cost shows on the generate button before you start.",
         },
         {
+          q: `Can I use ${model.name} without a monthly subscription?`,
+          a: "Yes. You can buy a one-time pay-as-you-go credit pack from US$4.9 (valid 365 days) and share the same balance across every video, image and audio model on aivd.ai.",
+        },
+        {
           q: "Are credits taken if a run fails?",
-          a: "No. Credits are held when you submit and returned automatically if the run fails.",
+          a: "No. Credits are held when you submit and returned to your balance automatically if the upstream run fails.",
         },
         {
           q: `Can I use the ${kind.en.toLowerCase()} commercially?`,
-          a: "Yes, including work made with the free credits. Make sure your prompts and references do not infringe anyone's rights.",
+          a: "Yes, including work made with the free sign-up credits; paid plans export watermark-free. Make sure your prompts and references do not infringe anyone's rights.",
         },
       ];
   return faqs;

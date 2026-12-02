@@ -18,13 +18,13 @@ export const FEATURE_LABELS = { video: "视频生成", image: "图片生成", au
 /** Ordered: the first match names the reason. */
 export const REASONS = [
   { key: "user_credits", label: "用户积分不足", test: /insufficient credits\. required/i },
-  { key: "provider_balance", label: "上游账户余额不足（需要充值 kie 等）", test: /balance|insufficient (?:account|fund|quota)|credits? (?:are |is )?(?:not enough|insufficient)|余额不足|quota exceeded/i },
+  { key: "provider_balance", label: "上游账户余额不足", test: /balance|insufficient (?:account|fund|quota)|credits? (?:are |is )?(?:not enough|insufficient)|余额不足|quota exceeded/i },
   { key: "content", label: "内容审核未通过", test: /content|safety|nsfw|policy|moderation|sensitive|违规|审核/i },
   { key: "aspect", label: "画面比例不支持", test: /aspect[_ ]?ratio/i },
   { key: "timeout", label: "生成超时 / 卡住被回收", test: /time(?:d)?\s?out|timeout|stuck|reconcil|expired|超时/i },
   { key: "busy", label: "模型服务繁忙或限流", test: /overload|busy|rate.?limit|capacity|too many requests|\b429\b|\b503\b|\b502\b/i },
   { key: "input", label: "参考图 / 素材读取失败", test: /image.?url|download|fetch failed|invalid (?:url|image)|unsupported (?:image|file|format)|file size|too large/i },
-  { key: "auth", label: "上游接口鉴权失败", test: /unauthori[sz]ed|forbidden|invalid api key|\b401\b|\b403\b/i },
+  { key: "auth", label: "上游接口鉴权失败（密钥无效或过期）", test: /unauthori[sz]ed|forbidden|invalid api key|\b401\b|\b403\b/i },
 ];
 
 const PROVIDER_PREFIX = /^\s*(?:error:\s*)?(?:kie|evolink|fal|replicate|sandbase|provider)\b[^:]{0,24}:\s*/i;
@@ -102,6 +102,7 @@ export function toIncident(row) {
       feature: FEATURE_LABELS[row.mediaType] || FEATURE_LABELS.video,
       where: null,
       model: row.model || "未知模型",
+      provider: row.provider ? String(row.provider) : null,
       reason,
       sample: scrubError(String(row.error ?? "").replace(PROVIDER_PREFIX, "")) || "（没有错误信息）",
       userId: row.userId || null,
@@ -126,7 +127,7 @@ export function toIncident(row) {
 }
 
 export function groupKey(incident) {
-  return [incident.kind, incident.feature, incident.where ?? "", incident.model ?? "", incident.reason.key].join("|");
+  return [incident.kind, incident.feature, incident.where ?? "", incident.model ?? "", incident.provider ?? "", incident.reason.key].join("|");
 }
 
 /** Incidents merged into groups, biggest first. */
@@ -163,38 +164,105 @@ function card(title, template, sections) {
 
 const SERIOUS = new Set(["provider_balance", "auth"]);
 
+/** "kie"、"SandBase"：the upstream a generation went to, as people in the group call it. */
+export function providerName(provider) {
+  const p = String(provider ?? "").trim().toLowerCase();
+  if (!p) return "";
+  return { kie: "kie", sandbase: "SandBase", evolink: "Evolink", fal: "fal", replicate: "Replicate" }[p] ?? String(provider);
+}
+
+/** The reason as the group should read it: upstream problems name the upstream. */
+export function reasonText(group) {
+  const name = providerName(group.provider);
+  if (group.reason.key === "provider_balance") return name ? `上游 ${name} 账户余额不足，需要给 ${name} 充值` : "上游账户余额不足，需要充值";
+  if (group.reason.key === "auth") return name ? `上游 ${name} 鉴权失败（密钥无效或过期）` : group.reason.label;
+  return group.reason.label;
+}
+
+/** "刚刚" / "7 分钟前" / "2 小时 5 分钟前" / "1 天前". */
+export function ago(seconds) {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return "刚刚";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} 分钟前`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return m % 60 ? `${h} 小时 ${m % 60} 分钟前` : `${h} 小时前`;
+  return `${Math.floor(h / 24)} 天前`;
+}
+
 /**
- * 「用户报错同步」. `seenRecently` holds group keys already announced in the last
- * hour; those are marked 持续中 so a broken model reads as one ongoing problem.
+ * Which deployment was live at `unixSeconds`. `deployments` are
+ * { at, cfNumber, version } sorted oldest first (version like "1.43" or null).
  */
-export function buildErrorCard({ from, to, incidents, seenRecently = new Set(), maxGroups = 8, siteUrl }) {
+export function liveAt(deployments, unixSeconds) {
+  let live = null;
+  for (const d of deployments ?? []) if (d.at <= unixSeconds) live = d;
+  return live;
+}
+
+export function versionLabel(d) {
+  if (!d) return "";
+  return d.version ? `v${d.version}` : d.cfNumber ? `Cloudflare #${d.cfNumber}` : "";
+}
+
+/**
+ * 「用户报错同步」. Every line says when it last happened (clock time and how long ago)
+ * and on which version; errors from before the latest release are marked as such and
+ * never shown as 持续中. `seenRecently` holds group keys announced in the last hour.
+ */
+export function buildErrorCard({ from, to, incidents, seenRecently = new Set(), maxGroups = 8, siteUrl, now = to, deployments = [] }) {
   const groups = groupIncidents(incidents);
+  const current = deployments.length ? deployments[deployments.length - 1] : null;
+  const isOld = (g) => Boolean(current && g.last < current.at);
+  const fresh = groups.filter((g) => !isOld(g));
+  const old = groups.filter(isOld);
   const users = new Set(incidents.map((i) => i.userId || "guest"));
   const failedGens = incidents.filter((i) => i.kind === "generation").length;
   const pageErrors = incidents.length - failedGens;
-  const serious = groups.some((g) => SERIOUS.has(g.reason.key));
+  const seriousNow = fresh.filter((g) => SERIOUS.has(g.reason.key));
 
   const head = [
-    `${beijing(from)} – ${beijing(to, false)}（北京时间）`,
+    `检查范围：${beijing(from)} – ${beijing(to, false)}（北京时间），卡片发出于 ${beijing(now, false)}`,
     `共 **${incidents.length}** 次，涉及 ${users.size} 位用户` +
       [failedGens ? `生成失败 ${failedGens}` : "", pageErrors ? `页面/接口报错 ${pageErrors}` : ""].filter(Boolean).map((s) => ` · ${s}`).join(""),
   ];
-  if (serious) head.push("⚠️ 有上游账户余额或鉴权问题，所有用户都会受影响，请尽快处理");
+  if (current) head.push(`当前线上：${versionLabel(current)}（${beijing(current.at)} 上线）`);
+  if (current && !fresh.length) {
+    head.push(`✅ 这些报错都发生在 ${versionLabel(current)} 上线之前，属于旧版本，新版本上线后还没有再出现`);
+  } else if (seriousNow.length) {
+    head.push(`⚠️ ${reasonText(seriousNow[0])}。在这个问题解决前，用这个模型的用户都生成不了，请尽快处理`);
+  }
 
-  const lines = groups.slice(0, maxGroups).map((g) => {
+  const line = (g) => {
     const title = [g.feature, g.where, g.model].filter(Boolean).map(mdSafe).join(" · ");
-    const ongoing = seenRecently.has(g.key) ? "（持续中）" : "";
-    const when = g.count > 1 ? `${beijing(g.first, false)}–${beijing(g.last, false)}` : beijing(g.last, false);
-    const who = g.users.size > 1 ? `${g.users.size} 位用户` : shortUser([...g.users][0] === "guest" ? null : [...g.users][0]);
-    return `**${title}**${ongoing}\n${g.reason.label} · **${g.count} 次** · ${who} · ${when}\n<font color="grey">${g.sample}</font>`;
-  });
-  if (groups.length > maxGroups) lines.push(`另有 ${groups.length - maxGroups} 类报错，次数较少`);
+    const ongoing = seenRecently.has(g.key) && !isOld(g) ? "（持续中，上一张卡片也有）" : "";
+    const who = g.users.size > 1 ? `${g.users.size} 位用户` : `1 位用户 ${shortUser([...g.users][0] === "guest" ? null : [...g.users][0])}`;
+    const span = g.count > 1 ? `${beijing(g.first)} 到 ${beijing(g.last, false)}` : beijing(g.last);
+    const ver = liveAt(deployments, g.last);
+    const verText = !current ? "" : isOld(g)
+      ? `版本：发生在 ${versionLabel(ver) || "旧版本"}，早于 ${versionLabel(current)} 上线（${beijing(current.at, false)}），是旧版本的报错`
+      : `版本：发生在当前线上 ${versionLabel(current)}`;
+    return [
+      `**${title}**${ongoing}`,
+      `原因：${reasonText(g)}，共 **${g.count} 次**，${who}`,
+      `时间：${span}，最后一次在 ${ago(now - g.last)}`,
+      verText,
+      `<font color="grey">报错原文：${g.sample}</font>`,
+    ].filter(Boolean).join("\n");
+  };
 
-  return card(serious ? "用户报错同步 · 需要处理" : "用户报错同步", serious ? "red" : "orange", [
-    head.join("\n"),
-    lines.join("\n\n"),
-    `<font color="grey">同类报错已合并；用户只显示编号，不含邮箱。${siteUrl ? `后台：${siteUrl}/zh/admin` : ""}</font>`,
-  ]);
+  const sections = [head.join("\n")];
+  const shownFresh = fresh.slice(0, maxGroups);
+  const shownOld = old.slice(0, Math.max(0, maxGroups - shownFresh.length));
+  if (shownFresh.length) sections.push((current ? "**当前版本的报错**\n\n" : "") + shownFresh.map(line).join("\n\n"));
+  if (shownOld.length) sections.push(`**上线前的旧报错**（${versionLabel(current)} 上线后没有再出现）\n\n${shownOld.map(line).join("\n\n")}`);
+  const hidden = groups.length - shownFresh.length - shownOld.length;
+  if (hidden > 0) sections.push(`另有 ${hidden} 类报错，次数较少`);
+  sections.push(`<font color="grey">时间都是北京时间。同类报错（同一功能、模型、原因）合并成一条；用户只显示编号，不含邮箱。${siteUrl ? `后台：${siteUrl}/zh/admin` : ""}</font>`);
+
+  const title = seriousNow.length ? "用户报错同步 · 需要处理" : current && !fresh.length ? "用户报错同步 · 上线前的旧报错" : "用户报错同步";
+  const template = seriousNow.length ? "red" : current && !fresh.length ? "grey" : "orange";
+  return card(title, template, sections);
 }
 
 function fmtNum(n) {
@@ -270,7 +338,7 @@ export function failureReasons(rows, max = 5) {
   const byReason = new Map();
   for (const row of rows) {
     const reason = classifyError(row.error);
-    const label = reason.key.startsWith("other:") ? `其他：${normalizeError(row.error) || "没有错误信息"}` : reason.label;
+    const label = reason.key.startsWith("other:") ? `其他：${normalizeError(row.error) || "没有错误信息"}` : reasonText({ reason, provider: row.provider });
     const entry = byReason.get(label) ?? { label, total: 0, models: new Map() };
     entry.total += 1;
     entry.models.set(row.model, (entry.models.get(row.model) ?? 0) + 1);

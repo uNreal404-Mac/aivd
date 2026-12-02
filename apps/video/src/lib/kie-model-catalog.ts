@@ -1,5 +1,6 @@
 // Models with a dedicated page in KIE's official Market documentation.
 import { secondsBetween } from "@/lib/video-durations";
+import { isMarketModelAvailable } from "@/ai/kie-market";
 // This is a discovery catalogue. A model is only ready to generate when it is
 // also present in the app's server-side model mapping and pricing configuration.
 export type CatalogModel = {
@@ -11,7 +12,7 @@ export type CatalogModel = {
   badge?: "Top" | "New";
 };
 
-export const VIDEO_CATALOG: CatalogModel[] = [
+export const VIDEO_CATALOG: CatalogModel[] = ([
   { id: "bytedance/seedance-2-5", name: "Seedance 2.5", family: "Seedance", icon: "S", detail: "Text · image · multimodal", badge: "Top" },
   { id: "bytedance/seedance-2-5-draft", name: "Seedance 2.5 Draft", family: "Seedance", icon: "S", detail: "Low-cost 480p draft" },
   { id: "bytedance/seedance-2", name: "Seedance 2.0", family: "Seedance", icon: "S", detail: "Text · image" },
@@ -23,7 +24,7 @@ export const VIDEO_CATALOG: CatalogModel[] = [
   { id: "kling/kling-3-0", name: "Kling 3.0", family: "Kling", icon: "K", detail: "Text · image" },
   { id: "wan/3-0-video-prime", name: "Wan 3.0 Prime", family: "Wan", icon: "W", detail: "Video generation" },
   { id: "wan/3-0-video", name: "Wan 3.0", family: "Wan", icon: "W", detail: "Video generation" },
-  { id: "wan2.6", name: "Wan 2.6", family: "Wan", icon: "W", detail: "5/10/15s · 720p–1080p" },
+  { id: "wan2.6", name: "Wan 2.6", family: "Wan", icon: "W", detail: "5/10s · 720p–1080p" },
   { id: "google/gemini-omni-flash-1-1", name: "Gemini Omni Flash 1.1", family: "Gemini Omni Flash", icon: "G", detail: "Multimodal video", badge: "New" },
   { id: "veo-3.1", name: "Veo 3.1", family: "Google Veo", icon: "G", detail: "8s · sound" },
   { id: "minimax-h3/text-to-video", name: "MiniMax H3", family: "MiniMax Hailuo", icon: "M", detail: "Text to video" },
@@ -53,7 +54,7 @@ export const VIDEO_CATALOG: CatalogModel[] = [
   { id: "pixverse/text-to-video", name: "PixVerse V6", family: "PixVerse", icon: "P", detail: "Text · image to video" },
   { id: "wan/2-2-a14b-text-to-video-turbo", name: "Wan 2.2 Turbo", family: "Wan", icon: "W", detail: "Text · image to video" },
   { id: "gemini-omni-video", name: "Gemini Omni Video", family: "Gemini Omni Flash", icon: "G", detail: "Text · image to video" },
-];
+] satisfies CatalogModel[]).filter((item) => isMarketModelAvailable(item.id));
 
 export const VIDEO_FEATURED_IDS = [
   // Ready to generate, in menu order.
@@ -78,15 +79,15 @@ export const VIDEO_MODEL_SPECS: Record<string, { resolution: string; duration: s
   "minimax-h3-max/text-to-video": { resolution: "768p", duration: "5–15s" },
   "wan/3-0-video": { resolution: "1080p", duration: "2–30s" },
   "wan/3-0-video-prime": { resolution: "1080p", duration: "2–30s" },
-  "wan2.6": { resolution: "1080p", duration: "5/10/15s" },
+  "wan2.6": { resolution: "1080p", duration: "5/10s" },
   "veo-3.1": { resolution: "720p", duration: "8s" },
   "google/gemini-omni-flash-1-1": { resolution: "4K", duration: "4–10s" },
   "kling/kling-3-0": { resolution: "1080p", duration: "3–15s" },
   "seedance-1.5-pro": { resolution: "1080p", duration: "4–12s" },
   "sora-2": { resolution: "720p", duration: "10/15s" },
   "gemini-omni-flash-1-2": { resolution: "4K", duration: "3–15s" },
-  "grok-imagine/text-to-video": { resolution: "1080p", duration: "6–30s" },
-  "grok-imagine-1-5": { resolution: "1080p", duration: "1–15s" },
+  "grok-imagine/text-to-video": { resolution: "720p", duration: "6–15s" },
+  "grok-imagine-1-5": { resolution: "720p", duration: "1–15s" },
   "happyhorse-1-1": { resolution: "1080p", duration: "3–15s" },
   "happyhorse/text-to-video": { resolution: "1080p", duration: "3–15s" },
   "hailuo/02-text-to-video-pro": { resolution: "1080p", duration: "6s" },
@@ -98,15 +99,15 @@ export const VIDEO_MODEL_SPECS: Record<string, { resolution: string; duration: s
   "wan/2-5-text-to-video": { resolution: "1080p", duration: "5/10s" },
   "wan/2-6-flash-image-to-video": { resolution: "1080p", duration: "5/10/15s" },
   "kling/v3-turbo-text-to-video": { resolution: "1080p", duration: "3–15s" },
-  "kling/v3-omni-text-to-video": { resolution: "4K", duration: "3–15s" },
+  "kling/v3-omni-text-to-video": { resolution: "1080p", duration: "3–15s" },
   "kling/text-to-video": { resolution: "1080p", duration: "5/10s" },
   "kling/v25-turbo-text-to-video-pro": { resolution: "1080p", duration: "5/10s" },
   "hailuo/2-3-image-to-video-pro": { resolution: "1080p", duration: "6s" },
-  "hailuo/2-3-image-to-video-standard": { resolution: "1080p", duration: "6s" },
+  "hailuo/2-3-image-to-video-standard": { resolution: "768p", duration: "6/10s" },
   "vidu-q4/image-to-video": { resolution: "4K", duration: "3–16s" },
   "pixverse/text-to-video": { resolution: "1080p", duration: "1–15s" },
   "wan/2-2-a14b-text-to-video-turbo": { resolution: "720p", duration: "5s" },
-  "gemini-omni-video": { resolution: "4K", duration: "4/6/8/10s" },
+  "gemini-omni-video": { resolution: "720p", duration: "4/6/8/10s" },
 };
 
 /** Duration shown for catalogue entries that are not connected yet. */
@@ -120,7 +121,7 @@ export function catalogVideoDurations(modelId: string): number[] {
   return exact ? [Number(exact[1])] : [];
 }
 
-export const IMAGE_CATALOG: CatalogModel[] = [
+export const IMAGE_CATALOG: CatalogModel[] = ([
   { id: "grok-imagine-image-2-0/text-to-image", name: "Grok Imagine Image 2.0", family: "Grok Imagine", icon: "X", detail: "Text to image", badge: "New" },
   { id: "flux3/klein-text-to-image", name: "FLUX.3 Klein", family: "FLUX", icon: "F", detail: "Text to image", badge: "New" },
   { id: "flux2/pro-text-to-image", name: "FLUX.2 Pro", family: "FLUX", icon: "F", detail: "Text to image" },
@@ -136,6 +137,7 @@ export const IMAGE_CATALOG: CatalogModel[] = [
   { id: "gpt-image-2-6-sunburst", name: "GPT Image 2.6 Sunburst", family: "GPT Image", icon: "O", detail: "Text · image to image", badge: "New" },
   { id: "gpt-image-2-6-flare", name: "GPT Image 2.6 Flare", family: "GPT Image", icon: "O", detail: "Text · image to image", badge: "New" },
   { id: "gpt-image-2", name: "GPT Image 2", family: "GPT Image", icon: "O", detail: "Text · image to image", badge: "New" },
+  { id: "midjourney-v8-1", name: "Midjourney V8.1", family: "Midjourney", icon: "M", detail: "Text to image · 4 per run", badge: "New" },
   { id: "nano-banana-2-1", name: "Nano Banana 2.1", family: "Nano Banana", icon: "G", detail: "Text · image to image" },
   { id: "nano-banana-pro", name: "Nano Banana Pro", family: "Nano Banana", icon: "G", detail: "Up to 4K" },
   { id: "kling-image-4", name: "Kling Image 4.0", family: "Kling", icon: "K", detail: "Up to 8K · up to 9 images", badge: "New" },
@@ -153,12 +155,12 @@ export const IMAGE_CATALOG: CatalogModel[] = [
   { id: "wan/2-7-image", name: "Wan 2.7 Image", family: "Wan", icon: "W", detail: "Text · image to image" },
   { id: "wan/2-7-image-pro", name: "Wan 2.7 Image Pro", family: "Wan", icon: "W", detail: "Text · image to image" },
   { id: "grok-imagine/text-to-image", name: "Grok Imagine", family: "Grok Imagine", icon: "X", detail: "Text · image to image" },
-];
+] satisfies CatalogModel[]).filter((item) => isMarketModelAvailable(item.id));
 
 export const IMAGE_FEATURED_IDS = [
   // Ready to generate, in menu order.
   "seedream-5-5", "gpt-image-2-6-sunburst", "gpt-image-2-6-flare", "nano-banana-2-1",
-  "kling-image-4", "minimax-h3-image", "nano-banana-pro", "flux3/klein-text-to-image",
+  "midjourney-v8-1", "kling-image-4", "minimax-h3-image", "nano-banana-pro", "flux3/klein-text-to-image",
   "grok-imagine-image-2-0/text-to-image",
 ];
 

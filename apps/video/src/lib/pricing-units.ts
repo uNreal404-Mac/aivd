@@ -1,4 +1,4 @@
-import { getMarketModel, marketCredits } from "@/ai/kie-market";
+import { getMarketModel, isMarketModelAvailable, marketCredits } from "@/ai/kie-market";
 import { calculateModelCredits } from "@/config/credits";
 
 export type PricingKind = "video" | "image" | "audio";
@@ -25,7 +25,7 @@ const market = (id: string, req: Parameters<typeof marketCredits>[1]) => {
  * Within each kind the rows run from the most searched model down (Google
  * search volume, October 2026): the tables show the first three by default.
  */
-export const PRICING_UNITS: PricingUnit[] = [
+export const PRICING_UNITS: PricingUnit[] = ([
   { id: "bytedance/seedance-2-5", kind: "video", name: "Seedance 2.5", spec: { zh: "5 秒 · 720p", en: "5s · 720p" }, credits: market("bytedance/seedance-2-5", { prompt: "", duration: 5, resolution: "720p" }) },
   { id: "kling/v4-reference-to-video", kind: "video", name: "Kling 4.0", spec: { zh: "5 秒 · 720p", en: "5s · 720p" }, credits: market("kling/v4-reference-to-video", { prompt: "", duration: 5, resolution: "720p" }) },
   { id: "veo-3.1", kind: "video", name: "Veo 3.1", spec: { zh: "8 秒 · 720p · 有声", en: "8s · 720p · sound" }, credits: calculateModelCredits("veo-3.1", { duration: 8, quality: "720p" }) },
@@ -46,7 +46,7 @@ export const PRICING_UNITS: PricingUnit[] = [
   { id: "suno-music", kind: "audio", name: "Suno V6", spec: { zh: "每首歌", en: "per song" }, credits: market("suno-music", { prompt: "" }) },
   { id: "suno-sounds", kind: "audio", name: "Suno Sounds", spec: { zh: "每条音效", en: "per SFX clip" }, credits: market("suno-sounds", { prompt: "" }) },
   { id: "suno-speech", kind: "audio", name: "Suno Speech", spec: { zh: "每段配音", en: "per speech" }, credits: market("suno-speech", { prompt: "" }) },
-];
+] satisfies PricingUnit[]).filter((unit) => isMarketModelAvailable(unit.id));
 
 /** The cheapest generation of a kind, ignoring models with no price yet. */
 export function cheapestUnit(kind: PricingKind): PricingUnit | undefined {

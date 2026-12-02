@@ -21,13 +21,16 @@ describe("canvas inspector", () => {
     expect(buildRequest(kling, kling.prompt, []).body.count).toBe(9);
     expect(quote(kling, kling.prompt, 0)).toBeGreaterThan(quote({ ...kling, count: 1 }, kling.prompt, 0));
     expect(withModel(kling, "seedream-5-5").count).toBe(1);
-    expect(withModel(kling, "flux3/klein-text-to-image").count).toBe(4);
+    // FLUX 3 renders one image per run on SandBase.
+    expect(withModel(kling, "flux3/klein-text-to-image").count).toBe(1);
   });
   it("identifies first-image aspect behavior using each connected model's actual mapping", () => {
     expect(followsReferenceAspect("bytedance/seedance-2-5")).toBe(false);
     expect(followsReferenceAspect("bytedance/seedance-2-5", 3)).toBe(false);
     expect(followsReferenceAspect("seedance-2-5-flash", 3)).toBe(false);
-    expect(followsReferenceAspect("kling/v4-reference-to-video")).toBe(true);
+    // SandBase's Kling 4.0 references take the chosen ratio; PixVerse follows its start image.
+    expect(followsReferenceAspect("kling/v4-reference-to-video")).toBe(false);
+    expect(followsReferenceAspect("pixverse/text-to-video")).toBe(true);
     expect(followsReferenceAspect("minimax-h3/text-to-video")).toBe(false);
     expect(followsReferenceAspect("gemini-omni-flash-1-2")).toBe(false);
   });
@@ -37,8 +40,9 @@ describe("canvas inspector", () => {
     expect(request.body).toMatchObject({ imageUrls: ["uploads/ref.png"], mode: "reference-to-video" });
     expect(request.body).not.toHaveProperty("imageUrl");
     const task = getMarketModel(data.modelId)?.buildTask({ prompt: String(request.body.prompt), imageUrls: request.body.imageUrls as string[], mode: String(request.body.mode) });
-    expect(task?.input).toMatchObject({ reference_image_urls: ["uploads/ref.png"] });
-    expect(task?.input).not.toHaveProperty("first_frame_url");
+    expect(task?.model).toBe("bytedance/seedance/2.5/reference-to-video");
+    expect(task?.input).toMatchObject({ images: ["uploads/ref.png"] });
+    expect(task?.input).not.toHaveProperty("image");
   });
   it("submits the chosen palette id while keeping the user's prompt visible and unchanged", () => {
     const data = { ...defaultsFor("video", "Video", "海边日落"), palette: "01" };

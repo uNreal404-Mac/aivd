@@ -58,7 +58,7 @@ export const USER_TABLE = {
 export const GENERATION_TABLE = {
   name: "生成记录",
   fields: [
-    ["任务编号", text], ["更新时间", datetime], ["创建时间", datetime], ["用户编号", text], ["类型", text], ["模型", text],
+    ["任务编号", text], ["更新时间", datetime], ["创建时间", datetime], ["用户编号", text], ["类型", text], ["模型", text], ["上游", text],
     ["状态", text], ["消耗积分", number], ["耗时（秒）", number], ["失败原因", text], ["报错信息", text],
   ],
 };
@@ -188,6 +188,7 @@ export function generationRow(v) {
     用户编号: shortUser(v.userId),
     类型: FEATURE_LABELS[v.mediaType] || v.mediaType || "视频生成",
     模型: v.model,
+    上游: v.provider || undefined,
     状态: STATUS_LABELS[v.status] || v.status,
     消耗积分: Number(v.credits ?? 0),
     "耗时（秒）": v.seconds == null ? undefined : Number(v.seconds),
@@ -205,7 +206,7 @@ export async function syncGenerations({ query, table, now, dryRun }) {
   let updated = 0;
   for (let batch = 0; batch < GENERATION_BATCHES_PER_RUN; batch += 1) {
     const rows = await query(
-      `SELECT id, user_id AS userId, media_type AS mediaType, model, status, credits_used AS credits, generation_time AS seconds,
+      `SELECT id, user_id AS userId, media_type AS mediaType, model, provider, status, credits_used AS credits, generation_time AS seconds,
               error_message AS error, created_at AS createdAt, updated_at AS updatedAt
        FROM videos WHERE (updated_at > ? OR (updated_at = ? AND id > ?)) AND updated_at <= ?
        ORDER BY updated_at, id LIMIT ${GENERATION_BATCH}`,

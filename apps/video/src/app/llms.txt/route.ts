@@ -1,6 +1,7 @@
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { siteConfig } from "@/config/site";
+import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { featureCopy, type FeatureKind } from "@/lib/feature-pages";
 import { helpArticles } from "@/lib/help-articles";
@@ -47,13 +48,23 @@ export function GET() {
     "",
     "## Models",
     "",
+    `- [All Live AI Models](${url("/models")}): full directory of every live video, image and audio model with starting credits`,
     ...models,
     "",
     "## Comparisons",
     "",
+    `- [All Model Comparisons](${url("/compare")}): side-by-side specs, sound and per-clip credit comparisons`,
     ...compareSlugs().flatMap((slug) => {
       const page = comparePage(slug, false);
       return page ? [`- [${page.h1}](${url(`/compare/${slug}`)}): ${page.description}`] : [];
+    }),
+    "",
+    "## Alternatives",
+    "",
+    `- [All Platform Alternatives](${url("/alternatives")}): multi-model pay-as-you-go alternatives overview`,
+    ...ALTERNATIVE_SLUGS.flatMap((slug) => {
+      const page = alternativePage(slug, false);
+      return page ? [`- [${page.competitor} Alternative](${url(`/alternatives/${slug}`)}): ${page.description}`] : [];
     }),
     "",
     "## Help",
