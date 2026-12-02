@@ -641,10 +641,15 @@ async function main(argv = process.argv.slice(2), runtime = {}) {
     event: runtime.event,
     now: runtime.now,
   });
+  const notice = (message) => {
+    if ((runtime.env || process.env).GITHUB_ACTIONS === "true") log(`::notice title=飞书通知::${message}`);
+  };
   if (result.skipped) {
     log(result.reason || "已跳过飞书通知");
+    notice(result.reason || "已跳过飞书通知");
     return result;
   }
+  notice(`已发送 ${kind}${result.sentTo ? `（${result.sentTo} 个群）` : ""}`);
   if (result.llm) log(`中文说明：${result.llm}`);
   log(kind === "acceptance" ? "飞书验收通知已发送" : kind === "activity" ? "飞书动态通知已发送" : kind === "repo" ? "飞书仓库更新通知已发送" : kind === "sample" ? "飞书样例卡片已发送" : "飞书生产更新通知已发送");
   return result;

@@ -1,0 +1,62 @@
+# Keeps the Feishu reports going. GitHub runs scheduled workflows on this repository only
+# about once a day, so KIE usage, site ops and preview-version notices stopped for hours.
+#
+# This job wakes the report workflows itself (workflow_dispatch with GITHUB_TOKEN):
+#   - every 10 minutes: KIE usage report and Site ops report (both remember what they
+#     already posted, so extra runs never post twice)
+#   - once per run: Preview version notify (it keeps its own 5-minute loop)
+# It runs about 5.5 hours, then starts its own next run. It also starts whenever
+# "Feishu notify" finishes (every push to main, new PR or issue), so a broken chain
+# comes back with the next push; the cron is one more backstop.
+# Starts other workflows only; reads nothing, never deploys or changes the site.
+name: Feishu heartbeat
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_run:
+    workflows: ["Feishu notify"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: feishu-heartbeat
+  cancel-in-progress: false
+
+jobs:
+  beat:
+    name: Wake Feishu reports
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Wake reports every 10 minutes for about 5.5 hours
+        run: |
+          wake() {
+            if gh api -X POST "repos/$REPO/actions/workflows/$1/dispatches" -f ref=main >/dev/null 2>&1; then
+              echo "$(date -u +%H:%M) 已唤醒 $1"
+            else
+              echo "::warning title=飞书心跳::唤醒 $1 失败"
+            fi
+          }
+          wake preview-version-notify.yml
+          end=$(( $(date +%s) + 330 * 60 ))
+          beats=0
+          while :; do
+            wake kie-usage-report.yml
+            wake site-ops-report.yml
+            beats=$((beats + 1))
+            [ $(( $(date +%s) + 600 )) -gt "$end" ] && break
+            sleep 600
+          done
+          echo "::notice title=飞书心跳::本轮唤醒 $beats 次"
+
+      - name: Start the next run
+        if: success() && github.ref == 'refs/heads/main'
+        run: gh api -X POST "repos/$REPO/actions/workflows/feishu-heartbeat.yml/dispatches" -f ref=main
