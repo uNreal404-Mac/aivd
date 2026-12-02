@@ -131,7 +131,10 @@ function ResourceCard({ entry, result, lang, onFocus }: { entry: Entry; result?:
   return (
     <li className="ncr-card">
       <div className="ncr-preview">
-        {canPreview && type === "image" ? <img src={result?.thumbnailUrl ?? url} alt="" loading="lazy" onError={failed} /> :
+        {canPreview && type === "image" ? <img src={result?.thumbnailUrl ?? url} alt="" loading="lazy" onError={event => {
+          if (result?.thumbnailUrl && url && event.currentTarget.getAttribute("src") === result.thumbnailUrl) event.currentTarget.src = url;
+          else failed();
+        }} /> :
           canPreview && type === "video" ? <video src={url} poster={result?.thumbnailUrl} controls playsInline preload="none" aria-label={title} onError={failed} /> :
           canPreview && type === "audio" ? <><AudioLines aria-hidden="true" /><audio src={url} controls preload="none" aria-label={title} onError={failed} /></> :
           text ? <p>{text}</p> : <><Icon aria-hidden="true" /><span>{unavailable}</span></>}
