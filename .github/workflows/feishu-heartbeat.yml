@@ -3,7 +3,7 @@
 #
 # This job wakes the report workflows itself (workflow_dispatch with GITHUB_TOKEN):
 #   - every 10 minutes: KIE usage report and Site ops report (both remember what they
-#     already posted, so extra runs never post twice)
+#     already posted, so extra runs never post twice), and Feishu table sync
 #   - once per run: Preview version notify (it keeps its own 5-minute loop)
 # It runs about 5.5 hours, then starts its own next run. It also starts whenever
 # "Feishu notify" finishes (every push to main, new PR or issue), so a broken chain
@@ -51,6 +51,7 @@ jobs:
           while :; do
             wake kie-usage-report.yml
             wake site-ops-report.yml
+            wake feishu-table-sync.yml
             beats=$((beats + 1))
             [ $(( $(date +%s) + 600 )) -gt "$end" ] && break
             sleep 600

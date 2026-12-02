@@ -1,0 +1,269 @@
+#!/usr/bin/env node
+/**
+ * Tests for the Feishu 多维表格 sync: card button, 动态流水 rows, and the
+ * 每日数据 / 用户 / 生成记录 sheets. Runs the real SQL against in-memory SQLite
+ * behind a fake D1 API, and a fake Feishu Bitable API. No network, no credentials.
+ *   node scripts/test-feishu-table.mjs
+ */
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import {
+  cardCategory, cardToText, dashboardUrl, eventRow, flattenFields, logCardToTable, parseBitableUrl, withDashboardButton,
+} from "./feishu-bitable.mjs";
+import { postFeishuWebhook } from "./feishu-notify.mjs";
+import { main, userKeys } from "./feishu-table-sync.mjs";
+
+const ENV = {
+  FEISHU_APP_ID: "cli_test",
+  FEISHU_APP_SECRET: "app-secret-value",
+  FEISHU_BITABLE_URL: "https://example.feishu.cn/base/BascnTestToken123?table=tbl1&view=vew1",
+  CLOUDFLARE_API_TOKEN: "cf-token",
+  CLOUDFLARE_ACCOUNT_ID: "acct",
+};
+
+/** In-memory Feishu Bitable speaking the endpoints feishu-bitable.mjs uses. Text comes back as segments, like the real search API. */
+function fakeBitable() {
+  const state = { tables: new Map(), seq: 0, calls: [] };
+  const json = (data, code = 0) => new Response(JSON.stringify({ code, msg: code ? "error" : "success", data }), { status: 200 });
+  const asSearch = (table, fields, names) => {
+    const out = {};
+    for (const [k, v] of Object.entries(fields)) {
+      if (names && !names.includes(k)) continue;
+      out[k] = table.fields.get(k) === 1 ? [{ type: "text", text: v }] : v;
+    }
+    return out;
+  };
+  async function handle(url, init = {}) {
+    const u = new URL(url);
+    const body = init.body ? JSON.parse(init.body) : undefined;
+    state.calls.push(`${init.method} ${u.pathname}`);
+    if (u.pathname.endsWith("/auth/v3/tenant_access_token/internal")) {
+      return body.app_secret === ENV.FEISHU_APP_SECRET
+        ? new Response(JSON.stringify({ code: 0, tenant_access_token: "t-1", expire: 7200 }))
+        : json(undefined, 10014);
+    }
+    assert.equal(init.headers.authorization, "Bearer t-1");
+    const m = u.pathname.match(/\/bitable\/v1\/apps\/([^/]+)\/tables(?:\/([^/]+))?(?:\/(fields|records)(?:\/(search|batch_create|batch_update))?)?$/);
+    assert.ok(m, `unexpected path ${u.pathname}`);
+    assert.equal(m[1], "BascnTestToken123");
+    const [, , tableId, kind, op] = m;
+    if (!tableId && init.method === "GET") return json({ items: [...state.tables.values()].map((t) => ({ name: t.name, table_id: t.id })), has_more: false });
+    if (!tableId && init.method === "POST") {
+      const id = `tbl${++state.seq}`;
+      state.tables.set(id, { id, name: body.table.name, fields: new Map(body.table.fields.map((f) => [f.field_name, f.type])), rows: new Map() });
+      return json({ table_id: id });
+    }
+    const table = state.tables.get(tableId);
+    if (kind === "fields" && init.method === "GET") return json({ items: [...table.fields].map(([field_name, type]) => ({ field_name, type })), has_more: false });
+    if (kind === "fields") {
+      table.fields.set(body.field_name, body.type);
+      return json({});
+    }
+    if (op === "batch_create") {
+      for (const r of body.records) {
+        for (const k of Object.keys(r.fields)) assert.ok(table.fields.has(k), `unknown field ${k}`);
+        table.rows.set(`rec${++state.seq}`, { ...r.fields });
+      }
+      return json({});
+    }
+    if (op === "batch_update") {
+      for (const r of body.records) Object.assign(table.rows.get(r.record_id), r.fields);
+      return json({});
+    }
+    if (op === "search") {
+      let rows = [...table.rows.entries()];
+      if (body.filter) {
+        rows = rows.filter(([, f]) => body.filter.conditions.some((c) => String(f[c.field_name]) === c.value[0]));
+      }
+      if (body.sort) {
+        const { field_name, desc } = body.sort[0];
+        rows.sort(([, a], [, b]) => ((a[field_name] ?? 0) - (b[field_name] ?? 0)) * (desc ? -1 : 1));
+      }
+      const size = Number(u.searchParams.get("page_size"));
+      const start = Number(u.searchParams.get("page_token") || 0);
+      const page = rows.slice(start, start + size);
+      return json({
+        items: page.map(([record_id, f]) => ({ record_id, fields: asSearch(table, f, body.field_names) })),
+        has_more: start + size < rows.length,
+        page_token: String(start + size),
+      });
+    }
+    throw new Error(`unhandled ${init.method} ${u.pathname}`);
+  }
+  const rows = (name) => [...[...state.tables.values()].find((t) => t.name === name)?.rows.values() ?? []];
+  return { state, handle, rows };
+}
+
+const NOW = Math.floor(Date.now() / 1000);
+const ago = (minutes) => NOW - minutes * 60;
+
+function seed() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`
+    CREATE TABLE user (id TEXT PRIMARY KEY, email TEXT, createdAt INTEGER, isAdmin INTEGER DEFAULT 0, isSuperAccount INTEGER DEFAULT 0);
+    CREATE TABLE videos (id INTEGER PRIMARY KEY, uuid TEXT, user_id TEXT, model TEXT, media_type TEXT, status TEXT, error_message TEXT,
+      credits_used INTEGER DEFAULT 0, generation_time INTEGER, created_at INTEGER, updated_at INTEGER);
+    CREATE TABLE credit_transactions (id INTEGER PRIMARY KEY, user_id TEXT, trans_type TEXT, credits INTEGER, balance_after INTEGER, created_at INTEGER);
+    CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, event_name TEXT, anonymous_id TEXT, user_id TEXT, properties TEXT DEFAULT '{}', occurred_at INTEGER);`);
+  const user = db.prepare("INSERT INTO user (id,email,createdAt,isAdmin) VALUES (?,?,?,?)");
+  user.run("u1aaaaaa", "first.person@gmail.com", ago(60 * 24 * 3), 1);
+  user.run("u2bbbbbb", "second@qq.com", ago(30), 0);
+  const video = db.prepare("INSERT INTO videos (user_id,model,media_type,status,error_message,credits_used,generation_time,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)");
+  video.run("u1aaaaaa", "veo-3.1", "video", "COMPLETED", null, 75, 140, ago(60 * 30), ago(60 * 30 - 3));
+  video.run("u2bbbbbb", "veo-3.1", "video", "FAILED", "kie: credits insufficient for second@qq.com https://x.y/z", 0, null, ago(20), ago(19));
+  video.run("u2bbbbbb", "nano-banana-pro", "image", "GENERATING", null, 0, null, ago(5), ago(5));
+  const tx = db.prepare("INSERT INTO credit_transactions (user_id,trans_type,credits,balance_after,created_at) VALUES (?,?,?,?,?)");
+  tx.run("u2bbbbbb", "NEW_USER", 50, 50, ago(30));
+  tx.run("u2bbbbbb", "ORDER_PAY", 1000, 1050, ago(25));
+  tx.run("u1aaaaaa", "VIDEO_CONSUME", -75, 925, ago(60 * 30 - 3));
+  db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,properties,occurred_at) VALUES (?,?,?,?)").run("page_view", "a1", "{}", ago(10));
+  return db;
+}
+
+function fakeFetch(db, bitable, webhookCalls = []) {
+  return async (url, init) => {
+    const s = String(url);
+    if (s.includes("/bitable/") || s.includes("/auth/v3/")) return bitable.handle(s, init);
+    if (s.includes("open.feishu.cn/open-apis/bot")) {
+      webhookCalls.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ code: 0 }), { status: 200 });
+    }
+    const { sql, params } = JSON.parse(init.body);
+    return new Response(JSON.stringify({ success: true, result: [{ results: db.prepare(sql).all(...params) }] }), { status: 200 });
+  };
+}
+
+const CARD = {
+  msg_type: "interactive",
+  card: {
+    header: { title: { tag: "plain_text", content: "预览站更新 v1.6" } },
+    elements: [
+      { tag: "div", text: { tag: "lark_md", content: "**这次更新了什么**\n- 首页换新图" } },
+      { tag: "action", actions: [{ tag: "button", text: { tag: "plain_text", content: "打开预览站" }, url: "https://aivd-preview.pages.dev" }] },
+      { tag: "note", elements: [{ tag: "plain_text", content: "北京时间" }] },
+    ],
+  },
+};
+
+test("parses the table link and only shows the button when fully configured", () => {
+  assert.equal(parseBitableUrl("https://a.feishu.cn/base/BascnX1?table=t").appToken, "BascnX1");
+  assert.equal(parseBitableUrl("https://a.feishu.cn/wiki/Wik1"), null);
+  assert.equal(dashboardUrl({ FEISHU_BITABLE_URL: ENV.FEISHU_BITABLE_URL }), "");
+  assert.equal(dashboardUrl(ENV), ENV.FEISHU_BITABLE_URL);
+});
+
+test("adds one 打开数据表 button at the bottom of a card", () => {
+  const out = withDashboardButton(CARD, "https://t.link");
+  const last = out.card.elements.at(-1);
+  assert.equal(last.actions[0].text.content, "打开数据表");
+  assert.equal(last.actions[0].url, "https://t.link");
+  assert.equal(CARD.card.elements.length, 3, "original card untouched");
+  assert.equal(withDashboardButton(out, "https://t.link").card.elements.length, 4, "never added twice");
+  assert.deepEqual(withDashboardButton({ msg_type: "text", content: { text: "hi" } }, "https://t.link"), { msg_type: "text", content: { text: "hi" } });
+});
+
+test("turns a card into a 动态流水 row", () => {
+  const { title, text, links } = cardToText(withDashboardButton(CARD, "https://t.link"));
+  assert.equal(title, "预览站更新 v1.6");
+  assert.match(text, /这次更新了什么\n- 首页换新图/);
+  assert.deepEqual(links, [{ text: "打开预览站", url: "https://aivd-preview.pages.dev" }]);
+  const row = eventRow(CARD, 1000);
+  assert.equal(row.分类, "预览站上线");
+  assert.deepEqual(row.链接, { text: "打开预览站", link: "https://aivd-preview.pages.dev" });
+  assert.equal(cardCategory("用户报错同步"), "用户报错");
+  assert.equal(cardCategory("后台数据日报 12-01"), "后台日报");
+  assert.equal(cardCategory("kie 每小时用量"), "kie 用量");
+  assert.deepEqual(flattenFields({ a: [{ text: "x" }, { text: "y" }], b: 3, c: { link: "https://l", text: "t" } }), { a: "xy", b: 3, c: "https://l" });
+});
+
+test("postFeishuWebhook adds the button and logs the card to 动态流水", async () => {
+  const bitable = fakeBitable();
+  const sent = [];
+  const env = { ...ENV, FEISHU_WEBHOOK_URL: "https://open.feishu.cn/open-apis/bot/v2/hook/abc" };
+  await postFeishuWebhook(CARD, { env, fetchImpl: fakeFetch(seed(), bitable, sent) });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].card.elements.at(-1).actions[0].text.content, "打开数据表");
+  const rows = bitable.rows("动态流水");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].标题, "预览站更新 v1.6");
+
+  // without the table config: no button, no table calls
+  const plain = [];
+  const b2 = fakeBitable();
+  await postFeishuWebhook(CARD, { env: { FEISHU_WEBHOOK_URL: env.FEISHU_WEBHOOK_URL }, fetchImpl: fakeFetch(seed(), b2, plain) });
+  assert.equal(plain[0].card.elements.length, 3);
+  assert.equal(b2.state.calls.length, 0);
+});
+
+test("a table failure never stops the card", async () => {
+  const sent = [];
+  const env = { ...ENV, FEISHU_APP_SECRET: "wrong", FEISHU_WEBHOOK_URL: "https://open.feishu.cn/open-apis/bot/v2/hook/abc" };
+  const result = await postFeishuWebhook(CARD, { env, fetchImpl: fakeFetch(seed(), fakeBitable(), sent) });
+  assert.equal(result.sentTo, 1);
+  const logged = await logCardToTable(CARD, { env, fetchImpl: fakeFetch(seed(), fakeBitable()) });
+  assert.equal(logged.skipped, true);
+  assert.doesNotMatch(logged.reason, /wrong/);
+});
+
+test("sync fills 每日数据, 用户 and 生成记录, and a second run updates instead of duplicating", async () => {
+  const db = seed();
+  const bitable = fakeBitable();
+  const fetchImpl = fakeFetch(db, bitable);
+  await main([], ENV, fetchImpl);
+
+  const days = bitable.rows("每日数据");
+  assert.equal(days.length, 8, "7 days backfilled plus today");
+  const today = days.find((d) => d.统计范围.startsWith("今天"));
+  assert.ok(today);
+  assert.match(today.收入和成本, /上线后/);
+
+  const users = bitable.rows("用户");
+  assert.equal(users.length, 2);
+  const u2 = users.find((u) => u.用户编号 === "#u2bbbb");
+  assert.equal(u2.积分余额, 1050);
+  assert.equal(u2.付款次数, 1);
+  assert.equal(u2.购买积分, 1000);
+  assert.equal(u2.生成次数, 2);
+  assert.equal(u2.失败, 1);
+  assert.equal(users.find((u) => u.用户编号 === "#u1aaaa").内部账号, true);
+  const allText = JSON.stringify(bitable.state.tables, (k, v) => (v instanceof Map ? [...v.values()] : v));
+  assert.doesNotMatch(allText, /@|gmail|qq\.com|u2bbbbbb/, "no emails or full user ids in the table");
+
+  const gens = bitable.rows("生成记录");
+  assert.equal(gens.length, 3);
+  const failed = gens.find((g) => g.状态 === "失败");
+  assert.equal(failed.失败原因, "上游账户余额不足（需要充值 kie 等）");
+  assert.doesNotMatch(failed.报错信息, /qq\.com|https/);
+  assert.equal(gens.find((g) => g.模型 === "veo-3.1" && g.状态 === "成功")["耗时（秒）"], 140);
+
+  // the generating job finishes; a new user signs up; second run
+  db.prepare("UPDATE videos SET status='COMPLETED', credits_used=10, updated_at=? WHERE status='GENERATING'").run(NOW);
+  db.prepare("INSERT INTO user (id,email,createdAt) VALUES (?,?,?)").run("u3cccccc", "third@x.com", NOW - 5);
+  const before = bitable.state.calls.length;
+  await main([], ENV, fetchImpl);
+  assert.equal(bitable.rows("每日数据").length, 8, "no duplicate days");
+  assert.equal(bitable.rows("用户").length, 3);
+  const gens2 = bitable.rows("生成记录");
+  assert.equal(gens2.length, 3, "updated in place");
+  assert.equal(gens2.filter((g) => g.状态 === "成功").length, 2);
+  assert.ok(!bitable.state.calls.slice(before).includes("POST /open-apis/bitable/v1/apps/BascnTestToken123/tables"), "no tables recreated");
+});
+
+test("missing config skips quietly", async () => {
+  let called = false;
+  await main([], {}, async () => {
+    called = true;
+  });
+  await main([], { ...ENV, CLOUDFLARE_API_TOKEN: "" }, async () => {
+    called = true;
+  });
+  assert.equal(called, false);
+  await assert.rejects(main([], { ...ENV, FEISHU_BITABLE_URL: "https://a.feishu.cn/wiki/x" }, async () => {}), /多维表格链接/);
+});
+
+test("short user ids stay unique", () => {
+  const keys = userKeys(["abcdef111", "abcdef222", "zzzzzz"]);
+  assert.equal(keys.get("zzzzzz"), "#zzzzzz");
+  assert.notEqual(keys.get("abcdef111"), keys.get("abcdef222"));
+});

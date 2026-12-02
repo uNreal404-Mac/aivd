@@ -31,12 +31,13 @@ import {
   formatWebsiteProgress,
   pendingItemsFromGithub,
 } from "../workers/feishu-bot/src/site-progress.mjs";
+import { dashboardUrl, logCardToTable, withDashboardButton } from "./feishu-bitable.mjs";
 
 export const SITE_URL = "https://dreamutopia-clone.pages.dev";
 export const WEBHOOK_URL_ENV = "FEISHU_WEBHOOK_URL";
 export const WEBHOOK_SECRET_ENV = "FEISHU_WEBHOOK_SECRET";
 
-const SECRET_ENV_KEYS = [WEBHOOK_URL_ENV, WEBHOOK_SECRET_ENV, "DEEPSEEK_API_KEY", "LLM_API_KEY"];
+const SECRET_ENV_KEYS = [WEBHOOK_URL_ENV, WEBHOOK_SECRET_ENV, "DEEPSEEK_API_KEY", "LLM_API_KEY", "FEISHU_APP_SECRET", "FEISHU_BITABLE_URL"];
 
 export function buildFeishuSign(timestamp, secret) {
   const stringToSign = `${timestamp}\n${secret}`;
@@ -416,6 +417,8 @@ export async function postFeishuWebhook(payload, { env = process.env, fetchImpl 
   }
 
   const secret = webhookSecretFromEnv(env);
+  // With the Feishu data table configured, every card ends with an 「打开数据表」 button.
+  payload = withDashboardButton(payload, dashboardUrl(env));
   const results = [];
   const errors = [];
   for (const [index, url] of urls.entries()) {
@@ -448,6 +451,8 @@ export async function postFeishuWebhook(payload, { env = process.env, fetchImpl 
     }
     results.push({ status: response.status, body: parsed });
   }
+  // Each posted card is also kept as a row in the table's 动态流水 sheet (best effort, never throws).
+  if (results.length) await logCardToTable(payload, { env, fetchImpl });
   if (errors.length) throw new Error(errors.join("；"));
   return { skipped: false, status: results[0]?.status, body: results[0]?.body, sentTo: results.length };
 }
