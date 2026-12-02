@@ -38,9 +38,11 @@ describe("credit quote before Generate", () => {
     const model = getMarketModel("minimax-h3/text-to-video");
     expect(model).toBeTruthy();
     const settings = { modelId: "minimax-h3/text-to-video", duration: 4, resolution: "768p" };
-    const server = marketCredits(model!, { prompt: "x", duration: 4, resolution: "768p", imageUrls: ["https://example.com/a.png"] });
-    expect(estimateCredits(settings, { images: 1 })).toBe(server);
-    expect(estimateCredits(settings, { images: 1 })).toBeGreaterThan(estimateCredits(settings, { images: 0 }));
+    // SandBase charges MiniMax H3 per reference image beyond the fifth.
+    const imageUrls = Array.from({ length: 6 }, (_, index) => `https://example.com/${index}.png`);
+    const server = marketCredits(model!, { prompt: "x", duration: 4, resolution: "768p", imageUrls });
+    expect(estimateCredits(settings, { images: 6 })).toBe(server);
+    expect(estimateCredits(settings, { images: 6 })).toBeGreaterThan(estimateCredits(settings, { images: 5 }));
   });
 
   it("keeps the old quote for callers that pass no extras", () => {
