@@ -4,7 +4,9 @@ import {
   AudioLines,
   Bot,
   Camera,
+  Check,
   Clapperboard,
+  Copy,
   Download,
   FileText,
   MessageSquare,
@@ -26,7 +28,7 @@ import {
   Video,
   ZoomIn,
 } from "lucide-react";
-import { createContext, memo, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, memo, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Handle, NodeResizer, NodeToolbar, Position, type NodeProps } from "reactflow";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 
@@ -262,8 +264,33 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
   const actions = useActions();
   const { zh } = actions;
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+  useEffect(() => setCopyState("idle"), [url]);
   if (!url) return null;
   const downloadUrl = resultUuid ? generatedDownloadUrl(resultUuid, resultIndex) : assetKey ? `/api/v1/creative-space/asset?key=${encodeURIComponent(assetKey)}&download=1` : url;
+  const copyImage = async () => {
+    if (copyState === "copying") return;
+    setCopyState("copying");
+    try {
+      const imageUrl = resultUuid ? `/api/v1/creative-space/asset?uuid=${encodeURIComponent(resultUuid)}&index=${resultIndex}` : url;
+      const png = (async () => {
+        const response = await fetch(imageUrl, { credentials: "include" });
+        if (!response.ok) throw new Error("Image unavailable");
+        const image = await createImageBitmap(await response.blob());
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = image.width;
+          canvas.height = image.height;
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Canvas unavailable");
+          context.drawImage(image, 0, 0);
+          return await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Image conversion failed")), "image/png"));
+        } finally { image.close(); }
+      })();
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+      setCopyState("copied");
+    } catch { setCopyState("failed"); }
+  };
   return <>
     <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} className="nc-node-tools">
       {media === "image" && !snapshot && !generated ? (
@@ -285,6 +312,7 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
         <ToolButton label={zh ? "截取当前帧" : "Capture frame"} onClick={() => actions.captureFrame(id)}><Camera className="h-4 w-4" /></ToolButton>
       ) : null}
       {generated && media !== "audio" ? <ToolButton label={zh ? "放大预览" : "Enlarge preview"} onClick={() => setPreviewOpen(true)}><Maximize2 className="h-4 w-4" /></ToolButton> : null}
+      {generated && media === "image" ? <ToolButton label={copyState === "copied" ? (zh ? "已复制，可在画布粘贴" : "Copied; paste on canvas") : copyState === "failed" ? (zh ? "复制失败，请重试" : "Copy failed; retry") : (zh ? "复制图片" : "Copy image")} onClick={() => void copyImage()} disabled={copyState === "copying"}>{copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</ToolButton> : null}
       <a className="nc-tool" href={downloadUrl} download title={zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"}>
         <Download className="h-4 w-4" />
       </a>
@@ -466,7 +494,8 @@ export const GenerateNode = memo(function GenerateNode({ id, data, selected }: N
   const lastCompleted = useRef<{ url: string; uuid?: string; index: number } | null>(null);
   const completedUrl = data.status === "done" ? urls[index] : undefined;
   if (completedUrl) lastCompleted.current = { url: completedUrl, uuid: data.resultUuid, index };
-  const shown = completedUrl ? lastCompleted.current : data.status === "running" || data.status === "submitting" || data.status === "failed" ? lastCompleted.current : null;
+  const busy = data.status === "running" || data.status === "submitting";
+  const shown = completedUrl ? lastCompleted.current : data.status === "failed" ? lastCompleted.current : null;
   const url = shown?.url;
   const Icon = kindIcon(data.kind);
   const historyCount = (data.resultUuid ? 1 : 0) + (data.history?.length ?? 0);
@@ -499,7 +528,7 @@ export const GenerateNode = memo(function GenerateNode({ id, data, selected }: N
           ) : null}
         </div>
         {url && data.error ? <p className="nc-node-error" role="alert">{data.error}</p> : null}
-        {urls.length > 1 ? (
+          {!busy && urls.length > 1 ? (
           <div className="nc-thumbs nodrag">
             {urls.map((item, position) => (
               <button

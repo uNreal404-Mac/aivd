@@ -426,6 +426,8 @@ function AiVideoStudioForm({
   const [historyCursor, setHistoryCursor] = useState<string>();
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
+  const [historyOverflows, setHistoryOverflows] = useState(false);
+  const historyBodyRef = useRef<HTMLDivElement>(null);
   const [pendingSubmission, setPendingSubmission] = useState<StudioResult | null>(() => homeHandoffToken ? {
     id: `submitting:${homeHandoffToken}`, status: "submitting", prompt: initialSettings?.prompt ?? "",
     model: initialCatalogModelId ?? initialSettings?.modelId, createdAt: Date.now(),
@@ -1193,6 +1195,20 @@ function AiVideoStudioForm({
   ];
   const noMatch = activeFilters.length > 0 && shownResults.length === 0;
   const historyKey = activeTab === "How it works" ? "how" : noMatch ? "none" : shownResults.length ? "results" : "intro";
+  useEffect(() => {
+    if (activeTab !== "History" || noMatch) return;
+    const body = historyBodyRef.current;
+    if (!body) return;
+    const check = () => {
+      const overflows = body.scrollHeight > body.clientHeight + 8;
+      setHistoryOverflows(overflows);
+      if (!overflows && historyCursor && !loadingMore && !moreError) void loadMoreHistory();
+    };
+    const frame = requestAnimationFrame(check);
+    const observer = new ResizeObserver(check);
+    observer.observe(body);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  }, [activeTab, historyCursor, historyView, loadingMore, moreError, noMatch, shownResults.length]);
   const activePreset = findVideoPreset(settings.preset);
   // Effects from the effects page arrive as a preset id; show their name.
   const effectTemplate = settings.preset && !activePreset ? EFFECT_TEMPLATES.find((item) => item.id === settings.preset) : undefined;
@@ -1535,7 +1551,7 @@ function AiVideoStudioForm({
           ) : null}
         </div>
         {activeTab === "History" && activeFilters.length > 0 ? <ActiveFilters zh={isChinese} filters={activeFilters} onClear={clearFilters} /> : null}
-        <div className="vst-stage-body" key={historyKey}>
+        <div className="vst-stage-body" key={historyKey} ref={historyBodyRef}>
           {activeTab === "How it works" ? (
             tool !== "create" || extendMode ? <ToolGuide kind={extendMode ? "extend" : "edit"} zh={isChinese}/> : <HowItWorks zh={isChinese} templatesHref={localizedHref(locale, "/templates")} />
           ) : noMatch ? (
@@ -1573,7 +1589,7 @@ function AiVideoStudioForm({
               }}
             />
           )}
-          {activeTab === "History" && historyCursor ? <button type="button" className="vst-more" disabled={loadingMore} onClick={() => void loadMoreHistory()}>
+          {activeTab === "History" && historyCursor && (historyOverflows || moreError) ? <button type="button" className="vst-more" disabled={loadingMore} onClick={() => void loadMoreHistory()}>
             {loadingMore ? (isChinese ? "加载中…" : "Loading…") : moreError ? (isChinese ? "加载失败，重试" : "Couldn’t load. Retry") : (isChinese ? "更多" : "More")}
           </button> : null}
         </div>

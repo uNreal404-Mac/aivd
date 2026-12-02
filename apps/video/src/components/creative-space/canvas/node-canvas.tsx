@@ -2494,7 +2494,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       const text = event.clipboardData?.getData("text/plain") ?? "";
       if (files.length) {
         event.preventDefault();
-        void addFiles(files);
+        void addFiles(files, point ? flow.screenToFlowPosition(point) : viewCenter());
       } else if (clipboard.current && (!text || text === clipboardText.current)) {
         event.preventDefault();
         pasteSelection();

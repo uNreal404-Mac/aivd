@@ -85,6 +85,13 @@ describe("per-node generation history", () => {
     expect((graph.nodes[0].data as GenerateData).resultUuid).toBe("img_first");
   });
 
+  it("keeps older results view-only while a replacement is generating", () => {
+    const first = run(settings, "img_first", firstAt);
+    const second = run({ ...first, status: "done", urls: ["blob:first"] }, "img_next", nextAt);
+    expect(activateGenerationRecord(second, second.history![0], 0, ["blob:first"])).toBeNull();
+    expect(activateGenerationRecord({ ...second, status: "submitting" }, second.history![0], 0, ["blob:first"])).toBeNull();
+  });
+
   it("reopens with the current job and only the twelve most recent predecessors", () => {
     let data = settings;
     for (let i = 0; i < 16; i++) data = run(data, `img_${i}`, firstAt + i);

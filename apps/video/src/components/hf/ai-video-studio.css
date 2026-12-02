@@ -1306,6 +1306,12 @@
   --vst-card-min: 400px;
 }
 
+@media (min-width: 1600px) {
+  .vst-results[data-layout="grid"][data-size="3"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .vst-result {
   width: 100%;
   margin: 0;
