@@ -83,11 +83,13 @@ export function CanvasGenerationInspector({ id, data, actions }: { id: string; d
         const Icon = direction.icon;
         const label = zh ? direction.zh : direction.en;
         const enabled = direction.key === "palette";
+        const displayLabel = enabled && selectedPalette ? (zh ? selectedPalette.zh : selectedPalette.en) : label;
         return <button key={direction.key} type="button" className="nci-direction-trigger" disabled={!enabled}
-          aria-label={enabled ? label : `${label} · ${zh ? "暂未开放" : "Coming soon"}`}
+          aria-label={enabled ? `${zh ? "选择配色" : "Choose palette"}：${displayLabel}` : label}
+          title={displayLabel}
           aria-pressed={enabled ? Boolean(selectedPalette) : undefined} onClick={enabled ? () => setPaletteOpen(true) : undefined}>
             <span className="nci-direction-icon"><Icon size={18} aria-hidden="true"/></span>
-            <span className="nci-direction-copy"><strong>{label}</strong><small data-selected={enabled && Boolean(selectedPalette)}>{enabled ? selectedPalette ? (zh ? selectedPalette.zh : selectedPalette.en) : (zh ? "添加 +" : "Add +") : (zh ? "暂未开放" : "Coming soon")}</small></span>
+            <span className="nci-direction-label">{displayLabel}</span>
         </button>;
       })}
     </div>}
