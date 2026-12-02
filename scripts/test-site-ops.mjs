@@ -15,7 +15,7 @@ import { collectDailyStats, fetchIncidents, main, makeD1, plan, sampleDay, sampl
 
 const SCHEMA = `
 CREATE TABLE user (id TEXT PRIMARY KEY, email TEXT, createdAt INTEGER);
-CREATE TABLE videos (id INTEGER PRIMARY KEY, uuid TEXT, user_id TEXT, model TEXT, media_type TEXT, status TEXT,
+CREATE TABLE videos (id INTEGER PRIMARY KEY, uuid TEXT, user_id TEXT, model TEXT, provider TEXT, media_type TEXT, status TEXT,
   error_message TEXT, created_at INTEGER, updated_at INTEGER);
 CREATE TABLE credit_transactions (id INTEGER PRIMARY KEY, user_id TEXT, trans_type TEXT, credits INTEGER, created_at INTEGER);
 CREATE TABLE creative_workflows (id TEXT PRIMARY KEY, created_at INTEGER);`;
@@ -190,4 +190,37 @@ test("sample cards build", () => {
   assert.equal(beijingDate(DAY_START), "2026-12-01");
   assert.ok(sampleDay().jobs > 0);
   assert.ok(toIncident({ kind: "client_error", properties: "{}", at: 1 }).feature);
+});
+
+test("errors from before the latest release are marked old, never 持续中 or 需要处理", () => {
+  const now = at(7, 17);
+  const incidents = [
+    { kind: "generation", mediaType: "video", model: "bytedance/seedance-2-5", provider: "kie", error: "ProviderRejectedError: Credits insufficient : Your current balance isn't enough", userId: "5o2swz11", at: at(7, 9) },
+    { kind: "generation", mediaType: "video", model: "bytedance/seedance-2-5", provider: "kie", error: "ProviderRejectedError: Credits insufficient : Your current balance isn't enough", userId: "5o2swz11", at: at(7, 10) },
+  ].map(toIncident);
+  const deployments = [{ at: at(5), cfNumber: 391, version: "1.42" }, { at: at(7, 13), cfNumber: 392, version: "1.43" }];
+  const key = groupIncidents(incidents)[0].key;
+  const card = buildErrorCard({ from: at(7, 6), to: at(7, 16), incidents, seenRecently: new Set([key]), now, deployments });
+  const text = JSON.stringify(card);
+  assert.equal(card.card.header.title.content, "用户报错同步 · 上线前的旧报错");
+  assert.equal(card.card.header.template, "grey");
+  assert.ok(!text.includes("持续中") && !text.includes("需要处理"), text);
+  assert.match(text, /当前线上：v1\.43（12-01 07:13 上线）/);
+  assert.match(text, /发生在 v1\.42，早于 v1\.43 上线/);
+  assert.match(text, /最后一次在 7 分钟前/);
+  assert.match(text, /上游 kie 账户余额不足/);
+});
+
+test("errors on the live version name the upstream and stay urgent", () => {
+  const now = at(8, 0);
+  const incidents = [
+    { kind: "generation", mediaType: "video", model: "veo-3.1", provider: "sandbase", error: "Credits insufficient", userId: "u1aaaaaa", at: at(7, 50) },
+  ].map(toIncident);
+  const deployments = [{ at: at(7, 13), cfNumber: 392, version: "1.43" }];
+  const card = buildErrorCard({ from: at(7, 45), to: at(7, 59), incidents, now, deployments });
+  const text = JSON.stringify(card);
+  assert.equal(card.card.header.template, "red");
+  assert.match(text, /上游 SandBase 账户余额不足，需要给 SandBase 充值/);
+  assert.match(text, /发生在当前线上 v1\.43/);
+  assert.ok(!text.includes("kie"));
 });
