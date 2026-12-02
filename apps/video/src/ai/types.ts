@@ -1,6 +1,6 @@
 // AI Video Provider Types
 
-export type ProviderType = "evolink" | "kie" | "apimart";
+export type ProviderType = "evolink" | "kie" | "apimart" | "sandbase";
 
 /**
  * Thrown when the provider DEFINITELY did not create a task
