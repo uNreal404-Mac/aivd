@@ -20,6 +20,19 @@ export class ProviderRejectedError extends Error {
   }
 }
 
+/**
+ * The provider turned the request away because it is busy (HTTP 429, e.g.
+ * SandBase's per-organization concurrency limit). Nothing was created, so the
+ * request can be submitted again later. Callers that cannot wait treat it as
+ * an ordinary rejection.
+ */
+export class ProviderBusyError extends ProviderRejectedError {
+  constructor(message: string, status = 429) {
+    super(message, status);
+    this.name = "ProviderBusyError";
+  }
+}
+
 // Unified video generation parameters
 export interface VideoGenerationParams {
   model?: string;
