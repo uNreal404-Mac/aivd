@@ -78,10 +78,10 @@ describe("upgrade dialog rows", () => {
     const packs = CREDIT_PACKAGES.filter((pack) => pack.enabled !== false);
     expect(rows.map((row) => row.id)).toEqual(packs.map((pack) => pack.id));
     expect(rows.map((row) => [row.chargedTodayUsd, row.credits])).toEqual([
-      [4.9, 330],
-      [9.9, 700],
-      [29.9, 2200],
-      [99.9, 8000],
+      [4.9, 375],
+      [9.9, 800],
+      [29.9, 2600],
+      [99.9, 9000],
     ]);
     for (const row of rows) {
       expect(row.tier).toBeNull();
@@ -116,7 +116,7 @@ describe("upgrade dialog defaults", () => {
     const packs = upgradeOptions("pack");
     expect(defaultOptionId("pack")).toBe(packs.find((pack) => pack.popular)!.id);
     expect(defaultOptionId("pack", 65)).toBe(packs[0].id);
-    expect(defaultOptionId("pack", 331)).toBe(packs[1].id);
+    expect(defaultOptionId("pack", 376)).toBe(packs[1].id);
     expect(defaultOptionId("pack", 1_000_000)).toBe(packs[packs.length - 1].id);
   });
 

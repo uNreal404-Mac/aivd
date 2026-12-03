@@ -13,6 +13,7 @@
     "format": "biome format --write .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "pricing:check": "PRICING_REPORT=1 vitest run tests/pricing-margins.test.ts tests/price-book.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply dreamutopia-video-preview --remote",
     "db:migrate:local": "wrangler d1 migrations apply dreamutopia-video-preview --local",

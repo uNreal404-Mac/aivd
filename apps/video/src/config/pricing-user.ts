@@ -83,7 +83,7 @@ export const NEW_USER_GIFT = {
   /** 是否启用赠送 */
   enabled: true,
   /** 赠送积分数量 */
-  credits: 75, // 够生成一条 Veo 3.1 Fast（75 积分），或十几张图片
+  credits: 75, // 够生成一条 75 积分以内的短视频（如 Grok Imagine），或 6 张 Nano Banana 图片；不够一条 Veo 3.1（175）
   /** 积分有效期（天）*/
   validDays: 7,
 };
@@ -194,6 +194,10 @@ export const SUBSCRIPTION_PRODUCTS = [
  *
  * 用户可以单独购买积分包（不订阅）
  *
+ * 档位（2026-12-03 定）：越大的包每美元积分越多（相对体验包多 6% / 14% / 18%）。
+ * 按视频最贵情况每积分 US$0.005 成本、6% + US$0.30 手续费、积分全部用完算，
+ * 每档毛利约 49%–51%；tests/pricing-margins.test.ts 守住 35% 的底线。
+ *
  * allowFreeUser 说明：
  * - true:  所有用户都可以购买此积分包
  * - false: 只有订阅用户才能购买此积分包
@@ -206,7 +210,7 @@ export const CREDIT_PACKAGES: CreditPackageConfig[] = [
     id: "prod_aivd_pack_trial", // 本地商品编号；Stripe 按下单时的金额收款，不需要在后台建商品
     name: "Trial Pack",
     priceUsd: 4.9,
-    credits: 330, // 够生成 1 条 Seedance 2.5（325）或 4 条 Veo 3.1 Fast（75×4）
+    credits: 375, // 够生成 2 条 Veo 3.1 Fast（175×2）或 1 条 Seedance 2.5（370）
     popular: false,
     enabled: true,
     allowFreeUser: true,
@@ -216,7 +220,7 @@ export const CREDIT_PACKAGES: CreditPackageConfig[] = [
     id: "prod_3tlZPSRNHZSaNq21zX2ZPO",
     name: "Starter Pack",
     priceUsd: 9.9,
-    credits: 700,
+    credits: 800,
     popular: true, // 推荐
     enabled: true,
     allowFreeUser: true,
@@ -226,7 +230,7 @@ export const CREDIT_PACKAGES: CreditPackageConfig[] = [
     id: "prod_3tlZPSRNHZSaNq22zX2Z12",
     name: "Standard Pack",
     priceUsd: 29.9,
-    credits: 2200,
+    credits: 2600,
     popular: false,
     enabled: true,
     allowFreeUser: true,
@@ -236,7 +240,7 @@ export const CREDIT_PACKAGES: CreditPackageConfig[] = [
     id: "prod_3tlZPSRNHZSaNq22zX2Z13",
     name: "Pro Pack",
     priceUsd: 99.9,
-    credits: 8000,
+    credits: 9000,
     popular: false,
     enabled: true,
     allowFreeUser: true,

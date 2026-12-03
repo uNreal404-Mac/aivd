@@ -48,6 +48,8 @@ import {
   pricingUnit,
   usd,
 } from "@/lib/pricing-offers";
+import { marketModelsOf } from "@/ai/kie-market";
+import { PackPicker } from "@/components/hf/pack-picker";
 import { PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -108,6 +110,7 @@ export function HomePricing({
   const plansOn = subscriptionsEnabled();
   const plans = useMemo(() => planOffers(), []);
   const packs = useMemo(() => packOffers(), []);
+  const sellableModels = useMemo(() => (["video", "image", "audio"] as const).reduce((sum, kind) => sum + marketModelsOf(kind).length, 0), []);
   const maxSaving = Math.max(...plans.map((plan) => plan.yearlySavingPercent));
   const offerOn = isLaunchOfferActive();
   const basicMonthlyPerCredit = creditPriceUsd(plans[0], "month");
@@ -390,6 +393,46 @@ export function HomePricing({
         ? "hp-cta hp-cta-ultimate"
         : "hp-cta hp-cta-white";
 
+  // The credit packs: the whole offer in packs-only mode, where they sit
+  // straight under the page title; below the plans otherwise.
+  const packsSection =
+    asPage || !plansOn ? (
+      <section className="hp-section hp-packs-section" id="packs" aria-labelledby="hp-packs-title">
+          {plansOn ? (
+          <div className="hp-section-head">
+            <div>
+              <p className="hp-section-kicker">{copy.packsKicker}</p>
+              <h2 id="hp-packs-title" className="hp-h3">
+                {copy.packsTitle}
+              </h2>
+              <p className="hp-sub-sm">{copy.packsSub(packYears)}</p>
+            </div>
+            <Link href={href("/video")} className="hp-free-link">
+              <Gift className="h-4 w-4" aria-hidden="true" />
+              <span>{copy.freeTryCta}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          ) : (
+            <h2 id="hp-packs-title" className="sr-only">
+              {copy.packsTitle}
+            </h2>
+          )}
+          <PackPicker
+            zh={zh}
+            packs={packs}
+            pendingId={pendingId}
+            buyHref={href("/pricing#packs")}
+            onBuy={checkout ? (id) => void buy(id) : undefined}
+            disabled={Boolean(checkout) && !checkout?.enabled}
+            disabledLabel={copy.comingSoon}
+            redirectingLabel={copy.redirecting}
+            otherModels={Math.max(0, sellableModels - 4)}
+            note={`${copy.trust[0]} · ${copy.trust[1]}`}
+          />
+        </section>
+    ) : null;
+
   return (
     <section className={asPage ? "hp hp-page" : "hp hp-home"} aria-labelledby="hp-title">
       <ScrollReveal />
@@ -582,9 +625,11 @@ export function HomePricing({
       </div>
       ) : null}
 
+      {plansOn ? null : packsSection}
+
       {/* Quiet Trust Bar (no "cancel" promise when nothing renews) */}
       <ul className="hp-trust">
-        {copy.trust.filter((_, index) => plansOn || index !== 2).map((item) => (
+        {copy.trust.filter((_, index) => plansOn || index === 3).map((item) => (
           <li key={item}>
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{item}</span>
@@ -609,69 +654,7 @@ export function HomePricing({
         </div>
       )}
 
-      {/* 2. Pay-As-You-Go Credit Packs (the whole offer in packs-only mode) */}
-      {asPage || !plansOn ? (
-        <section className="hp-section hp-packs-section" id="packs" aria-labelledby="hp-packs-title">
-          <div className="hp-section-head">
-            <div>
-              <p className="hp-section-kicker">{copy.packsKicker}</p>
-              <h2 id="hp-packs-title" className="hp-h3">
-                {copy.packsTitle}
-              </h2>
-              <p className="hp-sub-sm">{copy.packsSub(packYears)}</p>
-            </div>
-            <Link href={href("/video")} className="hp-free-link">
-              <Gift className="h-4 w-4" aria-hidden="true" />
-              <span>{copy.freeTryCta}</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="hp-packs-grid">
-            {packs.map((pack) => {
-              const packLabel = copy.packNames[pack.name] ?? pack.name;
-              const veoClips = generationsFor(pack.credits, freeVideo.credits);
-              const seedClips = generationsFor(pack.credits, seedanceUnit.credits);
-              const body = (
-                <PackCardContent
-                  key={pack.id}
-                  label={packLabel}
-                  badge={pack.popular ? copy.bestValue : null}
-                  price={usd(pack.priceUsd)}
-                  credits={
-                    pendingId === pack.id
-                      ? copy.redirecting
-                      : `${pack.credits.toLocaleString()} ${credits}`
-                  }
-                  makes={copy.packMakes(veoClips, freeVideo.name, seedClips, seedanceUnit.name)}
-                  unitPrice={zh ? `${usd(pack.per100Usd, 2)} / 100 积分` : `${usd(pack.per100Usd, 2)} / 100 cr`}
-                  ctaLabel={!checkout?.enabled && checkout ? copy.comingSoon : copy.packBuy}
-                />
-              );
-
-              return checkout ? (
-                <button
-                  key={pack.id}
-                  type="button"
-                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
-                  disabled={!checkout.enabled || pendingId !== null}
-                  onClick={() => void buy(pack.id)}
-                >
-                  {body}
-                </button>
-              ) : (
-                <Link
-                  key={pack.id}
-                  href={href("/pricing")}
-                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
-                >
-                  {body}
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+      {plansOn ? packsSection : null}
 
       {/* 3. Transparent Model Credit Matrix + Collapsible Estimator (per-plan rates) */}
       {asPage && plansOn ? (
@@ -968,42 +951,5 @@ export function PricingClosingBanner({
         </div>
       </div>
     </div>
-  );
-}
-
-function PackCardContent({
-  label,
-  badge,
-  price,
-  credits,
-  makes,
-  unitPrice,
-  ctaLabel,
-}: {
-  label: string;
-  badge: string | null;
-  price: string;
-  credits: string;
-  makes: string;
-  unitPrice: string;
-  ctaLabel: string;
-}) {
-  return (
-    <>
-      <div className="hp-pack-top">
-        <span className="hp-pack-name">{label}</span>
-        {badge ? <span className="hp-pack-badge">{badge}</span> : null}
-      </div>
-      <p className="hp-pack-price">{price}</p>
-      <p className="hp-pack-credits">{credits}</p>
-      <p className="hp-pack-makes">{makes}</p>
-      <div className="hp-pack-foot">
-        <span className="hp-pack-unit">{unitPrice}</span>
-        <span className="hp-pack-cta">
-          {ctaLabel}
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
-      </div>
-    </>
   );
 }
