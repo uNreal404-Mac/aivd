@@ -10,6 +10,7 @@
 // Privacy: users appear only as a short id (#3fa9c2). Emails, URLs and long
 // tokens are scrubbed out of error text before it reaches the group.
 
+import { growthHighlights } from "./growth-stats.mjs";
 const HOUR = 3600;
 const BEIJING = 8 * HOUR;
 
@@ -285,7 +286,7 @@ function delta(now, before) {
  * 「后台数据日报」. `day` and `prev` are the outputs of collectDailyStats for
  * yesterday and the day before; `prev` may be undefined.
  */
-export function buildDailyCard({ date, day, prev, siteUrl }) {
+export function buildDailyCard({ date, day, prev, siteUrl, growth, prevGrowth, siteLabel = "预览站" }) {
   const p = prev ?? {};
   const sections = [];
 
@@ -299,6 +300,8 @@ export function buildDailyCard({ date, day, prev, siteUrl }) {
       ]
     : ["访问数据：线上还没有埋点表（analytics_events），先跳过"];
   sections.push([`**访问**`, ...traffic].filter(Boolean).join("\n"));
+
+  if (growth) sections.push([`**获客**`, ...growthHighlights(growth, prevGrowth)].join("\n"));
 
   sections.push([
     `**用户**`,
@@ -328,9 +331,9 @@ export function buildDailyCard({ date, day, prev, siteUrl }) {
   }
   if (day.siteErrors) sections.push(`页面/接口报错 ${fmtNum(day.siteErrors)} 次`);
 
-  sections.push(`<font color="grey">数据来自预览站数据库，按北京时间切天；团队成员和超级账号的使用也算在内。${siteUrl ? `详见后台：${siteUrl}/zh/admin/analytics` : ""}</font>`);
+  sections.push(`<font color="grey">数据来自${siteLabel}数据库，按北京时间切天；团队成员和超级账号的使用也算在内。${siteUrl ? `详见后台：${siteUrl}/zh/admin/analytics` : ""}</font>`);
 
-  return card("后台数据日报", "blue", sections);
+  return card(siteLabel === "预览站" ? "后台数据日报" : `${siteLabel} · 后台数据日报`, "blue", sections);
 }
 
 /** Failure reasons of a day's failed generations, merged by reason. */

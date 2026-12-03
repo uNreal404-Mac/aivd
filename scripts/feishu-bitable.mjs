@@ -175,6 +175,13 @@ export function makeBitable(config, fetchImpl = fetch) {
       await listPages("/tables", (t) => tables.set(t.name, t.table_id));
     }
     let id = tables.get(spec.name);
+    if (!id && spec.legacy && tables.has(spec.legacy)) {
+      // An older sheet of the same data under its previous name: rename it instead of starting over.
+      id = tables.get(spec.legacy);
+      await call("PATCH", `/tables/${id}`, { name: spec.name });
+      tables.delete(spec.legacy);
+      tables.set(spec.name, id);
+    }
     if (id) {
       const have = new Set();
       await listPages(`/tables/${id}/fields`, (f) => have.add(f.field_name));
