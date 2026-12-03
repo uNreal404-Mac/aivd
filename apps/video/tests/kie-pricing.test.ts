@@ -119,9 +119,9 @@ describe("plans", () => {
     }
   });
 
-  it("keeps the yearly margin above 5% when every credit goes on the dearest clips", () => {
+  it("keeps the yearly margin above 20% when every credit goes on the dearest clips", () => {
     for (const plan of SUBSCRIPTION_PRODUCTS.filter((item) => item.period === "year")) {
-      expect(worstCaseMargin(plan), plan.name).toBeGreaterThanOrEqual(0.05);
+      expect(worstCaseMargin(plan), plan.name).toBeGreaterThanOrEqual(0.2);
     }
   });
 

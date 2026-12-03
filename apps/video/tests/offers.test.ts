@@ -48,11 +48,11 @@ describe("what the pricing page says about each plan", () => {
     }
   });
 
-  it("gives every yearly tier 30% off and keeps bigger plans cheaper per credit", () => {
+  it("takes about two months off every yearly tier and keeps bigger plans cheaper per credit", () => {
     const [basic, pro, ultimate] = offers;
-    expect(basic.yearlySavingPercent).toBe(30);
-    expect(pro.yearlySavingPercent).toBe(30);
-    expect(ultimate.yearlySavingPercent).toBe(30);
+    expect(basic.yearlySavingPercent).toBe(20);
+    expect(pro.yearlySavingPercent).toBe(17);
+    expect(ultimate.yearlySavingPercent).toBe(17);
     for (const period of ["month", "year"] as const) {
       expect(creditPriceUsd(pro, period), period).toBeLessThan(creditPriceUsd(basic, period));
       expect(creditPriceUsd(ultimate, period), period).toBeLessThan(creditPriceUsd(pro, period));

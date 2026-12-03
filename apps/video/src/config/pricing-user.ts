@@ -83,7 +83,7 @@ export const NEW_USER_GIFT = {
   /** 是否启用赠送 */
   enabled: true,
   /** 赠送积分数量 */
-  credits: 75, // 够生成一条 75 积分以内的短视频（如 Grok Imagine），或 6 张 Nano Banana 图片；不够一条 Veo 3.1（175）
+  credits: 75, // 够生成一条 Veo 3.1 Fast（75 积分），或十几张图片
   /** 积分有效期（天）*/
   validDays: 7,
 };
@@ -145,18 +145,18 @@ export const SUBSCRIPTION_PRODUCTS = [
     id: "prod_3tlZPSRNHZSaNq22zX2Z18", // 从 Creem 后台复制 Ultimate Monthly Product ID
     name: "Ultimate Plan",
     priceUsd: 79.9,
-    credits: 9600,
+    credits: 9200, // SandBase 成本下最贵模型满载毛利约 37%
     period: "month" as const,
     popular: false,
     enabled: true,
     features: ["hd_videos", "fast_generation", "commercial_use"],
   },
 
-  // ===== 年付订阅（全线统一 7 折 / 立省 30%；积分一次发全年） =====
+  // ===== 年付订阅（约付 10 个月用 12 个月，省 17%–20%；积分一次发全年） =====
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z10", // 从 Creem 后台复制 Basic Yearly Product ID
     name: "Basic Plan (Yearly)",
-    priceUsd: 82.9, // 月付 × 12 × 0.7（折合 US$6.9/月，立省 30%）
+    priceUsd: 94.9, // 折合 US$7.9/月，省 20%；最贵模型满载毛利约 31%
     credits: 12000, // 1000 × 12
     period: "year" as const,
     popular: false,
@@ -166,7 +166,7 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z55", // 从 Creem 后台复制 Pro Yearly Product ID
     name: "Pro Plan (Yearly)",
-    priceUsd: 250.9, // 月付 × 12 × 0.7（折合 US$20.9/月，立省 30%）
+    priceUsd: 298.9, // 折合 US$24.9/月，省 17%；最贵模型满载毛利约 28%
     credits: 39600, // 3300 × 12
     period: "year" as const,
     popular: true,
@@ -176,8 +176,8 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z21", // 从 Creem 后台复制 Ultimate Yearly Product ID
     name: "Ultimate Plan (Yearly)",
-    priceUsd: 670.9, // 月付 × 12 × 0.7（折合 US$55.9/月，立省 30%）
-    credits: 115200, // 9600 × 12
+    priceUsd: 796.9, // 折合 US$66.4/月，省 17%；最贵模型满载毛利约 25%
+    credits: 110400, // 9200 × 12
     period: "year" as const,
     popular: false,
     enabled: true,
@@ -298,12 +298,11 @@ export const FIRST_MONTH_OFFER = {
   tier: "pro" as const,
   /**
    * 首月实付（美元）。结账时按"原价减去这个数"生成一次性折扣。
-   * 配合 VIDEO_MARKUP=1.95 与年付 7 折（US$20.9/月）保持一致：
-   * 首月 US$20.9（立省 30%），即使极端满载最贵模型仍保持 ~14% 正毛利。
+   * 首月 US$23.9（约省 20%）：最贵模型满载时毛利仍约 24%。
    */
-  priceUsd: 20.9,
+  priceUsd: 23.9,
   /** 页面上说的折扣力度，约数。 */
-  percentOff: 30,
+  percentOff: 20,
 };
 
 /** 退款规则：首次购买后这么多天内、积分未使用，可全额退款。天数与退款政策页同源。 */

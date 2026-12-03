@@ -49,7 +49,7 @@ import {
   usd,
 } from "@/lib/pricing-offers";
 import { marketModelsOf } from "@/ai/kie-market";
-import { PackPicker } from "@/components/hf/pack-picker";
+import { PackCards, PlanCards } from "@/components/hf/pricing-cards";
 import { PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -94,7 +94,7 @@ export function HomePricing({
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   // Annual by default: matches 8/8 top-converting AI video & model-keyword sites,
   // surfacing discounted monthly-equivalent prices and upfront savings on first view.
-  const [period, setPeriod] = useState<Period>("year");
+  const [period, setPeriod] = useState<Period>("month");
   const periodRef = useSegmentIndicator<HTMLFieldSetElement>(period);
   const [tableFilter, setTableFilter] = useState<TableFilter>("all");
   const [showAll, setShowAll] = useState(false);
@@ -189,9 +189,11 @@ export function HomePricing({
           "账户页随时一键取消",
           `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分`,
         ],
-        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试一条`,
+        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试用`,
         packsKicker: "PAY AS YOU GO · 无需订阅",
         packsTitle: "按次购买积分包",
+        packsNote: (years: number, others: number) =>
+          `一次性付款，不自动续费 · 积分 ${years} 年有效 · 其余 ${others} 个模型同样可用，按各自积分价扣`,
         packsSub: (years: number) => `一次性付款 · ${years} 年有效 · 零自动续费 · 订阅不够用也可随时加购`,
         packNames: {
           "Trial Pack": "体验包",
@@ -286,6 +288,8 @@ export function HomePricing({
         freeTryCta: `Try free with ${NEW_USER_GIFT.credits} credits`,
         packsKicker: "PAY AS YOU GO · NO SUBSCRIPTION",
         packsTitle: "One-Time Credit Packs",
+        packsNote: (years: number, others: number) =>
+          `One-time payment, no renewal · Credits valid ${years} year${years === 1 ? "" : "s"} · Works with ${others} more models at their own credit price`,
         packsSub: (years: number) =>
           `Single payment · Valid ${years} year${years === 1 ? "" : "s"} · No auto-renewal · Top up anytime`,
         packNames: {
@@ -418,18 +422,8 @@ export function HomePricing({
               {copy.packsTitle}
             </h2>
           )}
-          <PackPicker
-            zh={zh}
-            packs={packs}
-            pendingId={pendingId}
-            buyHref={href("/pricing#packs")}
-            onBuy={checkout ? (id) => void buy(id) : undefined}
-            disabled={Boolean(checkout) && !checkout?.enabled}
-            disabledLabel={copy.comingSoon}
-            redirectingLabel={copy.redirecting}
-            otherModels={Math.max(0, sellableModels - 4)}
-            note={`${copy.trust[0]} · ${copy.trust[1]}`}
-          />
+          <PackCards zh={zh} packs={packs} action={action} />
+          {plansOn ? null : <p className="pc-foot">{copy.packsNote(packYears, Math.max(0, sellableModels - 3))}</p>}
         </section>
     ) : null;
 
@@ -486,143 +480,8 @@ export function HomePricing({
         </p>
       ) : null}
 
-      {/* Flagship 3-Tier Cards: Value-First Anatomy (Mitte + Swagga + Krea + OpenArt) */}
       {plansOn ? (
-      <div className="hp-tier-grid">
-        {plans.map((plan) => {
-          const perCredit = creditPriceUsd(plan, period);
-          const rateDiscountPct = Math.round((1 - perCredit / basicMonthlyPerCredit) * 100);
-          const firstMonth =
-            period === "month" && firstPurchase === true && plan.firstMonthPriceUsd !== null
-              ? plan.firstMonthPriceUsd
-              : null;
-          const displayPrice =
-            period === "year"
-              ? plan.yearlyPerMonthUsd
-              : firstMonth !== null
-                ? firstMonth
-                : plan.monthlyPriceUsd;
-          const struckPrice =
-            period === "year" || firstMonth !== null ? plan.monthlyPriceUsd : null;
-
-          const veoCount = generationsFor(plan.creditsPerMonth, freeVideo.credits).toLocaleString();
-          const seedCount = generationsFor(plan.creditsPerMonth, seedanceUnit.credits).toLocaleString();
-          const klingCount = generationsFor(plan.creditsPerMonth, klingUnit.credits).toLocaleString();
-
-          return (
-            <article
-              key={plan.tier}
-              className={`hp-tier hp-tier-${plan.tier}${plan.popular ? " hp-tier-featured hp-plan-popular" : ""}`}
-            >
-              {/* Pro gets an integrated full-width luminous top crown (Krea DNA) */}
-              {plan.popular ? (
-                <div className="hp-tier-crown">
-                  <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{copy.proCrown}</span>
-                </div>
-              ) : null}
-
-              <div className="hp-tier-inner">
-                {/* Tier Header — single clean badge policy (Annual toggle already carries Save 30%) */}
-                <div className="hp-tier-head">
-                  <h3 className={`hp-tier-name hp-tier-name-${plan.tier}`}>{copy.names[plan.tier]}</h3>
-                  {firstMonth !== null ? (
-                    <span className="hp-discount-pill hp-discount-pro">{copy.firstMonthBadge}</span>
-                  ) : plan.tier === "ultimate" ? (
-                    <span className="hp-ultimate-tag">{copy.ultimateBadge}</span>
-                  ) : null}
-                </div>
-                <p className="hp-tier-blurb">{copy.blurbs[plan.tier]}</p>
-
-                {/* VALUE-FIRST Inset Credit Box ABOVE Price (Mitte 4.95% + Swagga 8.02% secret) */}
-                <div className="hp-value-box">
-                  <div className="hp-credits-row">
-                    <span className="hp-credits">
-                      <Coins className="h-4 w-4" aria-hidden="true" />
-                      <strong>{plan.creditsPerMonth.toLocaleString()}</strong>
-                      <span>{copy.creditsPerMonth}</span>
-                    </span>
-                  </div>
-                  <ul className="hp-output-list">
-                    <li>{copy.veoOutput(veoCount, freeVideo.name)}</li>
-                    <li>{copy.proOutput(seedCount, seedanceUnit.name, klingCount, klingUnit.name)}</li>
-                  </ul>
-                  <div className="hp-rate-row">
-                    <span className="hp-rate-label">{copy.rateLabel}</span>
-                    <span className={rateDiscountPct > 0 ? "hp-rate-val hp-rate-val-save" : "hp-rate-val"}>
-                      {rateDiscountPct > 0
-                        ? copy.rateSave(usd(perCredit * 1000, 2), rateDiscountPct)
-                        : copy.rateStandard(usd(perCredit * 1000, 2))}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Big Confident Price Block */}
-                <div className="hp-price-block">
-                  <div className="hp-price">
-                    {struckPrice !== null ? <s className="hp-price-was">{usd(struckPrice)}</s> : null}
-                    <span className="hp-price-now">{usd(displayPrice)}</span>
-                    <span className="hp-price-unit">{copy.perMonth}</span>
-                  </div>
-                  <p className="hp-billed-note">
-                    {period === "year"
-                      ? `${copy.billedYearly(usd(plan.yearlyPriceUsd))} · ${copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}`
-                      : copy.billedMonthly}
-                  </p>
-                </div>
-
-                {/* High-Contrast Solid CTA + Attached Recessed Savings Bar (Mitte DNA) */}
-                <div className="hp-cta-stack">
-                  {action({
-                    productId: idFor(plan),
-                    label: copy.cta(copy.ctaNames[plan.tier]),
-                    className: ctaClass(plan.tier),
-                  })}
-                  <p
-                    className={
-                      period === "year" || firstMonth !== null
-                        ? "hp-save-strip hp-save-strip-hi"
-                        : "hp-save-strip"
-                    }
-                  >
-                    {period === "year"
-                      ? copy.saveStripYearly(usd(plan.yearlySavingUsd), plan.yearlyMonthsFree)
-                      : firstMonth !== null
-                        ? copy.saveStripFirstMonth(usd(firstMonth), usd(plan.monthlyPriceUsd))
-                        : copy.saveStripMonthly}
-                  </p>
-                </div>
-
-                {/* Structured Hairline Checklist with Clear Upgrade Contrast */}
-                <ul className="hp-includes">
-                  <li className={plan.tier !== "basic" ? "hp-inc-hi" : undefined}>
-                    <Layers className="h-4 w-4" aria-hidden="true" />
-                    <span>{copy.atOnce(plan.concurrency)}</span>
-                  </li>
-                  {plan.priorityQueue ? (
-                    <li className="hp-inc-hi">
-                      <Zap className="h-4 w-4" aria-hidden="true" />
-                      <span>{copy.priority}</span>
-                    </li>
-                  ) : null}
-                  {copy.features.map((item) => (
-                    <li key={item}>
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                  {plan.tier === "basic" ? (
-                    <li className="hp-inc-muted">
-                      <X className="h-4 w-4" aria-hidden="true" />
-                      <span>{copy.basicMissing}</span>
-                    </li>
-                  ) : null}
-                </ul>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+        <PlanCards zh={zh} plans={plans} period={period} firstPurchase={firstPurchase} action={action} />
       ) : null}
 
       {plansOn ? null : packsSection}
