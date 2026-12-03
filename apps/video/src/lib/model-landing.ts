@@ -499,9 +499,17 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
   return faqs;
 }
 
-/** Other live models of the same kind, so indexable pages never link to noindex coming-soon pages. */
+/**
+ * Other live models of the same kind, rotating from the current model's position
+ * so every live model receives balanced inbound internal links (never < 3) and
+ * indexable pages never link to noindex coming-soon pages.
+ */
 export function relatedModels(model: LandingModel, count = 6): LandingModel[] {
-  return LANDING_MODELS.filter((item) => item.live && item.kind === model.kind && item.slug !== model.slug).slice(0, count);
+  const peers = LANDING_MODELS.filter((item) => item.live && item.kind === model.kind);
+  const idx = peers.findIndex((item) => item.slug === model.slug);
+  const ordered =
+    idx >= 0 ? [...peers.slice(idx + 1), ...peers.slice(0, idx)] : peers.filter((item) => item.slug !== model.slug);
+  return ordered.slice(0, count);
 }
 
 /** A model the visitor can use today instead of one that is not open yet. */

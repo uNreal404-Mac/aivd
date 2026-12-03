@@ -231,7 +231,7 @@ export function buildAlerts(day, siteUrl) {
     }
   }
   if (day.visitors >= 30 && day.signups / day.visitors < 0.03) {
-    alerts.push(`访客→注册率偏低（${day.signups}/${day.visitors}）：重点排查热门落地页首屏体验与 75 免费积分引导`);
+    alerts.push(`访客→注册率偏低（${day.signups}/${day.visitors}）：重点排查热门落地页首屏体验与注册免费积分引导`);
   }
   if (alerts.length === 0) {
     alerts.push("抓取与流量表现正常：继续按 30 天作战图推进目录外链与新模型对比页");

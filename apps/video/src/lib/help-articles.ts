@@ -123,7 +123,7 @@ function enCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
   switch (slug) {
     case "creation-guide":
       return {
-        question: "Creation guide: prompts, reference images, models and the canvas",
+        question: "Creation guide: prompts, models and the canvas",
         description: "How to write prompts on aivd.ai, point at reference images with @, pick a model, chain nodes on the canvas and fix common errors.",
         answer: "Describe what you want to see in one or two clear sentences, add reference images when the look has to match, and pick a model before you press Generate. The cost in credits is shown on the button first, and a generation that fails gives its credits back.",
         sections: [

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { CONTENT_UPDATED } from "@/config/content-dates";
+import { LEGAL_CONFIG } from "@/config/legal";
 import { i18n, localeConfig } from "@/config/i18n-config";
 import { PUBLIC_ROUTES, SITEMAP_LOCALES, type PublicRoute } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
@@ -31,9 +32,21 @@ function languageAlternates(path: string): Record<string, string> | null {
   return languages;
 }
 
+const LEGAL_PATHS = new Set(["/privacy", "/terms", "/refund-policy", "/contact"]);
+
 function lastModifiedFor(path: string): string {
   if (path === "/pricing") return CONTENT_UPDATED.pricing;
-  if (path.startsWith("/models/") || path.startsWith("/compare/") || path.startsWith("/alternatives/")) return CONTENT_UPDATED.models;
+  if (LEGAL_PATHS.has(path)) return LEGAL_CONFIG.lastUpdated;
+  if (
+    path === "/models" ||
+    path === "/compare" ||
+    path === "/alternatives" ||
+    path.startsWith("/models/") ||
+    path.startsWith("/compare/") ||
+    path.startsWith("/alternatives/")
+  ) {
+    return CONTENT_UPDATED.models;
+  }
   return CONTENT_UPDATED.features;
 }
 
