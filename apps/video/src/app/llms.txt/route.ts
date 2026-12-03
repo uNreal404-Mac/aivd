@@ -6,14 +6,21 @@ import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { featureCopy, type FeatureKind } from "@/lib/feature-pages";
 import { helpArticles } from "@/lib/help-articles";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
+import { isNoIndexEnvironment } from "@/lib/indexing";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
+
+// Read the environment on each request: the preview site shares this build
+// and must not hand AI crawlers a map of its pages.
+export const dynamic = "force-dynamic";
 
 /**
  * /llms.txt: a short, plain-text map of the site for AI assistants and
  * agents (llmstxt.org). Built from the same config as the pages, so its
- * prices and model list cannot drift from them.
+ * prices and model list cannot drift from them. Preview (noindex) deploys
+ * answer 404, like /indexnow-key.txt.
  */
 export function GET() {
+  if (isNoIndexEnvironment()) return new Response("Not Found", { status: 404 });
   const url = (path: string) => `${siteConfig.url}${path === "/" ? "" : path}`;
   const features: FeatureKind[] = ["text-to-video", "image-to-video", "reference-to-video", "audio"];
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
