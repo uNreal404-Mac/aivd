@@ -94,7 +94,7 @@ export function HomePricing({
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   // Annual by default: matches 8/8 top-converting AI video & model-keyword sites,
   // surfacing discounted monthly-equivalent prices and upfront savings on first view.
-  const [period, setPeriod] = useState<Period>("month");
+  const [period, setPeriod] = useState<Period>("year");
   const periodRef = useSegmentIndicator<HTMLFieldSetElement>(period);
   const [tableFilter, setTableFilter] = useState<TableFilter>("all");
   const [showAll, setShowAll] = useState(false);
