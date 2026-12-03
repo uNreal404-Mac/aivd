@@ -1,0 +1,57 @@
+# Posts a hand-written announcement card (for example a bug summary) to the Feishu group.
+#   - push to a claude/** branch that adds or changes .github/feishu-announce/*.json
+#     -> posts each file changed by the newest commit
+#   - manual run -> posts the file named in the input
+# Sends a card only; reads nothing from the site, never deploys or changes it.
+# Pushes to main do not trigger it, so merging an announcement never posts it twice.
+name: Feishu announce
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths: [".github/feishu-announce/*.json"]
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Announcement file, e.g. .github/feishu-announce/2026-12-03-launch-bugs.json"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feishu-announce
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    name: Post announcement card
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Post card
+        env:
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          INPUT_FILE: ${{ inputs.file }}
+        run: |
+          if [ -n "$INPUT_FILE" ]; then
+            files="$INPUT_FILE"
+          else
+            files=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- '.github/feishu-announce/*.json')
+          fi
+          node scripts/feishu-announce.mjs $files

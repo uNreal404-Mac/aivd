@@ -1,0 +1,13 @@
+{
+  "title": "aivd.ai 上线首日问题清单 · 12-03",
+  "template": "orange",
+  "sections": [
+    "正式站 aivd.ai 今天上线，到北京时间 21:00 一共记了 **11 个问题**：已解决 2 个，已修复上线但还没实测 3 个，修好等合并 2 个，排查中 2 个，待处理 2 个。",
+    "**✅ 已解决（2）**\n**1. 用 http（不带 s）打开时 Google 登录失败，www.aivd.ai 打不开**\n状态：已解决。在 Cloudflare 打开了「始终使用 HTTPS」，www 永久跳转到 aivd.ai。对应 PR：无（Cloudflare 设置）\n**2. 刚上线时部分网络打不开 aivd.ai**\n状态：已解决。网站本身正常，是本地网络或代理记住了上线前「没有这个地址」的结果，过期后自动恢复。对应 PR：无",
+    "**🟢 已修复上线，还没实测确认（3）**\n**3. 画布 Agent 点「开始策划」报 Safety review is temporarily unavailable**\n原因：AI 回复的字数上限太小，回复被截断后被误报成「安全审核不可用」。\n状态：[PR 54](https://github.com/uNreal404-Mac/aivd/pull/54) 已合并，北京时间 20:32 上线（Cloudflare 版本 91320dc2）。上线后还没有人实际用过，等实测。\n**4. 点购买提示「暂时无法打开支付页面」**\n原因：Stripe 正式密钥当时填错了。\n状态：密钥和到账通知密钥都已重填。还差两步：真实买一笔最小积分包（US$4.9）确认积分到账；删掉 Stripe 里重复的到账通知端点 aivd-prod-checkout。对应 PR：无\n**5. Magi 模型用不了**\n原因：原来的上游 kie 把 MAGI-2 下架了。\n状态：已改走 SandBase，[PR 27](https://github.com/uNreal404-Mac/aivd/pull/27) 已合并（12-02）。正式站上还没实测。",
+    "**🟡 修好了，等合并（2）**\n**6. 图片创作页的「查看创作指南」点了跳到客服帮助中心**\n状态：已做了真正的创作指南页（中英文），[PR 55](https://github.com/uNreal404-Mac/aivd/pull/55)（草稿）等合并。\n**7. 定价页说法不一致**\n现象：现在只卖积分包，但常见问题里还写着 Basic、Ultimate 这些订阅档位；中文页的关键词标签是英文。\n状态：[PR 56](https://github.com/uNreal404-Mac/aivd/pull/56) 等合并。整个新定价页的重做在 [PR 50](https://github.com/uNreal404-Mac/aivd/pull/50)（草稿）。",
+    "**🔍 排查中（2）**\n**8. 定价页报错**\n今天反馈了两次。第一次（北京时间约 20:21）正好撞上更新密钥、网站切换版本的瞬间，日志里只出现 2 次。第二次（约 20:55）正在查，原因还没找到。对应 PR：暂无\n**9. SEO 指标没做好**\n现象：没装 Google Analytics，中文页标题和描述偏短等。\n状态：正在按 AITDK 的指标逐项检查，结论还没出。其中定价页常见问题和关键词标签已在 [PR 56](https://github.com/uNreal404-Mac/aivd/pull/56)。",
+    "**⏳ 待处理（2）**\n**10. 邮箱注册和登录用不了**\n原因：发邮件服务的密钥还没配置，现在只能用 Google 登录。对应 PR：无（要配置密钥）\n**11. 没有防刷**\n现象：批量注册可以薅新用户赠送的积分。\n状态：目前靠把赠送积分调低到 20 顶着（[PR 52](https://github.com/uNreal404-Mac/aivd/pull/52) 已合并），真正的防刷还没做。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · 整理时间 12-03 21:00 北京时间 · 状态以整理时为准"
+}
