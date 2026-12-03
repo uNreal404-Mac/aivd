@@ -9,11 +9,16 @@
  * watermark on free credits, what model providers do with what they receive
  * (their own policies, not ours), deleting stored files from the app (a
  * delete only hides the video), the phone flow, and stuck-task timeouts.
+ *
+ * The creation guide (/help/creation-guide) is the one how-to page. It names
+ * only controls the studios and the canvas show today, quotes the upload
+ * limits from the code that enforces them, and lists the models that are live.
  */
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDITS_CONFIG, getProductExpiryDays } from "@/config/credits";
 import { CREDIT_EXPIRATION, NEW_USER_GIFT, PLAN_PERKS } from "@/config/pricing-user";
+import { ALLOWED_TYPES, MAX_BYTES } from "@/lib/image-to-video";
 import type { LegalLocale, LegalSection } from "@/lib/legal-content";
 import { LANDING_MODELS } from "@/lib/model-landing";
 import { FREE_VIDEO_UNIT_ID, generationsFor, giftVideoUnit, packOffers, planCostRange, planOffers, pricingUnit, usd } from "@/lib/pricing-offers";
@@ -21,6 +26,8 @@ import { PRICING_UNITS } from "@/lib/pricing-units";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export const HELP_SLUGS = [
+  // The creation guide leads the help centre: the studios link straight to it.
+  "creation-guide",
   "failed-generation-credits",
   "pay-as-you-go-credits",
   "free-credits",
@@ -99,6 +106,14 @@ function facts() {
     refundDays: LEGAL_CONFIG.refundWindowDays,
     videoUnits: PRICING_UNITS.filter((unit) => unit.kind === "video" && unit.credits > 0).slice(0, 3),
     models: { video: liveModels("video"), image: liveModels("image"), audio: liveModels("audio") },
+    /** Each live model with the one-line note the menus show for it. */
+    modelNotes: (kind: "video" | "image", zh: boolean) =>
+      LANDING_MODELS.filter((model) => model.live && model.kind === kind).map((model) => `${model.name}${zh ? "：" : ": "}${zh ? model.desc.zh : model.desc.en}`),
+    /** What the studios accept as a reference image, as the uploader checks it. */
+    upload: {
+      types: ALLOWED_TYPES.map((type) => ({ "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WebP", "image/gif": "GIF" })[type] ?? type.replace("image/", "").toUpperCase()),
+      maxMb: Math.round(MAX_BYTES / (1024 * 1024)),
+    },
   };
 }
 
@@ -106,6 +121,82 @@ type Copy = Omit<HelpArticle, "slug" | "related" | "links" | "updated">;
 
 function enCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
   switch (slug) {
+    case "creation-guide":
+      return {
+        question: "Creation guide: prompts, reference images, models and the canvas",
+        description: "How to write prompts on aivd.ai, point at reference images with @, pick a model, chain nodes on the canvas and fix common errors.",
+        answer: "Describe what you want to see in one or two clear sentences, add reference images when the look has to match, and pick a model before you press Generate. The cost in credits is shown on the button first, and a generation that fails gives its credits back.",
+        sections: [
+          {
+            heading: "Write a prompt that works",
+            paragraphs: [
+              "For a video, say four things: the subject, what it is doing, how the camera moves and what the light is like. For an image, replace the camera movement with the framing and the style you want.",
+              "Keep one clip to one action. A short clip that tries to tell a whole story usually does none of it well, so split a story into several clips instead.",
+            ],
+            bullets: [
+              "Video example: A red fox walks through fresh snow at dawn, the camera follows low from the side, soft golden light.",
+              "Image example: Close-up portrait of an old fisherman, weathered face, overcast light, shot like a 35mm photo.",
+              "Describe what should be in the picture. Lists of things to leave out work less reliably.",
+              "If the result is close but not right, change one thing at a time so you can see what made the difference.",
+            ],
+          },
+          {
+            heading: "Use reference images and @",
+            paragraphs: [
+              `Add reference images next to the prompt, or drop them onto the page. The studios take ${list(f.upload.types, false)} files up to ${f.upload.maxMb} MB each. How many a model accepts is shown on the add button, and a model that works from text only says so.`,
+              "Each image you add gets a number. Type @ in the prompt and pick one, and it is written in as @Image1, @Image2 and so on. Use it to say what each image is for, for example: the woman from @Image1 wearing the jacket from @Image2, standing in a rainy street.",
+              "An @ that points at an image you have not added is caught before anything is submitted, so fix the number or add the image and try again.",
+            ],
+          },
+          {
+            heading: "Make a video",
+            paragraphs: [
+              "On the video page, Create video takes a prompt and, on most models, reference images. Choose the model, then the length, aspect ratio and quality that model offers. Models that generate sound have a sound switch under the prompt.",
+              "Edit video changes a clip you already have: add a source clip of 3 to 15.5 seconds and describe the new scene, lighting or style.",
+            ],
+            bullets: [
+              "Kling 4.0 can also work from keyframes: a first frame, a last frame and frames in between.",
+              "Wan 2.6 can take reference videos instead of images: up to 3 MP4 or MOV clips of 10 MB each.",
+              "Camera presets at the top of the panel set up a camera move for you.",
+            ],
+          },
+          {
+            heading: "Which video model for what",
+            paragraphs: ["Every model uses the same credits, so you can try the same prompt on two models and compare. The models you can generate with today:"],
+            bullets: f.modelNotes("video", false),
+          },
+          {
+            heading: "Which image model for what",
+            paragraphs: ["The image page lets you choose the aspect ratio and, where the model offers them, the resolution and the number of images per run."],
+            bullets: f.modelNotes("image", false),
+          },
+          {
+            heading: "Chain nodes on the canvas",
+            paragraphs: [
+              "The canvas is a board of nodes joined by wires, for work that takes several steps. Text and asset nodes hold what you bring in; image, video and audio nodes generate something new; an Agent node plans the shots for you.",
+              "Wire a text node or an image into the left port of a generation node and it becomes that node's prompt or reference. In a node's prompt, type @ to point at an asset on the canvas. The output of one node can feed the next, for example a character image into three scene images, then each scene into a video.",
+            ],
+            bullets: [
+              "Right-click an empty spot to add a node, or drag a wire from a port to an empty spot to add a node that fits.",
+              "Click a wire to disconnect it.",
+              "The Agent node reads the assets wired into it as @A, @B and so on, in the order you connected them. Planning is free; generating the shots uses credits.",
+              "Workflow templates give you a ready board to start from: Product ad, Three-act short and Consistent character.",
+              "The canvas takes PNG, JPEG or WebP images up to 10 MB and MP4, WebM or MOV videos up to 25 MB.",
+            ],
+          },
+          {
+            heading: "When something goes wrong",
+            paragraphs: ["A failed generation shows its reason on the result, and the credits it held are returned automatically. The common reasons and what to do:"],
+            bullets: [
+              "The aspect ratio is not supported: this model does not offer that shape, so choose another ratio.",
+              "The prompt or reference did not pass the content check: reword the prompt or change the reference image.",
+              "Generation timed out: submit it again.",
+              "The model is busy: wait a little, or switch to another model.",
+              `An upload is refused: check that the file is ${list(f.upload.types, false).replace(" and ", " or ")} and no larger than ${f.upload.maxMb} MB.`,
+            ],
+          },
+        ],
+      };
     case "failed-generation-credits":
       return {
         question: "Do I get my credits back if a generation fails?",
@@ -314,6 +405,82 @@ function enCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
 
 function zhCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
   switch (slug) {
+    case "creation-guide":
+      return {
+        question: "创作指南：怎么写提示词、用参考图、选模型和搭画布",
+        description: "aivd.ai 创作指南：怎么写提示词、用 @ 引用参考图、选模型、在画布里串节点，以及常见报错怎么处理。",
+        answer: "用一两句话把想看到的画面说清楚；需要保持人物或风格一致时加上参考图；选好模型再点生成。按钮上会先显示这次要用的积分，生成失败积分会自动退回。",
+        sections: [
+          {
+            heading: "怎么写提示词",
+            paragraphs: [
+              "视频提示词说清四件事：主体是谁、在做什么、镜头怎么动、光线什么样。图片提示词把“镜头怎么动”换成构图和想要的风格。",
+              "一条视频只写一个动作。想在几秒里讲完一个故事，往往哪一段都做不好，不如拆成几条分别生成。",
+            ],
+            bullets: [
+              "视频示例：清晨，一只赤狐走过新雪，镜头从侧面低机位跟拍，柔和的金色晨光。",
+              "图片示例：老渔夫的面部特写，皮肤粗糙有皱纹，阴天的自然光，35mm 胶片质感。",
+              "写画面里要有什么。只列“不要什么”，效果不太稳定。",
+              "结果接近但不对时，一次只改一处，才看得出是哪里起了作用。",
+            ],
+          },
+          {
+            heading: "怎么用参考图和 @ 引用",
+            paragraphs: [
+              `在提示词旁边添加参考图，也可以直接把图片拖进页面。支持 ${list(f.upload.types, true)}，每张不超过 ${f.upload.maxMb} MB。每个模型能加几张，会显示在添加按钮上；只支持文字的模型也会直接提示。`,
+              "加进来的图片各有一个编号。在提示词里输入 @ 再选一张，就会写成 @图片1、@图片2。用它说明每张图的用途，例如：@图片1 里的女生穿着 @图片2 的外套，站在下雨的街头。",
+              "如果 @ 指向了一张还没添加的图片，提交前就会提示，不会扣积分。改一下编号或者把图补上再试。",
+            ],
+          },
+          {
+            heading: "怎么生成视频",
+            paragraphs: [
+              "在视频页面，“创建视频”用提示词生成，多数模型还可以加参考图。先选模型，再选这个模型提供的时长、画面比例和画质。能生成声音的模型，提示词下面有声音开关。",
+              "“编辑视频”用来改已有的片段：添加一段 3 到 15.5 秒的原视频，写下要改成的场景、光线或风格。",
+            ],
+            bullets: [
+              "Kling 4.0 还可以用关键帧：首帧、尾帧和中间帧。",
+              "Wan 2.6 可以把参考图换成参考视频：最多 3 个 MP4 或 MOV，每个不超过 10 MB。",
+              "面板顶部的镜头预设可以直接套用一种运镜。",
+            ],
+          },
+          {
+            heading: "视频模型怎么选",
+            paragraphs: ["所有模型共用同一种积分，同一句提示词可以换两个模型各试一次再比较。现在可以生成的模型："],
+            bullets: f.modelNotes("video", true),
+          },
+          {
+            heading: "图片模型怎么选",
+            paragraphs: ["图片页面可以选画面比例；模型支持的话，还可以选清晰度和每次生成的张数。"],
+            bullets: f.modelNotes("image", true),
+          },
+          {
+            heading: "画布里怎么串节点",
+            paragraphs: [
+              "画布是一块用连线把节点串起来的工作台，适合要分几步完成的作品。文字和素材节点放你带来的内容；图片、视频、音频生成节点负责产出新内容；Agent 节点帮你策划分镜。",
+              "把文字节点或图片连到生成节点左侧的端口，它就成为这个节点的提示词或参考图。在节点的提示词里输入 @，可以引用画布上的素材。上一个节点的结果可以接着喂给下一个，比如先定一张角色图，用它生成三个场景，再把每个场景生成视频。",
+            ],
+            bullets: [
+              "右键空白处可以添加节点；从端口拖一根线到空白处，可以添加能接上的节点。",
+              "点击连线可以断开。",
+              "Agent 节点会按连接顺序把连进来的素材记作 @A、@B。策划不扣积分，生成分镜时才用积分。",
+              "工作流模板提供现成的画布：电商宣传片、三幕分镜短片、角色一致的系列图。",
+              "画布支持 10 MB 以内的 PNG、JPEG、WebP 图片，以及 25 MB 以内的 MP4、WebM、MOV 视频。",
+            ],
+          },
+          {
+            heading: "常见报错怎么办",
+            paragraphs: ["生成失败时，结果上会写明原因，冻结的积分会自动退回。常见的原因和处理办法："],
+            bullets: [
+              "不支持所选的画面比例：这个模型没有这种比例，换一个比例再试。",
+              "提示词或参考图没有通过内容安全审核：改一下提示词，或者换一张参考图。",
+              "生成超时：直接再提交一次。",
+              "模型服务繁忙：稍等一会儿再试，或者换一个模型。",
+              `图片传不上去：确认格式是 ${list(f.upload.types, true)}，并且不超过 ${f.upload.maxMb} MB。`,
+            ],
+          },
+        ],
+      };
     case "failed-generation-credits":
       return {
         question: "生成失败会退积分吗？",
@@ -521,6 +688,7 @@ function cap(value: string): string {
 }
 
 const RELATED: Record<HelpSlug, HelpSlug[]> = {
+  "creation-guide": ["available-models", "credits-per-video", "failed-generation-credits"],
   "failed-generation-credits": ["credits-per-video", "refund-policy", "credit-expiry"],
   "pay-as-you-go-credits": ["credit-expiry", "credits-per-video", "free-credits"],
   "free-credits": ["pay-as-you-go-credits", "credits-per-video", "available-models"],
@@ -530,7 +698,7 @@ const RELATED: Record<HelpSlug, HelpSlug[]> = {
   "cancel-subscription": ["refund-policy", "credit-expiry", "pay-as-you-go-credits"],
   "commercial-use": ["uploads-and-privacy", "available-models", "pay-as-you-go-credits"],
   "uploads-and-privacy": ["commercial-use", "cancel-subscription", "refund-policy"],
-  "available-models": ["credits-per-video", "concurrent-generations", "free-credits"],
+  "available-models": ["creation-guide", "credits-per-video", "concurrent-generations"],
   "concurrent-generations": ["available-models", "pay-as-you-go-credits", "credits-per-video"],
 };
 
@@ -542,9 +710,13 @@ const PAGES = {
   contact: { path: "/contact", en: "Contact", zh: "联系我们" },
   account: { path: "/account", en: "Account", zh: "账户" },
   generator: { path: "/text-to-video", en: "Text to video generator", zh: "文字生成视频" },
+  videoStudio: { path: "/ai/video", en: "AI video studio", zh: "AI 视频创作" },
+  imageStudio: { path: "/ai/image", en: "AI image studio", zh: "AI 图片创作" },
+  canvas: { path: "/creative-space", en: "Creative space and canvas", zh: "创作空间和画布" },
 } as const;
 
 const LINKS: Record<HelpSlug, (keyof typeof PAGES)[]> = {
+  "creation-guide": ["imageStudio", "videoStudio", "canvas"],
   "failed-generation-credits": ["generator", "contact"],
   "pay-as-you-go-credits": ["pricing"],
   "free-credits": ["generator", "pricing"],
