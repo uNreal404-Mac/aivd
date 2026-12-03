@@ -5,18 +5,16 @@
   // two databases: `pnpm db:migrate:prod`, then
   // `pnpm node scripts/seed-admin.mjs <username> --prod` for the first admin.
   //
-  // Values marked REPLACE_ still need the real production resources. While
-  // any remain, scripts/cf-build.mjs refuses to build with this file.
-  //
   // Secrets are not inherited from the preview worker: set every one again on
   // this worker with `wrangler secret put <NAME> --config wrangler.prod.jsonc`
   // (BETTER_AUTH_SECRET, SANDBASE_API_KEY, RECONCILE_SECRET, DEEPSEEK_API_KEY,
   // KIE_API_KEY, FAL_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY,
   // CALLBACK_HMAC_SECRET, INDEXNOW_KEY; for sign-in also GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM). Never commit them here.
+  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM; for payments the live
+  // STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET of the webhook endpoint
+  // https://aivd.ai/api/webhooks/stripe). Never commit them here.
   // RECONCILE_SECRET drives the 10-minute cron that refunds stuck generations
   // and resubmits queued ones; without it they stay stuck.
-  // Do NOT set STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET while payments are off.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aivd-prod",
   // custom-worker.ts wraps .open-next/worker.js and adds the cron below.
@@ -67,15 +65,15 @@
     "NEXT_PUBLIC_NOINDEX": "false",
     // Shown on the contact, about, pricing and help pages and in the
     // Organization structured data; built into the bundle, so it lives here.
-    "NEXT_PUBLIC_SUPPORT_EMAIL": "REPLACE_support_email",
-    // Decide before launch; kept off and in test mode until then.
-    "VIDEO_GENERATION_ENABLED": "false",
+    "NEXT_PUBLIC_SUPPORT_EMAIL": "support@aivd.ai",
+    // Generation and credit-pack sales are open at launch (decided 2026-12-03).
+    "VIDEO_GENERATION_ENABLED": "true",
     "DEFAULT_AI_PROVIDER": "sandbase",
     "NEXT_PUBLIC_BILLING_PROVIDER": "stripe",
-    // Payments stay off at launch (decided 2026-12-03): no checkout until live
-    // Stripe keys and a live webhook are ready. Do not set STRIPE_* secrets here yet.
-    "NEXT_PUBLIC_PAYMENTS_ENABLED": "false",
-    "STRIPE_LIVE_MODE": "false",
+    // Checkout only works once the live STRIPE_SECRET_KEY secret is set; until
+    // then isPaymentsConfigured() is false and buy buttons stay hidden.
+    "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
+    "STRIPE_LIVE_MODE": "true",
     "AI_CALLBACK_URL": "https://aivd.ai/api/v1/video/callback",
     "STORAGE_ENDPOINT": "https://3d16103f94443a1948212feedf4ddcc1.r2.cloudflarestorage.com",
     "STORAGE_REGION": "auto",
