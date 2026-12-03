@@ -7,6 +7,7 @@ import { getProductById } from "@/config/credits";
 import { getCurrentUser } from "@/lib/auth";
 import { isPaymentsConfigured } from "@/lib/payments";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import { firstMonthDiscount, hasPaidBefore } from "@/payment/offers";
 import {
   buildCheckoutSessionParams,
@@ -59,6 +60,9 @@ export const POST = async (req: NextRequest) => {
   const product = body.productId ? getProductById(body.productId) : undefined;
   if (!product) {
     return NextResponse.json({ error: "invalid_product" }, { status: 400 });
+  }
+  if (product.type === "subscription" && !subscriptionsEnabled(process.env)) {
+    return NextResponse.json({ error: "subscriptions_disabled" }, { status: 403 });
   }
 
   const origin = new URL(req.url).origin;

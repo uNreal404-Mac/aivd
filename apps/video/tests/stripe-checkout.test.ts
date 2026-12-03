@@ -308,7 +308,7 @@ describe("buildCheckoutSessionParams", () => {
       site: "aidv.ai",
     });
     expect(params.payment_intent_data?.statement_descriptor_suffix).toBe(
-      "AIDV"
+      "AIVD"
     );
   });
 });

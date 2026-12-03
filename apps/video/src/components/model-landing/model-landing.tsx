@@ -10,6 +10,7 @@ import { withPrompt } from "@/lib/home-showcase";
 import {
   kindLabel,
   landingFaqs,
+  landingHeadingSuffix,
   landingHighlights,
   landingHref,
   landingIntro,
@@ -144,9 +145,13 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             {model.live && model.badge ? <span className="ml-badge">{model.badge === "hot" ? (zh ? "热门" : "Hot") : zh ? "新" : "New"}</span> : null}
           </p>
           {/* The resolution tag sits beside the heading, not in it, so the
-              heading reads as the model's name alone ("Veo 3.1", not "Veo 3.1720p"). */}
+              heading reads "Veo 3.1 AI Video Generator", not "Veo 3.1720p".
+              The name stays large; the searched-for action is a smaller line. */}
           <div className="ml-title-row">
-            <h1 className="ml-title">{model.name}</h1>
+            <h1 className="ml-title">
+              {model.name}
+              <span className="ml-title-sub"> {landingHeadingSuffix(model, zh)}</span>
+            </h1>
             {highlights.find((item) => item.label.en === "Top resolution") ? (
               <span className="ml-title-tag">{highlights.find((item) => item.label.en === "Top resolution")?.big}</span>
             ) : null}

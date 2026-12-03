@@ -299,6 +299,21 @@ export function landingTitle(model: LandingModel, zh: boolean): string {
   return zh ? `${model.name} AI ${kind.zh}生成器` : `${model.name} AI ${kind.en} Generator`;
 }
 
+/**
+ * What the model page's H1 adds after the model's name: the action people
+ * search for with it ("Veo 3.1 AI Video Generator"). The H1 is fixed before
+ * the site goes to search engines; once a page ranks, it stays as it is.
+ */
+export function landingHeadingSuffix(model: LandingModel, zh: boolean): string {
+  const kind = kindLabel(model.kind);
+  return zh ? `AI ${kind.zh}生成器` : `AI ${kind.en} Generator`;
+}
+
+/** The model page's whole H1, as search engines read it. */
+export function landingHeading(model: LandingModel, zh: boolean): string {
+  return `${model.name} ${landingHeadingSuffix(model, zh)}`;
+}
+
 export function landingIntro(model: LandingModel, zh: boolean): string {
   const editorial = MODEL_EDITORIAL[model.slug];
   if (editorial) return zh ? editorial.intro.zh : editorial.intro.en;

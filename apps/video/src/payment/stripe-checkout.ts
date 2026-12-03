@@ -14,7 +14,7 @@ export const CHECKOUT_SITE_ID = "aidv.ai";
 export const CHECKOUT_DISPLAY_NAME = "aivd.ai";
 
 /** Statement descriptor suffix (card payments only, max 22 chars). */
-export const STATEMENT_DESCRIPTOR_SUFFIX = "AIDV";
+export const STATEMENT_DESCRIPTOR_SUFFIX = "AIVD";
 
 /**
  * Read the Stripe secret key from a (possibly injected) environment object.
