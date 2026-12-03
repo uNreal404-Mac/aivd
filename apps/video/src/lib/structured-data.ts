@@ -174,6 +174,13 @@ export function pricingGraph(locale: string, faqs: { q: string; a: string }[]): 
         dateModified: CONTENT_UPDATED.pricing,
         offers: pricingOffers(locale),
       },
+      breadcrumbList(
+        [
+          { name: siteConfig.name, path: "/" },
+          { name: isZh(locale) ? "定价" : "Pricing", path: "/pricing" },
+        ],
+        locale,
+      ),
       faqPage(faqs, locale),
     ],
   };

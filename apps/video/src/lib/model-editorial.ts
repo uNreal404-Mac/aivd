@@ -76,7 +76,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can Seedance 2.5 videos be used commercially?",
-          a: "Yes. Videos generated on aivd.ai are cleared for commercial use, and paid plans export without a watermark.",
+          a: "Yes. Videos generated on aivd.ai are cleared for commercial use, and anything made with purchased credits exports without a watermark.",
         },
       ],
       zh: [
@@ -160,7 +160,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Are Veo 3.1 outputs cleared for commercial use?",
-          a: "Yes. Everything you generate on aivd.ai can be used commercially, and paid plans export without a watermark.",
+          a: "Yes. Everything you generate on aivd.ai can be used commercially, and anything made with purchased credits exports without a watermark.",
         },
       ],
       zh: [
@@ -182,7 +182,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Veo 3.1 生成的视频可以商用吗？",
-          a: "可以，包含免费积分产出的视频均可商用，付费套餐导出无水印。",
+          a: "可以，包含免费积分产出的视频均可商用，用购买的积分导出无水印。",
         },
       ],
     },
@@ -328,7 +328,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Are Wan 3.0 clips safe for commercial projects?",
-          a: "Yes. Outputs generated on aivd.ai can be used commercially, and paid plans export without watermarks.",
+          a: "Yes. Outputs generated on aivd.ai can be used commercially, and anything made with purchased credits exports without a watermark.",
         },
       ],
       zh: [
@@ -492,7 +492,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I use Grok Imagine videos commercially?",
-          a: "Yes. Outputs generated on aivd.ai are cleared for commercial use, and paid plans export watermark-free.",
+          a: "Yes. Outputs generated on aivd.ai are cleared for commercial use, and anything made with purchased credits exports without a watermark.",
         },
         {
           q: "What if a generation fails?",
@@ -580,7 +580,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Are Nano Banana Pro images cleared for commercial use?",
-          a: "Yes. Images generated on aivd.ai can be used commercially, and paid plans export without watermarks.",
+          a: "Yes. Images generated on aivd.ai can be used commercially, and anything made with purchased credits exports without a watermark.",
         },
       ],
       zh: [
@@ -748,7 +748,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can Seedream 5.5 images be used commercially?",
-          a: "Yes. Outputs created on aivd.ai can be used commercially, and paid plans export without watermarks.",
+          a: "Yes. Outputs created on aivd.ai can be used commercially, and anything made with purchased credits exports without a watermark.",
         },
       ],
       zh: [
@@ -770,7 +770,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "生成的图片可以商用吗？",
-          a: "可以，全站生成作品均可商用，付费套餐导出无水印。",
+          a: "可以，全站生成作品均可商用，用购买的积分导出无水印。",
         },
       ],
     },
@@ -832,7 +832,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can HappyHorse 1.1 clips be used commercially?",
-          a: "Yes. Outputs generated on aivd.ai are cleared for commercial use, and paid plans export without watermarks.",
+          a: "Yes. Outputs generated on aivd.ai are cleared for commercial use, and anything made with purchased credits exports without a watermark.",
         },
       ],
       zh: [

@@ -134,8 +134,9 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
 
+  // zh-CN, the same code the hreflang links use.
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale === "zh" ? "zh-CN" : locale} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
