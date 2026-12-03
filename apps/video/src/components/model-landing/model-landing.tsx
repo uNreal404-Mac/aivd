@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import { ArrowRight, AudioLines, Check, ChevronDown, Clapperboard, Image as ImageIcon, Sparkles } from "lucide-react";
 
 import { WallCard } from "@/components/hf/wall-card";
@@ -52,6 +53,10 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
   const priceAnswer = landingPriceAnswer(model, zh, NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0);
   const highlights = landingHighlights(model);
   const media = landingMedia(model);
+  // The hero picture (a clip's poster, or the still) is the largest thing on
+  // the first screen: fetch it first.
+  const heroStill = model.kind === "audio" ? undefined : media.hero.video ? media.hero.poster : media.hero.src;
+  if (heroStill) preload(heroStill, { as: "image", fetchPriority: "high" });
   const faqs = landingFaqs(model, zh);
   const related = relatedModels(model);
   const comparisons = comparisonsFor(model.slug);
@@ -132,7 +137,7 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
           ) : media.hero.video ? (
             // Fills the first screen: with reduced motion it plays from the
             // play button only, since hover would amount to autoplay.
-            <InViewVideo src={media.hero.src} poster={media.hero.poster} threshold={0.2} hoverPlay={false} />
+            <InViewVideo src={media.hero.src} poster={media.hero.poster} threshold={0.2} hoverPlay={false} deferAutoplay />
           ) : (
             <img src={media.hero.src} alt="" />
           )}
