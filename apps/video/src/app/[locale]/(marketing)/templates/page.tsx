@@ -30,7 +30,7 @@ function templatesSeoContent(zh: boolean): SectionSeoContent {
           },
           {
             q: "新注册的免费积分够试几个模板？",
-            a: "新账号赠送 75 免费积分（7 天有效），足够在起步档位体验 Veo 3.1、Wan 3.0 或 Grok Imagine 的真实成片效果。",
+            a: "新账号赠送 75 免费积分（7 天有效），足够在起步档位体验 Wan 3.0、MiniMax H3 或 Grok Imagine 的真实成片效果。",
           },
         ],
         links: [
@@ -64,7 +64,7 @@ function templatesSeoContent(zh: boolean): SectionSeoContent {
           },
           {
             q: "Can I try templates with the free sign-up credits?",
-            a: "Yes. New accounts get 75 free credits (valid 7 days, no card required), enough to test real clips on Veo 3.1, Wan 3.0 or Grok Imagine.",
+            a: "Yes. New accounts get 75 free credits (valid 7 days, no card required), enough to test real clips on Wan 3.0, MiniMax H3 or Grok Imagine.",
           },
         ],
         links: [

@@ -46,7 +46,7 @@ describe("model landing pages", () => {
     const kling = landingHighlights(getLandingModel("kling-4-0")!);
     expect(kling.find((item) => item.label.en === "Longest clip")?.big).toBe("30");
     expect(kling.find((item) => item.label.en === "Top resolution")?.big).toBe("1080p");
-    expect(kling.find((item) => item.label.en === "Reference images")?.big).toBe("4");
+    expect(kling.find((item) => item.label.en === "Reference images")?.big).toBe("10");
     const kimg = landingHighlights(getLandingModel("kling-image-4-0")!);
     expect(kimg.find((item) => item.label.en === "Top resolution")?.big).toBe("8K");
     for (const model of LANDING_MODELS.filter((item) => item.live)) {

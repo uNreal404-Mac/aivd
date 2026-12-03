@@ -1,0 +1,47 @@
+# Keeps the Feishu 多维表格 「aivd 实时数据」 up to date: 每日数据 (today refreshed every
+# run), 用户, 生成记录. The 动态流水 sheet is written by every Feishu card as it posts.
+# Woken every 10 minutes by "Feishu heartbeat"; the cron is only a backstop.
+#
+# Secrets: FEISHU_APP_ID, FEISHU_APP_SECRET (Feishu self-built app with 多维表格 permission,
+# added to the table as a 文档应用), FEISHU_BITABLE_URL (the table's …/base/… link),
+# CLOUDFLARE_D1_API_TOKEN (or CLOUDFLARE_API_TOKEN) with D1 Read, CLOUDFLARE_ACCOUNT_ID.
+# Without them the job does nothing and succeeds.
+# Only reads D1; never deploys or changes the site.
+name: Feishu table sync
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feishu-table-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync site data to the Feishu table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KIE_D1_DATABASE_ID: ${{ secrets.KIE_D1_DATABASE_ID }}
+        run: node scripts/feishu-table-sync.mjs

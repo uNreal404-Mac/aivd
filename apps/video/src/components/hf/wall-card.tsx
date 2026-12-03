@@ -16,6 +16,7 @@ export function WallCard({
   media,
   href,
   prompt,
+  label,
   cta,
   ratio,
   position,
@@ -25,6 +26,8 @@ export function WallCard({
   media: ShowMedia;
   href: string;
   prompt?: string;
+  /** Describes the media when there is no prompt text to use (example clips). */
+  label?: string;
   cta: string;
   ratio: string;
   position: number;
@@ -50,9 +53,11 @@ export function WallCard({
             src={media.src}
             poster={media.poster}
             playback="hover"
+            label={label ?? prompt}
           />
         ) : (
-          <img src={media.src} alt="" loading="lazy" />
+          // The prompt describes the picture, so it doubles as its alt text.
+          <img src={media.src} alt={label ?? prompt ?? ""} loading="lazy" />
         )}
         <span className="wc-sheen" aria-hidden="true" />
         {media.video ? (

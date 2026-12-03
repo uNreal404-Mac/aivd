@@ -101,6 +101,11 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
                 ? "同一个积分余额按需切换，失败自动退回：无需为两个模型分别开通月付订阅，支持 US$4.9 起一次性积分包（365 天有效），任意一次上游失败都会自动退回所占积分。"
                 : "One shared wallet with automatic refunds: you do not need two separate subscriptions — pay-as-you-go packs start at US$4.9 (365-day validity) and any failed run refunds automatically."}
             </li>
+            <li>
+              {zh
+                ? "从 3 个实战维度做最终取舍：重点看主体脸部与商品细节是否稳定、镜头运动是否顺滑自然，以及声音与画面节奏是否合拍；确认胜出模型后再批量生成商业交付版本，付费方案均支持无水印导出。"
+                : "Judge the two clips on three practical checks: subject stability, camera motion smoothness, and audio-visual timing — then scale up to full commercial watermark-free exports on the winning model."}
+            </li>
           </ul>
         </section>
 

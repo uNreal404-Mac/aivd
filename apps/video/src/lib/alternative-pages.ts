@@ -146,13 +146,13 @@ const COMPETITORS: readonly CompetitorConfig[] = [
         "You still want Kling 4.0 and Kling 4.0 Flash (including multi-image reference consistency), PLUS Veo 3.1, Seedance 2.5, Wan 3.0 and MiniMax H3 under one roof.",
         "You need native synchronized sound with video — which you can run on Veo 3.1 or Seedance 2.5 without paying for a second subscription.",
         "You want flexible one-time credit packs valid for 365 days instead of paying monthly during quiet weeks.",
-        "You want AI image generation (Nano Banana Pro, Seedream 5.5, Midjourney V8.1) and ElevenLabs / Suno audio in the same credit wallet.",
+        "You want AI image generation (Nano Banana Pro, Seedream 5.5, Midjourney V8.1) and ElevenLabs / Gemini TTS voiceovers in the same credit wallet.",
       ],
       zh: [
         "你既想继续用 Kling 4.0 和 Kling 4.0 Flash（含多参考图一致性），又想用同一个余额调用 Veo 3.1、Seedance 2.5、Wan 3.0 和 MiniMax H3。",
         "你需要画面和声音同步生成的视频，可以在同一账号直接切到 Veo 3.1 或 Seedance 2.5，不用再开第二份订阅。",
         "你希望项目淡季不交月费，改用 365 天有效的一次性积分包按需消耗。",
-        "你想在同一个积分钱包里顺手完成图片生成（Nano Banana Pro、Seedream 5.5 等）和 ElevenLabs/Suno 配音配乐。",
+        "你想在同一个积分钱包里顺手完成图片生成（Nano Banana Pro、Seedream 5.5 等）和 ElevenLabs / Gemini TTS 语音配音。",
       ],
     },
     comparisonNotes: {

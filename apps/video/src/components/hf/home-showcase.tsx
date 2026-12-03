@@ -29,6 +29,7 @@ import {
   MEDIA,
   MODEL_GALLERIES,
   PRODUCT_TILES,
+  EXAMPLE_LABELS,
   SAMPLE_PROMPTS,
   withExamplePrompt,
   withPrompt,
@@ -100,11 +101,16 @@ function mediaColumns<T extends { media: ShowMedia }>(items: readonly T[], count
   return columns;
 }
 
-function Media({ media, className, eager }: { media: ShowMedia; className?: string; eager?: boolean }) {
+/** Links that fill a prompt into a studio are not pages for search engines (same rule as WallCard). */
+function exampleRel(path: string): "nofollow" | undefined {
+  return path.includes("prompt=") || path.includes("sample=") ? "nofollow" : undefined;
+}
+
+function Media({ media, className, eager, label }: { media: ShowMedia; className?: string; eager?: boolean; label?: string }) {
   return media.video ? (
-    <InViewVideo className={className} src={media.src} poster={media.poster} documentGallery />
+    <InViewVideo className={className} src={media.src} poster={media.poster} documentGallery label={label} />
   ) : (
-    <img className={className} src={media.src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" />
+    <img className={className} src={media.src} alt={label ?? ""} loading={eager ? "eager" : "lazy"} decoding="async" />
   );
 }
 
@@ -113,7 +119,7 @@ function SlideContent({ slide, eager, t }: { slide: (typeof FEATURE_SLIDES)[numb
   return (
     <>
       <span className="hs-slide-media">
-        <Media media={slide.media} eager={eager} />
+        <Media media={slide.media} eager={eager} label={t((slide.media.promptId ? EXAMPLE_LABELS[slide.media.promptId] : undefined) ?? SAMPLE_PROMPTS[slide.media.src] ?? slide.title)} />
       </span>
       <span className="hs-slide-caption">
         <span className={slide.accent ? "hs-slide-title hs-accent" : "hs-slide-title"}>{t(slide.title)}</span>
@@ -157,12 +163,12 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
             {FEATURE_SLIDES.map((slide, index) =>
               slide.media.video ? (
                 <div key={slide.href} className="hs-slide" style={{ "--hs-media-ratio": slide.media.aspectRatio } as CSSProperties} data-video-scope>
-                  <Link href={href(slide.href)} className="hs-slide-link">
+                  <Link href={href(slide.href)} rel={exampleRel(slide.href)} className="hs-slide-link">
                     <SlideContent slide={slide} eager={index === 0} t={t} />
                   </Link>
                 </div>
               ) : (
-                <Link key={slide.href} href={href(slide.href)} className="hs-slide" style={{ "--hs-media-ratio": slide.media.aspectRatio } as CSSProperties}>
+                <Link key={slide.href} href={href(slide.href)} rel={exampleRel(slide.href)} className="hs-slide" style={{ "--hs-media-ratio": slide.media.aspectRatio } as CSSProperties}>
                   <SlideContent slide={slide} eager={index === 0} t={t} />
                 </Link>
               ),
@@ -219,6 +225,7 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
                       media={item.media}
                       href={localizedHref(lang, target)}
                       prompt={promptText}
+                      label={item.promptId && EXAMPLE_LABELS[item.promptId] ? t(EXAMPLE_LABELS[item.promptId]) : undefined}
                       cta={zh ? "做同款" : "Recreate"}
                       ratio={String(item.media.aspectRatio ?? 1)}
                       position={index}
@@ -378,9 +385,10 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
                 <Link
                   key={skill.id}
                   href={href(`/creative-space/canvas?prompt=${encodeURIComponent(zh ? skill.brief.zh : skill.brief.en)}`)}
+                  rel="nofollow"
                   className="hs-spot-quad-item"
                 >
-                  <img src={skill.image} alt="" loading="lazy" />
+                  <img src={skill.image} alt={zh ? skill.brief.zh : skill.brief.en} loading="lazy" />
                   <span className="hs-spot-quad-shade" aria-hidden="true" />
                   <span className="hs-spot-quad-label">{zh ? skill.title.zh : skill.title.en}</span>
                 </Link>

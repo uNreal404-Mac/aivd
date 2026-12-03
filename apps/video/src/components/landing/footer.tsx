@@ -25,16 +25,17 @@ export function LandingFooter() {
         {
           title: zh ? "创作" : "Create",
           links: [
-            { title: zh ? "AI 视频" : "AI Video", href: "/ai/video" },
-            { title: zh ? "AI 视频生成器" : "AI Video Generator", href: "/video" },
+            // "AI video generator" is the homepage's term, so /video is linked by
+            // its own term. The studio (/ai/video) is left out: its canonical is
+            // /text-to-video, which is listed next.
+            { title: zh ? "AI 视频制作" : "AI Video Maker", href: "/video" },
             { title: zh ? "AI 文生视频" : "AI Text to Video", href: "/text-to-video" },
             { title: zh ? "AI 图生视频" : "AI Image to Video", href: "/image-to-video" },
             { title: zh ? "参考生视频" : "Reference to Video", href: "/reference-to-video" },
             { title: zh ? "AI 视频特效" : "AI Video Effects", href: "/effects" },
             { title: zh ? "AI 图像" : "AI Image", href: "/ai/image" },
             { title: zh ? "AI 图片生成器" : "AI Image Generator", href: "/image" },
-            { title: zh ? "AI 配音" : "AI Voiceover", href: "/audio?voiceMode=voiceover" },
-            { title: zh ? "AI 音乐与音效" : "AI Music & Sound", href: "/audio?voiceMode=music" },
+            { title: zh ? "AI 配音与语音" : "AI Text to Speech", href: "/audio" },
           ],
         },
       ],
@@ -83,8 +84,9 @@ export function LandingFooter() {
           title: zh ? "音频模型" : "Audio models",
           links: [
             { title: "Eleven v3", href: "/models/eleven-v3" },
+            { title: "Eleven Multilingual v2", href: "/models/eleven-multilingual-v2" },
+            { title: "Eleven Turbo 2.5", href: "/models/eleven-turbo-2-5" },
             { title: "Gemini 3.8 TTS", href: "/models/gemini-3-8-flash-tts" },
-            { title: "Suno V6", href: "/models/suno-v6" },
           ],
         },
       ],
