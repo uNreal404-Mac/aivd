@@ -5,6 +5,7 @@ import { db, mediaAssets } from "@/db";
 import { requireAuth } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/error";
 import { handleApiError, apiSuccess } from "@/lib/api/response";
+import { assertUploadAllowed } from "@/lib/upload-guard";
 import {
   SIGNED_URL_DEFAULT_TTL,
   getStorage,
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     if (!isStorageConfigured()) {
       throw new ApiError("Storage not configured", 503);
     }
+    await assertUploadAllowed(user);
 
     const formData = await request.formData();
     const file = formData.get("file");

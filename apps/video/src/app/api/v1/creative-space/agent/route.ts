@@ -15,6 +15,7 @@ import {
   type CreativeAgentAsset,
 } from "@/lib/creative-space/agent";
 import { createRateLimiter } from "@/lib/rate-limit";
+import { assertGenerationOpen } from "@/lib/upload-guard";
 
 const MAX_VISUALS = 8;
 const MAX_VISUAL_SIZE = 10 * 1024 * 1024;
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireAuth(request);
     assertMediaAccount(request, user.id);
+    assertGenerationOpen(user);
     const rateLimit = agentLimiter.check(user.id);
     if (!rateLimit.allowed) {
       throw new ApiError("Too many Agent requests. Please wait a moment.", 429, {
