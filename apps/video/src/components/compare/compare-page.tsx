@@ -65,7 +65,10 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
                 : "“Cost in US$” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. The generate button shows the exact cost."
               : zh
                 ? "“约合美元”按各积分包的积分单价换算，从最大的积分包到最小的积分包。实际积分以生成按钮上显示的为准。"
-                : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. The generate button shows the exact cost."}
+                : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. The generate button shows the exact cost."}{" "}
+            {zh
+              ? "我们如何对比：参数与积分全部直读站内实时配置（核验日期见文首），不含任何第三方联盟推广链接。"
+              : "How we compare: every spec and credit figure reads live from our generator and billing config (verified on the date above), with zero affiliate links."}
           </p>
         </section>
 

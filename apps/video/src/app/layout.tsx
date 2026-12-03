@@ -22,6 +22,7 @@ import { ModalProvider } from "@/components/modal-provider";
 import { TailwindIndicator } from "@/components/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PlausibleAnalytics } from "@/components/plausible-provider";
+import { GoogleAnalytics } from "@/components/google-analytics";
 import { AttributionCapture } from "@/components/attribution-capture";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { RouteProgress } from "@/components/route-progress";
@@ -163,6 +164,7 @@ export default async function RootLayout({
           <NextIntlClientProvider messages={messages}>
             <QueryProvider>
               <PlausibleAnalytics />
+              <GoogleAnalytics />
               <AttributionCapture />
               <AnalyticsTracker />
               <RouteProgress />
