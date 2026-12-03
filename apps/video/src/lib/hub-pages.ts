@@ -9,6 +9,7 @@ import type { HubDoc } from "@/components/hubs/hub-page";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { comparePage, compareSlugs } from "@/lib/compare-pages";
+import { PLATFORM_COMPARE_SLUGS, platformComparePage } from "@/lib/platform-compare";
 import { LANDING_MODELS, landingHref, landingPriceRows, landingSpecs } from "@/lib/model-landing";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
@@ -185,6 +186,22 @@ export function compareHubDoc(zh: boolean): HubDoc {
             ],
           };
         }),
+      },
+      {
+        id: "hub-platforms",
+        heading: zh ? "AI 视频平台对比" : "AI video platform comparisons",
+        columns: zh ? ["对比", "入门价", "积分结转"] : ["Comparison", "Entry price", "Unused credits"],
+        rows: PLATFORM_COMPARE_SLUGS.map((slug) => platformComparePage(slug, zh))
+          .filter((page): page is NonNullable<typeof page> => Boolean(page))
+          .map((page) => {
+            const entry = page.rows[2];
+            const unused = page.rows[5];
+            return {
+              label: page.h1,
+              href: `/compare/${page.slug}`,
+              cells: [`${page.columns[1]}: ${entry.cells[0]} · ${page.columns[2]}: ${entry.cells[1]}`, `${page.columns[1]}: ${unused.cells[0]} · ${page.columns[2]}: ${unused.cells[1]}`],
+            };
+          }),
       },
     ],
     guideHeading: zh ? "选模型时的 5 条实战判断标准" : "Four practical rules for choosing a video model",
