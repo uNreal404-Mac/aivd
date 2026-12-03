@@ -163,6 +163,14 @@ describe("getUsableStripeKey", () => {
     ).toEqual({ ok: true, key: "sk_live_x", mode: "live" });
   });
 
+  it("refuses a test key when live mode is enabled", () => {
+    for (const key of ["sk_test_x", "rk_test_x"]) {
+      expect(
+        getUsableStripeKey({ STRIPE_SECRET_KEY: key, STRIPE_LIVE_MODE: "true" })
+      ).toEqual({ ok: false, error: "invalid_key" });
+    }
+  });
+
   it("trims the resolved key", () => {
     expect(
       getUsableStripeKey({ STRIPE_SECRET_KEY: "  sk_test_x  " })
