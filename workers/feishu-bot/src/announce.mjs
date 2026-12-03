@@ -77,7 +77,9 @@ export function buildAnnouncementCard(issue, config = botConfig) {
 export async function listAnnouncementIssues({ token, fetchImpl = fetch, config = botConfig } = {}) {
   const { owner, repo, label } = config.announce;
   const url = `${config.github.apiBase}/repos/${owner}/${repo}/issues?state=open&labels=${encodeURIComponent(label)}&sort=created&direction=desc&per_page=30`;
-  const response = await fetchImpl(url, { headers: githubHeaders(token, config) });
+  let response = await fetchImpl(url, { headers: githubHeaders(token, config) });
+  // The repo is public: an expired or revoked token must not stop announcements, so read without it.
+  if (response.status === 401 && token) response = await fetchImpl(url, { headers: githubHeaders("", config) });
   if (!response.ok) throw new Error(`GitHub issue list failed (${response.status})`);
   const issues = await response.json();
   const authors = config.announce.authors.map((name) => name.toLowerCase());

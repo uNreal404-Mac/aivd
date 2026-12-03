@@ -53,3 +53,19 @@ test("does nothing without a chat id", async () => {
   assert.equal(result.skipped, "no announce chat configured");
   assert.equal(calls.length, 0);
 });
+
+test("an expired GitHub token falls back to reading the public repo without it", async () => {
+  const calls = [];
+  const base = fakeFetch([issue(7)], calls);
+  const fetchImpl = async (url, init = {}) => {
+    if (String(url).includes("/issues?") && init.headers?.Authorization) {
+      calls.push({ url: String(url), init });
+      return { ok: false, status: 401, json: async () => ({}) };
+    }
+    if (init.method === "PATCH") return { ok: false, status: 401, json: async () => ({}) };
+    return base(url, init);
+  };
+  const env = { ANNOUNCE_CHAT_IDS: "oc_a", FEISHU_APP_ID: "id", FEISHU_APP_SECRET: "s", GITHUB_TOKEN: "expired" };
+  const result = await postPendingAnnouncements({ kv: memoryKv(), env, fetchImpl });
+  assert.deepEqual(result.sent, [7]);
+});
