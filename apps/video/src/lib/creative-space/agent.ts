@@ -115,7 +115,9 @@ Safety decisions: block sexual content involving or possibly involving minors, e
 If decision is review or block, return an empty generationPrompt and empty steps.
 If allowed and in scope, understand @asset references and help with the requested creation or site question. For a creation request, create a concise ordered storyboard and one production-ready generation prompt using only the visible, safe aspects of supplied assets. For a site help question, answer it without inventing unsupported site details and leave generationPrompt and steps empty. Do not invent private data or identify real people. Each step must reference an existing asset label.`,
     content,
-    maxTokens: 1600,
+    // Reply, storyboard steps and a full generation prompt: 1600 was cut
+    // off mid-JSON for longer briefs with a reference image.
+    maxTokens: 4000,
     signal,
   });
   const parsed = agentSchema.parse(raw);
