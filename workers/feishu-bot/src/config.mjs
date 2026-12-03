@@ -21,6 +21,15 @@ export const botConfig = {
     requestLabel: "feishu-request",
     userAgent: "dreamutopia-feishu-bot",
   },
+  // Group announcements: open issues with this label in this repo become Feishu cards.
+  // Chats come from ANNOUNCE_CHAT_IDS (falls back to allowedChatIds / ALLOWED_CHAT_IDS).
+  announce: {
+    owner: "uNreal404-Mac",
+    repo: "aivd",
+    label: "feishu-announce",
+    authors: ["CharlesHarry7", "uNreal404-Mac"],
+    footer: "aivd.ai 项目同步 · 机器人自动发送",
+  },
   progress: {
     commentLimit: 5,
     cacheTtlSeconds: 300,

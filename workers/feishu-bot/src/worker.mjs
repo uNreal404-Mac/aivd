@@ -1,3 +1,4 @@
+import { postPendingAnnouncements } from "./announce.mjs";
 import { ACK_TTL_SECONDS, ackKey, ackTextFor } from "./ack.mjs";
 import {
   AUTO_EVENT_TTL_SECONDS,
@@ -572,6 +573,16 @@ export default {
         );
       } catch (error) {
         console.log(`[feishu-forward-cron] run failed error=${error?.message ?? error}`);
+      }
+      // Group announcements: labelled issues that were not posted yet (see src/announce.mjs).
+      try {
+        const result = await postPendingAnnouncements({ env, kv: env.BOT_KV, fetchImpl: globalThis.fetch });
+        console.log(
+          `[feishu-announce-cron] sent=${result.sent.length} failed=${result.failed.length}`
+          + (result.skipped ? ` skipped=${result.skipped}` : ""),
+        );
+      } catch (error) {
+        console.log(`[feishu-announce-cron] run failed error=${error?.message ?? error}`);
       }
     })();
     if (typeof ctx?.waitUntil === "function") ctx.waitUntil(work);

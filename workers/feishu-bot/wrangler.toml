@@ -27,6 +27,7 @@ keep_vars = true
 binding = "BOT_KV"
 id = "8f0f016240cb488e979429918bf8795b"
 
-# Every 10 minutes, retry forward emails that failed all in-flight attempts (see README).
+# Every 10 minutes: retry forward emails that failed all in-flight attempts, and post
+# group announcements from labelled issues (see README).
 [triggers]
 crons = ["*/10 * * * *"]
