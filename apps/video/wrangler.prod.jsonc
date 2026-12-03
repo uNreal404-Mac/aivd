@@ -41,13 +41,13 @@
     {
       "binding": "DB",
       "database_name": "aivd-prod",
-      "database_id": "REPLACE_production_d1_id",
+      "database_id": "20786ecb-8ecb-482a-bd2b-e8f95131ecd9",
       "migrations_dir": "src/db/migrations"
     },
     {
       "binding": "ADMIN_DB",
       "database_name": "aivd-admin-prod",
-      "database_id": "REPLACE_production_admin_d1_id",
+      "database_id": "19d1c655-35d5-4392-953d-a44deb4752eb",
       "migrations_dir": "src/db/admin-migrations"
     }
   ],
