@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import { ArrowRight, AudioLines, Check, ChevronDown, Clapperboard, Image as ImageIcon, Sparkles } from "lucide-react";
 
 import { WallCard } from "@/components/hf/wall-card";
@@ -31,6 +32,7 @@ import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import { siteConfig } from "@/config/site";
 import { comparisonsFor } from "@/lib/compare-pages";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { giftVideoUnit } from "@/lib/pricing-offers";
 import { getLocaleUrl } from "@/lib/seo";
 import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers } from "@/lib/structured-data";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -52,6 +54,10 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
   const priceAnswer = landingPriceAnswer(model, zh, NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0);
   const highlights = landingHighlights(model);
   const media = landingMedia(model);
+  // The hero picture (a clip's poster, or the still) is the largest thing on
+  // the first screen: fetch it first.
+  const heroStill = model.kind === "audio" ? undefined : media.hero.video ? media.hero.poster : media.hero.src;
+  if (heroStill) preload(heroStill, { as: "image", fetchPriority: "high" });
   const faqs = landingFaqs(model, zh);
   const related = relatedModels(model);
   const comparisons = comparisonsFor(model.slug);
@@ -132,7 +138,7 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
           ) : media.hero.video ? (
             // Fills the first screen: with reduced motion it plays from the
             // play button only, since hover would amount to autoplay.
-            <InViewVideo src={media.hero.src} poster={media.hero.poster} threshold={0.2} hoverPlay={false} />
+            <InViewVideo src={media.hero.src} poster={media.hero.poster} threshold={0.2} hoverPlay={false} deferAutoplay />
           ) : (
             <img src={media.hero.src} alt="" />
           )}
@@ -402,7 +408,11 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
         <section className="ml-cta">
           <Sparkles aria-hidden="true" />
           <h2 className="ml-cta-title">{zh ? `现在就用 ${target.name} 试一次` : `Try ${target.name} now`}</h2>
-          <p>{zh ? "新用户注册即送积分，可以免费生成第一条作品。" : "New accounts get free credits for a first creation."}</p>
+          <p>
+            {model.kind === "video" && !giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+              ? zh ? `新用户注册即送 ${NEW_USER_GIFT.credits} 积分，可以先免费试图片生成；视频需要购买积分。` : `New accounts get ${NEW_USER_GIFT.credits} free credits to try image generation; videos need purchased credits.`
+              : zh ? "新用户注册即送积分，可以免费生成第一条作品。" : "New accounts get free credits for a first creation."}
+          </p>
           <Link href={href(studioHref(target))} className="ml-cta-btn">
             {zh ? "打开生成器" : "Open the generator"}
             <ArrowRight aria-hidden="true" />

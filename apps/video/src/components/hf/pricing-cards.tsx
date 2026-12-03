@@ -111,7 +111,8 @@ export function PlanCards({
 
             <p className="pc-price">
               <strong>{usd(price)}</strong>
-              <span>{zh ? "/月" : "/mo"}</span>
+              {/* Say when the monthly figure is the yearly price spread out. */}
+              <span>{period === "year" ? (zh ? "/月（年付折合）" : "/mo, billed yearly") : zh ? "/月" : "/mo"}</span>
             </p>
             <p className="pc-note">{note}</p>
 

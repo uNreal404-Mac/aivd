@@ -68,9 +68,10 @@ function TemplateRow({ lang, onUse }: { lang: string; onUse: (template: HomeTemp
       </Link>
       <div className="sp-row-track">
         <div id="section-template-row" className="sp-row-scroll">
-          {HOME_TEMPLATES.map((item) => (
+          {HOME_TEMPLATES.map((item, index) => (
             <button key={item.id} type="button" className="sp-row-card" onClick={() => onUse(item)} title={zh ? item.prompt.zh : item.prompt.en}>
-              <img src={item.image} alt="" loading="lazy" />
+              {/* The first cards are on the first screen (the largest picture there): load them at once. */}
+              <img src={item.image} alt="" loading={index < 4 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : undefined} decoding="async" />
               <span>{zh ? item.title.zh : item.title.en}</span>
             </button>
           ))}

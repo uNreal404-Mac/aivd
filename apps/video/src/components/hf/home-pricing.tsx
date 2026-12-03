@@ -162,6 +162,7 @@ export function HomePricing({
         pctOff: (n: number) => `省 ${n}%`,
         firstMonthBadge: `首月省 ${FIRST_MONTH_OFFER.percentOff}%`,
         perMonth: "/月",
+        perMonthYearly: "/月（年付折合）",
         billedYearly: (price: string) => `年付 ${price}`,
         billedMonthly: "按月计费",
         saveStripYearly: (amount: string, months: number) => `相比月付立省 ${amount}（相当于送 ${months} 个月）`,
@@ -190,7 +191,7 @@ export function HomePricing({
           "账户页随时一键取消",
           `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分`,
         ],
-        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试用`,
+        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试试`,
         packsKicker: "PAY AS YOU GO · 无需订阅",
         packsTitle: "按次购买积分包",
         packsNote: (years: number, others: number) =>
@@ -258,6 +259,7 @@ export function HomePricing({
         pctOff: (n: number) => `${n}% OFF`,
         firstMonthBadge: `${FIRST_MONTH_OFFER.percentOff}% OFF 1ST MO`,
         perMonth: "/mo",
+        perMonthYearly: "/mo, billed yearly",
         billedYearly: (price: string) => `${price}/yr`,
         billedMonthly: "Billed monthly",
         saveStripYearly: (amount: string, months: number) => `Save ${amount} vs. monthly (~${months} months free)`,
@@ -556,7 +558,7 @@ export function HomePricing({
                       <span className="hp-th-name">{copy.ctaNames[plan.tier]}</span>
                       <span className="hp-th-price">
                         {usd(period === "year" ? plan.yearlyPerMonthUsd : plan.monthlyPriceUsd)}
-                        {copy.perMonth}
+                        {period === "year" ? copy.perMonthYearly : copy.perMonth}
                       </span>
                     </th>
                   ))}

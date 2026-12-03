@@ -20,6 +20,7 @@ import {
 
 import { GallerySection } from "@/components/gallery/gallery-section";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { giftVideoUnit } from "@/lib/pricing-offers";
 import { CREATIVE_SKILLS } from "@/lib/creative-skills";
 import { localizedHref } from "@/lib/du-home";
 import {
@@ -268,7 +269,9 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
               <span className="hs-welcome-kicker">{zh ? "新用户礼遇" : "WELCOME GIFT"}</span>
               <span className="hs-welcome-num">+{NEW_USER_GIFT.credits}</span>
               <span className="hs-welcome-title">{zh ? `注册即送 ${NEW_USER_GIFT.credits} 积分` : `${NEW_USER_GIFT.credits} free credits`}</span>
-              <span className="hs-welcome-body">{zh ? "可免费体验第一条 1080P 有声视频" : "Generate your first 1080p audio clip free"}</span>
+              <span className="hs-welcome-body">{giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+                  ? zh ? "可免费体验第一条有声视频" : "Generate your first clip with sound free"
+                  : zh ? "先免费试试图片生成" : "Try image generation free"}</span>
               <span className="hs-welcome-cta">
                 {zh ? "免费开始" : "Start free"}
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -342,7 +345,7 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
                 </figure>
               </div>
               <span className="hs-spot-prompt-pill">
-                <span className="hs-accent">@画布</span> {zh ? "将这两张参考图合成为 8 秒电影运镜视频" : "Blend these references into an 8s cinema shot"}
+                <span className="hs-accent">{zh ? "@画布" : "@Canvas"}</span> {zh ? "将这两张参考图合成为 8 秒电影运镜视频" : "Blend these references into an 8s cinema shot"}
               </span>
             </div>
           </div>

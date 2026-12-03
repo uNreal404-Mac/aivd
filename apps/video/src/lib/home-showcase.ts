@@ -2,6 +2,7 @@
 // own samples; swap them for real generations as the gallery grows.
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { navModelHref } from "@/lib/nav-models";
+import { giftVideoUnit } from "@/lib/pricing-offers";
 import featurePrompts from "@/lib/home-feature-prompts.json";
 
 export type Bi = { zh: string; en: string };
@@ -14,7 +15,7 @@ export const MEDIA = {
   marina: V("hero-marina-loop", "/home/hero-marina-poster.webp", undefined, 2),
   // Silent first six seconds of example_videos/日本.mp4 for the homepage card.
   japan: V("example-japan-6s", "/home/example-japan-6s-poster.webp", "japan"),
-  showcase2: V("hero-showcase-02"),
+  showcase2: V("hero-showcase-02", "/home/hero-showcase-02-poster.webp"),
   // Silent first seven seconds of example_videos/鲸鱼折纸.mp4 for the carousel.
   whaleOrigami: V("example-whale-origami-7s", "/home/example-whale-origami-7s-poster.webp", "whale"),
   // Silent 22–29s cut of example_videos/炸鸡.mp4 for the carousel.
@@ -24,7 +25,7 @@ export const MEDIA = {
   dragon: V("example-dragon-full", "/home/example-dragon-full-poster.webp", "dragon", 9 / 16),
   dress: V("example-dress-10-20", "/home/example-dress-10-20-poster.webp", "dress", 9 / 16),
   samuraiCat: V("example-samurai-cat-7s", "/home/example-samurai-cat-7s-poster.webp", "samuraiCat"),
-  showcase3: V("hero-showcase-03"),
+  showcase3: V("hero-showcase-03", "/home/hero-showcase-03-poster.webp"),
   boyDog: S("boy-and-dog"),
   autumn: S("autumn-walk"),
   rain: S("rain-couple"),
@@ -58,7 +59,10 @@ export const FEATURE_SLIDES: {
       zh: `新用户注册即送 ${NEW_USER_GIFT.credits} 积分`,
       en: `${NEW_USER_GIFT.credits} free credits for new accounts`,
     },
-    body: { zh: "免费生成你的第一条视频", en: "Make your first video free" },
+    // Only promise a free video when the gift pays for one.
+    body: giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+      ? { zh: "免费生成你的第一条视频", en: "Make your first video free" }
+      : { zh: "先免费试试图片生成", en: "Try image generation free" },
     href: "/pricing",
     accent: true,
   },
