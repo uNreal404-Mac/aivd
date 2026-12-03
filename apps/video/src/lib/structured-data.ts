@@ -8,6 +8,7 @@ import { i18n, localeConfig } from "@/config/i18n-config";
 import { NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { SUPPORT_EMAIL, siteConfig } from "@/config/site";
 import { packOffers } from "@/lib/pricing-offers";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import { getLocaleUrl } from "@/lib/seo";
 
 type Json = Record<string, unknown>;
@@ -119,7 +120,7 @@ export function pricingOffers(locale: string): Json[] {
   }
 
   for (const plan of SUBSCRIPTION_PRODUCTS) {
-    if (!plan.enabled) continue;
+    if (!plan.enabled || !subscriptionsEnabled()) continue;
     const label = planLabel(plan.name);
     const yearly = plan.period === "year";
     offers.push({

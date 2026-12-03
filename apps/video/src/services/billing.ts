@@ -1,5 +1,6 @@
 import { customers, db } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import { stripe } from "@/payment";
 import { pricingData } from "@/payment/subscriptions";
 import { eq } from "drizzle-orm";
@@ -27,6 +28,8 @@ export type UserSubscriptionPlan = {
 };
 
 export async function createStripeSession(userId: string, planId: string) {
+  // This legacy path only starts subscriptions (or the billing portal).
+  if (!subscriptionsEnabled(process.env)) return { success: false as const, url: null };
   const [customer] = await db
     .select({
       id: customers.id,

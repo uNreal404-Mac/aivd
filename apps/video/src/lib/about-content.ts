@@ -9,6 +9,7 @@ import { NEW_USER_GIFT } from "@/config/pricing-user";
 import type { LegalDoc, LegalLocale } from "@/lib/legal-content";
 import { LANDING_MODELS } from "@/lib/model-landing";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export type AboutContext = { email?: string; companyName: string };
 
@@ -60,7 +61,7 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
           heading: "怎么收费",
           paragraphs: [
             `生成按积分计费，每个模型、每种时长和画质的积分不同，点击生成前按钮上会显示本次要用多少。提交时积分先冻结，生成成功才扣除，失败自动退回。`,
-            `订阅套餐每月 ${from} 起；不想订阅，也可以买 ${packFrom} 起的积分包。${gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效。` : ""}`,
+            `${subscriptionsEnabled() ? `订阅套餐每月 ${from} 起；不想订阅，也可以买 ${packFrom} 起的积分包。` : `积分以积分包出售，${packFrom} 起，一次付款、不自动续费。`}${gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效。` : ""}`,
           ],
         },
         {
@@ -98,7 +99,7 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
         heading: "How pricing works",
         paragraphs: [
           "Generations are charged in credits, which vary by model, length and quality; the generate button shows the cost before you start. Credits are held when you submit, charged when the result is ready, and returned automatically if the generation fails.",
-          `Plans start at ${from} a month, and credit packs from ${packFrom} if you would rather not subscribe.${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""}`,
+          `${subscriptionsEnabled() ? `Plans start at ${from} a month, and credit packs from ${packFrom} if you would rather not subscribe.` : `Credits are sold as one-time packs from ${packFrom}, with no subscription or auto-renewal.`}${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""}`,
         ],
       },
       {
