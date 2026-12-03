@@ -5,6 +5,11 @@
 // @ts-ignore -- generated at build time
 import { default as handler } from "./.open-next/worker.js";
 import { identifyCrawler, isTrackableCrawlRequest, recordCrawlerHit, type MinimalD1 } from "./src/lib/crawler-telemetry";
+import {
+  EDGE_CACHE_CONTROL,
+  isEdgeCacheableRequest,
+  isEdgeCacheableResponse,
+} from "./src/lib/edge-cache";
 
 type Env = {
   APP_URL?: string;
@@ -12,6 +17,15 @@ type Env = {
   RECONCILE_SECRET?: string;
   DB?: MinimalD1;
 } & Record<string, unknown>;
+
+function getDefaultCache(): Cache | null {
+  try {
+    const cfCaches = (globalThis as unknown as { caches?: { default?: Cache } }).caches;
+    return cfCaches?.default ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export default {
   async fetch(request: Request, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }) {
@@ -26,7 +40,29 @@ export default {
         // Ignore malformed URLs in telemetry path.
       }
     }
-    return handler.fetch(request, env, ctx);
+
+    const cache = isEdgeCacheableRequest(request) ? getDefaultCache() : null;
+    const cacheKey = cache ? new Request(request.url, { method: "GET" }) : null;
+    if (cache && cacheKey) {
+      try {
+        const cached = await cache.match(cacheKey);
+        if (cached) return cached;
+      } catch {
+        // Fall through to origin render if Cache API is unavailable.
+      }
+    }
+
+    const response: Response = await handler.fetch(request, env, ctx);
+    if (cache && cacheKey && isEdgeCacheableResponse(response)) {
+      try {
+        const toCache = new Response(response.clone().body, response);
+        toCache.headers.set("Cache-Control", EDGE_CACHE_CONTROL);
+        ctx.waitUntil(cache.put(cacheKey, toCache));
+      } catch {
+        // Never block page delivery on edge cache write failure.
+      }
+    }
+    return response;
   },
 
   async scheduled(_controller: unknown, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }) {

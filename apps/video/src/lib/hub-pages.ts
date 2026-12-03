@@ -281,12 +281,12 @@ export function alternativesHubDoc(zh: boolean): HubDoc {
     crumb: zh ? "替代方案" : "Alternatives",
     title: zh ? "AI 视频平台替代方案：按量付费对比" : "AI Video Generator Alternatives: Pay As You Go",
     description: zh
-      ? `对比 Higgsfield、Pollo AI、Kling AI 与 Runway 的多模型替代方案。aivd.ai 支持 US$${pack.priceUsd} 起一次性积分包，一站运行 ${liveVideoCount} 款视频模型。`
-      : `Compare multi-model alternatives to Higgsfield, Pollo AI, Kling AI & Runway. One-time credit packs from US$${pack.priceUsd} on aivd.ai with ${liveVideoCount} live video models.`,
+      ? `对比 Higgsfield、Pollo AI、Kling AI、Runway、Hailuo AI、Pika 与 Luma 的多模型替代方案。US$${pack.priceUsd} 积分包起，运行 ${liveVideoCount} 款视频模型。`
+      : `Compare alternatives to Higgsfield, Pollo AI, Kling AI, Runway, Hailuo AI, Pika & Luma. Pay-as-you-go packs from US$${pack.priceUsd}, ${liveVideoCount} video models.`,
     h1: zh ? "AI 视频平台替代方案 — 按量付费多模型对比" : "AI Video Generator Alternatives",
     answer: zh
-      ? `很多创作者不想同时维护 3–4 份按月扣费的 AI 视频订阅。这里整理了针对 Higgsfield、Pollo AI、Kling AI 与 Runway 的客观替代对比：每页都明确写出什么时候继续留用原平台、什么时候切换到 aivd.ai 更划算。在 aivd.ai，${gift ? `新账号送 ${gift} 免费积分，` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，不用订阅）${plan ? `，按月付费的套餐 US$${plan.priceUsd}/月起` : ""}，生成前明码标价、失败自动退回积分。`
-      : `Many creators switch to aivd.ai to avoid paying three or four separate monthly AI video subscriptions. Each guide below objectively compares aivd.ai against Higgsfield, Pollo AI, Kling AI and Runway — including when staying with the original tool still makes sense. On aivd.ai, ${gift ? `new accounts start with ${gift} free credits, ` : ""}one-time credit packs start at US$${pack.priceUsd} (365-day validity, no subscription)${plan ? `, plans billed monthly start at US$${plan.priceUsd}/mo` : ""}, costs show upfront, and failed runs auto-refund.`,
+      ? `很多创作者不想同时维护 3–4 份按月扣费的 AI 视频订阅。这里整理了针对 Higgsfield、Pollo AI、Kling AI、Runway、Hailuo AI、Pika 与 Luma Dream Machine 共 ${pages.length} 篇客观替代对比：每页都明确写出什么时候继续留用原平台、什么时候切换到 aivd.ai 更划算。在 aivd.ai，${gift ? `新账号送 ${gift} 免费积分，` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，不用订阅）${plan ? `，按月付费的套餐 US$${plan.priceUsd}/月起` : ""}，生成前明码标价、失败自动退回积分。`
+      : `Many creators switch to aivd.ai to avoid paying three or four separate monthly AI video subscriptions. Below are ${pages.length} objective alternative guides covering Higgsfield, Pollo AI, Kling AI, Runway, Hailuo AI, Pika and Luma Dream Machine — including when staying with the original tool still makes sense. On aivd.ai, ${gift ? `new accounts start with ${gift} free credits, ` : ""}one-time credit packs start at US$${pack.priceUsd} (365-day validity, no subscription)${plan ? `, plans billed monthly start at US$${plan.priceUsd}/mo` : ""}, costs show upfront, and failed runs auto-refund.`,
     tables: [
       {
         id: "hub-alternatives",
