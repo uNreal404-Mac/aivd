@@ -5,6 +5,7 @@ import { i18n, localeConfig } from "@/config/i18n-config";
 import { PUBLIC_ROUTES, SITEMAP_LOCALES, type PublicRoute } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
+import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { liveHelpSlugs } from "@/lib/help-articles";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { INDEXED_LANDING_SLUGS } from "@/lib/model-landing";
@@ -55,7 +56,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   // Model comparisons, while both of their models are live.
-  const compareRoutes: PublicRoute[] = compareSlugs().map((slug) => ({ path: `/compare/${slug}`, changeFrequency: "weekly", priority: 0.6 }));
+  const compareRoutes: PublicRoute[] = [...compareSlugs(), ...PLATFORM_COMPARE_SLUGS].map((slug) => ({ path: `/compare/${slug}`, changeFrequency: "weekly", priority: 0.6 }));
 
   // Competitor alternative pages.
   const alternativeRoutes: PublicRoute[] = ALTERNATIVE_SLUGS.map((slug) => ({
