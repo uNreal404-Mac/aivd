@@ -96,7 +96,7 @@ const COMPETITORS: readonly CompetitorConfig[] = [
         "You prefer transparent pay-as-you-go credit packs valid for 365 days instead of losing unused monthly credits.",
         "You want side-by-side access to flagship 2026 models including Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0 and MiniMax H3 with upfront per-clip pricing.",
         "You want automatic credit refunds whenever an upstream generation fails, without filing a support ticket.",
-        "You want commercial rights included even on clips made with your sign-up credits, and clean watermark-free exports on paid plans.",
+        "You want commercial rights included even on clips made with your sign-up credits, and clean watermark-free exports with purchased credits.",
       ],
       zh: [
         "你更想要 365 天有效的一次性积分包，避免月付积分月底清零浪费。",
@@ -329,8 +329,8 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
     {
       label: zh ? "免费试用与商用权" : "Trial & commercial rights",
       aivd: zh
-        ? `${gift ? `注册送 ${gift} 积分（无需绑卡），` : ""}全站作品均可商用；付费套餐导出无水印`
-        : `${gift ? `${gift} sign-up credits (no card needed); ` : ""}all outputs cleared for commercial use; paid plans export watermark-free`,
+        ? `${gift ? `注册送 ${gift} 积分（无需绑卡），` : ""}全站作品均可商用；用购买的积分导出无水印`
+        : `${gift ? `${gift} sign-up credits (no card needed); ` : ""}all outputs cleared for commercial use; purchased credits export watermark-free`,
       competitor: zh ? "依平台各自条款与会员等级而定" : "Governed by platform-specific tier terms",
     },
   ];
@@ -381,7 +381,7 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
         },
         {
           q: "Can I use aivd.ai videos commercially?",
-          a: `Yes. Outputs generated with free sign-up credits, credit packs or paid plans can be used commercially, and paid plans export without a watermark. Unused first purchases are eligible for a refund within ${refundDays} days.`,
+          a: `Yes. Outputs generated with free sign-up credits, credit packs or paid plans can be used commercially, and anything made with purchased credits exports without a watermark. Unused first purchases are eligible for a refund within ${refundDays} days.`,
         },
       ];
 

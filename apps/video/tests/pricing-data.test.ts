@@ -180,3 +180,23 @@ describe("faqItemsFor", () => {
     expect(faqItemsFor("fr")).toBe(FAQ_ITEMS);
   });
 });
+
+describe("faqItemsFor while only credit packs are sold", () => {
+  const banned = /Basic|Ultimate|subscri(be|ption) plan|monthly plan|套餐|月付|首月/;
+  it("never quotes a plan in either language", () => {
+    for (const locale of ["en", "zh"]) {
+      for (const item of faqItemsFor(locale, false)) {
+        expect(`${item.question} ${item.answer}`).not.toMatch(banned);
+      }
+    }
+  });
+
+  it("has the same ids in Chinese as in English", () => {
+    expect(faqItemsFor("zh", false).map((item) => item.id)).toEqual(faqItemsFor("en", false).map((item) => item.id));
+  });
+
+  it("keeps the plan FAQ while plans are on sale", () => {
+    expect(faqItemsFor("en", true)).toBe(FAQ_ITEMS);
+    expect(faqItemsFor("zh", true)).toBe(FAQ_ITEMS_ZH);
+  });
+});

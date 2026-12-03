@@ -195,7 +195,7 @@ export function HomePricing({
         packsTitle: "按次购买积分包",
         packsNote: (years: number, others: number) =>
           `一次性付款，不自动续费 · 积分 ${years} 年有效 · 其余 ${others} 个模型同样可用，按各自积分价扣`,
-        packsSub: (years: number) => `一次性付款 · ${years} 年有效 · 零自动续费 · 订阅不够用也可随时加购`,
+        packsSub: (years: number) => `一次性付款 · ${years} 年有效 · 零自动续费 · ${plansOn ? "订阅不够用也可随时加购" : "随时加购"}`,
         packNames: {
           "Trial Pack": "体验包",
           "Starter Pack": "入门包",

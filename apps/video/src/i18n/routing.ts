@@ -22,4 +22,8 @@ export const routing = defineRouting({
   // 'as-needed' means: default locale (en) has no prefix, others have prefix
   // e.g., /about (en), /zh/about (zh)
   localePrefix: "as-needed",
+  // No hreflang Link response header: it would say "zh" while the pages'
+  // own <link rel="alternate"> tags (lib/seo buildAlternates) say "zh-CN".
+  // One set, in the page, is the one search engines read.
+  alternateLinks: false,
 });

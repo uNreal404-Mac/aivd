@@ -1,7 +1,8 @@
 import type { CreditPackageConfig } from "@/config/credits";
-import { FIRST_MONTH_OFFER, LAUNCH_OFFER, REFUND_POLICY } from "@/config/pricing-user";
+import { FIRST_MONTH_OFFER, LAUNCH_OFFER, NEW_USER_GIFT, REFUND_POLICY } from "@/config/pricing-user";
 import { SUPPORT_EMAIL } from "@/config/site";
 import { CARD_VIDEO_UNIT_IDS, FREE_VIDEO_UNIT_ID, type PlanOffer, creditPriceUsd, packOffers, planOffers, pricingUnit, usd } from "@/lib/pricing-offers";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 /**
  * Pure, dependency-free helpers for the /pricing page.
@@ -302,7 +303,103 @@ export function pricingCopy(locale: string): PricingCopy {
   return locale === "zh" ? PRICING_COPY.zh : PRICING_COPY.en;
 }
 
-/** FAQ for a locale: Chinese when `locale === "zh"`, English otherwise. */
-export function faqItemsFor(locale: string): FaqItem[] {
+// While only credit packs are sold (NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=false),
+// the FAQ must not quote plans nobody can buy: the page and its FAQPage
+// structured data (read by search engines and AI answers) both use this list.
+const packCredit = (credits: number) => {
+  const perCredit = packs.map((pack) => pack.priceUsd / pack.credits);
+  const low = usd(credits * Math.min(...perCredit), 2);
+  const high = usd(credits * Math.max(...perCredit), 2).replace(/^US\$/, "");
+  return low === `US$${high}` ? low : `${low}–${high}`;
+};
+const biggestPack = packs[packs.length - 1];
+const giftLine = (zh: boolean) =>
+  NEW_USER_GIFT.enabled
+    ? zh
+      ? `新用户赠送的 ${NEW_USER_GIFT.credits} 积分 ${NEW_USER_GIFT.validDays} 天内有效。`
+      : ` Welcome credits (${NEW_USER_GIFT.credits}) last ${NEW_USER_GIFT.validDays} days.`
+    : "";
+
+export const FAQ_ITEMS_PACKS: FaqItem[] = [
+  {
+    id: "per-video",
+    question: "How much does one video cost?",
+    answer: `It depends on the model. One ${veoUnit.name} clip (${veoUnit.spec.en}) is ${veoUnit.credits} credits, about ${packCredit(veoUnit.credits)} depending on the pack. One ${klingUnit.name} clip (${klingUnit.spec.en}) is ${klingUnit.credits} credits, about ${packCredit(klingUnit.credits)}, and one ${seedanceUnit.name} clip (${seedanceUnit.spec.en}) is ${seedanceUnit.credits} credits, about ${packCredit(seedanceUnit.credits)}. Bigger packs pay less per credit. The table above lists every model.`,
+  },
+  {
+    id: "packs",
+    question: "Do I need a subscription?",
+    answer: `No. aivd.ai sells one-time credit packs only: no subscription and no auto-renewal. Packs start at ${usd(smallestPack.priceUsd)} for ${n(smallestPack.credits)} credits; the largest is ${usd(biggestPack.priceUsd)} for ${n(biggestPack.credits)} credits. Every pack works with every model, exports without a watermark and includes commercial use.`,
+  },
+  ...(LAUNCH_OFFER.endsAt
+    ? [
+        {
+          id: "offers",
+          question: "Is there a launch offer?",
+          answer: `Yes. During the launch offer, the first credit pack an account buys comes with ${LAUNCH_OFFER.bonusPercent}% extra credits. The offer ends on the date shown at the top of this page.`,
+        },
+      ]
+    : []),
+  {
+    id: "expiry",
+    question: "Do my credits expire?",
+    answer: `Yes. Pack credits last a year from purchase.${giftLine(false)} Credits closest to expiry are used first, and anything that expires unused shows up as an expiry entry under Credits & billing.`,
+  },
+  {
+    id: "refunds",
+    question: "What happens if a generation fails?",
+    answer: "If a generation fails, the credits reserved for it are released back to your balance automatically.",
+  },
+  {
+    id: "refund-policy",
+    question: "Can I get a refund?",
+    answer: `Yes, on your first credit pack: ask within ${REFUND_POLICY.days} days and, if none of its credits have been used, you get the full amount back. Any launch-offer bonus credits are removed with the refund. Packs whose credits have been used are not refunded.`,
+  },
+];
+
+/** Same questions and ids as FAQ_ITEMS_PACKS, translated faithfully. */
+export const FAQ_ITEMS_PACKS_ZH: FaqItem[] = [
+  {
+    id: "per-video",
+    question: "一条视频多少钱？",
+    answer: `看用哪个模型。一条 ${veoUnit.name}（${veoUnit.spec.zh}）扣 ${veoUnit.credits} 积分，按积分包价格约 ${packCredit(veoUnit.credits)}；一条 ${klingUnit.name}（${klingUnit.spec.zh}）扣 ${klingUnit.credits} 积分，约 ${packCredit(klingUnit.credits)}；一条 ${seedanceUnit.name}（${seedanceUnit.spec.zh}）扣 ${seedanceUnit.credits} 积分，约 ${packCredit(seedanceUnit.credits)}。积分包越大，每积分越便宜。上面的表格列出了全部模型。`,
+  },
+  {
+    id: "packs",
+    question: "需要订阅吗？",
+    answer: `不需要。aivd.ai 只卖一次性积分包，不订阅、不自动续费。最小一档 ${usd(smallestPack.priceUsd)} 买 ${n(smallestPack.credits)} 积分，最大一档 ${usd(biggestPack.priceUsd)} 买 ${n(biggestPack.credits)} 积分。所有积分包都能用全部模型，成片无水印、可商用。`,
+  },
+  ...(LAUNCH_OFFER.endsAt
+    ? [
+        {
+          id: "offers",
+          question: "有开业优惠吗？",
+          answer: `有。开业优惠期间，账号第一次购买积分包会多送 ${LAUNCH_OFFER.bonusPercent}% 积分，截止日期写在本页顶部。`,
+        },
+      ]
+    : []),
+  {
+    id: "expiry",
+    question: "我的积分会过期吗？",
+    answer: `会。积分包的积分自购买起 1 年内有效；${giftLine(true)}使用时先扣即将到期的积分，到期未用的积分会在「积分与账单」里记一条过期记录。`,
+  },
+  {
+    id: "refunds",
+    question: "如果生成失败会怎样？",
+    answer: "如果生成失败，为其预留的积分会自动返还到你的余额。",
+  },
+  {
+    id: "refund-policy",
+    question: "可以退款吗？",
+    answer: `第一笔积分包可以：${REFUND_POLICY.days} 天内提出，并且这笔积分一点都没用过，就全额退款。开业优惠赠送的积分会随退款一并收回。积分已经使用的不退款。`,
+  },
+];
+
+/**
+ * FAQ for a locale: Chinese when `locale === "zh"`, English otherwise; the
+ * packs-only list while plans are off sale.
+ */
+export function faqItemsFor(locale: string, plansOn = subscriptionsEnabled()): FaqItem[] {
+  if (!plansOn) return locale === "zh" ? FAQ_ITEMS_PACKS_ZH : FAQ_ITEMS_PACKS;
   return locale === "zh" ? FAQ_ITEMS_ZH : FAQ_ITEMS;
 }
