@@ -39,6 +39,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ...openGraphLocale(locale),
       images: defaultShareImages(page.title),
     },
+    // Without its own twitter tags the page inherits the site-wide card,
+    // whose title is just the brand name.
+    twitter: {
+      card: "summary_large_image",
+      title: page.title,
+      description: page.description,
+      images: defaultShareImages(page.title),
+    },
   };
 }
 

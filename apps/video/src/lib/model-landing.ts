@@ -469,7 +469,7 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
         },
         {
           q: `生成的${kind.zh}可以商用吗？`,
-          a: "可以，包括用新用户免费积分生成的作品；付费套餐导出无水印。请确保提示词和参考素材不侵犯他人权利。",
+          a: "可以，包括用新用户免费积分生成的作品；用购买的积分导出无水印。请确保提示词和参考素材不侵犯他人权利。",
         },
       ]
     : [
@@ -493,7 +493,7 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
         },
         {
           q: `Can I use the ${kind.en.toLowerCase()} commercially?`,
-          a: "Yes, including work made with the free sign-up credits; paid plans export watermark-free. Make sure your prompts and references do not infringe anyone's rights.",
+          a: "Yes, including work made with the free sign-up credits; anything made with purchased credits exports watermark-free. Make sure your prompts and references do not infringe anyone's rights.",
         },
       ];
   return faqs;

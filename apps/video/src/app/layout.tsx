@@ -65,14 +65,8 @@ const baseMetadata = {
     template: `%s | ${defaultSiteTitle}`,
   },
   description: siteConfig.description,
-  keywords: [
-    "AI video generator",
-    "text to video",
-    "image to video",
-    "AI video",
-    "video generation",
-    "AI tools",
-  ],
+  // No site-wide meta keywords: search engines ignore them, and one English
+  // list on every Chinese page reads as a mismatch in SEO audits.
   authors: [
     {
       name: siteConfig.name,
@@ -140,8 +134,9 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
 
+  // zh-CN, the same code the hreflang links use.
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale === "zh" ? "zh-CN" : locale} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
