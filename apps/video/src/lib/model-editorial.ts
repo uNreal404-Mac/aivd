@@ -3,7 +3,11 @@
  * models. Keeps every claim strictly aligned with what aivd.ai actually offers
  * (never hard-codes stale specs; specs & credit prices come from live config).
  */
+import { NEW_USER_GIFT } from "@/config/pricing-user";
 import type { Bi } from "@/lib/home-showcase";
+
+const GIFT = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
+const GIFT_DAYS = NEW_USER_GIFT.validDays;
 
 export type ModelEditorial = {
   title: Bi;
@@ -140,7 +144,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       en: [
         {
           q: "Can I use Veo 3.1 without a monthly subscription on aivd.ai?",
-          a: "Yes. You can buy a one-time pay-as-you-go credit pack starting from US$4.9 (valid 365 days, no auto-renewal), and new accounts also receive 75 free credits usable toward eligible models or combined with a pack.",
+          a: `Yes. You can buy a one-time pay-as-you-go credit pack starting from US$4.9 (valid 365 days, no auto-renewal). New accounts also get ${GIFT} free credits for image models, and they add to any pack you buy.`,
         },
         {
           q: "Does Veo 3.1 generate audio together with video?",
@@ -148,7 +152,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "How much does Veo 3.1 cost per video?",
-          a: "The live price table above lists the exact credits and approximate USD cost on a plan for each Veo 3.1 setting. Failed generations automatically refund credits.",
+          a: "The live price table above lists the exact credits and approximate USD cost for each Veo 3.1 setting. Failed generations automatically refund credits.",
         },
         {
           q: "Can I use Veo 3.1 for image-to-video?",
@@ -162,7 +166,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: [
         {
           q: "不想包月订阅，能按量使用 Veo 3.1 吗？",
-          a: "可以。支持购买 US$4.9 起的一次性积分包（365 天有效、无自动续费）；新注册账号还会赠送 75 免费积分，可与积分包叠加使用或直接体验 Wan 3.0 等低门槛模型。",
+          a: `可以。支持购买 US$4.9 起的一次性积分包（365 天有效、无自动续费）；新注册账号还会赠送 ${GIFT} 免费积分，可以先用来生成图片，也会和积分包一起计入余额。`,
         },
         {
           q: "Veo 3.1 生成的视频自带声音吗？",
@@ -316,7 +320,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I try Wan 3.0 with the free sign-up credits?",
-          a: "Yes. New accounts get 75 free credits valid for 7 days, enough to generate multiple starting-tier Wan 3.0 clips.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6; a Wan 3.0 clip costs more than that, so video needs a credit pack.`,
         },
         {
           q: "Do I need a subscription to use Wan 3.0?",
@@ -338,7 +342,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "新注册送的免费积分够试 Wan 3.0 吗？",
-          a: "够用。新账号赠送 75 积分（7 天内有效），足够在起步档位生成多条 Wan 3.0 测试视频。",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片；一条 Wan 3.0 视频需要的积分比这多，生成视频要先购买积分包。`,
         },
         {
           q: "使用 Wan 3.0 必须开通包月吗？",
@@ -396,7 +400,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I try MiniMax H3 with the free sign-up credits?",
-          a: "Yes. New accounts get 75 free credits (valid 7 days), which covers a starting MiniMax H3 clip with credits to spare.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6; a MiniMax H3 clip costs more than that, so video needs a credit pack.`,
         },
         {
           q: "Does MiniMax H3 support image-to-video?",
@@ -418,7 +422,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "新用户免费积分能试 MiniMax H3 吗？",
-          a: "可以。新账号赠送的 75 积分（7 天有效）足够直接生成一条起步档位的 MiniMax H3 视频。",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片；一条 MiniMax H3 视频需要的积分比这多，生成视频要先购买积分包。`,
         },
         {
           q: "MiniMax H3 支持图生视频吗？",
@@ -441,12 +445,12 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "Grok Imagine AI 视频生成器：低成本快速出片",
     },
     description: {
-      en: "Create fast AI videos from text or images with Grok Imagine on aivd.ai. Free 75 sign-up credits cover your first 6s clip, plus $4.9+ packs.",
-      zh: "在线使用 Grok Imagine 快速生成 6–15 秒 AI 视频，支持文字与起始图输入。新账号 75 免费积分可直出首条短片，失败自动退积分。",
+      en: "Create fast AI videos from text or images with Grok Imagine on aivd.ai, with the credit cost shown before every run and packs from $4.9.",
+      zh: "在线使用 Grok Imagine 快速生成 6–15 秒 AI 视频，支持文字与起始图输入。生成前显示积分，失败自动退积分。",
     },
     intro: {
-      en: "Fast 6–15 second text-to-video and image-to-video generation — ready to test with your 75 free sign-up credits and upfront pricing.",
-      zh: "支持 6–15 秒的快速文生/图生视频模型，注册赠送的 75 免费积分即可直出首条 6 秒测试短片，适合快速验证分镜与画面节奏。",
+      en: "Fast 6–15 second text-to-video and image-to-video generation, with upfront credit pricing and automatic refunds on failed runs.",
+      zh: "支持 6–15 秒的快速文生/图生视频模型，生成前明码显示积分，适合快速验证分镜与画面节奏。",
     },
     useCases: {
       en: [
@@ -476,7 +480,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       en: [
         {
           q: "Can I try Grok Imagine with the free sign-up credits?",
-          a: "Yes. New accounts receive 75 free credits (valid 7 days, no card required), which covers a starting 6-second 480p Grok Imagine clip right away.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6; a Grok Imagine clip costs more than that, so video needs a credit pack.`,
         },
         {
           q: "What is the difference between Grok Imagine and Grok Imagine 1.5?",
@@ -497,8 +501,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       ],
       zh: [
         {
-          q: "注册送的 75 免费积分可以直接体验 Grok Imagine 吗？",
-          a: "可以。在起步档位（6 秒 480p）下，新账号赠送的 75 免费积分刚好可以直接生成 1 条完整测试视频，无需绑卡。",
+          q: "注册送的免费积分可以直接体验 Grok Imagine 吗？",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片；一条 Grok Imagine 视频需要的积分比这多，生成视频要先购买积分包。`,
         },
         {
           q: "Grok Imagine 和 Grok Imagine 1.5 有什么区别？",
@@ -568,7 +572,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I try Nano Banana Pro with free sign-up credits?",
-          a: "Yes. New accounts get 75 free credits (valid 7 days, no card needed) that work across images, videos and audio.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6; a Nano Banana Pro image costs more than that, so it needs a credit pack.`,
         },
         {
           q: "Do I need a monthly subscription?",
@@ -590,7 +594,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "新注册的免费积分可以用 Nano Banana Pro 吗？",
-          a: "可以。新账号送 75 免费积分（7 天有效、无需绑卡），图片、视频和音频模型通用。",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片；一张 Nano Banana Pro 图片需要的积分比这多，要先购买积分包。`,
         },
         {
           q: "不想包月可以按量购买积分吗？",
@@ -648,7 +652,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I use Suno V6 with the free sign-up credits?",
-          a: "Yes. New accounts get 75 free credits (valid 7 days), which work across Suno V6 music, ElevenLabs voiceovers and video models.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6. Check the credit table on this page for what a Suno V6 track costs; if it is more than your balance, a credit pack covers it.`,
         },
         {
           q: "How much does one Suno V6 generation cost?",
@@ -670,7 +674,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "免费注册积分可以用 Suno V6 吗？",
-          a: "可以。新账号赠送的 75 积分（7 天有效）全站通用，可以直接用来生成 Suno V6 音乐、ElevenLabs 配音和 AI 视频。",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片。Suno V6 每首要多少积分请看本页的积分表，余额不够时可以购买积分包。`,
         },
         {
           q: "生成一首 Suno V6 音乐要多少积分？",
@@ -732,7 +736,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I try Seedream 5.5 for free?",
-          a: "Yes. New accounts get 75 free credits (valid 7 days, no card needed) that work on Seedream 5.5 and all other live models.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6. Check the credit table on this page for what a Seedream 5.5 image costs.`,
         },
         {
           q: "How much does Seedream 5.5 cost per image?",
@@ -754,7 +758,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "新用户免费积分能试 Seedream 5.5 吗？",
-          a: "可以，注册即送 75 免费积分（7 天有效、无需绑卡），可直接体验。",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片。Seedream 5.5 每张要多少积分请看本页的积分表。`,
         },
         {
           q: "Seedream 5.5 生成一张要多少积分？",
@@ -816,7 +820,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I try HappyHorse 1.1 with free sign-up credits?",
-          a: "Check the live credit table above; new accounts receive 75 free credits (valid 7 days) usable across eligible live models.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6. Check the live credit table above for what a HappyHorse 1.1 clip costs; video needs a credit pack.`,
         },
         {
           q: "Do I need a subscription to run HappyHorse 1.1?",
@@ -838,7 +842,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "新用户免费积分可以用 HappyHorse 1.1 吗？",
-          a: "新账号赠送 75 免费积分（7 天有效），结合上方实时积分表即可查看起步档位消耗。",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片。HappyHorse 1.1 每条要多少积分请看上方的实时积分表，生成视频需要购买积分包。`,
         },
         {
           q: "必须包月订阅才能用吗？",
@@ -1068,7 +1072,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I use my free sign-up credits on Eleven Turbo 2.5?",
-          a: "Yes. New accounts get 75 free credits (valid 7 days), which work across Eleven Turbo 2.5 voiceovers and live video or image models.",
+          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6. Check the credit table on this page for what an Eleven Turbo 2.5 voiceover costs; longer scripts need a credit pack.`,
         },
         {
           q: "Do I need a monthly subscription to run Eleven Turbo 2.5?",
@@ -1090,7 +1094,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "新用户免费积分可以用来体验 Eleven Turbo 2.5 吗？",
-          a: "可以。新账号注册赠送的 75 积分（7 天有效）全站通用，可以直接用来生成配音和体验视频模型。",
+          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片。Eleven Turbo 2.5 每段配音要多少积分请看本页的积分表，较长的文案需要购买积分包。`,
         },
         {
           q: "必须订阅月付套餐才能用吗？",
@@ -1156,7 +1160,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I run Gemini 3.8 Flash TTS without a subscription?",
-          a: "Yes. New accounts start with 75 free credits (valid 7 days), and one-time credit packs start at US$4.9 with 365-day validity.",
+          a: `Yes. New accounts start with ${GIFT} free credits (valid ${GIFT_DAYS} days), and one-time credit packs start at US$4.9 with 365-day validity.`,
         },
         {
           q: "Does it share credits with Google Veo 3.1 and other video models?",
@@ -1178,7 +1182,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "可以不订阅会员按量使用吗？",
-          a: "可以。新账号赠送 75 免费积分（7 天有效），也可按需购买 US$4.9 起、365 天有效的一次性积分包。",
+          a: `可以。新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效），也可按需购买 US$4.9 起、365 天有效的一次性积分包。`,
         },
         {
           q: "能和 Veo 3.1 等视频模型共用一个积分钱包吗？",

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { HelpArticleView } from "@/components/help/help-pages";
 import { i18n, type Locale } from "@/config/i18n-config";
-import { HELP_SLUGS, helpArticle, isHelpSlug } from "@/lib/help-articles";
+import { helpArticle, isHelpSlug, liveHelpSlugs } from "@/lib/help-articles";
 import { buildAlternates, defaultShareImages, openGraphLocale } from "@/lib/seo";
 import { helpPageGraph, jsonLd } from "@/lib/structured-data";
 
@@ -12,7 +12,7 @@ export const dynamicParams = false;
 type Props = { params: Promise<{ locale: Locale; slug: string }> };
 
 export function generateStaticParams() {
-  return i18n.locales.flatMap((locale) => HELP_SLUGS.map((slug) => ({ locale, slug })));
+  return i18n.locales.flatMap((locale) => liveHelpSlugs().map((slug) => ({ locale, slug })));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function HelpArticlePage({ params }: Props) {
   const { locale, slug } = await params;
-  if (!isHelpSlug(slug)) notFound();
+  if (!isHelpSlug(slug) || !liveHelpSlugs().includes(slug)) notFound();
   const lang = locale === "zh" ? "zh" : "en";
   const article = helpArticle(slug, lang);
   const related = article.related.map((item) => helpArticle(item, lang));

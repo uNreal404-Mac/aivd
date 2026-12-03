@@ -1,6 +1,7 @@
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { LANDING_MODELS } from "@/lib/model-landing";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import { PRICING_UNITS, cheapestUnit, type PricingUnit } from "@/lib/pricing-units";
 
 export type HomeFaq = { q: string; a: string };
@@ -30,7 +31,10 @@ export function homeFaqs(zh: boolean): HomeFaq[] {
   const dearVideo = PRICING_UNITS.filter((unit) => unit.kind === "video").sort((a, b) => b.credits - a.credits)[0];
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
   const freeImages = cheapImage ? Math.floor(gift / cheapImage.credits) : 0;
-  const plan = SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0];
+  // Plans are only quoted while subscriptions are on sale (packs-only launch).
+  const plan = subscriptionsEnabled()
+    ? SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0]
+    : undefined;
   const pack = CREDIT_PACKAGES.filter((item) => item.enabled !== false).sort((a, b) => a.priceUsd - b.priceUsd)[0];
   const days = LEGAL_CONFIG.refundWindowDays;
   const num = (value: number) => value.toLocaleString("en-US");

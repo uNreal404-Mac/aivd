@@ -330,7 +330,12 @@ const grants = [
 it.each(grants)("$name reserves the default quote and releases it on failure for every model", async grant => {
   const userId = uniqueUserId();
   await creditService.recharge({ userId, credits: grant.credits, transType: grant.type, orderNo: uniqueOrderNo(), remark: "Stripe payment: " + grant.name });
-  for (const c of cases) {
+  // The launch sign-up gift is small (it covers the cheaper image models, not
+  // all of them); every paid grant must cover every model.
+  const affordable = cases.filter(c => defaultCredits(c) <= grant.credits);
+  if (grant.type !== CreditTransType.NEW_USER) expect(affordable).toHaveLength(cases.length);
+  expect(affordable.length).toBeGreaterThan(0);
+  for (const c of affordable) {
     const job = await videoService.generateMedia({ userId, model: c.id, prompt: "a cat" });
     expect(job.creditsUsed).toBe(defaultCredits(c));
     expect(await getHoldRow(job.videoUuid)).toMatchObject({ credits: defaultCredits(c), status: "HOLDING" });

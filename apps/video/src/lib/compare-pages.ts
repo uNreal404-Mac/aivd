@@ -116,7 +116,7 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
       a: zh ? `${a.credits}（${a.option.zh}）` : `${a.credits} (${a.option.en})`,
       b: zh ? `${b.credits}（${b.option.zh}）` : `${b.credits} (${b.option.en})`,
     },
-    { label: zh ? "套餐内约合" : "Cost on a plan", a: a.cost, b: b.cost },
+    { label: zh ? "约合美元" : "Cost in US$", a: a.cost, b: b.cost },
   );
 
   // Advice from the figures that differ, nothing else.

@@ -8,6 +8,7 @@
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 type CompetitorConfig = {
   slug: string;
@@ -256,9 +257,10 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
 
   const liveVideos = LANDING_MODELS.filter((model) => model.live && model.kind === "video");
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
-  const plan = SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort(
-    (a, b) => a.priceUsd - b.priceUsd,
-  )[0];
+  // Plans are only quoted while subscriptions are on sale (packs-only launch).
+  const plan = subscriptionsEnabled()
+    ? SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0]
+    : undefined;
   const pack = CREDIT_PACKAGES.filter((item) => item.enabled !== false).sort((a, b) => a.priceUsd - b.priceUsd)[0];
   const refundDays = LEGAL_CONFIG.refundWindowDays;
 
@@ -291,8 +293,8 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
   const h1 = zh ? `${name} 替代方案：为什么创作者选择 aivd.ai` : `${name} Alternative: Multi-Model AI Video on aivd.ai`;
 
   const answer = zh
-    ? `如果你正在寻找 ${name}（${config.category.zh}）的替代方案，aivd.ai 提供了一种更灵活的多模型选择：在同一个积分余额下直接调用 ${liveVideos.length} 款在线 AI 视频模型（含 Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0、MiniMax H3、Grok Imagine），以及图片和配音工具。${gift ? `新账号注册即送 ${gift} 积分（${NEW_USER_GIFT.validDays} 天内有效）；` : ""}无需订阅即可购买 US$${pack.priceUsd} 起的一次性积分包（365 天有效），月付套餐 US$${plan.priceUsd}/月起，每次生成前明码显示积分，失败自动退回。`
-    : `If you are looking for an alternative to ${name} (${config.category.en}), aivd.ai lets you run ${liveVideos.length} live AI video models — including Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0, MiniMax H3 and Grok Imagine — plus AI images and audio from one credit balance. ${gift ? `New accounts start with ${gift} free credits valid for ${NEW_USER_GIFT.validDays} days, ` : ""}one-time pay-as-you-go credit packs start at US$${pack.priceUsd} (valid 365 days, no subscription required), monthly plans start at US$${plan.priceUsd}/mo, exact credit costs show before every run, and failed runs are refunded automatically.`;
+    ? `如果你正在寻找 ${name}（${config.category.zh}）的替代方案，aivd.ai 提供了一种更灵活的多模型选择：在同一个积分余额下直接调用 ${liveVideos.length} 款在线 AI 视频模型（含 Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0、MiniMax H3、Grok Imagine），以及图片和配音工具。${gift ? `新账号注册即送 ${gift} 积分（${NEW_USER_GIFT.validDays} 天内有效）；` : ""}无需订阅即可购买 US$${pack.priceUsd} 起的一次性积分包（365 天有效）${plan ? `，月付套餐 US$${plan.priceUsd}/月起` : ""}，每次生成前明码显示积分，失败自动退回。`
+    : `If you are looking for an alternative to ${name} (${config.category.en}), aivd.ai lets you run ${liveVideos.length} live AI video models — including Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0, MiniMax H3 and Grok Imagine — plus AI images and audio from one credit balance. ${gift ? `New accounts start with ${gift} free credits valid for ${NEW_USER_GIFT.validDays} days, ` : ""}one-time pay-as-you-go credit packs start at US$${pack.priceUsd} (valid 365 days, no subscription required)${plan ? `, monthly plans start at US$${plan.priceUsd}/mo` : ""}, exact credit costs show before every run, and failed runs are refunded automatically.`;
 
   const rows = [
     {
@@ -305,8 +307,8 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
     {
       label: zh ? "付费方式" : "Billing flexibility",
       aivd: zh
-        ? `一次性积分包 US$${pack.priceUsd} 起（365 天有效，不用订阅），或月付 US$${plan.priceUsd}/月起`
-        : `Pay-as-you-go packs from US$${pack.priceUsd} (365-day validity, no subscription) or monthly plans from US$${plan.priceUsd}/mo`,
+        ? `一次性积分包 US$${pack.priceUsd} 起（365 天有效，不用订阅）${plan ? `，或月付 US$${plan.priceUsd}/月起` : ""}`
+        : `Pay-as-you-go packs from US$${pack.priceUsd} (365-day validity, no subscription)${plan ? ` or monthly plans from US$${plan.priceUsd}/mo` : ""}`,
       competitor: zh ? config.comparisonNotes.billing.zh : config.comparisonNotes.billing.en,
     },
     {
@@ -341,12 +343,12 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
         },
         {
           q: `不订阅月费也能用 aivd.ai 吗？`,
-          a: `可以。一次性积分包 US$${pack.priceUsd} 起（含 ${pack.credits.toLocaleString("en-US")} 积分），购买后 365 天有效，没有任何自动续费。高频创作者也可以选 US$${plan.priceUsd}/月起的订阅套餐降低单条成本。`,
+          a: `可以。一次性积分包 US$${pack.priceUsd} 起（含 ${pack.credits.toLocaleString("en-US")} 积分），购买后 365 天有效，没有任何自动续费。${plan ? `高频创作者也可以选 US$${plan.priceUsd}/月起的订阅套餐降低单条成本。` : ""}`,
         },
         {
           q: `新用户怎么先体验再决定？`,
           a: gift
-            ? `注册账号即可获得 ${gift} 免费积分（${NEW_USER_GIFT.validDays} 天内有效，无需绑卡），可以直接生成测试视频并检查画质与声音效果。`
+            ? `注册账号即可获得 ${gift} 免费积分（${NEW_USER_GIFT.validDays} 天内有效，无需绑卡），可以先生成几张图片看看效果；生成视频需要购买积分包，US$${pack.priceUsd} 起，每次生成前都会显示要用多少积分。`
             : `可以直接购买 US$${pack.priceUsd} 的入门积分包先测试，未使用任何积分的首次购买支持 ${refundDays} 天内全额退款。`,
         },
         {
@@ -365,12 +367,12 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
         },
         {
           q: "Can I use aivd.ai without a monthly subscription?",
-          a: `Yes. One-time credit packs start at US$${pack.priceUsd} for ${pack.credits.toLocaleString("en-US")} credits and remain valid for 365 days with no recurring charge. Monthly plans start at US$${plan.priceUsd}/mo if you generate regularly.`,
+          a: `Yes. One-time credit packs start at US$${pack.priceUsd} for ${pack.credits.toLocaleString("en-US")} credits and remain valid for 365 days with no recurring charge.${plan ? ` Monthly plans start at US$${plan.priceUsd}/mo if you generate regularly.` : ""}`,
         },
         {
           q: "How can I test aivd.ai before paying?",
           a: gift
-            ? `New accounts receive ${gift} free credits valid for ${NEW_USER_GIFT.validDays} days with no card required, enough to run a real video clip and verify output quality before buying a pack or plan.`
+            ? `New accounts receive ${gift} free credits valid for ${NEW_USER_GIFT.validDays} days with no card required, enough to try a few images first. Videos need a credit pack, from US$${pack.priceUsd}, and the cost shows before every run.`
             : `You can start with the US$${pack.priceUsd} one-time pack; unused first purchases can be refunded within ${refundDays} days.`,
         },
         {
