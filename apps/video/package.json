@@ -15,6 +15,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "wrangler d1 migrations apply dreamutopia-video-preview --remote",
+    "db:migrate:prod": "wrangler d1 migrations apply aivd-prod --remote --config wrangler.prod.jsonc && wrangler d1 migrations apply aivd-admin-prod --remote --config wrangler.prod.jsonc",
     "db:migrate:local": "wrangler d1 migrations apply dreamutopia-video-preview --local",
     "db:studio": "drizzle-kit studio",
     "email": "email dev --dir src/mail/templates --port 3333",

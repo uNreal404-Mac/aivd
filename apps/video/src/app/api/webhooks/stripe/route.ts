@@ -18,6 +18,10 @@ const STRIPE_WEBHOOK_SECRET_VAR = "STRIPE_WEBHOOK_SECRET";
 export const dynamic = "force-dynamic";
 
 export const POST = async (req: NextRequest) => {
+  // With payments off nothing may grant credits, whatever keys are set.
+  if (process.env["NEXT_PUBLIC_PAYMENTS_ENABLED"] !== "true") {
+    return NextResponse.json({ error: "payments_disabled" }, { status: 503 });
+  }
   const keyResult = getUsableStripeKey();
   if (!keyResult.ok) {
     return NextResponse.json({ error: keyResult.error }, { status: 503 });

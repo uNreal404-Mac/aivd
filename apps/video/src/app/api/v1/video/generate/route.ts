@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     }
     if (!canGenerateInPreview(user)) {
       return apiError(
-        "Video generation is coming soon — this preview does not run real video generation. No credits were used.",
+        "Video generation is not open yet. No credits were used.",
         503,
         { code: "GENERATION_DISABLED" },
       );

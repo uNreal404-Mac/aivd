@@ -1,17 +1,22 @@
 {
   // Production Cloudflare Workers config for aivd.ai (@opennextjs/cloudflare).
   // Build and deploy with `pnpm cf:deploy:prod`; the default `pnpm cf:deploy`
-  // keeps publishing the preview from wrangler.jsonc.
+  // keeps publishing the preview from wrangler.jsonc. First-time setup of the
+  // two databases: `pnpm db:migrate:prod`, then
+  // `pnpm node scripts/seed-admin.mjs <username> --prod` for the first admin.
   //
   // Values marked REPLACE_ still need the real production resources. While
   // any remain, scripts/cf-build.mjs refuses to build with this file.
   //
   // Secrets are not inherited from the preview worker: set every one again on
   // this worker with `wrangler secret put <NAME> --config wrangler.prod.jsonc`
-  // (BETTER_AUTH_SECRET, DEEPSEEK_API_KEY, KIE_API_KEY, FAL_KEY,
-  // STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY, CALLBACK_HMAC_SECRET,
-  // STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET; for sign-in also GOOGLE_CLIENT_ID,
+  // (BETTER_AUTH_SECRET, SANDBASE_API_KEY, RECONCILE_SECRET, DEEPSEEK_API_KEY,
+  // KIE_API_KEY, FAL_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY,
+  // CALLBACK_HMAC_SECRET, INDEXNOW_KEY; for sign-in also GOOGLE_CLIENT_ID,
   // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM). Never commit them here.
+  // RECONCILE_SECRET drives the 10-minute cron that refunds stuck generations
+  // and resubmits queued ones; without it they stay stuck.
+  // Do NOT set STRIPE_SECRET_KEY / STRIPE_WEBHOOK_SECRET while payments are off.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aivd-prod",
   // custom-worker.ts wraps .open-next/worker.js and adds the cron below.
