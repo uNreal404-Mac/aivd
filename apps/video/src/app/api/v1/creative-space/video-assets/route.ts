@@ -7,6 +7,7 @@ import { ApiError } from "@/lib/api/error";
 import { apiSuccess, handleApiError } from "@/lib/api/response";
 import { fileToDataUrl, isSafetyApproved, moderateContent, safetyMessage } from "@/lib/content-safety";
 import { getStorage, SIGNED_URL_DEFAULT_TTL } from "@/lib/storage";
+import { assertUploadAllowed } from "@/lib/upload-guard";
 
 const MAX_VIDEO_SIZE = 25 * 1024 * 1024;
 const VIDEO_TYPES = new Set(["video/mp4", "video/webm", "video/quicktime"]);
@@ -15,6 +16,7 @@ export async function POST(request: Request) {
   try {
     const user = await requireAuth(request);
     assertMediaAccount(request, user.id);
+    await assertUploadAllowed(user);
     const form = await request.formData();
     const file = form.get("file");
     const frame = form.get("frame");

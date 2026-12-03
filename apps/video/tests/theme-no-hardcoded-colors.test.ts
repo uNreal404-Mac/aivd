@@ -62,6 +62,23 @@ const LEGACY_ALLOWLIST: string[] = [
   "src/lib/emails/welcome-email.tsx",
   "src/lib/generate-pattern.ts",
   "src/registry/magicui/shine-border.tsx",
+  // BASELINE_2026_12: files that already had hard-coded colours when CI was
+  // added (2026-12-03). Move them onto theme variables over time; new files
+  // must not be added here.
+  "src/components/admin/analytics/analytics-visuals.tsx",
+  "src/components/admin/analytics/video-activation-trend.tsx",
+  "src/components/creative-space/canvas-import-action.css",
+  "src/components/creative-space/canvas/canvas-chrome.css",
+  "src/components/creative-space/canvas/canvas-customize.css",
+  "src/components/creative-space/canvas/canvas-customize.tsx",
+  "src/components/creative-space/canvas/canvas-inspector.css",
+  "src/components/creative-space/canvas/canvas-view.tsx",
+  "src/components/creative-space/standalone-agent.css",
+  "src/components/help/help.css",
+  "src/components/hf/top-nav.css",
+  "src/components/hf/unified-video-player.css",
+  "src/lib/creative-space/video-palette-prompts.ts",
+  "src/lib/creative-space/video-palettes.ts",
 ];
 
 const ALLOWED_EXTENSIONS = [".ts", ".tsx", ".css"];

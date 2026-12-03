@@ -188,7 +188,7 @@ describe("video edit and motion end-to-end request contract", () => {
     });
     expect(JSON.stringify(row.parameters)).not.toContain("https:");
   });
-  it("runs real motion control input mapping with an optional prompt and character orientation", async () => {
+  it("refuses the retired Motion Control model with 410 before reserving credits", async () => {
     const characterKey = await upload(owner, png(), "image/png");
     const body = {
       ...inputBody(VIDEO_MOTION_MODEL),
@@ -198,28 +198,11 @@ describe("video edit and motion end-to-end request contract", () => {
       orientation: "image",
       characterKey,
     };
-    expect(
-      await (await submit(req(body, owner, crypto.randomUUID()))).json(),
-    ).toMatchObject({ success: true, data: { creditsUsed: MOTION_1080_CREDITS } });
-    // An empty prompt is left out.
-    expect(sandbase.mock.calls[0][0]).toEqual({
-      model: "kwaivgi/kling-video/v3/pro/motion-control",
-      input: {
-        image: `https://test-files.invalid/${characterKey}`,
-        video: `https://test-files.invalid/${input}`,
-        character_orientation: "image",
-      },
-    });
-    expect(approve).toHaveBeenCalledWith(
-      expect.objectContaining({
-        images: [
-          {
-            label: "character",
-            url: `https://test-files.invalid/${characterKey}`,
-          },
-        ],
-      }),
-    );
+    const response = await submit(req(body, owner, crypto.randomUUID()));
+    expect(response.status).toBe(410);
+    expect(await response.json()).toMatchObject({ success: false });
+    expect(sandbase).not.toHaveBeenCalled();
+    expect((await getBalance(owner)).availableCredits).toBe(1000);
   });
   it("rejects a lower duration/price, foreign assets, invalid dimensions and blocked characters before reserving credits", async () => {
     const body = inputBody(),
@@ -230,7 +213,8 @@ describe("video edit and motion end-to-end request contract", () => {
       [{ duration: 1 }, 409],
       [{ expectedCredits: 1 }, 409],
       [{ sourceVideoKey: foreign }, 400],
-      [{ model: VIDEO_MOTION_MODEL, characterKey: small }, 400],
+      // Motion Control is retired: any request for it is refused as gone.
+      [{ model: VIDEO_MOTION_MODEL, characterKey: small }, 410],
     ] as const) {
       expect(
         (
@@ -251,7 +235,7 @@ describe("video edit and motion end-to-end request contract", () => {
           ),
         )
       ).status,
-    ).toBe(422);
+    ).toBe(410);
     expect(sandbase).not.toHaveBeenCalled();
     expect((await getBalance(owner)).availableCredits).toBe(1000);
   });

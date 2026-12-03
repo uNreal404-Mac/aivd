@@ -50,6 +50,7 @@ import {
 } from "@/lib/pricing-offers";
 import { PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "./home-pricing.css";
 
 type Period = "month" | "year";
@@ -103,6 +104,8 @@ export function HomePricing({
   const [images, setImages] = useState(40);
   const [retakes, setRetakes] = useState(true);
 
+  // Packs-only mode (production launch): no plan cards, toggle or plan table.
+  const plansOn = subscriptionsEnabled();
   const plans = useMemo(() => planOffers(), []);
   const packs = useMemo(() => packOffers(), []);
   const maxSaving = Math.max(...plans.map((plan) => plan.yearlySavingPercent));
@@ -133,8 +136,8 @@ export function HomePricing({
   const copy = zh
     ? {
         eyebrow: "支持 Veo 3.1 · Kling 4.0 · Seedance 2.5 · Wan\u00A02.6",
-        title: "选择适合你的 AI 视频套餐",
-        homeTitle: "选择适合你的 AI 视频套餐",
+        title: plansOn ? "选择适合你的 AI 视频套餐" : "AI 视频积分包，按需购买",
+        homeTitle: plansOn ? "选择适合你的 AI 视频套餐" : "AI 视频积分包，按需购买",
         sub: "一套积分畅用全部视频、图像与音频模型 · 成片无水印可商用 · 生成失败自动退积分",
         homeNote: "想查看每个模型具体扣多少积分，或不订阅直接购买积分包？",
         offer: (percent: number, date: string) =>
@@ -227,8 +230,8 @@ export function HomePricing({
       }
     : {
         eyebrow: "INCLUDES VEO 3.1 · KLING 4.0 · SEEDANCE 2.5 · WAN 2.6",
-        title: "AI Video Pricing & Plans",
-        homeTitle: "AI Video Pricing & Plans",
+        title: plansOn ? "AI Video Pricing & Plans" : "AI Video Pricing: Credit Packs",
+        homeTitle: plansOn ? "AI Video Pricing & Plans" : "AI Video Pricing: Credit Packs",
         sub: "One credit balance for every video, image & audio model · No watermark · Commercial rights · Auto-refund on failures",
         homeNote: "Want exact per-model credit rates or one-time credit packs without a subscription?",
         offer: (percent: number, date: string) =>
@@ -410,6 +413,7 @@ export function HomePricing({
 
         <p className="hp-sub">{copy.sub}</p>
 
+        {plansOn ? (
         <div className="hp-controls">
           <fieldset ref={periodRef} className="hp-toggle du-seg">
             <legend className="sr-only">{zh ? "计费周期" : "Billing period"}</legend>
@@ -429,6 +433,7 @@ export function HomePricing({
             </a>
           ) : null}
         </div>
+        ) : null}
       </header>
 
       {offerOn ? (
@@ -439,6 +444,7 @@ export function HomePricing({
       ) : null}
 
       {/* Flagship 3-Tier Cards: Value-First Anatomy (Mitte + Swagga + Krea + OpenArt) */}
+      {plansOn ? (
       <div className="hp-tier-grid">
         {plans.map((plan) => {
           const perCredit = creditPriceUsd(plan, period);
@@ -574,10 +580,11 @@ export function HomePricing({
           );
         })}
       </div>
+      ) : null}
 
-      {/* Quiet Trust Bar */}
+      {/* Quiet Trust Bar (no "cancel" promise when nothing renews) */}
       <ul className="hp-trust">
-        {copy.trust.map((item) => (
+        {copy.trust.filter((_, index) => plansOn || index !== 2).map((item) => (
           <li key={item}>
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{item}</span>
@@ -602,8 +609,8 @@ export function HomePricing({
         </div>
       )}
 
-      {/* 2. Pay-As-You-Go Credit Packs */}
-      {asPage ? (
+      {/* 2. Pay-As-You-Go Credit Packs (the whole offer in packs-only mode) */}
+      {asPage || !plansOn ? (
         <section className="hp-section hp-packs-section" id="packs" aria-labelledby="hp-packs-title">
           <div className="hp-section-head">
             <div>
@@ -666,8 +673,8 @@ export function HomePricing({
         </section>
       ) : null}
 
-      {/* 3. Transparent Model Credit Matrix + Collapsible Estimator */}
-      {asPage ? (
+      {/* 3. Transparent Model Credit Matrix + Collapsible Estimator (per-plan rates) */}
+      {asPage && plansOn ? (
         <section className="hp-section hp-compare" aria-labelledby="hp-compare-title">
           <div className="hp-compare-head">
             <div>
@@ -901,6 +908,7 @@ export function PricingClosingBanner({
   const freeVideo = pricingUnit(FREE_VIDEO_UNIT_ID);
   const href = (path: string) => localizedHref(lang, path);
 
+  const plansOn = subscriptionsEnabled();
   const buyPro = async () => {
     if (!checkout?.enabled || pending) return;
     setPending(true);
@@ -933,6 +941,7 @@ export function PricingClosingBanner({
             <span>{zh ? "免费开始体验" : "Try it free"}</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
+          {plansOn ? (
           <button
             type="button"
             className="hp-cta hp-cta-pro"
@@ -951,6 +960,11 @@ export function PricingClosingBanner({
                   ? "立即开通 Pro"
                   : "Get Pro"}
           </button>
+          ) : (
+            <a href="#packs" className="hp-cta hp-cta-pro">
+              {zh ? "购买积分包" : "Buy credits"}
+            </a>
+          )}
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { localizedHref } from "@/lib/locale-path";
+import { scrollMotion } from "@/lib/reduced-motion";
 
 import { usePromptDraft } from "@/hooks/use-prompt-draft";
 import { useCreditReturnDraft } from "@/hooks/use-credit-return-draft";
@@ -1163,7 +1164,7 @@ function AiVideoStudioForm({
     });
     setNotice(null);
     setActiveTab("History");
-    promptRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    promptRef.current?.scrollIntoView({ block: "center", behavior: scrollMotion() });
   };
 
   const gallery = useMemo<ViewerItem[]>(

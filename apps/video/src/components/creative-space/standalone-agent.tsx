@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useSession } from "@/lib/auth/client";
+import { scrollMotion } from "@/lib/reduced-motion";
 import { localizedHref } from "@/lib/du-home";
 import { AGENT_CANVAS_HANDOFF, AGENT_CANVAS_LINKS, agentCanvasTitle } from "@/lib/creative-space/agent-canvas-handoff";
 import "./standalone-agent.css";
@@ -84,7 +85,7 @@ export function StandaloneAgent({ lang }: { lang: string }) {
     catch { /* Conversation continues in memory if storage is unavailable. */ }
   }, [conversations, loadedKey, storageKey]);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [activeId, conversations, busy]);
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: scrollMotion(), block: "end" }); }, [activeId, conversations, busy]);
   useEffect(() => () => requestRef.current?.abort(), []);
 
   const active = conversations.find((item) => item.id === activeId);

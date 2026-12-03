@@ -8,6 +8,7 @@ import { helpArticles } from "@/lib/help-articles";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 // Read the environment on each request: the preview site shares this build
 // and must not hand AI crawlers a map of its pages.
@@ -35,7 +36,7 @@ export function GET() {
     "",
     `> ${siteConfig.name} is a multi-model AI video generator: text to video, image to video and reference to video with Veo 3.1, Kling 4.0, Seedance 2.5 and other models on one credit balance, plus AI images and text to speech. The cost of each generation is shown before it starts, and failed generations are refunded.`,
     "",
-    `Plans start at ${usd(planOffers()[0].monthlyPriceUsd)} a month; credit packs without a subscription start at ${usd(Math.min(...packOffers().map((pack) => pack.priceUsd)))}.${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""} Prices and model details last updated ${CONTENT_UPDATED.models}. Every page is also available in Simplified Chinese under /zh.`,
+    `${subscriptionsEnabled() ? `Plans start at ${usd(planOffers()[0].monthlyPriceUsd)} a month; credit packs without a subscription start at` : "Credits are sold as one-time packs with no subscription, starting at"} ${usd(Math.min(...packOffers().map((pack) => pack.priceUsd)))}.${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""} Prices and model details last updated ${CONTENT_UPDATED.models}. Every page is also available in Simplified Chinese under /zh.`,
     "",
     "## Why people use it",
     "",
