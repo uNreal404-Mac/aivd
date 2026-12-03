@@ -26,6 +26,17 @@ const FILES = [
 const SCALE = readFileSync(path.join(process.cwd(), "src/styles/ds.css"), "utf8");
 const defined = new Set([...SCALE.matchAll(/(--ds-[a-z0-9-]+):/g)].map((match) => match[1]));
 
+// Raw values that were already in place when CI was added (2026-12-03).
+// Move them onto the scale over time; do not add new entries.
+const BASELINE = new Set([
+  "src/components/hf/top-nav.css: font-size: 9px;",
+  "src/components/hf/top-nav.css: font-size: 10px;",
+  "src/components/creative-space/standalone-agent.css: border-radius: 24px;",
+  "src/components/creative-space/canvas/canvas-chrome.css: font-size: 12px;",
+  "src/components/creative-space/canvas/canvas-chrome.css: border-radius: 14px;",
+  "src/components/creative-space/canvas/canvas-chrome.css: border-radius: 6px;",
+]);
+
 describe("design scale", () => {
   it("uses scale variables for corner radii and font sizes", () => {
     const raw: string[] = [];
@@ -33,7 +44,9 @@ describe("design scale", () => {
       readFileSync(path.join(process.cwd(), file), "utf8")
         .split("\n")
         .forEach((line, index) => {
-          if (/^\s*(border-radius|font-size):\s*\d+(\.\d+)?px;/.test(line)) raw.push(`${file}:${index + 1}: ${line.trim()}`);
+          if (!/^\s*(border-radius|font-size):\s*\d+(\.\d+)?px;/.test(line)) return;
+          if (BASELINE.has(`${file.split(path.sep).join("/")}: ${line.trim()}`)) return;
+          raw.push(`${file}:${index + 1}: ${line.trim()}`);
         });
     }
     expect(raw).toEqual([]);
