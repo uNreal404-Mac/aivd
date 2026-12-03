@@ -66,6 +66,9 @@ jobs:
           SEO_SITE_URL: ${{ vars.SEO_SITE_URL || secrets.SEO_SITE_URL }}
           FEISHU_SEO_WEBHOOK_URL: ${{ secrets.FEISHU_SEO_WEBHOOK_URL }}
           FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
           SEO_GEO_STATE_FILE: .seo-geo-state/state.json
           SAMPLE: ${{ inputs.sample && '--sample' || '' }}
           FORCE: ${{ inputs.force && '--force' || '' }}

@@ -60,6 +60,9 @@ jobs:
           FEISHU_KIE_WEBHOOK_URL: ${{ secrets.FEISHU_KIE_WEBHOOK_URL }}
           FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
           FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
           KIE_REPORT_STATE_FILE: .kie-usage-state/state.json
           SAMPLE: ${{ inputs.sample && '--sample' || '' }}
         # The report only needs tsx; the app's own dependencies are not installed.
