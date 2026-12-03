@@ -30,6 +30,7 @@ import { getSiteTitle, siteConfig } from "@/config/site";
 import { isNoIndexEnvironment, NOINDEX_ROBOTS } from "@/lib/indexing";
 import { defaultShareImages, openGraphLocale } from "@/lib/seo";
 import { jsonLd, siteGraph } from "@/lib/structured-data";
+import { ASSET_RECOVERY_SCRIPT } from "@/lib/client-error";
 
 // Self-hosted variable fonts (latin subset) so every build gets the real
 // faces without fetching Google Fonts. Chinese falls back to the system font.
@@ -138,6 +139,8 @@ export default async function RootLayout({
   return (
     <html lang={locale === "zh" ? "zh-CN" : locale} suppressHydrationWarning>
       <head>
+        {/* First in <head>: recovers when a build file fails to load (lib/client-error.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: ASSET_RECOVERY_SCRIPT }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
