@@ -4,10 +4,17 @@
  * Runs from .github/workflows/feishu-table-sync.yml (woken every 10 minutes by the
  * Feishu heartbeat); only reads D1, never writes to the site.
  *
+ * Every sheet but 动态流水 is per site: 「预览站·每日数据」, 「正式站·每日数据」… (SITE_LABEL,
+ * default 预览站; SITE_D1_DATABASE_ID picks the database). The old unprefixed preview
+ * sheets are renamed on the first run.
+ *
  * Sheets (created on the first run, missing columns added later):
  *   动态流水   every card the Feishu bots post (written by postFeishuWebhook, not here)
  *   每日数据   one row per Beijing day: visits, sign-ups, generations, payments, credits;
  *              today's row is refreshed every run, the first run backfills 7 days
+ *   获客数据   one row per day: visitors, channels (search / AI / social / ads / referral / direct),
+ *              landing pages, countries, languages, sign-ups and conversion, first generations
+ *   获客明细   one row per day × channel / source / landing page / country / language / device
  *   用户       one row per user (#short id only): balance, generations, payments
  *   生成记录   one row per generation: user, model, status, credits, failure reason
  *
@@ -24,6 +31,7 @@ import { redactSecrets } from "./feishu-notify.mjs";
 import { bitableConfig, FIELD, makeBitable } from "./feishu-bitable.mjs";
 import { beijingDate, classifyError, FEATURE_LABELS, scrubError, shortUser } from "./site-ops-cards.mjs";
 import { collectDailyStats, makeD1 } from "./site-ops-report.mjs";
+import { CHANNELS, collectGrowthStats, pctOf } from "./growth-stats.mjs";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -92,10 +100,8 @@ export function dailyRow(date, day, { partialAt, now }) {
   });
 }
 
-/** Today and yesterday every run; on an empty sheet, the last BACKFILL_DAYS days too. */
-export async function syncDaily({ query, table, now, dryRun }) {
-  const id = await table.ensureTable(DAILY_TABLE);
-  const existing = new Map((await table.allRecords(id, ["日期", "统计范围"])).map((r) => [r.fields.日期, r]));
+/** Which days to (re)write: today and yesterday every run; on an empty sheet, the last BACKFILL_DAYS days too. */
+export function daysToSync(existing, now) {
   const todayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
   const days = [];
   for (let i = BACKFILL_DAYS; i >= 0; i -= 1) {
@@ -106,19 +112,115 @@ export async function syncDaily({ query, table, now, dryRun }) {
     if (i >= 2 && existing.size && !known) continue; // backfill only into an empty sheet
     days.push({ from, to: i === 0 ? now : from + DAY, date, partial: i === 0 });
   }
+  return days;
+}
+
+/** Sheet names carry the site, so 预览站 and 正式站 never share a sheet. */
+export function forSite(spec, site) {
+  return { ...spec, name: `${site}·${spec.name}`, legacy: site === "预览站" ? spec.name : undefined };
+}
+
+export async function syncDaily({ query, table, now, dryRun, site = "预览站" }) {
+  const spec = forSite(DAILY_TABLE, site);
+  const id = await table.ensureTable(spec);
+  const existing = new Map((await table.allRecords(id, ["日期", "统计范围"])).map((r) => [r.fields.日期, r]));
   const creates = [];
   const updates = [];
-  for (const d of days) {
+  for (const d of daysToSync(existing, now)) {
     const stats = await collectDailyStats(query, d.from, d.to);
     const fields = dailyRow(d.date, stats, { partialAt: d.partial ? now : null, now });
     const known = existing.get(d.date);
     if (known) updates.push({ recordId: known.recordId, fields });
     else creates.push(fields);
   }
-  if (dryRun) return console.log(JSON.stringify({ 每日数据: { creates, updates } }, null, 2));
+  if (dryRun) return console.log(JSON.stringify({ [spec.name]: { creates, updates } }, null, 2));
   await table.create(id, creates);
   await table.update(id, updates);
-  console.log(`每日数据：新增 ${creates.length} 行，更新 ${updates.length} 行`);
+  console.log(`${spec.name}：新增 ${creates.length} 行，更新 ${updates.length} 行`);
+}
+
+export const GROWTH_TABLE = {
+  name: "获客数据",
+  fields: [
+    ["日期", text], ["统计范围", text],
+    ["访客", number], ["新访客", number], ["浏览", number], ["停留超15秒", number],
+    ...CHANNELS.map((c) => [c, number]),
+    ["注册", number], ["访客→注册%", number], ["首次生成", number], ["首次付费", number],
+    ["来源Top", text], ["落地页Top", text], ["国家Top", text], ["语言", text], ["设备", text], ["注册来自", text],
+    ["AI爬虫抓取", number], ["搜索爬虫抓取", number], ["更新时间", datetime],
+  ],
+};
+
+export const GROWTH_DETAIL_TABLE = {
+  name: "获客明细",
+  fields: [
+    ["键", text], ["日期", text], ["维度", text], ["值", text], ["访客", number], ["注册", number], ["注册率%", number], ["更新时间", datetime],
+  ],
+};
+
+const topList = (list, n = 5, skip) => list.filter((x) => x.visitors > 0 && x.label !== skip).slice(0, n).map((x) => `${x.label} ${x.visitors}`).join("；");
+
+export function growthRow(date, g, { partialAt, now }) {
+  const byChannel = new Map(g.channels.map((c) => [c.label, c.visitors]));
+  return clean({
+    日期: date,
+    统计范围: partialAt ? `今天截至 ${beijingClock(partialAt)}（北京时间）` : "全天",
+    ...(g.available
+      ? {
+          访客: g.visitors, 新访客: g.newVisitors, 浏览: g.pageViews, 停留超15秒: g.engaged,
+          ...Object.fromEntries(CHANNELS.map((c) => [c, byChannel.get(c) ?? 0])),
+          来源Top: topList(g.sources, 5, "直接访问"), 落地页Top: topList(g.landings), 国家Top: topList(g.countries),
+          语言: topList(g.languages), 设备: topList(g.devices),
+          "访客→注册%": pctOf(g.signups, g.visitors),
+        }
+      : {}),
+    注册: g.signups, 首次生成: g.firstGenerations, 首次付费: g.firstPayments,
+    注册来自: g.channels.filter((c) => c.signups).map((c) => `${c.label} ${c.signups}`).join("；"),
+    AI爬虫抓取: g.aiCrawls, 搜索爬虫抓取: g.searchCrawls,
+    更新时间: now * 1000,
+  });
+}
+
+export const DIMENSIONS = [["渠道", "channels"], ["来源", "sources"], ["落地页", "landings"], ["国家", "countries"], ["语言", "languages"], ["设备", "devices"]];
+
+export function growthDetailRows(date, g, now) {
+  const rows = [];
+  for (const [dimension, key] of DIMENSIONS) {
+    for (const item of g[key].slice(0, 30)) {
+      rows.push(clean({
+        键: `${date}|${dimension}|${item.label}`, 日期: date, 维度: dimension, 值: String(item.label),
+        访客: item.visitors, 注册: item.signups, "注册率%": pctOf(item.signups, item.visitors), 更新时间: now * 1000,
+      }));
+    }
+  }
+  return rows;
+}
+
+/** 获客数据 (one row a day) and 获客明细 (one row per day × channel / source / landing page / country / language / device). */
+export async function syncGrowth({ query, table, now, dryRun, site = "预览站" }) {
+  const spec = forSite(GROWTH_TABLE, site);
+  const detailSpec = forSite(GROWTH_DETAIL_TABLE, site);
+  const id = await table.ensureTable({ ...spec, legacy: undefined });
+  const detailId = await table.ensureTable({ ...detailSpec, legacy: undefined });
+  const existing = new Map((await table.allRecords(id, ["日期", "统计范围"])).map((r) => [r.fields.日期, r]));
+  const creates = [];
+  const updates = [];
+  const details = [];
+  for (const d of daysToSync(existing, now)) {
+    const g = await collectGrowthStats(query, d.from, d.to);
+    const fields = growthRow(d.date, g, { partialAt: d.partial ? now : null, now });
+    const known = existing.get(d.date);
+    if (known) updates.push({ recordId: known.recordId, fields });
+    else creates.push(fields);
+    details.push(...growthDetailRows(d.date, g, now));
+  }
+  if (dryRun) return console.log(JSON.stringify({ [spec.name]: { creates, updates }, [detailSpec.name]: details }, null, 2));
+  await table.create(id, creates);
+  await table.update(id, updates);
+  const known = await table.findBy(detailId, "键", details.map((r) => r.键));
+  await table.create(detailId, details.filter((r) => !known.has(r.键)));
+  await table.update(detailId, details.filter((r) => known.has(r.键)).map((r) => ({ recordId: known.get(r.键), fields: r })));
+  console.log(`${spec.name}：新增 ${creates.length} 行，更新 ${updates.length} 行；${detailSpec.name}：${details.length} 行`);
 }
 
 /** "#3fa9c2", lengthened only where two users would share the same six characters. */
@@ -162,8 +264,9 @@ export function userRows(users) {
 const same = (a, b) => Object.entries(a).every(([k, v]) => (k === "内部账号" ? Boolean(v) === Boolean(b[k]) : v === b[k]));
 
 /** Upserts every user; rows that did not change are left alone. */
-export async function syncUsers({ query, table, dryRun }) {
-  const id = await table.ensureTable(USER_TABLE);
+export async function syncUsers({ query, table, dryRun, site = "预览站" }) {
+  const spec = forSite(USER_TABLE, site);
+  const id = await table.ensureTable(spec);
   const rows = userRows(await fetchUsers(query));
   const existing = new Map((await table.allRecords(id, USER_TABLE.fields.map(([n]) => n))).map((r) => [r.fields.用户编号, r]));
   const creates = [];
@@ -173,10 +276,10 @@ export async function syncUsers({ query, table, dryRun }) {
     if (!known) creates.push(fields);
     else if (!same(fields, known.fields)) updates.push({ recordId: known.recordId, fields });
   }
-  if (dryRun) return console.log(JSON.stringify({ 用户: { creates, updates } }, null, 2));
+  if (dryRun) return console.log(JSON.stringify({ [spec.name]: { creates, updates } }, null, 2));
   await table.create(id, creates);
   await table.update(id, updates);
-  console.log(`用户：新增 ${creates.length} 行，更新 ${updates.length} 行`);
+  console.log(`${spec.name}：新增 ${creates.length} 行，更新 ${updates.length} 行`);
 }
 
 export function generationRow(v) {
@@ -198,8 +301,9 @@ export function generationRow(v) {
 }
 
 /** Generations changed since the newest 更新时间 in the sheet (first run: the last 7 days), upserted by 任务编号. */
-export async function syncGenerations({ query, table, now, dryRun }) {
-  const id = await table.ensureTable(GENERATION_TABLE);
+export async function syncGenerations({ query, table, now, dryRun, site = "预览站" }) {
+  const spec = forSite(GENERATION_TABLE, site);
+  const id = await table.ensureTable(spec);
   const newest = await table.latest(id, "更新时间");
   let cursor = { at: newest ? Math.floor(newest / 1000) - 120 : now - BACKFILL_DAYS * DAY, id: 0 };
   let created = 0;
@@ -229,7 +333,7 @@ export async function syncGenerations({ query, table, now, dryRun }) {
     cursor = { at: Number(last.updatedAt), id: Number(last.id) };
     if (rows.length < GENERATION_BATCH) break;
   }
-  if (!dryRun) console.log(`生成记录：新增 ${created} 行，更新 ${updated} 行`);
+  if (!dryRun) console.log(`${spec.name}：新增 ${created} 行，更新 ${updated} 行`);
 }
 
 export async function main(argv = process.argv.slice(2), env = process.env, fetchImpl = fetch) {
@@ -239,13 +343,16 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   if (config.error) throw new Error(config.error);
   if (!env.CLOUDFLARE_API_TOKEN || !env.CLOUDFLARE_ACCOUNT_ID) return console.log("未配置 CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID，跳过飞书数据表同步");
 
+  const site = env.SITE_LABEL?.trim() || "预览站";
+  // Another site without its own database would silently read the preview one: skip instead of mixing them.
+  if (site !== "预览站" && !env.SITE_D1_DATABASE_ID?.trim()) return console.log(`未配置${site}的数据库 id（SITE_D1_DATABASE_ID），跳过`);
   const query = makeD1(env, fetchImpl);
   const table = makeBitable(config, fetchImpl);
   const now = Math.floor(Date.now() / 1000);
   const failures = [];
-  for (const [name, sync] of [["每日数据", syncDaily], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
+  for (const [name, sync] of [["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
     try {
-      await sync({ query, table, now, dryRun });
+      await sync({ query, table, now, dryRun, site });
     } catch (error) {
       const message = redactSecrets(String(error?.message || error), env);
       console.log(`::warning title=飞书数据表::${name} 同步失败：${message}`);

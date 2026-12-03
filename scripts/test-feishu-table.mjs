@@ -13,6 +13,9 @@ import {
 } from "./feishu-bitable.mjs";
 import { postFeishuWebhook } from "./feishu-notify.mjs";
 import { main, userKeys } from "./feishu-table-sync.mjs";
+import { channelOf, growthHighlights, landingOf, languageOf } from "./growth-stats.mjs";
+import { buildDailyCard } from "./site-ops-cards.mjs";
+import { sampleDay, sampleGrowth } from "./site-ops-report.mjs";
 
 const ENV = {
   FEISHU_APP_ID: "cli_test",
@@ -49,6 +52,10 @@ function fakeBitable() {
     assert.equal(m[1], "BascnTestToken123");
     const [, , tableId, kind, op] = m;
     if (!tableId && init.method === "GET") return json({ items: [...state.tables.values()].map((t) => ({ name: t.name, table_id: t.id })), has_more: false });
+    if (tableId && !kind && init.method === "PATCH") {
+      state.tables.get(tableId).name = body.name;
+      return json({});
+    }
     if (!tableId && init.method === "POST") {
       const id = `tbl${++state.seq}`;
       state.tables.set(id, { id, name: body.table.name, fields: new Map(body.table.fields.map((f) => [f.field_name, f.type])), rows: new Map() });
@@ -117,7 +124,15 @@ function seed() {
   tx.run("u2bbbbbb", "NEW_USER", 50, 50, ago(30));
   tx.run("u2bbbbbb", "ORDER_PAY", 1000, 1050, ago(25));
   tx.run("u1aaaaaa", "VIDEO_CONSUME", -75, 925, ago(60 * 30 - 3));
-  db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,properties,occurred_at) VALUES (?,?,?,?)").run("page_view", "a1", "{}", ago(10));
+  const ev = db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,user_id,properties,occurred_at) VALUES (?,?,?,?,?)");
+  ev.run("page_view", "a1", null, JSON.stringify({ path: "/", source: "直接访问", country: "CN", device: "桌面" }), ago(10));
+  ev.run("page_view", "a2", null, JSON.stringify({ path: "/zh/video", source: "www.google.com", country: "US", device: "手机" }), ago(40));
+  ev.run("page_view", "a2", "u2bbbbbb", JSON.stringify({ path: "/zh/pricing", source: "www.google.com", country: "US", device: "手机" }), ago(28));
+  ev.run("stayed_15s", "a2", null, JSON.stringify({ path: "/zh/video" }), ago(39));
+  ev.run("page_view", "a3", null, JSON.stringify({ path: "/models/veo", source: "chatgpt.com", country: "JP", device: "桌面" }), ago(12));
+  ev.run("page_view", "team1", null, JSON.stringify({ path: "/", source: "直接访问" }), ago(9));
+  ev.run("admin_opened", "team1", null, "{}", ago(9));
+  db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,properties,occurred_at) VALUES (?,?,?,?)").run("bot_crawl", "GPTBot", JSON.stringify({ bot: "GPTBot", path: "/" }), ago(15));
   return db;
 }
 
@@ -217,13 +232,13 @@ test("sync fills 每日数据, 用户 and 生成记录, and a second run updates
   const fetchImpl = fakeFetch(db, bitable);
   await main([], ENV, fetchImpl);
 
-  const days = bitable.rows("每日数据");
+  const days = bitable.rows("预览站·每日数据");
   assert.equal(days.length, 8, "7 days backfilled plus today");
   const today = days.find((d) => d.统计范围.startsWith("今天"));
   assert.ok(today);
   assert.match(today.收入和成本, /上线后/);
 
-  const users = bitable.rows("用户");
+  const users = bitable.rows("预览站·用户");
   assert.equal(users.length, 2);
   const u2 = users.find((u) => u.用户编号 === "#u2bbbb");
   assert.equal(u2.积分余额, 1050);
@@ -235,24 +250,89 @@ test("sync fills 每日数据, 用户 and 生成记录, and a second run updates
   const allText = JSON.stringify(bitable.state.tables, (k, v) => (v instanceof Map ? [...v.values()] : v));
   assert.doesNotMatch(allText, /@|gmail|qq\.com|u2bbbbbb/, "no emails or full user ids in the table");
 
-  const gens = bitable.rows("生成记录");
+  const gens = bitable.rows("预览站·生成记录");
   assert.equal(gens.length, 3);
   const failed = gens.find((g) => g.状态 === "失败");
   assert.match(failed.失败原因, /^上游账户余额不足/);
   assert.doesNotMatch(failed.报错信息, /qq\.com|https/);
   assert.equal(gens.find((g) => g.模型 === "veo-3.1" && g.状态 === "成功")["耗时（秒）"], 140);
 
+  const sum = (rows, key) => rows.reduce((n, r) => n + (r[key] ?? 0), 0);
+  const growth = bitable.rows("预览站·获客数据");
+  assert.equal(growth.length, 8);
+  assert.equal(sum(growth, "访客"), 3, "team browser left out");
+  assert.equal(sum(growth, "搜索"), 1);
+  assert.equal(sum(growth, "AI 引擎"), 1);
+  assert.equal(sum(growth, "直接访问"), 1);
+  assert.equal(sum(growth, "注册"), 1, "admin account not counted");
+  assert.equal(sum(growth, "首次生成"), 1);
+  assert.equal(sum(growth, "首次付费"), 1);
+  assert.equal(sum(growth, "AI爬虫抓取"), 1);
+  assert.ok(growth.some((g) => /搜索 1/.test(g.注册来自 ?? "")), "sign-up attributed to Google");
+  const detail = bitable.rows("预览站·获客明细");
+  assert.ok(detail.some((d) => d.维度 === "落地页" && d.值 === "/video" && d.访客 === 1));
+  assert.ok(detail.some((d) => d.维度 === "国家" && d.值 === "美国"));
+  assert.ok(detail.some((d) => d.维度 === "语言" && d.值 === "中文"));
+  const detailCount = detail.length;
+
   // the generating job finishes; a new user signs up; second run
   db.prepare("UPDATE videos SET status='COMPLETED', credits_used=10, updated_at=? WHERE status='GENERATING'").run(NOW);
   db.prepare("INSERT INTO user (id,email,createdAt) VALUES (?,?,?)").run("u3cccccc", "third@x.com", NOW - 5);
   const before = bitable.state.calls.length;
   await main([], ENV, fetchImpl);
-  assert.equal(bitable.rows("每日数据").length, 8, "no duplicate days");
-  assert.equal(bitable.rows("用户").length, 3);
-  const gens2 = bitable.rows("生成记录");
+  assert.equal(bitable.rows("预览站·每日数据").length, 8, "no duplicate days");
+  assert.equal(bitable.rows("预览站·用户").length, 3);
+  const gens2 = bitable.rows("预览站·生成记录");
   assert.equal(gens2.length, 3, "updated in place");
   assert.equal(gens2.filter((g) => g.状态 === "成功").length, 2);
   assert.ok(!bitable.state.calls.slice(before).includes("POST /open-apis/bitable/v1/apps/BascnTestToken123/tables"), "no tables recreated");
+  const keys = bitable.rows("预览站·获客明细").map((d) => d.键);
+  assert.equal(new Set(keys).size, keys.length, "detail rows updated in place, never duplicated");
+  assert.ok(keys.length >= detailCount);
+});
+
+test("the old unprefixed preview sheets are renamed, and 正式站 gets its own sheets", async () => {
+  const db = seed();
+  const bitable = fakeBitable();
+  const fetchImpl = fakeFetch(db, bitable);
+  bitable.state.tables.set("tblOld", { id: "tblOld", name: "每日数据", fields: new Map([["日期", 1], ["统计范围", 1]]), rows: new Map() });
+  await main([], ENV, fetchImpl);
+  const names = [...bitable.state.tables.values()].map((t) => t.name);
+  assert.ok(!names.includes("每日数据"));
+  assert.equal(bitable.state.tables.get("tblOld").name, "预览站·每日数据");
+  await main([], { ...ENV, SITE_LABEL: "正式站", SITE_D1_DATABASE_ID: "prod-db" }, fetchImpl);
+  const after = [...bitable.state.tables.values()].map((t) => t.name);
+  for (const n of ["每日数据", "获客数据", "获客明细", "用户", "生成记录"]) {
+    assert.ok(after.includes(`预览站·${n}`) && after.includes(`正式站·${n}`), n);
+  }
+});
+
+test("classifies channels, landing pages and languages", () => {
+  assert.equal(channelOf({ source: "www.google.com" }), "搜索");
+  assert.equal(channelOf({ source: "gemini.google.com" }), "AI 引擎");
+  assert.equal(channelOf({ source: "chatgpt" }), "AI 引擎");
+  assert.equal(channelOf({ source: "t.co" }), "社媒");
+  assert.equal(channelOf({ source: "xiaohongshu" }), "社媒");
+  assert.equal(channelOf({ source: "google", utmMedium: "cpc" }), "广告");
+  assert.equal(channelOf({ source: "直接访问" }), "直接访问");
+  assert.equal(channelOf({ source: "" }), "直接访问");
+  assert.equal(channelOf({ source: "futurepedia.io" }), "外链");
+  assert.equal(landingOf("/zh/video/"), "/video");
+  assert.equal(landingOf("/zh"), "/");
+  assert.equal(languageOf("/zh/pricing"), "中文");
+  assert.equal(languageOf("/pricing"), "英文");
+  const lines = growthHighlights(
+    { available: true, visitors: 20, newVisitors: 15, pageViews: 60, engaged: 9, signups: 2, firstGenerations: 1, firstPayments: 0,
+      channels: [{ label: "搜索", visitors: 12, signups: 2 }, { label: "直接访问", visitors: 8, signups: 0 }],
+      sources: [{ label: "www.google.com", visitors: 12, signups: 2 }], landings: [{ label: "/video", visitors: 10, signups: 1 }],
+      countries: [{ label: "美国", visitors: 11, signups: 1 }], languages: [{ label: "英文", visitors: 15, signups: 2 }], devices: [],
+      aiCrawls: 4, searchCrawls: 30 },
+    { visitors: 10, signups: 1, channels: [{ label: "搜索", visitors: 4 }] },
+  ).join("\n");
+  assert.match(lines, /访客 \*\*20\*\* （↑100%）/);
+  assert.match(lines, /涨得最多：搜索 \+8/);
+  assert.match(lines, /访客→注册 10%/);
+  assert.match(lines, /注册来自：搜索 2/);
 });
 
 test("missing config skips quietly", async () => {
@@ -263,6 +343,10 @@ test("missing config skips quietly", async () => {
   await main([], { ...ENV, CLOUDFLARE_API_TOKEN: "" }, async () => {
     called = true;
   });
+  // 正式站 without its own database id must not fall back to the preview database.
+  await main([], { ...ENV, SITE_LABEL: "正式站" }, async () => {
+    called = true;
+  });
   assert.equal(called, false);
   await assert.rejects(main([], { ...ENV, FEISHU_BITABLE_URL: "https://a.feishu.cn/wiki/x" }, async () => {}), /多维表格链接/);
 });
@@ -271,4 +355,16 @@ test("short user ids stay unique", () => {
   const keys = userKeys(["abcdef111", "abcdef222", "zzzzzz"]);
   assert.equal(keys.get("zzzzzz"), "#zzzzzz");
   assert.notEqual(keys.get("abcdef111"), keys.get("abcdef222"));
+});
+
+test("the daily card shows 获客 and names 正式站", () => {
+  const card = buildDailyCard({ date: "2026-12-10", day: sampleDay(), prev: sampleDay(0.9), growth: sampleGrowth(), prevGrowth: sampleGrowth(0.8), siteLabel: "正式站", siteUrl: "https://aivd.ai" });
+  assert.equal(card.card.header.title.content, "正式站 · 后台数据日报");
+  const text = JSON.stringify(card);
+  assert.match(text, /\*\*获客\*\*/);
+  assert.match(text, /渠道：搜索 121/);
+  assert.match(text, /数据来自正式站数据库/);
+  const preview = buildDailyCard({ date: "2026-12-10", day: sampleDay() });
+  assert.equal(preview.card.header.title.content, "后台数据日报");
+  assert.doesNotMatch(JSON.stringify(preview), /获客/);
 });
