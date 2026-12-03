@@ -220,6 +220,13 @@
   right: var(--ds-space-5);
 }
 
+/* On phones the hero clip waits for a tap (InViewVideo deferAutoplay). */
+@media (max-width: 767px) {
+  .vpt.ml-hero-play {
+    display: inline-flex;
+  }
+}
+
 /* Audio models: a full-width waveform instead of a picture. */
 .ml-hero-audio .ml-hero-media {
   background:
