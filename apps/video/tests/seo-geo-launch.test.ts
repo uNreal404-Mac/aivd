@@ -12,6 +12,7 @@ import { NAMED_CRAWLERS } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { pickReferrerAttribution } from "@/lib/attribution";
 import { identifyCrawler, isTrackableCrawlRequest, recordCrawlerHit } from "@/lib/crawler-telemetry";
+import { isEdgeCacheableRequest, isEdgeCacheableResponse } from "@/lib/edge-cache";
 import { alternativesHubDoc, compareHubDoc, modelsHubDoc } from "@/lib/hub-pages";
 import { MODEL_EDITORIAL } from "@/lib/model-editorial";
 import { getLandingModel, landingPromptTips } from "@/lib/model-landing";
@@ -171,8 +172,16 @@ describe("crawler telemetry", () => {
 describe("competitor alternative pages", () => {
   const SUFFIX = " | aivd.ai";
 
-  it("covers the four priority alternatives with valid titles, descriptions, tables and honest copy", async () => {
-    expect(ALTERNATIVE_SLUGS).toEqual(["higgsfield", "pollo-ai", "kling-ai", "runway"]);
+  it("covers all priority alternatives with valid titles, descriptions, tables and honest copy", async () => {
+    expect(ALTERNATIVE_SLUGS).toEqual([
+      "higgsfield",
+      "pollo-ai",
+      "kling-ai",
+      "runway",
+      "hailuo-ai",
+      "pika",
+      "luma-dream-machine",
+    ]);
     const llmsText = await llms().text();
     for (const slug of ALTERNATIVE_SLUGS) {
       expect(llmsText).toContain(`/alternatives/${slug}`);
@@ -260,5 +269,19 @@ describe("deep model editorial & topic cluster hubs", () => {
       expect(read("src/app/[locale]/(marketing)/creative-space/page.tsx")).not.toMatch(/suno/i);
       expect(read("src/lib/alternative-pages.ts")).not.toMatch(/suno/i);
     }
+  });
+
+  it("caches only anonymous public SEO HTML requests at the Cloudflare edge", () => {
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/models/veo-3-1"))).toBe(true);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/zh/alternatives/hailuo-ai"))).toBe(true);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/compare/veo-3-1-vs-minimax-h3"))).toBe(true);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/models/veo-3-1?ref=x"))).toBe(false);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/models/veo-3-1", { headers: { cookie: "better-auth.session_token=abc" } }))).toBe(false);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/models/veo-3-1", { headers: { rsc: "1" } }))).toBe(false);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/my-creations"))).toBe(false);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/pricing"))).toBe(false);
+    expect(isEdgeCacheableResponse(new Response("<html></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }))).toBe(true);
+    expect(isEdgeCacheableResponse(new Response("<html></html>", { status: 200, headers: { "content-type": "text/html", "set-cookie": "a=1" } }))).toBe(false);
+    expect(isEdgeCacheableResponse(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }))).toBe(false);
   });
 });

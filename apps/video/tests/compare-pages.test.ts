@@ -24,6 +24,10 @@ describe("comparison pages", () => {
       "kling-4-0-vs-wan-3-0",
       "seedance-2-5-vs-minimax-h3",
       "grok-imagine-vs-veo-3-1",
+      "kling-4-0-vs-minimax-h3",
+      "veo-3-1-vs-minimax-h3",
+      "wan-3-0-vs-minimax-h3",
+      "seedance-2-5-vs-grok-imagine",
     ]);
     for (const slug of slugs) {
       const page = comparePage(slug, false);
@@ -92,8 +96,9 @@ describe("comparison pages", () => {
       "seedance-2-5-vs-veo-3-1",
       "veo-3-1-vs-wan-3-0",
       "grok-imagine-vs-veo-3-1",
+      "veo-3-1-vs-minimax-h3",
     ]);
-    expect(comparisonsFor("kling-4-0").map((item) => item.other.slug)).toEqual(["veo-3-1", "seedance-2-5", "wan-3-0"]);
+    expect(comparisonsFor("kling-4-0").map((item) => item.other.slug)).toEqual(["veo-3-1", "seedance-2-5", "wan-3-0", "minimax-h3"]);
     expect(comparisonsFor("wan-2-6")).toEqual([]);
     expect(read("src/components/model-landing/model-landing.tsx")).toContain("comparisonsFor(model.slug)");
     expect(getLandingModel("kling-4-0")?.live).toBe(true);
