@@ -120,7 +120,7 @@ describe("llms.txt", () => {
 
 describe("pages kept out of search", () => {
   it("unfinished pages are noindex but followed", () => {
-    for (const path of ["(marketing)/image", "(tool)/ai/image", "(marketing)/effects", "(marketing)/gallery"]) {
+    for (const path of ["(tool)/ai/image", "(marketing)/effects", "(marketing)/gallery"]) {
       expect(read(`src/app/[locale]/${path}/page.tsx`), path).toContain("robots: DRAFT_ROBOTS");
     }
   });

@@ -20,13 +20,23 @@ export type SectionSeoContent = {
  * assistants always receive complete Answer-First context and FAQPage schema
  * without altering the interactive UI above.
  */
-export function SectionSeoFooter({ content, lang }: { content: SectionSeoContent; lang: string }) {
+export function SectionSeoFooter({
+  content,
+  lang,
+  omitSchema = false,
+}: {
+  content: SectionSeoContent;
+  lang: string;
+  omitSchema?: boolean;
+}) {
   const zh = lang.toLowerCase().startsWith("zh");
   const href = (path: string) => localizedHref(lang, path);
 
   return (
     <div className="help">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqPage(content.faqs, lang)) }} />
+      {!omitSchema ? (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(faqPage(content.faqs, lang)) }} />
+      ) : null}
       <section className="help-inner cmp-inner" aria-labelledby="sec-seo-title">
         <h2 id="sec-seo-title" className="help-title">
           {content.heading}
