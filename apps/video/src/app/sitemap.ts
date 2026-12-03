@@ -5,7 +5,7 @@ import { i18n, localeConfig } from "@/config/i18n-config";
 import { PUBLIC_ROUTES, type PublicRoute } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
-import { HELP_SLUGS } from "@/lib/help-articles";
+import { liveHelpSlugs } from "@/lib/help-articles";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { INDEXED_LANDING_SLUGS } from "@/lib/model-landing";
 import { getLocaleUrl } from "@/lib/seo";
@@ -46,7 +46,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // The help centre: its index and one page per question.
   const helpRoutes: PublicRoute[] = [
     { path: "/help", changeFrequency: "monthly", priority: 0.6 },
-    ...HELP_SLUGS.map((slug): PublicRoute => ({ path: `/help/${slug}`, changeFrequency: "monthly", priority: 0.5 })),
+    ...liveHelpSlugs().map((slug): PublicRoute => ({ path: `/help/${slug}`, changeFrequency: "monthly", priority: 0.5 })),
   ];
 
   // Model comparisons, while both of their models are live.

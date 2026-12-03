@@ -57,7 +57,7 @@ describe("comparison pages", () => {
       expect(page.answer).toContain(cheapest.cost);
     }
     const labels = page.rows.map((row) => row.label);
-    expect(labels).toEqual(["Length", "Resolution", "Aspect ratio", "Sound", "Input", "Credits a clip, from", "Cost on a plan"]);
+    expect(labels).toEqual(["Length", "Resolution", "Aspect ratio", "Sound", "Input", "Credits a clip, from", "Cost in US$"]);
     expect(page.faqs.length).toBeGreaterThanOrEqual(4);
     expect(page.faqs.length).toBeLessThanOrEqual(5);
   });

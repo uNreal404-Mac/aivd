@@ -4,6 +4,7 @@ import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import type { ComparePage } from "@/lib/compare-pages";
 import { localizedHref } from "@/lib/locale-path";
 import { landingHref } from "@/lib/model-landing";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "@/styles/legal-tokens.css";
 import "@/components/help/help.css";
 import "./compare.css";
@@ -58,9 +59,13 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
             </table>
           </div>
           <p className="cmp-note">
-            {zh
-              ? "“套餐内约合”按各订阅套餐的积分单价换算，从最便宜的年付大套餐到最贵的月付入门套餐。实际积分以生成按钮上显示的为准。"
-              : "“Cost on a plan” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. The generate button shows the exact cost."}
+            {subscriptionsEnabled()
+              ? zh
+                ? "“约合美元”按各订阅套餐的积分单价换算，从最便宜的年付大套餐到最贵的月付入门套餐。实际积分以生成按钮上显示的为准。"
+                : "“Cost in US$” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. The generate button shows the exact cost."
+              : zh
+                ? "“约合美元”按各积分包的积分单价换算，从最大的积分包到最小的积分包。实际积分以生成按钮上显示的为准。"
+                : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. The generate button shows the exact cost."}
           </p>
         </section>
 

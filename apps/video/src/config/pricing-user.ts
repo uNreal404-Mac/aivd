@@ -83,7 +83,7 @@ export const NEW_USER_GIFT = {
   /** 是否启用赠送 */
   enabled: true,
   /** 赠送积分数量 */
-  credits: 75, // 够生成一条 Veo 3.1 Fast（75 积分），或十几张图片
+  credits: 20, // 上线初期防批量注册：只够生成几张图片，不够一条视频；按 IP 限领做好后再调回
   /** 积分有效期（天）*/
   validDays: 7,
 };

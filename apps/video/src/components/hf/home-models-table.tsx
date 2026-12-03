@@ -4,6 +4,7 @@ import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { LANDING_MODELS, landingHref, landingPriceRows, landingSpecs } from "@/lib/model-landing";
 import { homeAppGraph, jsonLd } from "@/lib/structured-data";
 import "./home-showcase.css";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 function localeHref(path: string, zh: boolean): string {
   if (!zh) return path;
@@ -42,9 +43,10 @@ export function HomeModelsTable({ lang }: { lang: string }) {
     .map((slug) => comparePage(slug, zh))
     .filter((page): page is NonNullable<typeof page> => Boolean(page));
 
-  const plan = SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort(
-    (a, b) => a.priceUsd - b.priceUsd,
-  )[0];
+  // Plans are only quoted while subscriptions are on sale (packs-only launch).
+  const plan = subscriptionsEnabled()
+    ? SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0]
+    : undefined;
   const pack = CREDIT_PACKAGES.filter((item) => item.enabled !== false).sort((a, b) => a.priceUsd - b.priceUsd)[0];
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
 
@@ -77,7 +79,7 @@ export function HomeModelsTable({ lang }: { lang: string }) {
                 <th scope="col">{zh ? "时长" : "Length"}</th>
                 <th scope="col">{zh ? "分辨率" : "Resolution"}</th>
                 <th scope="col">{zh ? "每条最低积分" : "Starting credits"}</th>
-                <th scope="col">{zh ? "套餐内约合" : "Est. plan cost"}</th>
+                <th scope="col">{zh ? "约合美元" : "Est. cost in US$"}</th>
               </tr>
             </thead>
             <tbody>

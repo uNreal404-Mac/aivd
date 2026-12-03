@@ -6,6 +6,7 @@ import {
   planTierOfName,
 } from "@/config/pricing-user";
 import { PRICING_UNITS } from "@/lib/pricing-units";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export type PaidTier = "basic" | "pro" | "ultimate";
 export const PAID_TIERS: PaidTier[] = ["basic", "pro", "ultimate"];
@@ -92,6 +93,18 @@ export function pricingUnit(id: string) {
   return unit;
 }
 
+/**
+ * The video clip the sign-up credits really pay for: the studio default when
+ * the gift covers it, otherwise the first video unit (most searched first) that
+ * fits. Null when the gift covers no video at all, so copy never promises a
+ * clip the free credits cannot make (prices follow upstream costs).
+ */
+export function giftVideoUnit(giftCredits: number) {
+  const preferred = pricingUnit(FREE_VIDEO_UNIT_ID);
+  if (preferred.credits > 0 && preferred.credits <= giftCredits) return preferred;
+  return PRICING_UNITS.find((unit) => unit.kind === "video" && unit.credits > 0 && unit.credits <= giftCredits) ?? null;
+}
+
 /** "US$9.9", "US$0.65", "US$24": as many decimals as the amount needs, at most two. */
 export function usd(value: number, decimals?: number): string {
   const cents = Math.round(value * 100);
@@ -112,16 +125,17 @@ export function packOffers() {
 }
 
 /**
- * What one credit costs on the subscription plans, cheapest (the biggest
- * yearly plan) to dearest (the smallest monthly plan), for "about $x-$y a
- * clip" next to a credit price.
+ * What one credit costs on what is for sale, cheapest to dearest, for "about
+ * $x-$y a clip" next to a credit price: the subscription plans (biggest yearly
+ * to smallest monthly) while they are on sale, otherwise the credit packs.
  */
 export function planCreditUsdRange(): { min: number; max: number } {
-  const perCredit = SUBSCRIPTION_PRODUCTS.filter((plan) => plan.enabled && plan.credits > 0).map((plan) => plan.priceUsd / plan.credits);
+  const products = subscriptionsEnabled() ? SUBSCRIPTION_PRODUCTS.filter((plan) => plan.enabled) : CREDIT_PACKAGES.filter((pack) => pack.enabled !== false);
+  const perCredit = products.filter((item) => item.credits > 0).map((item) => item.priceUsd / item.credits);
   return { min: Math.min(...perCredit), max: Math.max(...perCredit) };
 }
 
-/** "US$0.51–0.64": what a number of credits costs on the plans. */
+/** "US$0.51–0.64": what a number of credits costs on the plans, or on the packs while only packs are sold. */
 export function planCostRange(credits: number): string {
   const { min, max } = planCreditUsdRange();
   const low = usd(credits * min, 2);
