@@ -13,7 +13,7 @@
   // STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET; for sign-in also GOOGLE_CLIENT_ID,
   // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM). Never commit them here.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "REPLACE_production_worker_name",
+  "name": "aivd-prod",
   // custom-worker.ts wraps .open-next/worker.js and adds the cron below.
   "main": "custom-worker.ts",
   "compatibility_date": "2025-09-01",
@@ -29,19 +29,19 @@
     {
       "binding": "WORKER_SELF_REFERENCE",
       // Must equal "name" above.
-      "service": "REPLACE_production_worker_name"
+      "service": "aivd-prod"
     }
   ],
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "REPLACE_production_d1_name",
+      "database_name": "aivd-prod",
       "database_id": "REPLACE_production_d1_id",
       "migrations_dir": "src/db/migrations"
     },
     {
       "binding": "ADMIN_DB",
-      "database_name": "REPLACE_production_admin_d1_name",
+      "database_name": "aivd-admin-prod",
       "database_id": "REPLACE_production_admin_d1_id",
       "migrations_dir": "src/db/admin-migrations"
     }
@@ -67,11 +67,13 @@
     "VIDEO_GENERATION_ENABLED": "false",
     "DEFAULT_AI_PROVIDER": "sandbase",
     "NEXT_PUBLIC_BILLING_PROVIDER": "stripe",
-    "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
+    // Payments stay off at launch (decided 2026-12-03): no checkout until live
+    // Stripe keys and a live webhook are ready. Do not set STRIPE_* secrets here yet.
+    "NEXT_PUBLIC_PAYMENTS_ENABLED": "false",
     "STRIPE_LIVE_MODE": "false",
     "AI_CALLBACK_URL": "https://aivd.ai/api/v1/video/callback",
     "STORAGE_ENDPOINT": "https://3d16103f94443a1948212feedf4ddcc1.r2.cloudflarestorage.com",
     "STORAGE_REGION": "auto",
-    "STORAGE_BUCKET": "REPLACE_production_r2_bucket"
+    "STORAGE_BUCKET": "aivd-prod-media"
   }
 }

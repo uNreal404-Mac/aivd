@@ -90,13 +90,6 @@ export const FEATURE_SLIDES: {
     body: { zh: "Google 出品的高清图像模型", en: "Google's high-resolution image model" },
     href: navModelHref("image", "nano-banana-pro"),
   },
-  {
-    media: MEDIA.dancer,
-    cover: { main: "SUNO V6", sub: { zh: "一句话写歌", en: "SONGS FROM ONE LINE" } },
-    title: { zh: "SUNO V6 一句话写歌", en: "SUNO V6 SONGS" },
-    body: { zh: "描述风格，生成完整歌曲", en: "Describe a style, get a full song" },
-    href: "/audio?voiceMode=music",
-  },
 ];
 
 /** 2. Product tiles next to the offer card. */
@@ -393,7 +386,6 @@ export const AI_CAPABILITY_PILLS: { label: Bi; href: string }[] = [
   { label: { zh: "Kling Image 4.0", en: "Kling Image 4.0" }, href: "/models/kling-image-4-0" },
   { label: { zh: "GPT Image 2.6", en: "GPT Image 2.6" }, href: "/models/gpt-image-2-6-sunburst" },
   { label: { zh: "Eleven v3 智能配音", en: "Eleven v3 Voiceover" }, href: "/models/eleven-v3" },
-  { label: { zh: "Suno v6 AI 作曲", en: "Suno v6 AI Music" }, href: "/audio?voiceMode=music" },
   { label: { zh: "无限画布 Canvas", en: "Infinite Canvas" }, href: "/creative-space/canvas" },
   { label: { zh: "节点工作流", en: "Node Workflow" }, href: "/creative-space/canvas" },
   { label: { zh: "AI 导演分镜 Agent", en: "Director Storyboard Agent" }, href: "/creative-space" },
