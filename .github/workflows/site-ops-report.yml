@@ -41,7 +41,7 @@ jobs:
   report:
     name: Post site errors and admin numbers to Feishu
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -94,6 +94,31 @@ jobs:
           SITE_OPS_STATE_FILE: .site-ops-state/prod.json
           DAILY: ${{ inputs.daily && '--daily' || '' }}
         run: node scripts/site-ops-report.mjs $DAILY
+
+      # The Feishu table sync rides along here: this workflow runs every 10 minutes reliably,
+      # while dispatches of "Feishu table sync" alone were not starting runs.
+      - name: Sync Feishu table · 预览站
+        if: always() && !inputs.sample
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          KIE_D1_DATABASE_ID: ${{ secrets.KIE_D1_DATABASE_ID }}
+        run: node scripts/feishu-table-sync.mjs
+
+      - name: Sync Feishu table · 正式站
+        if: always() && !inputs.sample
+        env:
+          SITE_LABEL: 正式站
+          SITE_D1_DATABASE_ID: ${{ secrets.PROD_D1_DATABASE_ID }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PROD_D1_API_TOKEN || secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/feishu-table-sync.mjs
 
       - name: Remember last run
         if: always() && hashFiles('.site-ops-state/*.json') != ''
