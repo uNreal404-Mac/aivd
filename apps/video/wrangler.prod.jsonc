@@ -10,7 +10,7 @@
   // (BETTER_AUTH_SECRET, SANDBASE_API_KEY, RECONCILE_SECRET, DEEPSEEK_API_KEY,
   // KIE_API_KEY, FAL_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY,
   // CALLBACK_HMAC_SECRET, INDEXNOW_KEY; for sign-in also GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY; for payments the live
+  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM; for payments the live
   // STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET of the webhook endpoint
   // https://aivd.ai/api/webhooks/stripe). Never commit them here.
   // RECONCILE_SECRET drives the 10-minute cron that refunds stuck generations
@@ -66,8 +66,6 @@
     // Shown on the contact, about, pricing and help pages and in the
     // Organization structured data; built into the bundle, so it lives here.
     "NEXT_PUBLIC_SUPPORT_EMAIL": "support@aivd.ai",
-    // Magic-link sender; aivd.ai is verified in Resend. Not a secret.
-    "RESEND_FROM": "AIVD <noreply@aivd.ai>",
     // Generation and credit-pack sales are open at launch (decided 2026-12-03).
     "VIDEO_GENERATION_ENABLED": "true",
     "DEFAULT_AI_PROVIDER": "sandbase",
