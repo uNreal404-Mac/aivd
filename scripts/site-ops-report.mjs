@@ -19,6 +19,8 @@
  *   SITE_D1_DATABASE_ID        D1 database id (default: dreamutopia-video-preview's)
  *   FEISHU_OPS_WEBHOOK_URL     groups to post to; falls back to FEISHU_WEBHOOK_URL (several allowed)
  *   FEISHU_WEBHOOK_SECRET      optional custom-bot signing secret
+ *   SITE_LABEL                 预览站 (default) or 正式站; non-preview cards are titled 「正式站 · …」
+ *   SITE_URL                   the site's address for links (default: the preview site)
  *   SITE_OPS_STATE_FILE        where the last run is remembered (default .site-ops-state/state.json)
  *   SITE_OPS_DAILY_HOUR        Beijing hour after which the daily report goes out (default 9)
  */
@@ -27,6 +29,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { postFeishuWebhook, redactSecrets } from "./feishu-notify.mjs";
 import { listDeployments, listVersions, versionForCf } from "./cf-deploy-watch.mjs";
+import { collectGrowthStats } from "./growth-stats.mjs";
 import { beijingDate, buildDailyCard, buildErrorCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
 
 export const SITE_URL = "https://aivd-preview.pages.dev";
@@ -238,11 +241,40 @@ export function sampleDay(scale = 1) {
   };
 }
 
+export function sampleGrowth(scale = 1) {
+  const s = (n) => Math.round(n * scale);
+  const item = (label, visitors, signups = 0) => ({ label, visitors: s(visitors), signups: s(signups) });
+  return {
+    available: true, visitors: s(318), newVisitors: s(251), pageViews: s(1240), engaged: s(142),
+    signups: s(23), firstGenerations: s(14), firstPayments: s(3),
+    channels: [item("搜索", 121, 9), item("直接访问", 88, 5), item("AI 引擎", 46, 6), item("社媒", 40, 3), item("外链", 23, 0)],
+    sources: [item("直接访问", 88, 5), item("www.google.com", 104, 8), item("chatgpt.com", 31, 5), item("x.com", 27, 2)],
+    landings: [item("/", 140, 8), item("/video", 77, 9), item("/models/veo-3-1", 41, 4)],
+    countries: [item("美国", 96, 8), item("中国", 61, 6), item("日本", 22, 2)],
+    languages: [item("英文", 241, 15), item("中文", 77, 8)],
+    devices: [item("桌面", 190, 17), item("手机", 128, 6)],
+    aiCrawls: s(57), searchCrawls: s(312), crawlers: [],
+  };
+}
+
 export async function main(argv = process.argv.slice(2), env = process.env, fetchImpl = fetch) {
   const dryRun = argv.includes("--dry-run");
   const sample = argv.includes("--sample");
   const now = Math.floor(Date.now() / 1000);
+  // SITE_LABEL / SITE_URL point the same report at 正式站 (SITE_D1_DATABASE_ID picks its database).
+  const siteLabel = env.SITE_LABEL?.trim() || "预览站";
+  const siteUrl = (env.SITE_URL?.trim() || SITE_URL).replace(/\/+$/, "");
+  const isPreview = siteLabel === "预览站";
+  // Another site without its own database would silently read the preview one: skip instead of mixing them.
+  if (!isPreview && !env.SITE_D1_DATABASE_ID?.trim()) return console.log(`未配置${siteLabel}的数据库 id（SITE_D1_DATABASE_ID），跳过`);
+  if (!isPreview && env.CLOUDFLARE_API_TOKEN && !sample) {
+    const tables = await makeD1(env, fetchImpl)("SELECT name FROM sqlite_master WHERE type='table' AND name='user'");
+    if (!tables.length) return console.log(`${siteLabel}的数据库还没建表（网站还没部署上去），跳过`);
+  }
+  const deploymentsFor = async () => (isPreview ? recentDeployments(env, fetchImpl) : []);
   const send = async (card) => {
+    const title = card?.card?.header?.title;
+    if (!isPreview && title && !String(title.content).startsWith(siteLabel)) title.content = `${siteLabel} · ${title.content}`;
     if (dryRun) return console.log(JSON.stringify(card, null, 2));
     const result = await postFeishuWebhook(card, { env: feishuEnv(env), fetchImpl });
     console.log(result.skipped ? result.reason : `已发到 ${result.sentTo} 个飞书群`);
@@ -251,9 +283,9 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   if (sample) {
     const live = await recentDeployments(env, fetchImpl);
     const deployments = live.length ? live : [{ at: now - 7200, cfNumber: 391, version: "1.42" }, { at: now - 1500, cfNumber: 392, version: "1.43" }];
-    await send(buildErrorCard({ from: now - 1800, to: now, incidents: sampleIncidents(now), siteUrl: SITE_URL, now, deployments }));
+    await send(buildErrorCard({ from: now - 1800, to: now, incidents: sampleIncidents(now), siteUrl, now, deployments }));
     const dayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
-    await send(buildDailyCard({ date: `${beijingDate(dayStart - DAY)}（示例数据）`, day: sampleDay(), prev: sampleDay(0.9), siteUrl: SITE_URL }));
+    await send(buildDailyCard({ date: `${beijingDate(dayStart - DAY)}（示例数据）`, day: sampleDay(), prev: sampleDay(0.9), growth: sampleGrowth(), prevGrowth: sampleGrowth(0.8), siteUrl, siteLabel }));
     return;
   }
 
@@ -275,8 +307,8 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   if (due.errors) {
     const incidents = await fetchIncidents(query, due.errors.from, due.errors.to);
     if (incidents.length) {
-      const deployments = await recentDeployments(env, fetchImpl);
-      await send(buildErrorCard({ ...due.errors, incidents, seenRecently: recentKeys(state, now), siteUrl: SITE_URL, now, deployments }));
+      const deployments = await deploymentsFor();
+      await send(buildErrorCard({ ...due.errors, incidents, seenRecently: recentKeys(state, now), siteUrl, now, deployments }));
       state.seenGroups = rememberKeys(state, incidents, now);
     } else {
       console.log("这段时间没有新的报错");
@@ -287,7 +319,12 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   if (due.daily) {
     const day = await collectDailyStats(query, due.daily.from, due.daily.to);
     const prev = await collectDailyStats(query, due.daily.from - DAY, due.daily.from).catch(() => undefined);
-    await send(buildDailyCard({ date: due.daily.date, day, prev, siteUrl: SITE_URL }));
+    const growth = await collectGrowthStats(query, due.daily.from, due.daily.to).catch((error) => {
+      console.log(`::warning title=后台日报::获客数据没取到：${redactSecrets(String(error?.message || error), env)}`);
+      return undefined;
+    });
+    const prevGrowth = growth ? await collectGrowthStats(query, due.daily.from - DAY, due.daily.from).catch(() => undefined) : undefined;
+    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, prevGrowth, siteUrl, siteLabel }));
     state.lastDailyDate = due.daily.date;
   }
 

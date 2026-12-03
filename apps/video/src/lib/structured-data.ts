@@ -41,7 +41,8 @@ export function siteGraph(): Json {
         name: siteConfig.name,
         url: siteConfig.url,
         description: siteConfig.description,
-        logo: { "@type": "ImageObject", url: `${siteConfig.url}/logo.svg` },
+        // Google reads raster logos only (no SVG), at least 112px square.
+        logo: { "@type": "ImageObject", url: `${siteConfig.url}/icon-512.png`, width: 512, height: 512 },
         ...(SUPPORT_EMAIL
           ? {
               email: SUPPORT_EMAIL,

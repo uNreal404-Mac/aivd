@@ -2,7 +2,9 @@
 #   「用户报错同步」 every run: failed generations, API errors and page errors since
 #                   the last run, same feature + model + reason merged into one line;
 #                   nothing new posts nothing.
-#   「后台数据日报」 once a day after 09:00 Beijing time, for the previous Beijing day.
+#   「后台数据日报」 once a day after 09:00 Beijing time, for the previous Beijing day,
+#                   with a 获客 section (visitors, channels, landing pages, signups).
+# The same report runs for 正式站 (cards titled 「正式站 · …」) once PROD_D1_DATABASE_ID is set.
 #
 # GitHub delays or skips scheduled runs on quiet repositories, so the schedule is
 # only a fallback: anything that can call workflow_dispatch (for example the site's
@@ -57,7 +59,7 @@ jobs:
           key: site-ops-state-${{ github.run_id }}
           restore-keys: site-ops-state-
 
-      - name: Report
+      - name: Report 预览站
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -75,8 +77,26 @@ jobs:
           DAILY: ${{ inputs.daily && '--daily' || '' }}
         run: node scripts/site-ops-report.mjs $SAMPLE $DAILY
 
+      - name: Report 正式站
+        if: always()
+        env:
+          SITE_LABEL: 正式站
+          SITE_URL: https://aivd.ai
+          SITE_D1_DATABASE_ID: ${{ secrets.PROD_D1_DATABASE_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PROD_D1_API_TOKEN || secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FEISHU_OPS_WEBHOOK_URL: ${{ secrets.FEISHU_OPS_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
+          FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          SITE_OPS_STATE_FILE: .site-ops-state/prod.json
+          DAILY: ${{ inputs.daily && '--daily' || '' }}
+        run: node scripts/site-ops-report.mjs $DAILY
+
       - name: Remember last run
-        if: always() && hashFiles('.site-ops-state/state.json') != ''
+        if: always() && hashFiles('.site-ops-state/*.json') != ''
         uses: actions/cache/save@v4
         with:
           path: .site-ops-state
