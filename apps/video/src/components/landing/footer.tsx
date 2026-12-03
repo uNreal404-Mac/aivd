@@ -105,7 +105,7 @@ export function LandingFooter() {
           title: zh ? "对比与替代" : "Compare",
           links: [
             { title: zh ? "模型对比中心" : "All model comparisons", href: "/compare" },
-            { title: "Veo 3.1 vs Kling 4.0", href: "/compare/veo-3-1-vs-kling-4" },
+            { title: "Veo 3.1 vs Kling 4.0", href: "/compare/veo-3-1-vs-kling-4-0" },
             { title: "Seedance 2.5 vs Wan 3.0", href: "/compare/seedance-2-5-vs-wan-3-0" },
             { title: "Seedance 2.5 vs Veo 3.1", href: "/compare/seedance-2-5-vs-veo-3-1" },
             { title: zh ? "替代方案总览" : "All alternatives", href: "/alternatives" },
