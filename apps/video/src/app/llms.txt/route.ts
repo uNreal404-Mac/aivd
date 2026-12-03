@@ -27,7 +27,7 @@ export function GET() {
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
   const models = LANDING_MODELS.filter((model) => model.live).map((model) => {
     const first = landingPriceRows(model)[0];
-    const price = first ? `: from ${first.credits} credits (${first.option.en}, about ${first.cost} on a plan)` : "";
+    const price = first ? `: from ${first.credits} credits (${first.option.en}, about ${first.cost})` : "";
     return `- [${model.name}](${url(landingHref(model.slug))})${price}`;
   });
 

@@ -14,8 +14,8 @@ import { type LandingModel, getLandingModel, landingPriceRows, landingSpecs } fr
 
 /** The comparisons, by URL slug; both sides must be live video models. */
 const PAIRS = [
-  { slug: "veo-3-1-vs-kling-4", a: "veo-3-1", b: "kling-4-0" },
-  { slug: "seedance-2-5-vs-kling-4", a: "seedance-2-5", b: "kling-4-0" },
+  { slug: "veo-3-1-vs-kling-4-0", a: "veo-3-1", b: "kling-4-0" },
+  { slug: "seedance-2-5-vs-kling-4-0", a: "seedance-2-5", b: "kling-4-0" },
   { slug: "seedance-2-5-vs-veo-3-1", a: "seedance-2-5", b: "veo-3-1" },
   { slug: "seedance-2-5-vs-wan-3-0", a: "seedance-2-5", b: "wan-3-0" },
   { slug: "veo-3-1-vs-wan-3-0", a: "veo-3-1", b: "wan-3-0" },
@@ -116,7 +116,7 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
       a: zh ? `${a.credits}（${a.option.zh}）` : `${a.credits} (${a.option.en})`,
       b: zh ? `${b.credits}（${b.option.zh}）` : `${b.credits} (${b.option.en})`,
     },
-    { label: zh ? "套餐内约合" : "Cost on a plan", a: a.cost, b: b.cost },
+    { label: zh ? "约合美元" : "Cost in US$", a: a.cost, b: b.cost },
   );
 
   // Advice from the figures that differ, nothing else.

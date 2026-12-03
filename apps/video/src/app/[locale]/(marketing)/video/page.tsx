@@ -2,6 +2,7 @@ import { VideoSectionPage } from "@/components/section/section-pages";
 import { SectionSeoFooter, type SectionSeoContent } from "@/components/section/section-seo-footer";
 import { getConfiguredAIProvider } from "@/ai/provider-config";
 import { getAvailableModels } from "@/config/credits";
+import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { buildAlternates } from "@/lib/seo";
 
 type Props = {
@@ -18,7 +19,7 @@ function videoMakerSeoContent(zh: boolean): SectionSeoContent {
         points: [
           "原生有声视频：在 Veo 3.1、Seedance 2.5 与 Wan 3.0 里开启声音开关，画面与环境声、音效或台词同步生成。",
           "人物与商品一致：在 Kling 4.0 上传多张参考图，让同一个角色或产品在连续镜头里保持外观稳定。",
-          "灵活按量付费：新账号送 75 免费积分（7 天有效），无需订阅也能买 US$4.9 起的一次性积分包（365 天有效）。",
+          `灵活按量付费：新账号送 ${NEW_USER_GIFT.credits} 免费积分（${NEW_USER_GIFT.validDays} 天有效），无需订阅也能买 US$4.9 起的一次性积分包（365 天有效）。`,
         ],
         faqs: [
           {
@@ -48,7 +49,7 @@ function videoMakerSeoContent(zh: boolean): SectionSeoContent {
         points: [
           "Synced sound with video: turn audio on in Veo 3.1, Seedance 2.5 or Wan 3.0 to generate matching ambience, effects and dialogue.",
           "Consistent subjects across shots: upload multiple reference images in Kling 4.0 to keep faces, outfits and products steady.",
-          "Flexible pay-as-you-go pricing: new accounts get 75 free credits (valid 7 days), and one-time packs start at US$4.9 with 365-day validity.",
+          `Flexible pay-as-you-go pricing: new accounts get ${NEW_USER_GIFT.credits} free credits (valid ${NEW_USER_GIFT.validDays} days), and one-time packs start at US$4.9 with 365-day validity.`,
         ],
         faqs: [
           {

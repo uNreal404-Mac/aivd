@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { i18n, localeConfig } from "@/config/i18n-config";
-import { PUBLIC_ROUTES, type PublicRoute } from "@/config/indexing-paths";
+import { PUBLIC_ROUTES, SITEMAP_LOCALES, type PublicRoute } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
-import { HELP_SLUGS } from "@/lib/help-articles";
+import { liveHelpSlugs } from "@/lib/help-articles";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { INDEXED_LANDING_SLUGS } from "@/lib/model-landing";
 import { getLocaleUrl } from "@/lib/seo";
@@ -15,10 +15,15 @@ import { getLocaleUrl } from "@/lib/seo";
 // run time, never baked in at build time.
 export const dynamic = "force-dynamic";
 
-/** Every language version of a page, plus x-default, as hreflang links. */
-function languageAlternates(path: string): Record<string, string> {
+/**
+ * The listed language versions of a page, plus x-default, as hreflang links.
+ * With one listed language there are none: the pages' own hreflang links
+ * still point to every language.
+ */
+function languageAlternates(path: string): Record<string, string> | null {
+  if (SITEMAP_LOCALES.length < 2) return null;
   const languages: Record<string, string> = {};
-  for (const locale of i18n.locales) {
+  for (const locale of SITEMAP_LOCALES) {
     languages[localeConfig[locale].hreflang] = getLocaleUrl(path, locale);
   }
   languages["x-default"] = getLocaleUrl(path, i18n.defaultLocale);
@@ -46,7 +51,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // The help centre: its index and one page per question.
   const helpRoutes: PublicRoute[] = [
     { path: "/help", changeFrequency: "monthly", priority: 0.6 },
-    ...HELP_SLUGS.map((slug): PublicRoute => ({ path: `/help/${slug}`, changeFrequency: "monthly", priority: 0.5 })),
+    ...liveHelpSlugs().map((slug): PublicRoute => ({ path: `/help/${slug}`, changeFrequency: "monthly", priority: 0.5 })),
   ];
 
   // Model comparisons, while both of their models are live.
@@ -62,12 +67,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes, ...alternativeRoutes].flatMap((route) => {
     const languages = languageAlternates(route.path);
     const lastModified = lastModifiedFor(route.path);
-    return i18n.locales.map((locale) => ({
+    return SITEMAP_LOCALES.map((locale) => ({
       url: getLocaleUrl(route.path, locale),
       lastModified,
       changeFrequency: route.changeFrequency,
       priority: route.priority,
-      alternates: { languages },
+      ...(languages ? { alternates: { languages } } : {}),
     }));
   });
 }

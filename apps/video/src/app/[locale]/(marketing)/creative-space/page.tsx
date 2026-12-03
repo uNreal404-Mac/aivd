@@ -1,5 +1,6 @@
 import { StandaloneAgent } from "@/components/creative-space/standalone-agent";
 import { SectionSeoFooter, type SectionSeoContent } from "@/components/section/section-seo-footer";
+import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { buildAlternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -82,7 +83,7 @@ function creativeSpaceSeoContent(zh: boolean): SectionSeoContent {
           },
           {
             q: "Can I pay as I go without a monthly subscription?",
-            a: "Yes. New accounts start with 75 free credits (valid 7 days), and one-time credit packs start at US$4.9 with 365-day validity and zero recurring billing.",
+            a: `Yes. New accounts start with ${NEW_USER_GIFT.credits} free credits (valid ${NEW_USER_GIFT.validDays} days), and one-time credit packs start at US$4.9 with 365-day validity and zero recurring billing.`,
           },
         ],
         links: [

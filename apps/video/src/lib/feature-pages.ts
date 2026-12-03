@@ -120,8 +120,8 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
     tryable: kind !== "audio",
     creditsLabel: kind === "audio" ? (zh ? "积分" : "credits") : zh ? "积分 / 条" : "credits a clip",
     columns: (zh
-      ? ["模型", kind === "audio" ? "计价" : "时长和画质", "积分", "套餐内约合"]
-      : ["Model", kind === "audio" ? "Charged" : "Length and quality", "Credits", "Cost on a plan"]) as [string, string, string, string],
+      ? ["模型", kind === "audio" ? "计价" : "时长和画质", "积分", "约合美元"]
+      : ["Model", kind === "audio" ? "Charged" : "Length and quality", "Credits", "Cost in US$"]) as [string, string, string, string],
     tryLabel: zh ? "用这条提示词生成" : "Use this prompt",
     relatedTitle: zh ? "继续了解" : "Keep exploring",
   };

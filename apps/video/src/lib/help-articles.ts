@@ -16,8 +16,9 @@ import { CREDITS_CONFIG, getProductExpiryDays } from "@/config/credits";
 import { CREDIT_EXPIRATION, NEW_USER_GIFT, PLAN_PERKS } from "@/config/pricing-user";
 import type { LegalLocale, LegalSection } from "@/lib/legal-content";
 import { LANDING_MODELS } from "@/lib/model-landing";
-import { FREE_VIDEO_UNIT_ID, generationsFor, packOffers, planCostRange, planOffers, pricingUnit, usd } from "@/lib/pricing-offers";
+import { FREE_VIDEO_UNIT_ID, generationsFor, giftVideoUnit, packOffers, planCostRange, planOffers, pricingUnit, usd } from "@/lib/pricing-offers";
 import { PRICING_UNITS } from "@/lib/pricing-units";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export const HELP_SLUGS = [
   "failed-generation-credits",
@@ -51,6 +52,14 @@ export type HelpArticle = {
   updated: string;
 };
 
+/** Articles about plans only exist while subscriptions are on sale. */
+const PLAN_ONLY_SLUGS: readonly HelpSlug[] = ["cancel-subscription"];
+
+/** The help articles that are published right now. */
+export function liveHelpSlugs(): HelpSlug[] {
+  return HELP_SLUGS.filter((slug) => subscriptionsEnabled() || !PLAN_ONLY_SLUGS.includes(slug));
+}
+
 export function isHelpSlug(value: string): value is HelpSlug {
   return (HELP_SLUGS as readonly string[]).includes(value);
 }
@@ -81,6 +90,7 @@ function facts() {
     plans,
     packs,
     freeUnit,
+    giftUnit: giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0),
     cheapestPack: packs.reduce((a, b) => (b.priceUsd < a.priceUsd ? b : a)),
     bestPack: packs.reduce((a, b) => (b.per100Usd < a.per100Usd ? b : a)),
     gift: NEW_USER_GIFT,
@@ -140,8 +150,8 @@ function enCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
     case "free-credits":
       return {
         question: "How many videos can I make for free?",
-        description: `New aivd.ai accounts get ${f.gift.credits} free credits, valid for ${f.gift.validDays} days, with no card needed: enough for a ${f.freeUnit.name} clip.`,
-        answer: `New accounts get ${f.gift.credits} free credits, valid for ${f.gift.validDays} days. That is enough for ${generationsFor(f.gift.credits, f.freeUnit.credits)} ${f.freeUnit.name} clip (${f.freeUnit.spec.en}, ${f.freeUnit.credits} credits). You sign up with Google or an email link, and no card is needed.`,
+        description: `New aivd.ai accounts get ${f.gift.credits} free credits, valid for ${f.gift.validDays} days, with no card needed${f.giftUnit ? `: enough for a ${f.giftUnit.name} clip` : ""}.`,
+        answer: `New accounts get ${f.gift.credits} free credits, valid for ${f.gift.validDays} days. ${f.giftUnit ? `That is enough for ${generationsFor(f.gift.credits, f.giftUnit.credits)} ${f.giftUnit.name} clip${generationsFor(f.gift.credits, f.giftUnit.credits) === 1 ? "" : "s"} (${f.giftUnit.spec.en}, ${f.giftUnit.credits} credits); a ${f.freeUnit.name} clip (${f.freeUnit.spec.en}) takes ${f.freeUnit.credits}.` : `A ${f.freeUnit.name} clip (${f.freeUnit.spec.en}) takes ${f.freeUnit.credits} credits, so videos need a credit pack; the free credits cover images.`} You sign up with Google or an email link, and no card is needed.`,
         sections: [
           {
             heading: "What the free credits cover",
@@ -166,7 +176,7 @@ function enCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
           {
             heading: "What a clip costs in dollars",
             paragraphs: ["One credit costs less on bigger plans, so the dollar cost of the same clip depends on how you bought your credits:"],
-            bullets: f.videoUnits.map((unit) => `${unit.name}, ${unit.spec.en}: ${unit.credits} credits, about ${planCostRange(unit.credits)} on a plan`),
+            bullets: f.videoUnits.map((unit) => `${unit.name}, ${unit.spec.en}: ${unit.credits} credits, about ${planCostRange(unit.credits)}`),
           },
           {
             heading: "Where to see every price",
@@ -177,8 +187,12 @@ function enCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
     case "credit-expiry":
       return {
         question: "Do credits expire?",
-        description: `Yes. On aivd.ai, purchased credit packs last ${f.expiry.purchaseDays} days, monthly plan credits ${f.expiry.subscriptionDays} days and free sign-up credits ${f.gift.validDays} days.`,
-        answer: `Yes. Credits from a credit pack last ${f.expiry.purchaseDays} days, credits from a monthly plan last ${f.expiry.subscriptionDays} days, credits from a yearly plan last ${f.expiry.yearlyDays} days, and the free sign-up credits last ${f.gift.validDays} days.`,
+        description: subscriptionsEnabled()
+          ? `Yes. On aivd.ai, purchased credit packs last ${f.expiry.purchaseDays} days, monthly plan credits ${f.expiry.subscriptionDays} days and free sign-up credits ${f.gift.validDays} days.`
+          : `Yes. On aivd.ai, purchased credit packs last ${f.expiry.purchaseDays} days and free sign-up credits ${f.gift.validDays} days.`,
+        answer: subscriptionsEnabled()
+          ? `Yes. Credits from a credit pack last ${f.expiry.purchaseDays} days, credits from a monthly plan last ${f.expiry.subscriptionDays} days, credits from a yearly plan last ${f.expiry.yearlyDays} days, and the free sign-up credits last ${f.gift.validDays} days.`
+          : `Yes. Credits from a credit pack last ${f.expiry.purchaseDays} days, and the free sign-up credits last ${f.gift.validDays} days.`,
         sections: [
           {
             heading: "Which credits are used first",
@@ -344,8 +358,8 @@ function zhCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
     case "free-credits":
       return {
         question: "免费能生成几条视频？",
-        description: `aivd.ai 新注册账号送 ${f.gift.credits} 积分，${f.gift.validDays} 天内有效，不需要绑卡，够生成一条 ${f.freeUnit.name} 视频。`,
-        answer: `新注册的账号送 ${f.gift.credits} 积分，${f.gift.validDays} 天内有效，够生成 ${generationsFor(f.gift.credits, f.freeUnit.credits)} 条 ${f.freeUnit.name} 视频（${f.freeUnit.spec.zh}，${f.freeUnit.credits} 积分）。用 Google 账号或邮箱链接注册，不需要绑卡。`,
+        description: `aivd.ai 新注册账号送 ${f.gift.credits} 积分，${f.gift.validDays} 天内有效，不需要绑卡${f.giftUnit ? `，够生成一条 ${f.giftUnit.name} 视频` : ""}。`,
+        answer: `新注册的账号送 ${f.gift.credits} 积分，${f.gift.validDays} 天内有效。${f.giftUnit ? `够生成 ${generationsFor(f.gift.credits, f.giftUnit.credits)} 条 ${f.giftUnit.name} 视频（${f.giftUnit.spec.zh}，${f.giftUnit.credits} 积分）；一条 ${f.freeUnit.name}（${f.freeUnit.spec.zh}）要 ${f.freeUnit.credits} 积分。` : `一条 ${f.freeUnit.name}（${f.freeUnit.spec.zh}）要 ${f.freeUnit.credits} 积分，生成视频需要购买积分包；免费积分可以用来生成图片。`}用 Google 账号或邮箱链接注册，不需要绑卡。`,
         sections: [
           {
             heading: "免费积分能用来做什么",
@@ -368,7 +382,7 @@ function zhCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
           {
             heading: "折合多少钱",
             paragraphs: ["套餐越大，每积分越便宜，所以同一条视频折合的价格取决于你的积分是怎么买的："],
-            bullets: f.videoUnits.map((unit) => `${unit.name}，${unit.spec.zh}：${unit.credits} 积分，用套餐约 ${planCostRange(unit.credits)}`),
+            bullets: f.videoUnits.map((unit) => `${unit.name}，${unit.spec.zh}：${unit.credits} 积分，约合 ${planCostRange(unit.credits)}`),
           },
           {
             heading: "在哪看全部价格",
@@ -379,8 +393,12 @@ function zhCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
     case "credit-expiry":
       return {
         question: "积分会过期吗？",
-        description: `会。aivd.ai 积分包的积分 ${f.expiry.purchaseDays} 天有效，月付套餐积分 ${f.expiry.subscriptionDays} 天，注册赠送的积分 ${f.gift.validDays} 天。`,
-        answer: `会。积分包的积分 ${f.expiry.purchaseDays} 天内有效，月付套餐的积分 ${f.expiry.subscriptionDays} 天内有效，年付套餐的积分 ${f.expiry.yearlyDays} 天内有效，注册赠送的积分 ${f.gift.validDays} 天内有效。`,
+        description: subscriptionsEnabled()
+          ? `会。aivd.ai 积分包的积分 ${f.expiry.purchaseDays} 天有效，月付套餐积分 ${f.expiry.subscriptionDays} 天，注册赠送的积分 ${f.gift.validDays} 天。`
+          : `会。aivd.ai 积分包的积分 ${f.expiry.purchaseDays} 天有效，注册赠送的积分 ${f.gift.validDays} 天。`,
+        answer: subscriptionsEnabled()
+          ? `会。积分包的积分 ${f.expiry.purchaseDays} 天内有效，月付套餐的积分 ${f.expiry.subscriptionDays} 天内有效，年付套餐的积分 ${f.expiry.yearlyDays} 天内有效，注册赠送的积分 ${f.gift.validDays} 天内有效。`
+          : `会。积分包的积分 ${f.expiry.purchaseDays} 天内有效，注册赠送的积分 ${f.gift.validDays} 天内有效。`,
         sections: [
           {
             heading: "先用哪部分积分",
@@ -544,9 +562,10 @@ export function helpArticle(slug: HelpSlug, locale: LegalLocale): HelpArticle {
   const f = facts();
   const copy = locale === "zh" ? zhCopy(slug, f) : enCopy(slug, f);
   const links = LINKS[slug].map((key) => ({ label: PAGES[key][locale], path: PAGES[key].path }));
-  return { slug, ...copy, related: RELATED[slug], links, updated: CONTENT_UPDATED.pricing };
+  const live = liveHelpSlugs();
+  return { slug, ...copy, related: RELATED[slug].filter((item) => live.includes(item)), links, updated: CONTENT_UPDATED.pricing };
 }
 
 export function helpArticles(locale: LegalLocale): HelpArticle[] {
-  return HELP_SLUGS.map((slug) => helpArticle(slug, locale));
+  return liveHelpSlugs().map((slug) => helpArticle(slug, locale));
 }

@@ -10,11 +10,13 @@ import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/
 import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { LANDING_MODELS, landingHref, landingPriceRows, landingSpecs } from "@/lib/model-landing";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 function lowestPlanAndPack() {
-  const plan = SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort(
-    (a, b) => a.priceUsd - b.priceUsd,
-  )[0];
+  // Plans are only quoted while subscriptions are on sale (packs-only launch).
+  const plan = subscriptionsEnabled()
+    ? SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0]
+    : undefined;
   const pack = CREDIT_PACKAGES.filter((item) => item.enabled !== false).sort((a, b) => a.priceUsd - b.priceUsd)[0];
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
   return { plan, pack, gift };
@@ -65,25 +67,25 @@ export function modelsHubDoc(zh: boolean): HubDoc {
       : `Browse all ${live.length} live AI video, image and voice models on aivd.ai — Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0, Nano Banana Pro & Eleven v3 credits.`,
     h1: zh ? "AI 视频、图片与音频模型总览" : "Live AI Video, Image & Audio Models",
     answer: zh
-      ? `aivd.ai 当前共上线 ${live.length} 款可立即生成的模型（${videoRows.length} 款视频模型、${imageRows.length} 款图像模型、${audioRows.length} 款音频与配音模型），全部共用同一个积分余额。${gift ? `新账号注册即送 ${gift} 免费积分；` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，无需订阅），月付套餐 US$${plan.priceUsd}/月起，每次生成前明码显示积分，失败自动退回。`
-      : `aivd.ai currently runs ${live.length} live generative models (${videoRows.length} video, ${imageRows.length} image, and ${audioRows.length} audio & voice models) under one shared credit balance. ${gift ? `New accounts start with ${gift} free credits; ` : ""}pay-as-you-go credit packs start at US$${pack.priceUsd} (365-day validity, no subscription), monthly plans start at US$${plan.priceUsd}/mo, exact credits show before every run, and failed runs auto-refund.`,
+      ? `aivd.ai 当前共上线 ${live.length} 款可立即生成的模型（${videoRows.length} 款视频模型、${imageRows.length} 款图像模型、${audioRows.length} 款音频与配音模型），全部共用同一个积分余额。${gift ? `新账号注册即送 ${gift} 免费积分；` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，无需订阅）${plan ? `，月付套餐 US$${plan.priceUsd}/月起` : ""}，每次生成前明码显示积分，失败自动退回。`
+      : `aivd.ai currently runs ${live.length} live generative models (${videoRows.length} video, ${imageRows.length} image, and ${audioRows.length} audio & voice models) under one shared credit balance. ${gift ? `New accounts start with ${gift} free credits; ` : ""}pay-as-you-go credit packs start at US$${pack.priceUsd} (365-day validity, no subscription)${plan ? `, monthly plans start at US$${plan.priceUsd}/mo` : ""}, exact credits show before every run, and failed runs auto-refund.`,
     tables: [
       {
         id: "hub-video-models",
         heading: zh ? `在线 AI 视频模型（${videoRows.length} 款）` : `Live AI video models (${videoRows.length})`,
-        columns: zh ? ["模型", "声音", "分辨率", "每条最低积分", "套餐内约合"] : ["Model", "Sound", "Resolution", "Starting credits", "Est. plan cost"],
+        columns: zh ? ["模型", "声音", "分辨率", "每条最低积分", "约合美元"] : ["Model", "Sound", "Resolution", "Starting credits", "Est. cost in US$"],
         rows: videoRows,
       },
       {
         id: "hub-image-models",
         heading: zh ? `在线 AI 图像模型（${imageRows.length} 款）` : `Live AI image models (${imageRows.length})`,
-        columns: zh ? ["模型", "核心特点", "每张起步积分", "套餐内约合"] : ["Model", "Highlights", "Starting credits", "Est. plan cost"],
+        columns: zh ? ["模型", "核心特点", "每张起步积分", "约合美元"] : ["Model", "Highlights", "Starting credits", "Est. cost in US$"],
         rows: imageRows,
       },
       {
         id: "hub-audio-models",
         heading: zh ? `在线 AI 配音与语音模型（${audioRows.length} 款）` : `Live AI audio & voice models (${audioRows.length})`,
-        columns: zh ? ["模型", "核心特点", "起步积分", "套餐内约合"] : ["Model", "Highlights", "Starting credits", "Est. plan cost"],
+        columns: zh ? ["模型", "核心特点", "起步积分", "约合美元"] : ["Model", "Highlights", "Starting credits", "Est. cost in US$"],
         rows: audioRows,
       },
     ],
@@ -112,8 +114,10 @@ export function modelsHubDoc(zh: boolean): HubDoc {
             a: "视频模型中的 Veo 3.1、Seedance 2.5、Seedance 2.5 Flash、Wan 3.0 和 Grok Imagine 1.5 支持画面与声音同步生成；无声视频也可配 ElevenLabs 或 Gemini TTS 语音旁白。",
           },
           {
-            q: "表格里的“套餐内约合”是怎么算的？",
-            a: "按站内最高性价比年付套餐到入门月付套餐的积分单价区间折算；每次生成前按钮会显示准确积分，绝无隐藏扣费。",
+            q: "表格里的“约合美元”是怎么算的？",
+            a: subscriptionsEnabled()
+              ? "按站内最高性价比年付套餐到入门月付套餐的积分单价区间折算；每次生成前按钮会显示准确积分，绝无隐藏扣费。"
+              : "按最大的积分包到最小的积分包的积分单价区间折算；每次生成前按钮会显示准确积分，绝无隐藏扣费。",
           },
           {
             q: "如果某个模型生成失败，积分会退回吗？",
@@ -123,7 +127,7 @@ export function modelsHubDoc(zh: boolean): HubDoc {
       : [
           {
             q: "Do I need separate subscriptions for each AI model?",
-            a: "No. Every live video, image and audio model on aivd.ai draws from one credit wallet, whether you buy a one-time US$4.9 credit pack or a subscription plan.",
+            a: "No. Every live video, image and audio model on aivd.ai draws from one credit wallet, whether you buy a one-time credit pack or, when plans are on sale, a subscription.",
           },
           {
             q: "Which video models generate native sound?",
@@ -264,8 +268,8 @@ export function alternativesHubDoc(zh: boolean): HubDoc {
       : `Compare multi-model alternatives to Higgsfield, Pollo AI, Kling AI & Runway. One-time credit packs from US$${pack.priceUsd} on aivd.ai with ${liveVideoCount} live video models.`,
     h1: zh ? "AI 视频平台替代方案 — 按量付费多模型对比" : "AI Video Generator Alternatives",
     answer: zh
-      ? `很多创作者不想同时维护 3–4 份按月扣费的 AI 视频订阅。这里整理了针对 Higgsfield、Pollo AI、Kling AI 与 Runway 的客观替代对比：每页都明确写出什么时候继续留用原平台、什么时候切换到 aivd.ai 更划算。在 aivd.ai，${gift ? `新账号送 ${gift} 免费积分，` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，不用订阅），月付套餐 US$${plan.priceUsd}/月起，生成前明码标价、失败自动退回积分。`
-      : `Many creators switch to aivd.ai to avoid paying three or four separate monthly AI video subscriptions. Each guide below objectively compares aivd.ai against Higgsfield, Pollo AI, Kling AI and Runway — including when staying with the original tool still makes sense. On aivd.ai, ${gift ? `new accounts start with ${gift} free credits, ` : ""}one-time credit packs start at US$${pack.priceUsd} (365-day validity, no subscription), monthly plans start at US$${plan.priceUsd}/mo, costs show upfront, and failed runs auto-refund.`,
+      ? `很多创作者不想同时维护 3–4 份按月扣费的 AI 视频订阅。这里整理了针对 Higgsfield、Pollo AI、Kling AI 与 Runway 的客观替代对比：每页都明确写出什么时候继续留用原平台、什么时候切换到 aivd.ai 更划算。在 aivd.ai，${gift ? `新账号送 ${gift} 免费积分，` : ""}一次性积分包 US$${pack.priceUsd} 起（365 天有效，不用订阅）${plan ? `，月付套餐 US$${plan.priceUsd}/月起` : ""}，生成前明码标价、失败自动退回积分。`
+      : `Many creators switch to aivd.ai to avoid paying three or four separate monthly AI video subscriptions. Each guide below objectively compares aivd.ai against Higgsfield, Pollo AI, Kling AI and Runway — including when staying with the original tool still makes sense. On aivd.ai, ${gift ? `new accounts start with ${gift} free credits, ` : ""}one-time credit packs start at US$${pack.priceUsd} (365-day validity, no subscription)${plan ? `, monthly plans start at US$${plan.priceUsd}/mo` : ""}, costs show upfront, and failed runs auto-refund.`,
     tables: [
       {
         id: "hub-alternatives",

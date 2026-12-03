@@ -33,6 +33,7 @@ import { comparisonsFor } from "@/lib/compare-pages";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { getLocaleUrl } from "@/lib/seo";
 import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers } from "@/lib/structured-data";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "@/components/hf/home-showcase.css";
 import "./model-landing.css";
 
@@ -313,7 +314,7 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
               <tr>
                 <th scope="col">{zh ? "选项" : "Option"}</th>
                 <th scope="col">{zh ? "积分" : "Credits"}</th>
-                <th scope="col">{zh ? "套餐内约合" : "Cost on a plan"}</th>
+                <th scope="col">{zh ? "约合美元" : "Cost in US$"}</th>
               </tr>
             </thead>
             <tbody>
@@ -327,9 +328,13 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             </tbody>
           </table>
           <p className="ml-updated">
-            {zh
-              ? "“套餐内约合”按各订阅套餐的积分单价换算（最便宜的是年付大套餐，最贵的是月付入门套餐）。价格更新于 "
-              : "“Cost on a plan” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. Prices last updated "}
+            {subscriptionsEnabled()
+              ? zh
+                ? "“约合美元”按各订阅套餐的积分单价换算（最便宜的是年付大套餐，最贵的是月付入门套餐）。价格更新于 "
+                : "“Cost in US$” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. Prices last updated "
+              : zh
+                ? "“约合美元”按各积分包的积分单价换算（最便宜的是最大的积分包，最贵的是最小的积分包）。价格更新于 "
+                : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. Prices last updated "}
             <time dateTime={CONTENT_UPDATED.models}>{formatUpdated(CONTENT_UPDATED.models, zh)}</time>
             {zh ? "。" : "."}
           </p>

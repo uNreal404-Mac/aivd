@@ -43,6 +43,7 @@ import {
   type PlanOffer,
   creditPriceUsd,
   generationsFor,
+  giftVideoUnit,
   packOffers,
   planOffers,
   pricingUnit,
@@ -905,7 +906,8 @@ export function PricingClosingBanner({
   const [pending, setPending] = useState(false);
   const plans = useMemo(() => planOffers(), []);
   const pro = plans.find((plan) => plan.popular) ?? plans[1];
-  const freeVideo = pricingUnit(FREE_VIDEO_UNIT_ID);
+  // Only name a clip the sign-up credits can really make.
+  const giftVideo = giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0);
   const href = (path: string) => localizedHref(lang, path);
 
   const plansOn = subscriptionsEnabled();
@@ -929,11 +931,11 @@ export function PricingClosingBanner({
     <div className="hp-closing-wrap">
       <div className="hp-bottom">
         <div>
-          <p className="hp-h3">{zh ? "先免费生成你的第一条有声视频" : "Create your first AI video with sound"}</p>
+          <p className="hp-h3">{giftVideo ? (zh ? "先免费生成你的第一条 AI 视频" : "Create your first AI video free") : zh ? "先用免费积分开始创作" : "Start creating with free credits"}</p>
           <p className="hp-sub-sm">
             {zh
-              ? `注册即送 ${NEW_USER_GIFT.credits} 积分，免绑卡即可体验 ${freeVideo.name}，满意再升级。`
-              : `Start with ${NEW_USER_GIFT.credits} free credits — no card needed to try ${freeVideo.name}. Upgrade when ready.`}
+              ? `注册即送 ${NEW_USER_GIFT.credits} 积分，免绑卡${giftVideo ? `即可体验 ${giftVideo.name}` : "先试图片生成"}，满意再购买。`
+              : `Start with ${NEW_USER_GIFT.credits} free credits — no card needed${giftVideo ? ` to try ${giftVideo.name}` : " to try image generation"}. Buy credits when ready.`}
           </p>
         </div>
         <div className="hp-bottom-actions">

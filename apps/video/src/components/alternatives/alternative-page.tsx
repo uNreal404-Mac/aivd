@@ -96,7 +96,7 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
                 <tr>
                   <th scope="col">{zh ? "模型" : "Model"}</th>
                   <th scope="col">{zh ? "每条最低积分" : "Starting credits"}</th>
-                  <th scope="col">{zh ? "套餐内约合" : "Est. cost on a plan"}</th>
+                  <th scope="col">{zh ? "约合美元" : "Est. cost in US$"}</th>
                 </tr>
               </thead>
               <tbody>
