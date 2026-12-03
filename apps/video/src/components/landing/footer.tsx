@@ -138,7 +138,7 @@ export function LandingFooter() {
       <div className="ft-main">
         <div className="ft-brand">
           <LocaleLink href="/" className="ft-logo">
-            <img src="/logo.svg" alt="" className="ft-logo-img" />
+            <img src="/logo.svg" alt="" className="ft-logo-img" loading="lazy" decoding="async" />
             aivd.ai
           </LocaleLink>
           <p className="ft-tagline">{zh ? <>AI 原生<br />创意工作室</> : <>An AI-native<br />creative studio</>}</p>

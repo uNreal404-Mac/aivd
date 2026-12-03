@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
     title: zh ? "AI 图片工作室" : "AI Image Studio",
     description: zh ? "用文字描述画面，选择图片模型并生成作品。" : "Describe an image, choose a model and create a visual.",
     robots: DRAFT_ROBOTS,
-    alternates: buildAlternates("/ai/image", locale),
+    alternates: buildAlternates("/image", locale),
   };
 }
 

@@ -41,7 +41,7 @@ export function PresetCard({
       data-open={open || undefined}
       onClick={onToggle}
     >
-      <img src={cover} alt="" className="vst-preset-cover" />
+      <img src={cover} alt="" className="vst-preset-cover" fetchPriority="high" decoding="async" />
       <span className="vst-preset-shade" aria-hidden="true" />
       <span className="vst-preset-change" aria-hidden="true">
         <Pencil />
