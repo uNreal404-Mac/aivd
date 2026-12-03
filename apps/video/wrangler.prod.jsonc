@@ -74,6 +74,8 @@
     // then isPaymentsConfigured() is false and buy buttons stay hidden.
     "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
     "STRIPE_LIVE_MODE": "true",
+    // Credit packs only at launch: hides plans and refuses subscription checkout.
+    "NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED": "false",
     "AI_CALLBACK_URL": "https://aivd.ai/api/v1/video/callback",
     "STORAGE_ENDPOINT": "https://3d16103f94443a1948212feedf4ddcc1.r2.cloudflarestorage.com",
     "STORAGE_REGION": "auto",
