@@ -149,12 +149,12 @@ describe("crawler telemetry", () => {
     const run = vi.fn().mockResolvedValue({});
     const bind = vi.fn().mockReturnValue({ run });
     const prepare = vi.fn().mockReturnValue({ bind });
-    await recordCrawlerHit({ prepare }, "PerplexityBot", "/compare/veo-3-1-vs-kling-4");
+    await recordCrawlerHit({ prepare }, "PerplexityBot", "/compare/veo-3-1-vs-kling-4-0");
     expect(prepare).toHaveBeenCalledOnce();
     expect(bind).toHaveBeenCalledWith(
       "bot_crawl",
       "PerplexityBot",
-      JSON.stringify({ bot: "PerplexityBot", path: "/compare/veo-3-1-vs-kling-4" }),
+      JSON.stringify({ bot: "PerplexityBot", path: "/compare/veo-3-1-vs-kling-4-0" }),
     );
 
     const failingDb = {

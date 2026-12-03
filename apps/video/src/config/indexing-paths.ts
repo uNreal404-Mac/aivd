@@ -66,6 +66,16 @@ export interface PublicRoute {
 }
 
 /**
+ * Languages whose pages the sitemap lists. The first batch is English only
+ * (about 68 URLs instead of 136): a new site offers a small set first and adds
+ * more once search engines index it. Chinese pages stay live and indexable,
+ * and every page still carries hreflang links to both languages, so they are
+ * found through the English pages. Add "zh" here once the English pages are
+ * indexed.
+ */
+export const SITEMAP_LOCALES: readonly (typeof i18n.locales)[number][] = ["en"];
+
+/**
  * Finished public pages offered in the sitemap. Model pages are added from
  * INDEXED_LANDING_SLUGS. Left out on purpose: old addresses that redirect,
  * /ai/video (the same studio as /text-to-video, canonical points there), and

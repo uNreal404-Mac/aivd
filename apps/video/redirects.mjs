@@ -12,6 +12,9 @@ const LEGACY_PATHS = [
   ["/privacy-policy", "/privacy"],
   ["/terms-of-service", "/terms"],
   ["/explore", "/templates"],
+  // Comparison slugs follow the model pages' slugs (kling-4-0, not kling-4).
+  ["/compare/veo-3-1-vs-kling-4", "/compare/veo-3-1-vs-kling-4-0"],
+  ["/compare/seedance-2-5-vs-kling-4", "/compare/seedance-2-5-vs-kling-4-0"],
 ];
 
 /** Locales that carry a URL prefix (every one but the default, English). */

@@ -16,8 +16,8 @@ describe("comparison pages", () => {
 
   it("are the planned pairs, all between live video models", () => {
     expect(slugs).toEqual([
-      "veo-3-1-vs-kling-4",
-      "seedance-2-5-vs-kling-4",
+      "veo-3-1-vs-kling-4-0",
+      "seedance-2-5-vs-kling-4-0",
       "seedance-2-5-vs-veo-3-1",
       "seedance-2-5-vs-wan-3-0",
       "veo-3-1-vs-wan-3-0",
@@ -70,7 +70,7 @@ describe("comparison pages", () => {
   });
 
   it("says a model is silent only when its config has no sound", () => {
-    const page = comparePage("veo-3-1-vs-kling-4", false);
+    const page = comparePage("veo-3-1-vs-kling-4-0", false);
     const sound = page?.rows.find((row) => row.label === "Sound");
     expect(sound?.a).toBe("Generated with the picture");
     expect(sound?.b).toBe("Silent");
@@ -88,7 +88,7 @@ describe("comparison pages", () => {
 
   it("are linked from both models' pages", () => {
     expect(comparisonsFor("veo-3-1").map((item) => item.slug)).toEqual([
-      "veo-3-1-vs-kling-4",
+      "veo-3-1-vs-kling-4-0",
       "seedance-2-5-vs-veo-3-1",
       "veo-3-1-vs-wan-3-0",
       "grok-imagine-vs-veo-3-1",
@@ -103,5 +103,25 @@ describe("comparison pages", () => {
 describe("production config", () => {
   it("needs a real support email before it builds", () => {
     expect(read("wrangler.prod.jsonc")).toMatch(/"NEXT_PUBLIC_SUPPORT_EMAIL":\s*"REPLACE_support_email"|"NEXT_PUBLIC_SUPPORT_EMAIL":\s*"[^"@\s]+@[^"\s]+"/);
+  });
+});
+
+describe("comparison addresses", () => {
+  it("use the model pages' slugs, and the old kling-4 addresses answer 301", async () => {
+    const { LANDING_SLUGS } = await import("@/lib/model-landing");
+    const { legacyRedirects } = await import("../redirects.mjs");
+    const { compareSlugs: slugs } = await import("@/lib/compare-pages");
+    for (const slug of slugs()) {
+      const [a, b] = slug.split("-vs-");
+      expect(LANDING_SLUGS, slug).toContain(a);
+      expect(LANDING_SLUGS, slug).toContain(b);
+    }
+    const rules = legacyRedirects();
+    for (const [from, to] of [
+      ["/compare/veo-3-1-vs-kling-4", "/compare/veo-3-1-vs-kling-4-0"],
+      ["/zh/compare/seedance-2-5-vs-kling-4", "/zh/compare/seedance-2-5-vs-kling-4-0"],
+    ]) {
+      expect(rules.find((rule) => rule.source === from)).toMatchObject({ destination: to, statusCode: 301 });
+    }
   });
 });

@@ -354,7 +354,7 @@ export function sampleStats(scale = 1) {
       { path: "/", visitors: s(41) },
       { path: "/alternatives/higgsfield", visitors: s(27) },
       { path: "/models/wan-3-0", visitors: s(22) },
-      { path: "/compare/veo-3-1-vs-kling-4", visitors: s(16) },
+      { path: "/compare/veo-3-1-vs-kling-4-0", visitors: s(16) },
     ],
     bots: [
       { bot: "Googlebot", hits: s(142), uniquePaths: 54 },
