@@ -1,7 +1,17 @@
 export type ImageUrlEnv = Record<string, string | undefined>;
 
-/** Bucket that holds user-uploaded video source media. */
+/** Preview site's media bucket; used only when STORAGE_BUCKET is not set. */
 export const MEDIA_BUCKET = "dreamutopia-video-media";
+
+/**
+ * Bucket that holds user-uploaded media for this deployment. Each Worker
+ * names its own bucket in STORAGE_BUCKET (the production site uses a
+ * different one from the preview), so signed URLs are checked against it.
+ */
+export function getMediaBucket(env: ImageUrlEnv = process.env): string {
+  const bucket = (env.STORAGE_BUCKET ?? "").trim();
+  return bucket || MEDIA_BUCKET;
+}
 
 /**
  * R2 account hosts are always <32 hex account id>.r2.cloudflarestorage.com.
@@ -71,7 +81,7 @@ export function isOwnSignedUrl(
     return false;
   }
 
-  const prefix = `/${MEDIA_BUCKET}/`;
+  const prefix = `/${getMediaBucket(env)}/`;
   const pathname = parsed.pathname;
   if (!pathname.startsWith(prefix)) {
     return false;

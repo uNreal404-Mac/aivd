@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MEDIA_BUCKET,
+  getMediaBucket,
   getOwnBucketHost,
   isAllowedImageInput,
   isOwnSignedUrl,
@@ -208,5 +209,25 @@ describe("isAllowedImageInput", () => {
   it("rejects plain external urls", () => {
     expect(isAllowedImageInput("https://evil.com/a.png", { userId: "user1" }))
       .toBe(false);
+  });
+});
+
+describe("per-deployment media bucket", () => {
+  const PROD_ENV = { ...ENV, STORAGE_BUCKET: "aivd-prod-media" };
+  const prodUrl = `https://${OWN_HOST}/aivd-prod-media/uploads/user1/file.png?${SIGNING_PARAMS}`;
+
+  it("accepts signed URLs for the bucket named in STORAGE_BUCKET", () => {
+    expect(isOwnSignedUrl(prodUrl, PROD_ENV)).toBe(true);
+    expect(isAllowedImageInput(prodUrl, { userId: "user1", env: PROD_ENV })).toBe(true);
+  });
+
+  it("rejects the preview bucket once a different bucket is configured", () => {
+    expect(isOwnSignedUrl(signedUrl(), PROD_ENV)).toBe(false);
+  });
+
+  it("falls back to the preview bucket when STORAGE_BUCKET is unset or blank", () => {
+    expect(getMediaBucket(ENV)).toBe(MEDIA_BUCKET);
+    expect(getMediaBucket({ ...ENV, STORAGE_BUCKET: "  " })).toBe(MEDIA_BUCKET);
+    expect(isOwnSignedUrl(signedUrl(), ENV)).toBe(true);
   });
 });
