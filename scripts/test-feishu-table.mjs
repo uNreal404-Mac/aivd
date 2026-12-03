@@ -307,6 +307,13 @@ test("the old unprefixed preview sheets are renamed, and 正式站 gets its own 
   }
 });
 
+test("正式站 with an empty database (not deployed yet) skips without writing", async () => {
+  const empty = new DatabaseSync(":memory:");
+  const bitable = fakeBitable();
+  await main([], { ...ENV, SITE_LABEL: "正式站", SITE_D1_DATABASE_ID: "prod-db" }, fakeFetch(empty, bitable));
+  assert.equal(bitable.state.tables.size, 0);
+});
+
 test("classifies channels, landing pages and languages", () => {
   assert.equal(channelOf({ source: "www.google.com" }), "搜索");
   assert.equal(channelOf({ source: "gemini.google.com" }), "AI 引擎");

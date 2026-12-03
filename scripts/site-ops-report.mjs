@@ -267,6 +267,10 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   const isPreview = siteLabel === "预览站";
   // Another site without its own database would silently read the preview one: skip instead of mixing them.
   if (!isPreview && !env.SITE_D1_DATABASE_ID?.trim()) return console.log(`未配置${siteLabel}的数据库 id（SITE_D1_DATABASE_ID），跳过`);
+  if (!isPreview && env.CLOUDFLARE_API_TOKEN && !sample) {
+    const tables = await makeD1(env, fetchImpl)("SELECT name FROM sqlite_master WHERE type='table' AND name='user'");
+    if (!tables.length) return console.log(`${siteLabel}的数据库还没建表（网站还没部署上去），跳过`);
+  }
   const deploymentsFor = async () => (isPreview ? recentDeployments(env, fetchImpl) : []);
   const send = async (card) => {
     const title = card?.card?.header?.title;

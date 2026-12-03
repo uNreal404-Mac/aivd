@@ -336,6 +336,12 @@ export async function syncGenerations({ query, table, now, dryRun, site = "预�
   if (!dryRun) console.log(`${spec.name}：新增 ${created} 行，更新 ${updated} 行`);
 }
 
+/** False for a database the site has not been deployed to yet (no user table). */
+export async function hasTables(query) {
+  const rows = await query("SELECT name FROM sqlite_master WHERE type='table' AND name='user'");
+  return rows.length > 0;
+}
+
 export async function main(argv = process.argv.slice(2), env = process.env, fetchImpl = fetch) {
   const dryRun = argv.includes("--dry-run");
   const config = bitableConfig(env);
@@ -347,6 +353,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   // Another site without its own database would silently read the preview one: skip instead of mixing them.
   if (site !== "预览站" && !env.SITE_D1_DATABASE_ID?.trim()) return console.log(`未配置${site}的数据库 id（SITE_D1_DATABASE_ID），跳过`);
   const query = makeD1(env, fetchImpl);
+  if (site !== "预览站" && !(await hasTables(query))) return console.log(`${site}的数据库还没建表（网站还没部署上去），跳过`);
   const table = makeBitable(config, fetchImpl);
   const now = Math.floor(Date.now() / 1000);
   const failures = [];
