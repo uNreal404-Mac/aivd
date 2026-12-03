@@ -159,6 +159,7 @@ export function HomePricing({
         pctOff: (n: number) => `省 ${n}%`,
         firstMonthBadge: `首月省 ${FIRST_MONTH_OFFER.percentOff}%`,
         perMonth: "/月",
+        perMonthYearly: "/月（年付折合）",
         billedYearly: (price: string) => `年付 ${price}`,
         billedMonthly: "按月计费",
         saveStripYearly: (amount: string, months: number) => `相比月付立省 ${amount}（相当于送 ${months} 个月）`,
@@ -187,7 +188,7 @@ export function HomePricing({
           "账户页随时一键取消",
           `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分`,
         ],
-        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试一条`,
+        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试试`,
         packsKicker: "PAY AS YOU GO · 无需订阅",
         packsTitle: "按次购买积分包",
         packsSub: (years: number) => `一次性付款 · ${years} 年有效 · 零自动续费 · ${plansOn ? "订阅不够用也可随时加购" : "随时加购"}`,
@@ -253,6 +254,7 @@ export function HomePricing({
         pctOff: (n: number) => `${n}% OFF`,
         firstMonthBadge: `${FIRST_MONTH_OFFER.percentOff}% OFF 1ST MO`,
         perMonth: "/mo",
+        perMonthYearly: "/mo, billed yearly",
         billedYearly: (price: string) => `${price}/yr`,
         billedMonthly: "Billed monthly",
         saveStripYearly: (amount: string, months: number) => `Save ${amount} vs. monthly (~${months} months free)`,
@@ -520,7 +522,9 @@ export function HomePricing({
                   <div className="hp-price">
                     {struckPrice !== null ? <s className="hp-price-was">{usd(struckPrice)}</s> : null}
                     <span className="hp-price-now">{usd(displayPrice)}</span>
-                    <span className="hp-price-unit">{copy.perMonth}</span>
+                    {/* Say when the monthly figure is the yearly price spread out, so it
+                        is not read against "plans billed monthly from" elsewhere. */}
+                    <span className="hp-price-unit">{period === "year" ? copy.perMonthYearly : copy.perMonth}</span>
                   </div>
                   <p className="hp-billed-note">
                     {period === "year"
@@ -714,7 +718,7 @@ export function HomePricing({
                       <span className="hp-th-name">{copy.ctaNames[plan.tier]}</span>
                       <span className="hp-th-price">
                         {usd(period === "year" ? plan.yearlyPerMonthUsd : plan.monthlyPriceUsd)}
-                        {copy.perMonth}
+                        {period === "year" ? copy.perMonthYearly : copy.perMonth}
                       </span>
                     </th>
                   ))}

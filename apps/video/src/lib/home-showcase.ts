@@ -2,6 +2,7 @@
 // own samples; swap them for real generations as the gallery grows.
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { navModelHref } from "@/lib/nav-models";
+import { giftVideoUnit } from "@/lib/pricing-offers";
 import featurePrompts from "@/lib/home-feature-prompts.json";
 
 export type Bi = { zh: string; en: string };
@@ -58,7 +59,10 @@ export const FEATURE_SLIDES: {
       zh: `新用户注册即送 ${NEW_USER_GIFT.credits} 积分`,
       en: `${NEW_USER_GIFT.credits} free credits for new accounts`,
     },
-    body: { zh: "免费生成你的第一条视频", en: "Make your first video free" },
+    // Only promise a free video when the gift pays for one.
+    body: giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+      ? { zh: "免费生成你的第一条视频", en: "Make your first video free" }
+      : { zh: "先免费试试图片生成", en: "Try image generation free" },
     href: "/pricing",
     accent: true,
   },

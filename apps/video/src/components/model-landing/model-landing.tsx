@@ -32,6 +32,7 @@ import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import { siteConfig } from "@/config/site";
 import { comparisonsFor } from "@/lib/compare-pages";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { giftVideoUnit } from "@/lib/pricing-offers";
 import { getLocaleUrl } from "@/lib/seo";
 import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers } from "@/lib/structured-data";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -407,7 +408,11 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
         <section className="ml-cta">
           <Sparkles aria-hidden="true" />
           <h2 className="ml-cta-title">{zh ? `现在就用 ${target.name} 试一次` : `Try ${target.name} now`}</h2>
-          <p>{zh ? "新用户注册即送积分，可以免费生成第一条作品。" : "New accounts get free credits for a first creation."}</p>
+          <p>
+            {model.kind === "video" && !giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+              ? zh ? `新用户注册即送 ${NEW_USER_GIFT.credits} 积分，可以先免费试图片生成；视频需要购买积分。` : `New accounts get ${NEW_USER_GIFT.credits} free credits to try image generation; videos need purchased credits.`
+              : zh ? "新用户注册即送积分，可以免费生成第一条作品。" : "New accounts get free credits for a first creation."}
+          </p>
           <Link href={href(studioHref(target))} className="ml-cta-btn">
             {zh ? "打开生成器" : "Open the generator"}
             <ArrowRight aria-hidden="true" />

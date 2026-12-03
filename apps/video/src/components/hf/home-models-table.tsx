@@ -51,8 +51,8 @@ export function HomeModelsTable({ lang }: { lang: string }) {
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
 
   const summary = zh
-    ? `aivd.ai 在同一个积分余额下聚合 ${liveVideoModels.length} 款在线 AI 视频模型。${gift ? `新账号送 ${gift} 积分；` : ""}${pack ? `无需订阅的积分包 US$${pack.priceUsd} 起，` : ""}${plan ? `月付套餐 US$${plan.priceUsd}/月起，` : ""}每次生成前显示实际积分，失败自动退回。`
-    : `aivd.ai puts ${liveVideoModels.length} live AI video models on one credit balance. ${gift ? `New accounts start with ${gift} free credits; ` : ""}${pack ? `one-time credit packs start at US$${pack.priceUsd} without a subscription, ` : ""}${plan ? `monthly plans start at US$${plan.priceUsd}/mo, ` : ""}exact credit cost shows before every run, and failed runs are refunded automatically.`;
+    ? `aivd.ai 在同一个积分余额下聚合 ${liveVideoModels.length} 款在线 AI 视频模型。${gift ? `新账号送 ${gift} 积分；` : ""}${pack ? `无需订阅的积分包 US$${pack.priceUsd} 起，` : ""}${plan ? `按月付费的套餐 US$${plan.priceUsd}/月起，` : ""}每次生成前显示实际积分，失败自动退回。`
+    : `aivd.ai puts ${liveVideoModels.length} live AI video models on one credit balance. ${gift ? `New accounts start with ${gift} free credits; ` : ""}${pack ? `one-time credit packs start at US$${pack.priceUsd} without a subscription, ` : ""}${plan ? `plans billed monthly start at US$${plan.priceUsd}/mo, ` : ""}exact credit cost shows before every run, and failed runs are refunded automatically.`;
 
   return (
     <div className="hs bg-[var(--du-bg)]">
