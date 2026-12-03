@@ -14,9 +14,9 @@ describe("homepage title, description and H1", () => {
   // a decision, and the test with them.
   it("are the agreed ones", () => {
     expect(HOME_SEO.en.title).toBe("AI Video Generator with Sound, from Text or Images");
-    expect(HOME_SEO.en.h1).toBe("AI Video Generator — Turn Dreams into Reality");
+    expect(HOME_SEO.en.h1).toBe("AI Video Generator: Text or Image to Video with Sound");
     expect(HOME_SEO.zh.title).toBe("AI 视频生成器：文字或图片生成有声视频");
-    expect(HOME_SEO.zh.h1).toBe("AI视频生成器 把梦想照进现实");
+    expect(HOME_SEO.zh.h1).toBe("AI 视频生成器：文字或图片生成有声视频");
   });
 
   it("lead with the main keyword and fit a search result", () => {
