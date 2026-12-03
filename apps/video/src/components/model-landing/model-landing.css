@@ -95,7 +95,8 @@
 
 .ml-title-row {
   display: inline-flex;
-  align-items: center;
+  /* Baseline: the tag lines up with the model name, the H1's first line. */
+  align-items: baseline;
   gap: 0.25em;
   font-family: var(--du-font-display, inherit);
   font-size: clamp(44px, 5.4vw, 76px);
@@ -110,6 +111,16 @@
 .ml-title {
   font: inherit;
   letter-spacing: inherit;
+}
+
+/* "AI Video Generator" under the model name: part of the H1, set small. */
+.ml-title-sub {
+  display: block;
+  margin-top: 0.35em;
+  font-size: 0.34em;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-transform: none;
 }
 
 .ml-title-tag {
