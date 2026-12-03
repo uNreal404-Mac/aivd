@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CREDIT_EXPIRATION, NEW_USER_GIFT, PLAN_PERKS } from "@/config/pricing-user";
 import { LEGAL_CONFIG } from "@/config/legal";
 import { HELP_SLUGS, helpArticle, helpArticles, isHelpSlug } from "@/lib/help-articles";
+import { LANDING_MODELS } from "@/lib/model-landing";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
 import { helpPageGraph, jsonLd } from "@/lib/structured-data";
 
@@ -120,5 +121,30 @@ describe("uploads and privacy answer", () => {
     expect(en).not.toMatch(/delet\w* (it|the file|your files?) (permanently|from storage)/i);
     expect(zh).toContain("以其自身政策为准");
     expect(zh).not.toMatch(/服务商不会/);
+  });
+});
+
+describe("creation guide", () => {
+  it("leads the help centre and is what the image studio links to", async () => {
+    expect(helpArticles("zh")[0].slug).toBe("creation-guide");
+    const { readFileSync } = await import("node:fs");
+    const studio = readFileSync("src/components/hf/ai-image-studio.tsx", "utf8");
+    expect(studio).toContain('localizedHref(locale, "/help/creation-guide")');
+  });
+
+  it("covers prompts, references, models, the canvas and errors in both languages", () => {
+    expect(helpArticle("creation-guide", "en").sections.length).toBe(helpArticle("creation-guide", "zh").sections.length);
+    const en = allText("creation-guide", "en");
+    const zh = allText("creation-guide", "zh");
+    for (const word of ["prompt", "@Image1", "canvas", "content check", "10 MB"]) expect(en).toContain(word);
+    for (const word of ["提示词", "@图片1", "画布", "内容安全审核", "10 MB"]) expect(zh).toContain(word);
+  });
+
+  it("lists the live models and no others", () => {
+    const en = allText("creation-guide", "en");
+    for (const model of LANDING_MODELS.filter((item) => item.kind !== "audio")) {
+      if (model.live) expect(en, model.name).toContain(`${model.name}: ${model.desc.en}`);
+      else expect(en, model.name).not.toContain(`${model.name}: `);
+    }
   });
 });
