@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r6 · 12-04 11:51",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r6（Cloudflare 版本 7e05a70a），北京时间 12-04 11:51 上线。操作人 CharlesHarry7。",
+    "**新增**\n管理后台可以用名单内的 Google 账号直接登录，不用单独的密码（[PR 70](https://github.com/uNreal404-Mac/aivd/pull/70)）。",
+    "**更新**\n模型页首屏先显示封面图，手机上点击才播放视频，页面打开更快；两张大图重新压缩；修正「免费生成第一条视频」的说法；年付价格标上「年付折合」（[PR 62](https://github.com/uNreal404-Mac/aivd/pull/62)）。",
+    "**说明**\n没有数据库变更，价格和订阅不变。上游 main 的 PR 63、64、65 这次没有带上。上线后首页、定价、视频、图片、后台登录页检查正常。回退点是 r5（Cloudflare 版本 fcd6adeb）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · 分支 claude/project-thread-u7l654 · 提交 244a79c"
+}
