@@ -167,7 +167,7 @@ export async function getSandbaseTaskCost(taskId: string, apiKey: string): Promi
 export type SandbaseSpendRange = "24h" | "7d" | "30d";
 
 /** Sum of user_cost over GET /v1/account/history for a rolling range; `complete` is false when paging stopped early. */
-export async function getSandbaseSpend(apiKey: string, range: SandbaseSpendRange, maxPages = 30): Promise<{ total: number; runs: number; complete: boolean } | null> {
+export async function getSandbaseSpend(apiKey: string, range: SandbaseSpendRange, maxPages = 2): Promise<{ total: number; runs: number; complete: boolean } | null> {
   let total = 0;
   let runs = 0;
   for (let page = 1; page <= maxPages; page++) {

@@ -45,7 +45,7 @@ export default async function AdminDashboardPage({ params }: { params: Promise<{
     const spend = spends[index];
     const credits = Number(charged[index][0]?.credits ?? 0);
     const revenue = credits * CREDIT_USD;
-    return { label, spend, credits, revenue, margin: spend && revenue > 0 ? (revenue - spend.total) / revenue : null };
+    return { label, spend, credits, revenue, margin: spend?.complete && revenue > 0 ? (revenue - spend.total) / revenue : null };
   });
   const countFor = (type: string) => creationCounts.find(row => row.type === type)?.total ?? 0;
   const cards = [
@@ -63,7 +63,7 @@ export default async function AdminDashboardPage({ params }: { params: Promise<{
       {!apiKey ? <p className="mt-4 text-sm text-muted-foreground">没有配置 SANDBASE_API_KEY，读不到上游数据。</p> : <>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-xl border border-border bg-background p-4"><span className="text-sm text-muted-foreground">上游余额</span><strong className={`mt-2 block text-3xl ${balance && balance.alertThreshold !== null && balance.balance <= balance.alertThreshold ? "text-destructive" : ""}`}>{balance ? money(balance.balance) : "读取失败"}</strong>{balance && balance.alertThreshold !== null && <span className="mt-1 block text-xs text-muted-foreground">低于 {money(balance.alertThreshold)} 会提醒</span>}</div>
-          {spendRows.map(row => <div key={row.label} className="rounded-xl border border-border bg-background p-4"><span className="text-sm text-muted-foreground">{row.label}上游花费</span><strong className="mt-2 block text-3xl">{row.spend ? money(row.spend.total) : "读取失败"}</strong><span className="mt-1 block text-xs text-muted-foreground">{row.spend ? `${row.spend.runs} 次调用${row.spend.complete ? "" : "（只统计了前 3000 次）"} · ` : ""}用户扣 {row.credits.toLocaleString()} 积分 ≈ {money(row.revenue)}{row.margin !== null ? ` · 毛利 ${(row.margin * 100).toFixed(0)}%` : ""}</span></div>)}
+          {spendRows.map(row => <div key={row.label} className="rounded-xl border border-border bg-background p-4"><span className="text-sm text-muted-foreground">{row.label}上游花费</span><strong className="mt-2 block text-3xl">{row.spend ? money(row.spend.total) : "读取失败"}</strong><span className="mt-1 block text-xs text-muted-foreground">{row.spend ? `${row.spend.runs} 次调用${row.spend.complete ? "" : "（只统计了最近 200 次，实际更多）"} · ` : ""}用户扣 {row.credits.toLocaleString()} 积分 ≈ {money(row.revenue)}{row.margin !== null ? ` · 毛利 ${(row.margin * 100).toFixed(0)}%` : ""}</span></div>)}
         </div>
         <p className="mt-3 text-xs text-muted-foreground">上游花费包括 SandBase 账户下所有调用（含团队测试和超级账号）；超级账号生成不扣积分，所以毛利会偏低。实际收款以 Stripe 页为准。</p>
       </>}
