@@ -1,7 +1,7 @@
 /**
  * Platform-vs-platform comparisons (/compare/higgsfield-vs-runway): two other
  * AI video sites side by side, with aivd.ai as a third column. Their figures
- * are copied by hand from their own pricing pages on PLATFORM_FACTS_CHECKED
+ * are copied by hand from their own pricing pages on the page's check date
  * and must be re-checked before that date is moved; ours are read from the
  * same config the generator and billing use.
  */
@@ -13,7 +13,10 @@ import { subscriptionsEnabled } from "@/lib/subscriptions";
 /** When Higgsfield's and Runway's pricing pages were last read (ISO date). */
 export const PLATFORM_FACTS_CHECKED = "2026-12-03";
 
-export const PLATFORM_COMPARE_SLUGS = ["higgsfield-vs-runway"] as const;
+/** When OpenArt's pricing page, and Higgsfield's for the same page, were last read. */
+const OPENART_FACTS_CHECKED = "2026-12-04";
+
+export const PLATFORM_COMPARE_SLUGS = ["higgsfield-vs-runway", "openart-vs-higgsfield"] as const;
 export type PlatformCompareSlug = (typeof PLATFORM_COMPARE_SLUGS)[number];
 
 export function isPlatformCompareSlug(value: string): value is PlatformCompareSlug {
@@ -29,7 +32,11 @@ export type PlatformComparePage = {
   h1: string;
   answer: string;
   checked: string;
-  /** Row label, then Higgsfield, Runway, aivd.ai. */
+  /** The check date as an ISO date, for dateModified. */
+  checkedIso: string;
+  /** Alternative pages for the platforms compared, where we have one. */
+  related: { label: string; path: string }[];
+  /** Row label, then the two platforms, then aivd.ai. */
   columns: [string, string, string, string];
   rows: { label: string; cells: [string, string, string] }[];
   picks: { name: string; title: string; items: string[] }[];
@@ -73,6 +80,20 @@ const RUNWAY = {
   example: { en: "Gen-4.5: 60 credits per 5 s; Kling 4.0 at 1080p: 118 per 5 s", zh: "Gen-4.5：每 5 秒 60 积分；Kling 4.0 1080p：每 5 秒 118 积分" },
 } as const;
 
+/** Read from https://openart.ai/pricing, individual plans, both billing tabs. */
+const OPENART = {
+  name: "OpenArt",
+  pricingUrl: "https://openart.ai/pricing",
+  free: { en: "40 trial credits, once, valid 7 days; about 40 images", zh: "一次性 40 试用积分，7 天有效；约 40 张图片" },
+  entry: { en: "Starter: $14 a month, or $13 billed yearly, for 4,000 credits", zh: "Starter：每月 $14，年付合每月 $13，4,000 积分" },
+  mid: { en: "Plus: $34 a month, or $27 billed yearly, for 12,000 credits; Pro: $56, or $44, for 24,000", zh: "Plus：每月 $34，年付合 $27，12,000 积分；Pro：每月 $56，年付合 $44，24,000 积分" },
+  top: { en: "Wonder: $240 a month, or $175 billed yearly, for 106,000 credits", zh: "Wonder：每月 $240，年付合每月 $175，106,000 积分" },
+  rollover: { en: "Subscription credits do not carry over; they reset every 30 days", zh: "订阅积分不结转，每 30 天重置" },
+  extra: { en: "Add-on of 5,000 credits for $15 a month, on Plus and above", zh: "Plus 及以上可加购，每月 $15 加 5,000 积分" },
+  models: { en: "Over 100 image, video and audio models on every paid plan; the pricing page does not name them", zh: "所有付费套餐可用 100 多个图片、视频和音频模型；价格页没有逐个列出" },
+  example: { en: "OpenArt's own estimate: Starter covers about 50 videos or 4,000 images a month", zh: "OpenArt 自己的估算：Starter 每月约 50 条视频或 4,000 张图片" },
+} as const;
+
 const FEATURED = ["veo-3-1", "kling-4-0", "seedance-2-5", "wan-3-0"];
 
 /** "Trial Pack" reads "Trial" before the word pack. */
@@ -85,8 +106,8 @@ function list(items: string[], zh: boolean): string {
   return zh ? `${items.slice(0, -1).join("、")}和${items[items.length - 1]}` : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-function formatChecked(zh: boolean): string {
-  const [y, m, d] = PLATFORM_FACTS_CHECKED.split("-").map(Number);
+function formatChecked(zh: boolean, iso: string = PLATFORM_FACTS_CHECKED): string {
+  const [y, m, d] = iso.split("-").map(Number);
   if (zh) return `${y} 年 ${m} 月 ${d} 日`;
   const month = new Date(Date.UTC(y, m - 1, d)).toLocaleString("en-US", { month: "long", timeZone: "UTC" });
   return `${d} ${month} ${y}`;
@@ -160,6 +181,11 @@ function higgsfieldVsRunway(zh: boolean): PlatformComparePage {
       ? `入门价 Runway 更低：Standard 每月 $15（年付合 $12），给 625 积分；Higgsfield Starter 每月 $19，给 270 积分，而且只能用 Seedance 2.0 Fast 和 Mini。高档位 Higgsfield 选择更多，Ultra 最高每月 9,000 积分；Runway Max 每月 $95 给 9,500 积分，并且是两家里唯一能把积分结转一个月的套餐。两家的积分单位不同，同样的积分数买到的视频长度不一样，要看具体模型的单价。两家都是订阅制；如果你只想按需付一次钱，aivd.ai 卖 ${usd(a.smallest.priceUsd)} 起的一次性积分包，可以用 ${a.few(3)}模型。以上价格核对于 ${checked}。`
       : `Runway is cheaper to start: Standard is $15 a month ($12 billed yearly) for 625 credits, while Higgsfield Starter is $19 for 270 credits and only runs Seedance 2.0 Fast and Mini. Higgsfield has more room at the top, up to 9,000 credits a month on Ultra; Runway Max is $95 for 9,500 credits and is the only plan of the two whose credits roll over, for one month. The two count credits differently, so compare the cost of the model you will use, not the credit totals. Both are subscriptions; if you would rather pay once, aivd.ai sells credit packs from ${usd(a.smallest.priceUsd)} for ${a.few(3)}. Prices checked on ${checked}.`,
     checked,
+    checkedIso: PLATFORM_FACTS_CHECKED,
+    related: [
+      { label: zh ? "Higgsfield 替代方案" : "Higgsfield alternative", path: "/alternatives/higgsfield" },
+      { label: zh ? "Runway 替代方案" : "Runway alternative", path: "/alternatives/runway" },
+    ],
     columns: [zh ? "对比项" : "", HIGGSFIELD.name, RUNWAY.name, "aivd.ai"],
     rows: [
       { label: zh ? "付费方式" : "How you pay", cells: [subscription, subscription, a.billing] },
@@ -225,7 +251,88 @@ function higgsfieldVsRunway(zh: boolean): PlatformComparePage {
   };
 }
 
+function openartVsHiggsfield(zh: boolean): PlatformComparePage {
+  const t = (value: Bi) => (zh ? value.zh : value.en);
+  const a = ours(zh);
+  const checked = formatChecked(zh, OPENART_FACTS_CHECKED);
+  const subscription = zh ? "按月或按年订阅" : "Monthly or yearly subscription";
+  const days = CREDIT_EXPIRATION.purchaseDays;
+  // Higgsfield lines that were read again on this page's check date.
+  const hfModels = zh ? "Seedance、Kling 3.0 等模型；Starter 只能用 Seedance 2.0 Fast 和 Mini" : "Seedance, Kling 3.0 and other models; Starter is limited to Seedance 2.0 Fast and Mini";
+  const hfExample = zh ? "随模型、时长和分辨率变化，见它的价格表" : "Varies by model, length and resolution; see its pricing table";
+
+  return {
+    slug: "openart-vs-higgsfield",
+    title: zh ? "OpenArt 和 Higgsfield 对比：价格、积分与模型" : "OpenArt vs Higgsfield: Pricing, Credits & Models",
+    description: zh
+      ? `OpenArt 和 Higgsfield 的套餐价格、每月积分、积分是否结转和免费额度逐项对比，数据核对于 ${checked}，另附不用订阅的 aivd.ai 积分包。`
+      : `OpenArt vs Higgsfield, line by line: plan prices, monthly credits, rollover and free tiers, checked ${checked}. Plus a no-subscription option.`,
+    h1: zh ? "OpenArt 和 Higgsfield 对比：价格、积分与模型" : "OpenArt vs Higgsfield: Pricing, Credits and Models",
+    answer: zh
+      ? `入门价 OpenArt 更低：Starter 每月 $14（年付合 $13），给 4,000 积分；Higgsfield Starter 每月 $19，给 270 积分，而且只能用 Seedance 2.0 Fast 和 Mini。两家的积分不是一个单位，不能直接比数量：OpenArt 自己估算 4,000 积分约 50 条视频或 4,000 张图片，Higgsfield 每条视频的积分随模型变化。两家的订阅积分都不结转。如果不想订阅，aivd.ai 卖一次性积分包，${usd(a.smallest.priceUsd)} 起，${days} 天内有效。两家的数字于 ${checked} 核对自官方价格页。`
+      : `OpenArt is cheaper to start: Starter is $14 a month ($13 billed yearly) for 4,000 credits, while Higgsfield Starter is $19 for 270 credits and only runs Seedance 2.0 Fast and Mini. The two credits are not the same unit, so the counts do not compare directly: OpenArt estimates 4,000 credits at about 50 videos or 4,000 images, and Higgsfield's cost per video depends on the model. Neither rolls subscription credits over. If you would rather not subscribe, aivd.ai sells one-time credit packs from ${usd(a.smallest.priceUsd)}, valid ${days} days. Both sets of figures were checked against the official pricing pages on ${checked}.`,
+    checked,
+    checkedIso: OPENART_FACTS_CHECKED,
+    related: [{ label: zh ? "Higgsfield 替代方案" : "Higgsfield alternative", path: "/alternatives/higgsfield" }],
+    columns: [zh ? "对比项" : "", OPENART.name, HIGGSFIELD.name, "aivd.ai"],
+    rows: [
+      { label: zh ? "付费方式" : "How you pay", cells: [subscription, subscription, a.billing] },
+      { label: zh ? "免费额度" : "Free credits", cells: [t(OPENART.free), t(HIGGSFIELD.free), a.free] },
+      { label: zh ? "入门档" : "Entry", cells: [t(OPENART.entry), t(HIGGSFIELD.entry), a.entry] },
+      { label: zh ? "中间档" : "Middle", cells: [t(OPENART.mid), t(HIGGSFIELD.mid), a.mid] },
+      { label: zh ? "最高档" : "Top", cells: [t(OPENART.top), t(HIGGSFIELD.top), a.top] },
+      { label: zh ? "没用完的积分" : "Unused credits", cells: [t(OPENART.rollover), t(HIGGSFIELD.rollover), a.rollover] },
+      { label: zh ? "加购积分" : "More credits", cells: [t(OPENART.extra), t(HIGGSFIELD.extra), a.extra] },
+      { label: zh ? "模型" : "Models", cells: [t(OPENART.models), hfModels, a.models] },
+      { label: zh ? "用量举例" : "What it covers", cells: [t(OPENART.example), hfExample, a.example] },
+    ],
+    picks: [
+      {
+        name: OPENART.name,
+        title: zh ? "什么时候选 OpenArt" : "Pick OpenArt if",
+        items: zh
+          ? ["你图片和视频都做，想要最低的订阅入门价：$14 一个月，年付 $13。", "你要用它的角色一致性和 Director 分镜工具。", "你用量很大：Wonder 每月 106,000 积分。"]
+          : ["You make images as well as video and want the lowest subscription entry price: $14 a month, $13 billed yearly.", "You want its consistent characters and the Director storyboard tool.", "You generate a great deal: Wonder is 106,000 credits a month."],
+      },
+      {
+        name: HIGGSFIELD.name,
+        title: zh ? "什么时候选 Higgsfield" : "Pick Higgsfield if",
+        items: zh
+          ? ["你主要做视频，要用 Higgsfield 自家的预设和应用。", "你主要用 Seedance，并且愿意订 Plus 或以上的套餐。", "年付能接受：Plus 年付合每月 $30，比月付 $59 低不少。"]
+          : ["You mostly make video and want Higgsfield's own presets and apps.", "You mostly generate with Seedance and will take Plus or above.", "You are fine paying yearly: Plus is $30 a month billed yearly against $59 monthly."],
+      },
+      {
+        name: "aivd.ai",
+        title: zh ? "什么时候选 aivd.ai" : "Pick aivd.ai if",
+        items: zh
+          ? [`你不想订阅：积分包 ${usd(a.smallest.priceUsd)} 起，一次付清，${days} 天内有效。`, `你想在一个余额里换着用 ${a.few(4)}模型。`, "你想在点生成之前就看到这次要用多少积分，失败自动退回。"]
+          : [`You would rather not subscribe: packs from ${usd(a.smallest.priceUsd)}, paid once, valid ${days} days.`, `You want ${a.few(4)} on one balance.`, "You want to see the exact credits before each run, with failed runs refunded automatically."],
+      },
+    ],
+    faqs: zh
+      ? [
+          { q: "OpenArt 和 Higgsfield 哪个便宜？", a: "入门价 OpenArt 便宜：Starter 每月 $14（年付 $13），Higgsfield Starter 每月 $19。不过两家的积分不是一个单位，OpenArt 的 4,000 积分按它自己的估算约 50 条视频，Higgsfield 的 270 积分能做多少条要看模型，所以要按你常用的模型来算。" },
+          { q: "没用完的积分会留到下个月吗？", a: "都不会。OpenArt 的订阅积分每 30 天重置，不结转；Higgsfield 的订阅积分也不结转。" },
+          { q: "哪个有免费额度？", a: `OpenArt 给一次性 40 试用积分，7 天有效，只够生成图片。Higgsfield 有免费版，但不给积分，只能用部分模型。aivd.ai 注册送 ${a.gift} 积分，${NEW_USER_GIFT.validDays} 天内有效，够生成几张图片。` },
+          { q: "积分不够可以加购吗？", a: "OpenArt 的 Plus 及以上套餐可以加购，每月 $15 加 5,000 积分。Higgsfield 在订阅之外另售积分包。" },
+          { q: "有不用订阅的选择吗？", a: `有。aivd.ai 卖一次性积分包，${usd(a.smallest.priceUsd)} 起，${days} 天内有效，可以用 ${a.few(4)}模型，生成前显示积分，失败自动退回。` },
+        ]
+      : [
+          { q: "Is OpenArt or Higgsfield cheaper?", a: "OpenArt is cheaper to start: Starter is $14 a month ($13 billed yearly) against $19 for Higgsfield Starter. The credits are different units, though. OpenArt estimates its 4,000 credits at about 50 videos, while what Higgsfield's 270 credits cover depends on the model, so work it out for the model you use most." },
+          { q: "Do unused credits roll over?", a: "On neither. OpenArt subscription credits reset every 30 days and do not carry over, and Higgsfield subscription credits do not roll over." },
+          { q: "Which one has free credits?", a: `OpenArt gives 40 trial credits once, valid 7 days, which covers images only. Higgsfield has a free tier with no credits and a limited set of models. aivd.ai gives ${a.gift} credits on sign-up, valid ${NEW_USER_GIFT.validDays} days, enough for a few images.` },
+          { q: "Can I buy more credits when I run out?", a: "On OpenArt, Plus and above can add 5,000 credits for $15 a month. Higgsfield sells credit packs on top of a subscription." },
+          { q: "Is there an option without a subscription?", a: `Yes. aivd.ai sells one-time credit packs from ${usd(a.smallest.priceUsd)}, valid ${days} days, for ${a.few(4)}, with the cost shown before each run and failed runs refunded.` },
+        ],
+    sources: [
+      { label: zh ? "OpenArt 官方价格页" : "OpenArt pricing", href: OPENART.pricingUrl },
+      { label: zh ? "Higgsfield 官方价格页" : "Higgsfield pricing", href: HIGGSFIELD.pricingUrl },
+    ],
+  };
+}
+
 export function platformComparePage(slug: string, zh: boolean): PlatformComparePage | null {
   if (slug === "higgsfield-vs-runway") return higgsfieldVsRunway(zh);
+  if (slug === "openart-vs-higgsfield") return openartVsHiggsfield(zh);
   return null;
 }

@@ -6,7 +6,7 @@ import { PlatformComparePageView } from "@/components/compare/platform-compare-p
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { i18n, type Locale } from "@/config/i18n-config";
 import { comparePage, compareSlugs } from "@/lib/compare-pages";
-import { PLATFORM_COMPARE_SLUGS, PLATFORM_FACTS_CHECKED, isPlatformCompareSlug, platformComparePage } from "@/lib/platform-compare";
+import { PLATFORM_COMPARE_SLUGS, isPlatformCompareSlug, platformComparePage } from "@/lib/platform-compare";
 import { buildAlternates, defaultShareImages, openGraphLocale } from "@/lib/seo";
 import { featurePageGraph, jsonLd } from "@/lib/structured-data";
 
@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: page.title,
       description: page.description,
       url: alternates.canonical,
-      modifiedTime: platform ? PLATFORM_FACTS_CHECKED : CONTENT_UPDATED.models,
+      modifiedTime: platform ? platform.checkedIso : CONTENT_UPDATED.models,
       ...openGraphLocale(locale),
       images: defaultShareImages(page.title),
     },
@@ -62,7 +62,7 @@ export default async function ComparePageRoute({ params }: Props) {
       description: platform.description,
       locale: lang,
       faqs: platform.faqs,
-      dateModified: PLATFORM_FACTS_CHECKED,
+      dateModified: platform.checkedIso,
     });
     return (
       <>
