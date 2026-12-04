@@ -30,6 +30,8 @@ import { pathToFileURL } from "node:url";
 import { postFeishuWebhook, redactSecrets } from "./feishu-notify.mjs";
 import { listDeployments, listVersions, versionForCf } from "./cf-deploy-watch.mjs";
 import { collectGrowthStats } from "./growth-stats.mjs";
+import { NO_AUDIENCE, PUBLIC_EVENT, audienceParams, loadInternalAudience, publicUser } from "./internal-audience.mjs";
+import { collectTrend, dailyInsights } from "./daily-insights.mjs";
 import { beijingDate, buildDailyCard, buildErrorCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
 
 export const SITE_URL = "https://aivd-preview.pages.dev";
@@ -93,45 +95,66 @@ export async function fetchIncidents(query, from, to) {
 
 const num = async (query, sql, params) => Number((await query(sql, params))[0]?.total ?? 0);
 
-/** One Beijing day of admin numbers, with the same definitions as the admin analytics page. */
-export async function collectDailyStats(query, from, to) {
+/**
+ * One Beijing day of admin numbers, with the same definitions as the admin analytics page.
+ * The team's own browsers and accounts (audience) are left out; what they did is summed
+ * up separately in `team`. Tasks still running count everyone: a stuck task is a fault
+ * whoever started it.
+ */
+export async function collectDailyStats(query, from, to, audience = NO_AUDIENCE) {
   const p = [from, to];
+  const ev = [from, to, ...audienceParams(audience)];
+  const us = [from, to, audience.usersJson];
+  const EV = `AND ${PUBLIC_EVENT}`;
+  const U = (column = "user_id") => `AND ${publicUser(column)}`;
   const traffic = { available: true };
-  const one = (sql) => num(query, sql, p);
-  const event = async (sql) => Number((await optional(query, sql, p, traffic))[0]?.total ?? 0);
+  const one = (sql, params = us) => num(query, sql, params);
+  const event = async (sql, params = ev) => Number((await optional(query, sql, params, traffic))[0]?.total ?? 0);
 
-  const pageViews = await event("SELECT count(*) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<?");
-  const visitors = await event("SELECT count(DISTINCT coalesce(anonymous_id,user_id)) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<?");
-  const generatorOpens = await event("SELECT count(*) total FROM analytics_events WHERE event_name='generator_opened' AND occurred_at>=? AND occurred_at<?");
-  const pricingViews = await event("SELECT count(*) total FROM analytics_events WHERE event_name='pricing_viewed' AND occurred_at>=? AND occurred_at<?");
-  const checkoutUsers = await event("SELECT count(DISTINCT user_id) total FROM analytics_events WHERE event_name='checkout_started' AND occurred_at>=? AND occurred_at<?");
-  const siteErrors = await event("SELECT count(*) total FROM analytics_events WHERE event_name IN ('client_error','api_error') AND occurred_at>=? AND occurred_at<?");
+  const pageViews = await event(`SELECT count(*) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? ${EV}`);
+  const visitors = await event(`SELECT count(DISTINCT coalesce(anonymous_id,user_id)) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? ${EV}`);
+  const engaged = await event(`SELECT count(DISTINCT coalesce(anonymous_id,user_id)) total FROM analytics_events WHERE event_name='stayed_15s' AND occurred_at>=? AND occurred_at<? ${EV}`);
+  const generatorOpens = await event(`SELECT count(*) total FROM analytics_events WHERE event_name='generator_opened' AND occurred_at>=? AND occurred_at<? ${EV}`);
+  const pricingViews = await event(`SELECT count(*) total FROM analytics_events WHERE event_name='pricing_viewed' AND occurred_at>=? AND occurred_at<? ${EV}`);
+  const pricingVisitors = await event(`SELECT count(DISTINCT coalesce(anonymous_id,user_id)) total FROM analytics_events WHERE event_name='pricing_viewed' AND occurred_at>=? AND occurred_at<? ${EV}`);
+  const checkoutUsers = await event(`SELECT count(DISTINCT user_id) total FROM analytics_events WHERE event_name='checkout_started' AND occurred_at>=? AND occurred_at<? ${EV}`);
+  const siteErrors = await event(`SELECT count(*) total FROM analytics_events WHERE event_name IN ('client_error','api_error') AND occurred_at>=? AND occurred_at<? ${EV}`);
+  // Source of each visitor's first page view ever: a later page view can carry a first-touch
+  // cookie that was written after a Google sign-in and would read as Google search.
   const sources = await optional(query,
-    "SELECT coalesce(nullif(json_extract(properties,'$.utm_source'),''),'直接访问/未知') label,count(DISTINCT coalesce(anonymous_id,user_id)) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? GROUP BY label ORDER BY total DESC LIMIT 4", p);
+    `WITH day AS (SELECT DISTINCT coalesce(anonymous_id,user_id) v FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? ${EV}),
+      ranked AS (SELECT properties p, row_number() OVER (PARTITION BY coalesce(anonymous_id,user_id) ORDER BY occurred_at,id) r
+        FROM analytics_events WHERE event_name='page_view' AND coalesce(anonymous_id,user_id) IN (SELECT v FROM day))
+     SELECT coalesce(nullif(json_extract(p,'$.utm_source'),''),'直接访问/未知') label,count(*) total FROM ranked WHERE r=1 GROUP BY label ORDER BY total DESC LIMIT 4`, ev);
   const blocked = await optional(query,
-    "SELECT coalesce(nullif(json_extract(properties,'$.reason'),''),'其他') label,count(*) total FROM analytics_events WHERE event_name='generation_blocked' AND occurred_at>=? AND occurred_at<? GROUP BY label ORDER BY total DESC LIMIT 5", p);
+    `SELECT coalesce(nullif(json_extract(properties,'$.reason'),''),'其他') label,count(*) total FROM analytics_events WHERE event_name='generation_blocked' AND occurred_at>=? AND occurred_at<? ${EV} GROUP BY label ORDER BY total DESC LIMIT 5`, ev);
+  const allPageViews = await event("SELECT count(*) total FROM analytics_events WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<?", p);
 
-  const signups = await one("SELECT count(*) total FROM user WHERE createdAt>=? AND createdAt<?");
-  const totalUsers = await num(query, "SELECT count(*) total FROM user WHERE createdAt<?", [to]);
-  const signupsGenerated = await one("SELECT count(*) total FROM user u WHERE u.createdAt>=? AND u.createdAt<? AND EXISTS (SELECT 1 FROM videos v WHERE v.user_id=u.id AND v.created_at>=u.createdAt AND v.created_at<u.createdAt+86400)");
-  const generationUsers = await one("SELECT count(DISTINCT user_id) total FROM videos WHERE created_at>=? AND created_at<?");
-  const jobs = await one("SELECT count(*) total FROM videos WHERE created_at>=? AND created_at<?");
-  const completed = await one("SELECT count(*) total FROM videos WHERE status='COMPLETED' AND created_at>=? AND created_at<?");
-  const failed = await one("SELECT count(*) total FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<?");
+  const signups = await one(`SELECT count(*) total FROM user WHERE createdAt>=? AND createdAt<? ${U("id")}`);
+  const allSignups = await one("SELECT count(*) total FROM user WHERE createdAt>=? AND createdAt<?", p);
+  const totalUsers = await num(query, `SELECT count(*) total FROM user WHERE createdAt<? ${U("id")}`, [to, audience.usersJson]);
+  const signupsGenerated = await one(`SELECT count(*) total FROM user u WHERE u.createdAt>=? AND u.createdAt<? ${U("u.id")} AND EXISTS (SELECT 1 FROM videos v WHERE v.user_id=u.id AND v.created_at>=u.createdAt AND v.created_at<u.createdAt+86400)`);
+  const generationUsers = await one(`SELECT count(DISTINCT user_id) total FROM videos WHERE created_at>=? AND created_at<? ${U()}`);
+  const jobs = await one(`SELECT count(*) total FROM videos WHERE created_at>=? AND created_at<? ${U()}`);
+  const completed = await one(`SELECT count(*) total FROM videos WHERE status='COMPLETED' AND created_at>=? AND created_at<? ${U()}`);
+  const failed = await one(`SELECT count(*) total FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<? ${U()}`);
+  const allJobs = await one("SELECT count(*) total FROM videos WHERE created_at>=? AND created_at<?", p);
+  const allFailed = await one("SELECT count(*) total FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<?", p);
   const stuck = await num(query, "SELECT count(*) total FROM videos WHERE status IN ('PENDING','GENERATING','UPLOADING') AND created_at<?", [to - 1800]);
-  const byMedia = await query("SELECT media_type label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? GROUP BY media_type ORDER BY total DESC", p);
-  const byModel = await query("SELECT model label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? GROUP BY model ORDER BY total DESC LIMIT 5", p);
+  const byMedia = await query(`SELECT media_type label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? ${U()} GROUP BY media_type ORDER BY total DESC`, us);
+  const byModel = await query(`SELECT model label,count(*) total,sum(status='FAILED') failed FROM videos WHERE created_at>=? AND created_at<? ${U()} GROUP BY model ORDER BY total DESC LIMIT 5`, us);
+  // Failure reasons keep the team's own failed runs: a broken model is broken for everyone.
   const failedRows = await query("SELECT model, provider, error_message AS error FROM videos WHERE status='FAILED' AND created_at>=? AND created_at<?", p);
 
-  const paidUsers = await one("SELECT count(DISTINCT user_id) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
-  const payments = await one("SELECT count(*) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
-  const creditsBought = await one("SELECT coalesce(sum(credits),0) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<?");
-  const creditsSpent = await one("SELECT coalesce(-sum(credits),0) total FROM credit_transactions WHERE trans_type='VIDEO_CONSUME' AND created_at>=? AND created_at<?");
-  const creditsGranted = await one("SELECT coalesce(sum(credits),0) total FROM credit_transactions WHERE trans_type IN ('NEW_USER','SYSTEM_ADJUST') AND created_at>=? AND created_at<?");
+  const paidUsers = await one(`SELECT count(DISTINCT user_id) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<? ${U()}`);
+  const payments = await one(`SELECT count(*) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<? ${U()}`);
+  const creditsBought = await one(`SELECT coalesce(sum(credits),0) total FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND created_at>=? AND created_at<? ${U()}`);
+  const creditsSpent = await one(`SELECT coalesce(-sum(credits),0) total FROM credit_transactions WHERE trans_type='VIDEO_CONSUME' AND created_at>=? AND created_at<? ${U()}`);
+  const creditsGranted = await one(`SELECT coalesce(sum(credits),0) total FROM credit_transactions WHERE trans_type IN ('NEW_USER','SYSTEM_ADJUST') AND created_at>=? AND created_at<? ${U()}`);
 
   return {
     trafficAvailable: traffic.available,
-    pageViews, visitors, generatorOpens, pricingViews, checkoutUsers, siteErrors,
+    pageViews, visitors, engaged, generatorOpens, pricingViews, pricingVisitors, checkoutUsers, siteErrors,
     sources: sources.map((r) => ({ label: r.label, total: Number(r.total) })),
     blocked: blocked.map((r) => ({ label: r.label, total: Number(r.total) })),
     signups, totalUsers, signupsGenerated, generationUsers,
@@ -140,6 +163,10 @@ export async function collectDailyStats(query, from, to) {
     byModel: byModel.map((r) => ({ label: r.label, total: Number(r.total), failed: Number(r.failed || 0) })),
     failureReasons: failureReasons(failedRows),
     paidUsers, payments, creditsBought, creditsSpent, creditsGranted,
+    team: {
+      browsers: audience.browsers.length, accounts: audience.users.length,
+      pageViews: allPageViews - pageViews, signups: allSignups - signups, jobs: allJobs - jobs, failed: allFailed - failed,
+    },
   };
 }
 
@@ -317,14 +344,24 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   }
 
   if (due.daily) {
-    const day = await collectDailyStats(query, due.daily.from, due.daily.to);
-    const prev = await collectDailyStats(query, due.daily.from - DAY, due.daily.from).catch(() => undefined);
-    const growth = await collectGrowthStats(query, due.daily.from, due.daily.to).catch((error) => {
+    const audience = await loadInternalAudience(query, env);
+    const day = await collectDailyStats(query, due.daily.from, due.daily.to, audience);
+    const prev = await collectDailyStats(query, due.daily.from - DAY, due.daily.from, audience).catch(() => undefined);
+    const growth = await collectGrowthStats(query, due.daily.from, due.daily.to, audience).catch((error) => {
       console.log(`::warning title=后台日报::获客数据没取到：${redactSecrets(String(error?.message || error), env)}`);
       return undefined;
     });
-    const prevGrowth = growth ? await collectGrowthStats(query, due.daily.from - DAY, due.daily.from).catch(() => undefined) : undefined;
-    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, prevGrowth, siteUrl, siteLabel }));
+    const prevGrowth = growth ? await collectGrowthStats(query, due.daily.from - DAY, due.daily.from, audience).catch(() => undefined) : undefined;
+    // 诊断与建议: yesterday against the last 7 days. A failure here never holds the report back.
+    const insights = await (async () => {
+      const week = await collectDailyStats(query, due.daily.to - 7 * DAY, due.daily.to, audience);
+      const trend = await collectTrend(query, due.daily.to - 7 * DAY, due.daily.to, audience);
+      return dailyInsights({ day, week, growth, trend, siteLabel });
+    })().catch((error) => {
+      console.log(`::warning title=后台日报::诊断与建议没生成：${redactSecrets(String(error?.message || error), env)}`);
+      return undefined;
+    });
+    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, prevGrowth, insights, siteUrl, siteLabel }));
     state.lastDailyDate = due.daily.date;
   }
 
