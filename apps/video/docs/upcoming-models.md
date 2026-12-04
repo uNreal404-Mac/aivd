@@ -72,7 +72,7 @@ collected links.
   (`{ email, slug, locale?, anonymousId? }`). Only models in the `preindex`
   state accept sign-ups; other slugs get 404.
 - Rows go to the D1 table `model_launch_signups` (migration
-  `0009_model_launch_signups.sql`): one row per email and model, email stored
+  `0011_model_launch_signups.sql`): one row per email and model, email stored
   lower-cased. Repeat sign-ups are ignored without telling the visitor.
 - A `notify_signup` row is written to `analytics_events` for each **new**
   sign-up (properties: `model`, `source: model_preindex`, `lang`, `country`,
@@ -93,12 +93,19 @@ npx --prefix apps/video wrangler d1 execute aivd-prod --remote --json \
 
 ## Production migration
 
-Apply `0009_model_launch_signups.sql` to the production D1 before (or with)
-the deploy that contains this feature, or the sign-up endpoint returns 500:
-`pnpm --dir apps/video db:migrate` for the preview DB, and
-`wrangler d1 migrations apply aivd-prod --remote` for production.
-The production deploy branches (for example `codex/prod-deploy-*`, `macv-001`)
-carry their own `0009_credit_installments.sql`, which is not on `main`. D1
-tracks applied migrations by file name, so both files apply; when this lands on
-a production branch, keep both `_journal.json` entries (renumber this one to
-`idx` 10 there).
+Apply `0011_model_launch_signups.sql` to the production D1 before (or with)
+the deploy that contains this feature, or the sign-up endpoint returns 500.
+`main` also carries `0010_featured_creations.sql` (PR #120), which must be
+applied first. The production deploy branches carry their own
+`0009_credit_installments.sql`, which is not on `main`; that is why `main`
+skips 0009. D1 tracks applied migrations by file name, so all three apply
+independently. When merging into a production branch, keep every
+`_journal.json` entry (0009, 0010, 0011).
+
+```bash
+# from apps/video, on the production branch, with a logged-in wrangler
+npx wrangler d1 migrations list aivd-prod --remote --config wrangler.prod.jsonc   # should list 0010 and 0011 as pending
+npx wrangler d1 migrations apply aivd-prod --remote --config wrangler.prod.jsonc
+```
+
+Preview DB: `pnpm --dir apps/video db:migrate`.
