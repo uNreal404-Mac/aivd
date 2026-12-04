@@ -10,7 +10,8 @@ import "./help.css";
 const helpHref = (lang: string, slug?: string) => localizedHref(lang, slug ? `/help/${slug}` : "/help");
 
 /** One question: the answer first, then the detail, related questions and pages. */
-export function HelpArticleView({ article, related, lang }: { article: HelpArticle; related: HelpArticle[]; lang: string }) {
+/** Also renders the model guides (/guides), which share the article shape. */
+export function HelpArticleView({ article, related, lang }: { article: Pick<HelpArticle, "question" | "answer" | "sections" | "links" | "updated">; related: HelpArticle[]; lang: string }) {
   const zh = lang === "zh";
   return (
     <div className="help">

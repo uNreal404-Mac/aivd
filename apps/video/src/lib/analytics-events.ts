@@ -1,9 +1,24 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 
-export const CLIENT_EVENTS = ["page_view", "generator_opened", "pricing_viewed", "model_selected", "result_downloaded", "canvas_saved", "stayed_15s", "preview_opened", "admin_opened"] as const;
+export const CLIENT_EVENTS = [
+  "page_view",
+  "generator_opened",
+  "pricing_viewed",
+  "pricing_plan_clicked",
+  "paywall_hit",
+  "auth_modal_opened",
+  "checkout_error",
+  "checkout_abandoned",
+  "model_selected",
+  "result_downloaded",
+  "canvas_saved",
+  "stayed_15s",
+  "preview_opened",
+  "admin_opened",
+] as const;
 export type ClientEvent = typeof CLIENT_EVENTS[number];
-export type AnalyticsEvent = ClientEvent | "checkout_started";
-const ALLOWED_PROPERTIES = ["path", "media_type", "model", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device"] as const;
+export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent";
+const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device"] as const;
 
 declare global { var __D1_TEST_ANALYTICS_DB__: CloudflareEnv["DB"] | undefined; }
 

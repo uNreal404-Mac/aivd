@@ -25,6 +25,7 @@ import { postFeishuWebhook, redactSecrets } from "./feishu-notify.mjs";
 import { beijingDate, mdSafe } from "./site-ops-cards.mjs";
 import { SITE_URL as DEFAULT_SITE_URL, makeD1 } from "./site-ops-report.mjs";
 import { NO_AUDIENCE, collectCrawls, isNonSearchGoogleHost, isPassThroughSource, loadInternalAudience, publicUser } from "./internal-audience.mjs";
+import { fetchGscSummary } from "./gsc.mjs";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -209,7 +210,7 @@ export function buildAlerts(day, siteUrl) {
   return alerts;
 }
 
-export function buildSeoGeoCard({ date, day, prev, siteUrl }) {
+export function buildSeoGeoCard({ date, day, prev, siteUrl, gsc }) {
   const p = prev ?? {};
   const prevBotMap = new Map((prev?.bots ?? []).map((b) => [b.bot, b.hits]));
   const sections = [];
@@ -255,6 +256,32 @@ export function buildSeoGeoCard({ date, day, prev, siteUrl }) {
       : "落地页：暂无记录",
   );
   sections.push(sourceLines.join("\n"));
+
+  if (gsc?.status === "ok") {
+    const t = gsc.totals;
+    const ctrPct = `${(t.ctr * 100).toFixed(1)}%`;
+    const gscLines = [
+      `**Google Search Console（${gsc.from} ~ ${gsc.to}）**`,
+      `展示 **${fmtNum(t.impressions)}** · 点击 **${fmtNum(t.clicks)}** · 点击率 **${ctrPct}** · 平均排名 **${t.position || "-"}**`,
+    ];
+    if (gsc.queries?.length) {
+      gscLines.push(
+        `热门词：${gsc.queries.slice(0, 3).map((q) => `${mdSafe(q.key)} (${fmtNum(q.clicks)}点/${fmtNum(q.impressions)}展)`).join(" · ")}`,
+      );
+    }
+    if (gsc.pages?.length) {
+      gscLines.push(
+        `热门页：${gsc.pages.slice(0, 3).map((p) => {
+          let label = p.key;
+          try { label = new URL(p.key).pathname || "/"; } catch { /* keep raw */ }
+          return `${mdSafe(label)} (${fmtNum(p.clicks)}点/${fmtNum(p.impressions)}展)`;
+        }).join(" · ")}`,
+      );
+    }
+    sections.push(gscLines.join("\n"));
+  } else if (gsc?.status === "error") {
+    sections.push(`**Google Search Console**\n读取失败：${mdSafe(gsc.message)}`);
+  }
 
   const alerts = buildAlerts(day, siteUrl);
   sections.push(["**今日优化动作提示**", ...alerts.map((a) => `- ${a}`)].join("\n"));
@@ -408,7 +435,8 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   const audience = await loadInternalAudience(query, env);
   const day = await collectSeoGeoStats(query, due.from, due.to, audience);
   const prev = await collectSeoGeoStats(query, due.from - DAY, due.from, audience);
-  await send(buildSeoGeoCard({ date: due.date, day, prev, siteUrl }));
+  const gsc = await fetchGscSummary({ env, days: 28, now, fetchImpl });
+  await send(buildSeoGeoCard({ date: due.date, day, prev, siteUrl, gsc }));
   state.lastDailyDate = due.date;
   writeState(stateFile, state);
 }

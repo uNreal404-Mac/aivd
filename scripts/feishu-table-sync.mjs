@@ -43,6 +43,7 @@ import { CHANNELS, collectGrowthStats, pctOf } from "./growth-stats.mjs";
 import { NO_AUDIENCE, loadInternalAudience } from "./internal-audience.mjs";
 import { collectUserGrowth } from "./user-growth.mjs";
 import { backlinkProgress, loadBacklinks } from "./backlinks.mjs";
+import { fetchGscSummary } from "./gsc.mjs";
 import { activeIn, channelLabel, channelSummary, collectVisitors, periods } from "./visitor-journeys.mjs";
 
 const HOUR = 3600;
@@ -507,6 +508,60 @@ export async function syncGenerations({ query, table, now, dryRun, site = "预�
   if (!dryRun) console.log(`${spec.name}：新增 ${created} 行，更新 ${updated} 行`);
 }
 
+export const GSC_TABLE = {
+  name: "Google搜索",
+  fields: [
+    ["日期", text], ["展示次数", number], ["点击次数", number], ["点击率%", number], ["平均排名", number],
+    ["近28天热门词", text], ["近28天热门页", text], ["更新时间", datetime],
+  ],
+};
+
+function shortPagePath(url) {
+  try {
+    return new URL(url).pathname || "/";
+  } catch {
+    return String(url || "");
+  }
+}
+
+export function gscRows(summary, now) {
+  const topQueries = (summary.queries ?? [])
+    .slice(0, 5)
+    .map((q) => `${q.key} (${q.clicks}/${q.impressions})`)
+    .join("；");
+  const topPages = (summary.pages ?? [])
+    .slice(0, 5)
+    .map((p) => `${shortPagePath(p.key)} (${p.clicks}/${p.impressions})`)
+    .join("；");
+  return (summary.days ?? []).map((d, idx) => clean({
+    日期: d.key,
+    展示次数: d.impressions,
+    点击次数: d.clicks,
+    "点击率%": Math.round(d.ctr * 1000) / 10,
+    平均排名: d.position,
+    ...(idx === 0 ? { 近28天热门词: topQueries || "暂无搜索词数据", 近28天热门页: topPages || "暂无页面数据" } : {}),
+    更新时间: now * 1000,
+  }));
+}
+
+export async function syncSearchConsole({ table, now, dryRun, site = "预览站", env = process.env, fetchImpl = fetch }) {
+  if (site !== "正式站") return;
+  const summary = await fetchGscSummary({ env, days: 28, now, fetchImpl });
+  if (summary.status === "not_configured") return console.log("Google搜索：未配置仓库密钥 GSC_SERVICE_ACCOUNT_JSON，跳过");
+  if (summary.status === "error") throw new Error(summary.message);
+  const spec = forSite(GSC_TABLE, site);
+  const id = await table.ensureTable({ ...spec, legacy: undefined });
+  const rows = gscRows(summary, now);
+  if (dryRun) return console.log(JSON.stringify({ [spec.name]: rows }, null, 2));
+  if (!rows.length) return console.log(`${spec.name}：Search Console 暂无每日数据（0 行）`);
+  const existing = new Map((await table.allRecords(id, ["日期"])).map((r) => [r.fields.日期, r]));
+  const creates = rows.filter((r) => !existing.has(r.日期));
+  const updates = rows.filter((r) => existing.has(r.日期)).map((r) => ({ recordId: existing.get(r.日期).recordId, fields: r }));
+  await table.create(id, creates);
+  await table.update(id, updates);
+  console.log(`${spec.name}：新增 ${creates.length} 行，更新 ${updates.length} 行`);
+}
+
 /** False for a database the site has not been deployed to yet (no user table). */
 export async function hasTables(query) {
   const rows = await query("SELECT name FROM sqlite_master WHERE type='table' AND name='user'");
@@ -530,7 +585,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   // The team's own browsers and accounts are left out of the daily and acquisition sheets.
   const audience = await loadInternalAudience(query, env);
   const failures = [];
-  for (const [name, sync] of [["访客明细和渠道汇总", syncVisitors], ["外链进度", syncBacklinks], ["用户增长", syncUserGrowth], ["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
+  for (const [name, sync] of [["访客明细和渠道汇总", syncVisitors], ["外链进度", syncBacklinks], ["Google搜索", syncSearchConsole], ["用户增长", syncUserGrowth], ["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
     try {
       await sync({ query, table, now, dryRun, site, audience, env, fetchImpl });
     } catch (error) {

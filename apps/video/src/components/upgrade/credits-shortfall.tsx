@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 
+import { trackClientEvent } from "@/lib/analytics-client";
 import { goToPricingForCredits } from "@/lib/credit-return";
 import "./credits-upgrade-modal.css";
 
@@ -17,10 +18,18 @@ export function useCreditsShortfall(zh: boolean) {
 
   const report = useCallback((notice: string, requiredCredits?: number) => {
     setShortfall({ notice, requiredCredits });
+    trackClientEvent("paywall_hit", {
+      ...(typeof window !== "undefined" ? { path: window.location.pathname } : {}),
+      reason: requiredCredits ? `need_${requiredCredits}` : "insufficient_credits",
+    });
   }, []);
 
   const note = useCallback((notice: string, requiredCredits?: number) => {
     setShortfall({ notice, requiredCredits });
+    trackClientEvent("paywall_hit", {
+      ...(typeof window !== "undefined" ? { path: window.location.pathname } : {}),
+      reason: requiredCredits ? `need_${requiredCredits}` : "insufficient_credits",
+    });
   }, []);
 
   const isShortfall = (notice: string | null) => Boolean(notice && shortfall?.notice === notice);

@@ -1801,7 +1801,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     async (id: string) => {
       const node = nodeById(id);
       if (!node) return;
-      const player = document.querySelector<HTMLVideoElement>(`video[data-node-id="${id}"]`);
+      const player = document.querySelector<HTMLElement>(`.nc-node[data-node-id="${id}"]`)?.querySelector<HTMLVideoElement>("video.uvp-video");
       const time = player?.currentTime ?? 0;
       try {
         let blob: Blob | null = null;
@@ -1816,21 +1816,32 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         }
         if (!blob) throw new Error();
         const url = URL.createObjectURL(blob);
-        const video = document.createElement("video");
-        video.muted = true;
-        video.src = url;
-        await new Promise<void>((resolve, reject) => {
-          video.onloadeddata = () => resolve();
-          video.onerror = () => reject(new Error());
-        });
-        video.currentTime = Math.min(time, Math.max(0, video.duration - 0.05));
-        await new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
-        const canvas = document.createElement("canvas");
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        canvas.getContext("2d")?.drawImage(video, 0, 0);
-        URL.revokeObjectURL(url);
-        const frame = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+        let frame: Blob | null = null;
+        try {
+          const video = document.createElement("video");
+          video.muted = true;
+          video.preload = "auto";
+          video.src = url;
+          await new Promise<void>((resolve, reject) => {
+            video.onloadeddata = () => resolve();
+            video.onerror = () => reject(new Error("Video could not load"));
+          });
+          const target = Math.min(time, Math.max(0, video.duration - 0.05));
+          if (Math.abs(video.currentTime - target) > 0.01) {
+            await new Promise<void>((resolve, reject) => {
+              video.onseeked = () => resolve();
+              video.onerror = () => reject(new Error("Video could not seek"));
+              video.currentTime = target;
+            });
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          canvas.getContext("2d")?.drawImage(video, 0, 0);
+          frame = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+        } finally {
+          URL.revokeObjectURL(url);
+        }
         if (!frame) throw new Error();
         await addFiles([new File([frame], `${(node.data.title || "frame").slice(0, 40)}-frame.png`, { type: "image/png" })], besideOf(id), undefined, true);
       } catch {
@@ -1956,6 +1967,17 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       void navigator.clipboard?.writeText(text).catch(() => { clipboardText.current = null; });
     }
   }, []);
+
+  const copyVideoOutput = useCallback((id: string, uuid: string, index: number, url: string) => {
+    const source = nodesRef.current.find((node) => node.id === id);
+    if (!source || source.data.kind !== "video" || !url) return;
+    const title = source.data.title || L("视频", "Video");
+    const media = makeNode({ kind: "media", media: "video", title, mime: "video/mp4", resultUuid: uuid, resultIndex: index, url }, absolute(source));
+    clipboard.current = { nodes: [media], edges: [] };
+    clipboardText.current = title;
+    void navigator.clipboard?.writeText(title).catch(() => { clipboardText.current = null; });
+    say(L("视频已复制，可在画布中粘贴", "Video copied; paste it on the canvas"));
+  }, [L, makeNode, say]);
 
   const pasteSelection = useCallback((at?: { x: number; y: number }) => {
     if (clipboard.current) duplicateSelected(clipboard.current, at ?? (cursor.current ? flow.screenToFlowPosition(cursor.current) : viewCenter()));
@@ -2561,6 +2583,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       },
       canCompare: (id) => Boolean(compareSource(id)),
       captureFrame: (id) => void captureFrame(id),
+      copyVideoOutput,
       replaceMedia,
       referencesFor,
       attachReference,
@@ -2568,7 +2591,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       agentToVideo,
       singleSelection: selected.length === 1,
     }),
-    [agentForm, agentToVideo, attachReference, referencesFor, captureFrame, commit, compareSource, detachImageReferences, editingField, uploadImageReference, inputsOf, patch, pendingSeconds, quoteOf, replaceMedia, requireLogin, run, selected.length, spreadSteps, viewOptions.shiftEnterSubmit, viewOptions.videoHoverPlay, viewOptions.previewCanvasAssets, zh],
+    [agentForm, agentToVideo, attachReference, referencesFor, captureFrame, copyVideoOutput, commit, compareSource, detachImageReferences, editingField, uploadImageReference, inputsOf, patch, pendingSeconds, quoteOf, replaceMedia, requireLogin, run, selected.length, spreadSteps, viewOptions.shiftEnterSubmit, viewOptions.videoHoverPlay, viewOptions.previewCanvasAssets, zh],
   );
 
   /** Screen point → position inside the canvas area (menus are placed there, clamped to stay visible). */
@@ -2730,7 +2753,17 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
             onDragOver={(event: DragEvent) => event.preventDefault()}
             onDrop={(event: DragEvent) => {
               event.preventDefault();
-              if (event.dataTransfer.files.length) void addFiles(Array.from(event.dataTransfer.files), flow.screenToFlowPosition({ x: event.clientX, y: event.clientY }));
+              const files = Array.from(event.dataTransfer.files);
+              if (!files.length) return;
+              const origin = flow.screenToFlowPosition({ x: event.clientX, y: event.clientY });
+              const textFiles = files.filter((file) => /\.txt$/i.test(file.name));
+              const mediaFiles = files.filter((file) => !/\.txt$/i.test(file.name));
+              if (mediaFiles.length) void addFiles(mediaFiles, origin);
+              if (textFiles.length) void Promise.all(textFiles.map(async (file, index) => {
+                const content = await file.text();
+                if (content.length > 5000) say(L("文本节点最多保留前 5000 字", "Text nodes keep the first 5,000 characters"), true);
+                return makeNode({ kind: "text", title: file.name.slice(0, 60), text: content.slice(0, 5000) }, { x: origin.x + index * 32, y: origin.y + index * 32 });
+              })).then((created) => addNodes(created)).catch(() => say(L("TXT 文件读取失败", "Could not read the TXT file"), true));
             }}
           >
             {viewOptions.backgroundEnabled && background && <div className="nc-wallpaper" aria-hidden="true" style={{ backgroundImage: `url("${background}")`, opacity: viewOptions.backgroundOpacity, filter: `blur(${viewOptions.backgroundBlur}px)`, backgroundSize: viewOptions.backgroundMode === "cover" ? "cover" : viewOptions.backgroundMode === "contain" ? "contain" : `${Math.round(viewOptions.backgroundTileScale * 100)}% auto`, backgroundRepeat: viewOptions.backgroundMode === "repeat" ? "repeat" : "no-repeat" }} />}

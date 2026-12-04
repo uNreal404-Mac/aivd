@@ -71,6 +71,8 @@ jobs:
           FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
           FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
           FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
           SEO_GEO_STATE_FILE: .seo-geo-state/state.json
           SAMPLE: ${{ inputs.sample && '--sample' || '' }}
           FORCE: ${{ inputs.force && '--force' || '' }}

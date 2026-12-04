@@ -31,3 +31,17 @@ test("a channel or a backlink that sends sign-ups is praised", () => {
 test("no visitors, nothing to say", () => {
   assert.deepEqual(growthInsights({ visitors: [] }), []);
 });
+
+test("flags checkout errors, unclicked pricing pages, and auth-gate drops in Feishu diagnostics", () => {
+  const visitors = [
+    v({ sawPricing: true, clickedPlan: false, checkoutErrors: 1 }),
+    v({ sawPricing: true, clickedPlan: false, hitAuthGate: true }),
+    v({ sawPricing: true, clickedPlan: false, hitAuthGate: true, abandonedCheckout: true }),
+    v({ sawPricing: true, clickedPlan: false, abandonedCheckout: true }),
+  ];
+  const out = growthInsights({ visitors, backlinks: [] });
+  assert.ok(out.some((i) => i.level === "red" && /结账报错/.test(i.text)));
+  assert.ok(out.some((i) => i.level === "yellow" && /没人点购买按钮/.test(i.text)));
+  assert.ok(out.some((i) => i.level === "yellow" && /登录弹窗流失/.test(i.text)));
+  assert.ok(out.some((i) => i.level === "yellow" && /取消返回/.test(i.text)));
+});

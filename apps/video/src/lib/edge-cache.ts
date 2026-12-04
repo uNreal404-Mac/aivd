@@ -8,6 +8,7 @@ const CACHEABLE_EXACT = new Set([
   // HTML, and before this every one of them waited for a full server render.
   "/",
   "/pricing",
+  "/video-cost-calculator",
   "/models",
   "/compare",
   "/alternatives",

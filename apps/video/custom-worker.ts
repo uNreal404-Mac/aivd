@@ -86,14 +86,19 @@ export default {
       console.warn("[reconcile] skipped: RECONCILE_SECRET or APP_URL is not set");
       return;
     }
-    const request = new Request(new URL("/api/v1/video/reconcile", origin), {
-      method: "POST",
-      headers: { authorization: `Bearer ${secret}` },
-    });
-    ctx.waitUntil(
-      Promise.resolve(handler.fetch(request, env, ctx)).then(async (response: Response) => {
-        if (!response.ok) console.error(`[reconcile] run returned ${response.status}: ${(await response.text()).slice(0, 300)}`);
-      }),
-    );
+    for (const [label, path] of [
+      ["reconcile", "/api/v1/video/reconcile"],
+      ["signup-followup", "/api/v1/growth/signup-followup"],
+    ] as const) {
+      const request = new Request(new URL(path, origin), {
+        method: "POST",
+        headers: { authorization: `Bearer ${secret}` },
+      });
+      ctx.waitUntil(
+        Promise.resolve(handler.fetch(request, env, ctx)).then(async (response: Response) => {
+          if (!response.ok) console.error(`[${label}] run returned ${response.status}: ${(await response.text()).slice(0, 300)}`);
+        }),
+      );
+    }
   },
 };

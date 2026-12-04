@@ -9,11 +9,13 @@ import { useSession } from "@/lib/auth/client";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { type PickerAsset } from "@/lib/home-media-library";
 import { localizedHref } from "@/lib/du-home";
+import { promptStudioPath, resolvePromptKind, type PromptKind } from "@/lib/creative-space/prompt-target";
 import type { CreativeSkill } from "@/lib/creative-skills";
 
 type AgentPlan = {
   reply: string;
   generationPrompt: string;
+  promptKind?: PromptKind;
   steps: { assetLabel: string; title: string; instruction: string }[];
 };
 
@@ -163,7 +165,7 @@ export function CreativeAgentComposer({ lang, active, brief, onBriefChange, inpu
     {error ? <p role="alert" className="cs-agent-error">{error}</p> : null}
     {planning ? <output className="cs-agent-plan cs-agent-loading" aria-live="polite"><span><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{zh ? "生成中 · Agent 正在整理创作计划" : "Generating · Agent is preparing your plan"}</span><span className="cs-agent-loading-line" aria-hidden="true" /><span className="cs-agent-loading-line" aria-hidden="true" /></output> : null}
     {plan ? <section className="cs-agent-plan" aria-live="polite">
-      <div className="cs-agent-plan-head"><span><Check className="h-4 w-4" aria-hidden="true" />{zh ? "Agent 创作计划" : "Agent plan"}</span><Link href={`${localizedHref(lang, "/creative-space/canvas")}?prompt=${encodeURIComponent(plan.generationPrompt || brief)}`}>{zh ? "在画布中继续" : "Continue on canvas"}</Link></div>
+      <div className="cs-agent-plan-head"><span><Check className="h-4 w-4" aria-hidden="true" />{zh ? "Agent 创作计划" : "Agent plan"}</span>{plan.generationPrompt ? <Link href={`${localizedHref(lang, promptStudioPath(resolvePromptKind(plan.promptKind, brief)))}?prompt=${encodeURIComponent(plan.generationPrompt)}`}>{resolvePromptKind(plan.promptKind, brief) === "image" ? (zh ? "前往图片生成" : "Open image studio") : (zh ? "前往视频生成" : "Open video studio")}</Link> : null}</div>
       <p>{plan.reply}</p>
       {plan.steps?.length ? <ol>{plan.steps.map((step, index) => <li key={`${step.assetLabel}-${index}`}><strong>{step.title}</strong><span>{step.instruction}</span></li>)}</ol> : null}
       {plan.generationPrompt ? <div className="cs-agent-generation-prompt"><span>{zh ? "生成提示词" : "Generation prompt"}</span><p>{plan.generationPrompt}</p></div> : null}
