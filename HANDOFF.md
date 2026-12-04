@@ -10,9 +10,9 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 线上域名 | `https://aivd.ai`（`http://` 与 `www.` 均 301 跳转至根域） |
-| 当前线上版本 | **r17**（Cloudflare Workers 版本 `8633ec7b`，含 PR #109 生成故障诊断） |
-| 线上回退点 | **r16**（Cloudflare Workers 版本 `a6a7c791`；r15 为 `7856c576`，`macv-001` 分支与 `macv-001-r13` 标签仍保留 r13 源码） |
-| 生产部署分支 | **`codex/featured-prod-20261204`**（保留年付按月发积分 `0009_credit_installments`；r17 发布后合入的 PR #110 尚未部署） |
+| 当前线上版本 | **r18**（Cloudflare Workers 版本 `438494a7`，2026-12-05 00:27 北京时间上线，含 PR #110、#113、#115） |
+| 线上回退点 | 发布前版本 `c554c972`（r17 为 `8633ec7b`；`macv-001` 分支与 `macv-001-r13` 标签仍保留 r13 源码） |
+| 生产部署分支 | **`codex/prod-r18-canvas-timeout-20261205`**（已合入当时最新 `main`，保留年付按月发积分 `0009_credit_installments`） |
 | 主应用目录 | `apps/video/`（Next.js 16 + OpenNext on Cloudflare Workers + D1 + R2） |
 | Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
 | 上游模型供应商 | **SandBase**（主上游，余额约 $170+）；KIE 配置保留在代码中作备用参考 |
@@ -32,11 +32,11 @@ pnpm --dir apps/video test
 pnpm --dir apps/video check:site https://aivd.ai
 
 # 4. 正式站部署（从生产分支合并 main；提交中的 wrangler.prod.jsonc 仍有占位值）
-git checkout codex/prod-deploy-20261204 && git merge origin/main
+git checkout codex/prod-r18-canvas-timeout-20261205 && git merge origin/main
 # 构建前从当前 aivd-prod Worker 绑定恢复本地生产配置，并启用 keep_vars；不要提交真实配置或覆盖线上 Secret。
 SKIP_ENV_VALIDATION=1 pnpm --dir apps/video cf:deploy:prod
 
-# 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 a6a7c791）
+# 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 c554c972）
 # 方式 B：CLI（需已登录 wrangler）
 npx --prefix apps/video wrangler rollback --name aivd-prod
 ```
@@ -92,7 +92,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
-- **2026-12-05（Codex · 画布提交等待上限）**：核对用户 00:01 的图片任务实际于 00:02:22 成功，画布于 00:02:24 保存为完成，诊断代码没有屏蔽错误。画布提交请求新增 90 秒等待上限；超时或 5xx 后先按相同请求标识查询已有任务，查到则继续轮询，查不到则显示提交异常并允许沿用原请求重试，避免重复扣积分。待 PR 合入并发布正式站。
+- **2026-12-05（Codex · r18 画布提交等待上限）**：核对用户 00:01 的图片任务实际于 00:02:22 成功，画布于 00:02:24 保存为完成，诊断代码没有屏蔽错误。PR #115 已合入 `main` 并发布 **r18**（Cloudflare `438494a7`；回退点发布前版本 `c554c972`）。画布提交请求最多等 90 秒；超时或 5xx 后按相同请求标识查询已有任务，查到则继续轮询，查不到则显示提交异常并允许沿用原请求重试，避免重复扣积分。发布分支已合入主线 PR #110、#113，保留此前后台改动。PR CI 通过，线上健康接口 HTTP 200，恢复接口未登录 HTTP 401。
 - **2026-12-04（Codex · r17 生成故障诊断）**：PR #109 已合入 `main` 并发布 **r17**（Cloudflare `8633ec7b`；回退点 r16 / `a6a7c791`）。图片/视频生成接口 5xx、画布与工作室提交失败写入生产 D1 `analytics_events`（`event_name='generation_diagnostic'`），按 `user_id`、时间和请求 UUID 查询；只记阶段、状态码、错误码、模型、Cloudflare Ray、客户端发生时间，不保存提示词或素材。浏览器断网时暂存报告，联网或再次生成时补发；增长漏斗排除该事件。PR CI、生产分支类型检查通过；线上健康和首页 HTTP 200，诊断接口未登录 HTTP 401，D1 可查询（上线时 0 条）。用户重试后核对事件与 `videos.idempotency_key`。PR #110 在本次发布后进入 `main`，不在 r17 内。
 - **2026-12-04（Codex · r16 匿名请求鉴权短路）**：r15 上线验收时发现未登录生成、余额接口偶发 500，健康接口稳定。PR #106 已合入 `main` 并发布 **r16**（Cloudflare `a6a7c791`；回退点 r15 / `7856c576`）。`getAuthUser` 无凭证时直接返回未登录，保留 Cookie 和 Authorization 的会话校验。CI 与定向测试、类型检查通过；上线后健康接口 5/5、首页 3/3 为 HTTP 200，未登录余额和生成接口各 20/20 返回预期的 HTTP 401。
 - **2026-12-04（Codex · r15 画布内容审核异常分类）**：PR #105 已合入 `main` 并从保留年付按月发积分的生产分支部署 **r15**（Cloudflare `7856c576`；回退点 r14 / `ac996358`），15 项 Secret 保留，首页中英文与健康接口 HTTP 200。审查确认内容审核发生在任务入库前；画布不再把审核服务 503 误报为“网络中断”，审核服务返回格式异常也不再误报用户参数错误。完整测试 135 文件 / 1434 项、类型检查和生产分支定向测试通过。
