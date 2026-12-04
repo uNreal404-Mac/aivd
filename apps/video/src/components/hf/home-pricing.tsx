@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSegmentIndicator } from "@/hooks/use-segment-indicator";
 import {
   ArrowDown,
@@ -49,6 +49,8 @@ import {
   pricingUnit,
   usd,
 } from "@/lib/pricing-offers";
+import { marketModelsOf } from "@/ai/kie-market";
+import { PackCards, PlanCards } from "@/components/hf/pricing-cards";
 import { PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
@@ -92,6 +94,7 @@ export function HomePricing({
   const firstPurchase = useFirstPurchase();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const resumedBuyRef = useRef(false);
   // Annual by default: matches 8/8 top-converting AI video & model-keyword sites,
   // surfacing discounted monthly-equivalent prices and upfront savings on first view.
   const [period, setPeriod] = useState<Period>("year");
@@ -110,6 +113,7 @@ export function HomePricing({
   const plansOn = subscriptionsEnabled();
   const plans = useMemo(() => planOffers(), []);
   const packs = useMemo(() => packOffers(), []);
+  const sellableModels = useMemo(() => (["video", "image", "audio"] as const).reduce((sum, kind) => sum + marketModelsOf(kind).length, 0), []);
   const maxSaving = Math.max(...plans.map((plan) => plan.yearlySavingPercent));
   const offerOn = isLaunchOfferActive();
   const basicMonthlyPerCredit = creditPriceUsd(plans[0], "month");
@@ -184,14 +188,17 @@ export function HomePricing({
           "生成失败自动秒退积分",
         ],
         trust: [
-          "Stripe 安全加密支付",
+          "Stripe 安全加密支付（支持信用卡 / Apple Pay / Google Pay）",
           `首次购买 ${REFUND_POLICY.days} 天未用全额退`,
           "账户页随时一键取消",
-          `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分`,
+          "生成失败 100% 自动退还积分",
+          `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分（免费试生成 3–4 张高清图）`,
         ],
-        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试试`,
+        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试用`,
         packsKicker: "PAY AS YOU GO · 无需订阅",
         packsTitle: "按次购买积分包",
+        packsNote: (years: number, others: number) =>
+          `一次性付款，不自动续费 · 积分 ${years} 年有效 · 其余 ${others} 个模型同样可用，按各自积分价扣`,
         packsSub: (years: number) => `一次性付款 · ${years} 年有效 · 零自动续费 · ${plansOn ? "订阅不够用也可随时加购" : "随时加购"}`,
         packNames: {
           "Trial Pack": "体验包",
@@ -279,14 +286,17 @@ export function HomePricing({
           "Credits auto-refunded on failed runs",
         ],
         trust: [
-          "Secure checkout by Stripe",
+          "Secure checkout by Stripe (Card, Apple Pay & Google Pay)",
           `${REFUND_POLICY.days}-day refund if unused`,
           "One-click cancel in Account",
-          `${NEW_USER_GIFT.credits} free credits, no card needed`,
+          "100% auto-refund on failed runs",
+          `${NEW_USER_GIFT.credits} free credits on signup (try 3–4 HD images free)`,
         ],
         freeTryCta: `Try free with ${NEW_USER_GIFT.credits} credits`,
         packsKicker: "PAY AS YOU GO · NO SUBSCRIPTION",
         packsTitle: "One-Time Credit Packs",
+        packsNote: (years: number, others: number) =>
+          `One-time payment, no renewal · Credits valid ${years} year${years === 1 ? "" : "s"} · Works with ${others} more models at their own credit price`,
         packsSub: (years: number) =>
           `Single payment · Valid ${years} year${years === 1 ? "" : "s"} · No auto-renewal · Top up anytime`,
         packNames: {
@@ -338,11 +348,14 @@ export function HomePricing({
     const path = typeof window === "undefined" ? "/pricing" : window.location.pathname;
     trackClientEvent("pricing_plan_clicked", { path, product_id: productId });
     try {
-      const result = await startStripeCheckout(productId, { returnTo: new URLSearchParams(window.location.search).get("returnTo") });
+      const params = new URLSearchParams(window.location.search);
+      const result = await startStripeCheckout(productId, { returnTo: params.get("returnTo") });
       if (!result.ok) {
         if (result.error === "unauthorized") {
           trackClientEvent("auth_modal_opened", { path, product_id: productId, reason: "pricing_cta" });
-          signIn.onOpenWithRedirect(`${window.location.pathname}${window.location.search}`);
+          params.set("buy", productId);
+          const nextSearch = params.toString();
+          signIn.onOpenWithRedirect(`${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
         } else {
           trackClientEvent("checkout_error", { path, product_id: productId, reason: result.error });
           setCheckoutError(copy.checkoutError);
@@ -354,6 +367,19 @@ export function HomePricing({
     }
     setPendingId(null);
   };
+
+  // Auto-resume the chosen pack/plan checkout right after sign-in redirect (?buy=<productId>).
+  useEffect(() => {
+    if (!checkout?.enabled || resumedBuyRef.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const pendingBuy = params.get("buy");
+    if (!pendingBuy) return;
+    resumedBuyRef.current = true;
+    params.delete("buy");
+    const cleaned = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", cleaned);
+    void buy(pendingBuy);
+  }, [checkout?.enabled]);
 
   const action = ({
     productId,
@@ -398,6 +424,36 @@ export function HomePricing({
       : tier === "ultimate"
         ? "hp-cta hp-cta-ultimate"
         : "hp-cta hp-cta-white";
+
+  // The credit packs: the whole offer in packs-only mode, where they sit
+  // straight under the page title; below the plans otherwise.
+  const packsSection =
+    asPage || !plansOn ? (
+      <section className="hp-section hp-packs-section" id="packs" aria-labelledby="hp-packs-title">
+          {plansOn ? (
+          <div className="hp-section-head">
+            <div>
+              <p className="hp-section-kicker">{copy.packsKicker}</p>
+              <h2 id="hp-packs-title" className="hp-h3">
+                {copy.packsTitle}
+              </h2>
+              <p className="hp-sub-sm">{copy.packsSub(packYears)}</p>
+            </div>
+            <Link href={href("/video")} className="hp-free-link">
+              <Gift className="h-4 w-4" aria-hidden="true" />
+              <span>{copy.freeTryCta}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+          ) : (
+            <h2 id="hp-packs-title" className="sr-only">
+              {copy.packsTitle}
+            </h2>
+          )}
+          <PackCards zh={zh} packs={packs} action={action} />
+          {plansOn ? null : <p className="pc-foot">{copy.packsNote(packYears, Math.max(0, sellableModels - 3))}</p>}
+        </section>
+    ) : null;
 
   return (
     <section className={asPage ? "hp hp-page" : "hp hp-home"} aria-labelledby="hp-title">
@@ -452,148 +508,13 @@ export function HomePricing({
         </p>
       ) : null}
 
-      {/* Flagship 3-Tier Cards: Value-First Anatomy (Mitte + Swagga + Krea + OpenArt) */}
       {plansOn ? (
-      <div className="hp-tier-grid">
-        {plans.map((plan) => {
-          const perCredit = creditPriceUsd(plan, period);
-          const rateDiscountPct = Math.round((1 - perCredit / basicMonthlyPerCredit) * 100);
-          const firstMonth =
-            period === "month" && firstPurchase === true && plan.firstMonthPriceUsd !== null
-              ? plan.firstMonthPriceUsd
-              : null;
-          const displayPrice =
-            period === "year"
-              ? plan.yearlyPerMonthUsd
-              : firstMonth !== null
-                ? firstMonth
-                : plan.monthlyPriceUsd;
-          const struckPrice =
-            period === "year" || firstMonth !== null ? plan.monthlyPriceUsd : null;
-
-          const veoCount = generationsFor(plan.creditsPerMonth, freeVideo.credits).toLocaleString();
-          const seedCount = generationsFor(plan.creditsPerMonth, seedanceUnit.credits).toLocaleString();
-          const klingCount = generationsFor(plan.creditsPerMonth, klingUnit.credits).toLocaleString();
-
-          return (
-            <article
-              key={plan.tier}
-              className={`hp-tier hp-tier-${plan.tier}${plan.popular ? " hp-tier-featured hp-plan-popular" : ""}`}
-            >
-              {/* Pro gets an integrated full-width luminous top crown (Krea DNA) */}
-              {plan.popular ? (
-                <div className="hp-tier-crown">
-                  <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{copy.proCrown}</span>
-                </div>
-              ) : null}
-
-              <div className="hp-tier-inner">
-                {/* Tier Header — single clean badge policy (Annual toggle already carries Save 30%) */}
-                <div className="hp-tier-head">
-                  <h3 className={`hp-tier-name hp-tier-name-${plan.tier}`}>{copy.names[plan.tier]}</h3>
-                  {firstMonth !== null ? (
-                    <span className="hp-discount-pill hp-discount-pro">{copy.firstMonthBadge}</span>
-                  ) : plan.tier === "ultimate" ? (
-                    <span className="hp-ultimate-tag">{copy.ultimateBadge}</span>
-                  ) : null}
-                </div>
-                <p className="hp-tier-blurb">{copy.blurbs[plan.tier]}</p>
-
-                {/* VALUE-FIRST Inset Credit Box ABOVE Price (Mitte 4.95% + Swagga 8.02% secret) */}
-                <div className="hp-value-box">
-                  <div className="hp-credits-row">
-                    <span className="hp-credits">
-                      <Coins className="h-4 w-4" aria-hidden="true" />
-                      <strong>{plan.creditsPerMonth.toLocaleString()}</strong>
-                      <span>{copy.creditsPerMonth}</span>
-                    </span>
-                  </div>
-                  <ul className="hp-output-list">
-                    <li>{copy.veoOutput(veoCount, freeVideo.name)}</li>
-                    <li>{copy.proOutput(seedCount, seedanceUnit.name, klingCount, klingUnit.name)}</li>
-                  </ul>
-                  <div className="hp-rate-row">
-                    <span className="hp-rate-label">{copy.rateLabel}</span>
-                    <span className={rateDiscountPct > 0 ? "hp-rate-val hp-rate-val-save" : "hp-rate-val"}>
-                      {rateDiscountPct > 0
-                        ? copy.rateSave(usd(perCredit * 1000, 2), rateDiscountPct)
-                        : copy.rateStandard(usd(perCredit * 1000, 2))}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Big Confident Price Block */}
-                <div className="hp-price-block">
-                  <div className="hp-price">
-                    {struckPrice !== null ? <s className="hp-price-was">{usd(struckPrice)}</s> : null}
-                    <span className="hp-price-now">{usd(displayPrice)}</span>
-                    {/* Say when the monthly figure is the yearly price spread out, so it
-                        is not read against "plans billed monthly from" elsewhere. */}
-                    <span className="hp-price-unit">{period === "year" ? copy.perMonthYearly : copy.perMonth}</span>
-                  </div>
-                  <p className="hp-billed-note">
-                    {period === "year"
-                      ? `${copy.billedYearly(usd(plan.yearlyPriceUsd))} · ${copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}`
-                      : copy.billedMonthly}
-                  </p>
-                </div>
-
-                {/* High-Contrast Solid CTA + Attached Recessed Savings Bar (Mitte DNA) */}
-                <div className="hp-cta-stack">
-                  {action({
-                    productId: idFor(plan),
-                    label: copy.cta(copy.ctaNames[plan.tier]),
-                    className: ctaClass(plan.tier),
-                  })}
-                  <p
-                    className={
-                      period === "year" || firstMonth !== null
-                        ? "hp-save-strip hp-save-strip-hi"
-                        : "hp-save-strip"
-                    }
-                  >
-                    {period === "year"
-                      ? copy.saveStripYearly(usd(plan.yearlySavingUsd), plan.yearlyMonthsFree)
-                      : firstMonth !== null
-                        ? copy.saveStripFirstMonth(usd(firstMonth), usd(plan.monthlyPriceUsd))
-                        : copy.saveStripMonthly}
-                  </p>
-                </div>
-
-                {/* Structured Hairline Checklist with Clear Upgrade Contrast */}
-                <ul className="hp-includes">
-                  <li className={plan.tier !== "basic" ? "hp-inc-hi" : undefined}>
-                    <Layers className="h-4 w-4" aria-hidden="true" />
-                    <span>{copy.atOnce(plan.concurrency)}</span>
-                  </li>
-                  {plan.priorityQueue ? (
-                    <li className="hp-inc-hi">
-                      <Zap className="h-4 w-4" aria-hidden="true" />
-                      <span>{copy.priority}</span>
-                    </li>
-                  ) : null}
-                  {copy.features.map((item) => (
-                    <li key={item}>
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                  {plan.tier === "basic" ? (
-                    <li className="hp-inc-muted">
-                      <X className="h-4 w-4" aria-hidden="true" />
-                      <span>{copy.basicMissing}</span>
-                    </li>
-                  ) : null}
-                </ul>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+        <PlanCards zh={zh} plans={plans} period={period} firstPurchase={firstPurchase} action={action} />
       ) : null}
 
-      {/* Quiet Trust Bar (no "cancel" promise when nothing renews) */}
+      {plansOn ? null : packsSection}
+
+      {/* Quiet Trust Bar (hide only "cancel subscription" when running packs-only) */}
       <ul className="hp-trust">
         {copy.trust.filter((_, index) => plansOn || index !== 2).map((item) => (
           <li key={item}>
@@ -620,69 +541,7 @@ export function HomePricing({
         </div>
       )}
 
-      {/* 2. Pay-As-You-Go Credit Packs (the whole offer in packs-only mode) */}
-      {asPage || !plansOn ? (
-        <section className="hp-section hp-packs-section" id="packs" aria-labelledby="hp-packs-title">
-          <div className="hp-section-head">
-            <div>
-              <p className="hp-section-kicker">{copy.packsKicker}</p>
-              <h2 id="hp-packs-title" className="hp-h3">
-                {copy.packsTitle}
-              </h2>
-              <p className="hp-sub-sm">{copy.packsSub(packYears)}</p>
-            </div>
-            <Link href={href("/video")} className="hp-free-link">
-              <Gift className="h-4 w-4" aria-hidden="true" />
-              <span>{copy.freeTryCta}</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="hp-packs-grid">
-            {packs.map((pack) => {
-              const packLabel = copy.packNames[pack.name] ?? pack.name;
-              const veoClips = generationsFor(pack.credits, freeVideo.credits);
-              const seedClips = generationsFor(pack.credits, seedanceUnit.credits);
-              const body = (
-                <PackCardContent
-                  key={pack.id}
-                  label={packLabel}
-                  badge={pack.popular ? copy.bestValue : null}
-                  price={usd(pack.priceUsd)}
-                  credits={
-                    pendingId === pack.id
-                      ? copy.redirecting
-                      : `${pack.credits.toLocaleString()} ${credits}`
-                  }
-                  makes={copy.packMakes(veoClips, freeVideo.name, seedClips, seedanceUnit.name)}
-                  unitPrice={zh ? `${usd(pack.per100Usd, 2)} / 100 积分` : `${usd(pack.per100Usd, 2)} / 100 cr`}
-                  ctaLabel={!checkout?.enabled && checkout ? copy.comingSoon : copy.packBuy}
-                />
-              );
-
-              return checkout ? (
-                <button
-                  key={pack.id}
-                  type="button"
-                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
-                  disabled={!checkout.enabled || pendingId !== null}
-                  onClick={() => void buy(pack.id)}
-                >
-                  {body}
-                </button>
-              ) : (
-                <Link
-                  key={pack.id}
-                  href={href("/pricing")}
-                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
-                >
-                  {body}
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
+      {plansOn ? packsSection : null}
 
       {/* 3. Transparent Model Credit Matrix + Collapsible Estimator (per-plan rates) */}
       {asPage && plansOn ? (
@@ -980,42 +839,5 @@ export function PricingClosingBanner({
         </div>
       </div>
     </div>
-  );
-}
-
-function PackCardContent({
-  label,
-  badge,
-  price,
-  credits,
-  makes,
-  unitPrice,
-  ctaLabel,
-}: {
-  label: string;
-  badge: string | null;
-  price: string;
-  credits: string;
-  makes: string;
-  unitPrice: string;
-  ctaLabel: string;
-}) {
-  return (
-    <>
-      <div className="hp-pack-top">
-        <span className="hp-pack-name">{label}</span>
-        {badge ? <span className="hp-pack-badge">{badge}</span> : null}
-      </div>
-      <p className="hp-pack-price">{price}</p>
-      <p className="hp-pack-credits">{credits}</p>
-      <p className="hp-pack-makes">{makes}</p>
-      <div className="hp-pack-foot">
-        <span className="hp-pack-unit">{unitPrice}</span>
-        <span className="hp-pack-cta">
-          {ctaLabel}
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
-      </div>
-    </>
   );
 }
