@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r9 · 12-04 15:25",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r9（Cloudflare 版本 785cc14b），北京时间 12-04 15:25 上线。",
+    "**新增**\n全链路补齐 5 个定价转化归因埋点（积分不足墙、套餐点击、登录拦截、结账报错、Stripe 取消返回），增长后台与飞书日报同步自动诊断；飞书多维表格与 SEO/GEO 日报接入 Google Search Console 支持。",
+    "**优化**\n定价页新增未登录点击购买后自动续接结账（?buy=），补全 Stripe/Apple Pay/失败 100% 退积分/免费试 3–4 张图信任提示；robots.txt 封堵 /ai/video?* 与 /ai/image?* 参数链接抓取浪费，已推送 78 条 IndexNow。",
+    "**说明**\n数据库、订阅按月发放积分与价格档位均保持稳定。回退点是 r8（Cloudflare 版本 19e328b2）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · 分支 claude/project-thread-u7l654 · 提交 39e5736"
+}
