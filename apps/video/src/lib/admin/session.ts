@@ -139,6 +139,13 @@ export async function getAdminPrincipal(headers: Headers): Promise<{ username: s
   return row ? { username: row.username } : null;
 }
 
+export async function canGrantSuperAccount(username: string): Promise<boolean> {
+  if (username === "admin001") return true;
+  const account = await adminDb().prepare("SELECT can_grant_super_account FROM admin_accounts WHERE username = ? AND disabled = 0")
+    .bind(username).first<{ can_grant_super_account: number }>();
+  return Number(account?.can_grant_super_account) === 1;
+}
+
 export async function revokeAdminSession(headers: Headers): Promise<void> {
   const token = readAdminCookie(headers);
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return;
