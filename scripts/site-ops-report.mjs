@@ -202,6 +202,12 @@ export async function recentDeployments(env, fetchImpl = fetch) {
   }
 }
 
+/**
+ * Bump when the daily card's layout changes: the next run then sends yesterday's report once
+ * more in the new layout (nobody has to trigger it by hand), and records the version.
+ */
+export const DAILY_CARD_VERSION = 2;
+
 /** What is due at `now`, given the previous run's state. */
 export function plan(now, state, dailyHour = 9) {
   const to = now - SETTLE;
@@ -211,7 +217,9 @@ export function plan(now, state, dailyHour = 9) {
   const afterHour = now - dayStart >= dailyHour * HOUR;
   return {
     errors: from < to ? { from, to } : null,
-    daily: afterHour && state.lastDailyDate !== yesterday ? { from: dayStart - DAY, to: dayStart, date: yesterday } : null,
+    daily: afterHour && (state.lastDailyDate !== yesterday || (state.dailyCardVersion ?? 1) < DAILY_CARD_VERSION)
+      ? { from: dayStart - DAY, to: dayStart, date: yesterday, resend: state.lastDailyDate === yesterday }
+      : null,
   };
 }
 
@@ -381,8 +389,9 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       return undefined;
     });
     const prevUsers = users ? await collectUserGrowth(query, due.daily.from - DAY, due.daily.from, audience).catch(() => undefined) : undefined;
-    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, insights, users, prevUsers, visitors: weekVisitors, dayNumber: Math.floor((due.daily.from + 8 * 3600) / DAY), siteUrl, siteLabel }));
+    await send(buildDailyCard({ date: due.daily.resend ? `${due.daily.date}，新版格式补发` : due.daily.date, day, prev, growth, insights, users, prevUsers, visitors: weekVisitors, dayNumber: Math.floor((due.daily.from + 8 * 3600) / DAY), siteUrl, siteLabel }));
     state.lastDailyDate = due.daily.date;
+    state.dailyCardVersion = DAILY_CARD_VERSION;
   }
 
   if (!dryRun) writeState(stateFile, state);
