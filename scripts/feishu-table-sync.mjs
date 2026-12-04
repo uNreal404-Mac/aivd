@@ -15,6 +15,10 @@
  *   获客数据   one row per day: visitors, channels (search / AI / social / ads / referral / direct),
  *              landing pages, countries, languages, sign-ups and conversion, first generations
  *   获客明细   one row per day × channel / source / landing page / country / language / device
+ *   访客明细   one row per visitor of the last 30 days (team left out): when they first came, channel,
+ *              source, landing page, country, device, pages, how far they got (signed up / generated / paid)
+ *   渠道汇总   one row per period (今天 / 昨天 / 近7天 / 近30天) × channel: visitors and how many of them
+ *              stayed, opened the generator or pricing, signed up, generated, paid
  *   用户增长   one row per day: new and total users (team left out), last 7 days, visitor→sign-up,
  *              how many new users generated / paid, everyone who ever generated / came back / paid
  *   用户       one row per user (#short id only): balance, generations, payments
@@ -36,6 +40,7 @@ import { collectDailyStats, makeD1 } from "./site-ops-report.mjs";
 import { CHANNELS, collectGrowthStats, pctOf } from "./growth-stats.mjs";
 import { NO_AUDIENCE, loadInternalAudience } from "./internal-audience.mjs";
 import { collectUserGrowth } from "./user-growth.mjs";
+import { activeIn, channelLabel, channelSummary, collectVisitors, periods } from "./visitor-journeys.mjs";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -227,6 +232,80 @@ export async function syncGrowth({ query, table, now, dryRun, site = "预览站"
   console.log(`${spec.name}：新增 ${creates.length} 行，更新 ${updates.length} 行；${detailSpec.name}：${details.length} 行`);
 }
 
+export const VISITOR_TABLE = {
+  name: "访客明细",
+  fields: [
+    ["访客", text], ["首次到访", datetime], ["最近活动", datetime],
+    ["渠道", text], ["来源", text], ["来源类型", text], ["推广活动", text], ["落地页", text], ["国家", text], ["设备", text], ["语言", text],
+    ["走到哪一步", text], ["浏览页数", number], ["看过的页面", text],
+    ["停留超15秒", text], ["打开生成器", text], ["看了定价", text],
+    ["已注册", text], ["用户编号", text], ["生成次数", number], ["发起支付", text], ["已付费", text],
+    ["更新时间", datetime],
+  ],
+};
+
+export const CHANNEL_TABLE = {
+  name: "渠道汇总",
+  fields: [
+    ["键", text], ["时间范围", text], ["渠道", text],
+    ["访客", number], ["停留或多看了几页", number], ["看了生成器或定价", number], ["注册", number], ["生成过", number], ["付费", number],
+    ["访客→注册%", number], ["注册→生成%", number], ["生成→付费%", number],
+    ["主要来源", text], ["主要落地页", text], ["主要国家", text], ["更新时间", datetime],
+  ],
+};
+
+const yes = (flag) => (flag ? "是" : "否");
+/** "访客 3fa9c2": enough to tell visitors apart without showing the raw browser id. */
+export const visitorName = (id) => `访客 ${String(id).replace(/^u:/, "").replace(/[^a-z0-9]/gi, "").slice(0, 8).toLowerCase()}`;
+
+export function visitorRow(v, now) {
+  return clean({
+    访客: visitorName(v.id), 首次到访: ms(v.firstSeen), 最近活动: ms(v.lastSeen),
+    渠道: channelLabel(v.channel), 来源: v.source, 来源类型: v.medium, 推广活动: v.campaign, 落地页: v.landing, 国家: v.country, 设备: v.device, 语言: v.language,
+    走到哪一步: v.stage, 浏览页数: v.pageViews, 看过的页面: v.paths.slice(0, 12).join(" → "),
+    停留超15秒: yes(v.stayed), 打开生成器: yes(v.openedGenerator), 看了定价: yes(v.sawPricing),
+    已注册: yes(v.userId), 用户编号: v.userId ? shortUser(v.userId) : undefined, 生成次数: v.generations, 发起支付: yes(v.startedCheckout), 已付费: yes(v.paid),
+    更新时间: now * 1000,
+  });
+}
+
+export function channelRows(visitors, now) {
+  const rows = [];
+  for (const period of periods(now)) {
+    channelSummary(visitors.filter((v) => activeIn(v, period))).forEach((c, index) => {
+      rows.push(clean({
+        键: `${period.label}|${c.channel}`, 时间范围: `${period.order} ${period.label}`, 渠道: `${index + 1} ${c.channel}`,
+        访客: c.visitors, 停留或多看了几页: c.stayed, 看了生成器或定价: c.interested, 注册: c.signups, 生成过: c.generated, 付费: c.paid,
+        "访客→注册%": pctOf(c.signups, c.visitors), "注册→生成%": pctOf(c.generated, c.signups), "生成→付费%": pctOf(c.paid, c.generated),
+        主要来源: c.sources, 主要落地页: c.landings, 主要国家: c.countries, 更新时间: now * 1000,
+      }));
+    });
+  }
+  return rows;
+}
+
+/** 访客明细 (one row per visitor) and 渠道汇总 (period × channel), both over the last 30 days. */
+export async function syncVisitors({ query, table, now, dryRun, site = "预览站", audience = NO_AUDIENCE }) {
+  const spec = forSite(VISITOR_TABLE, site);
+  const channelSpec = forSite(CHANNEL_TABLE, site);
+  const todayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
+  const visitors = await collectVisitors(query, todayStart - 29 * DAY, now, audience);
+  const rows = visitors.map((v) => visitorRow(v, now));
+  const summary = channelRows(visitors, now);
+  if (dryRun) return console.log(JSON.stringify({ [spec.name]: rows, [channelSpec.name]: summary }, null, 2));
+
+  const id = await table.ensureTable({ ...spec, legacy: undefined });
+  const existing = new Map((await table.allRecords(id, ["访客"])).map((r) => [r.fields.访客, r.recordId]));
+  await table.create(id, rows.filter((r) => !existing.has(r.访客)));
+  await table.update(id, rows.filter((r) => existing.has(r.访客)).map((r) => ({ recordId: existing.get(r.访客), fields: r })));
+
+  const channelId = await table.ensureTable({ ...channelSpec, legacy: undefined });
+  const known = new Map((await table.allRecords(channelId, ["键"])).map((r) => [r.fields.键, r.recordId]));
+  await table.create(channelId, summary.filter((r) => !known.has(r.键)));
+  await table.update(channelId, summary.filter((r) => known.has(r.键)).map((r) => ({ recordId: known.get(r.键), fields: r })));
+  console.log(`${spec.name}：${rows.length} 行；${channelSpec.name}：${summary.length} 行`);
+}
+
 export const USER_GROWTH_TABLE = {
   name: "用户增长",
   fields: [
@@ -412,7 +491,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   // The team's own browsers and accounts are left out of the daily and acquisition sheets.
   const audience = await loadInternalAudience(query, env);
   const failures = [];
-  for (const [name, sync] of [["用户增长", syncUserGrowth], ["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
+  for (const [name, sync] of [["访客明细和渠道汇总", syncVisitors], ["用户增长", syncUserGrowth], ["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
     try {
       await sync({ query, table, now, dryRun, site, audience });
     } catch (error) {
