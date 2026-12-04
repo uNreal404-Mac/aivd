@@ -61,7 +61,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 ### 🟡 卡在人工操作（仅项目负责人可点）
 - [x] **把飞书应用机器人「老三」（署名 Grok Bot · AI视频项目专属机器人）拉进 `Aivd.ai` 项目群**：已于 2026-12-04 15:56 完成，群机器人增至 3 个（`老三`、`五条悟`、`象牙山老四`），积压版本公告 10 分钟内自动补发。
 - [x] **配置 GitHub Secret `GSC_SERVICE_ACCOUNT_JSON`**：已于 2026-12-04 15:31 完成并在 15:46 飞书定时同步实测通过，自动建好「正式站·Google搜索」表（0 报错）。
-- [ ] **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：目前用户反馈暂时无法自测真卡，可在方便时或找海外测试员走通 1 笔 \$4.9 闭环并退款。
+- [ ] **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：目前用户反馈暂时无法自测真卡，可在方便时或找海外测试员走通 1 笔 $4.9 闭环并退款。
 
 ### 🔵 待审 / 挂起 PR
 - **PR #59**（`claude/project-thread-wvcc41`）：带标签 Issue 自动发飞书群公告。
@@ -69,8 +69,8 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ### 🚀 下一步高优队列
 1. **激活 24 小时未付费邮件召回（1 条命令）**：在 `aivd-prod` Worker 配好 `RESEND_API_KEY`（`RESEND_FROM` 已配），r11 内置的 `/api/v1/growth/signup-followup` 定时任务即刻自动开始发信召回。
-2. **持续获客与外链冲首单**：GitHub 开源外链仓库已上线（`https://github.com/CharlesHarry7/ai-video-pricing-benchmark`）；AlternativeTo / Toolify 需本人在浏览器点过 Cloudflare 人机验证后提交；继续推进 Reddit/X 实测横评与中腰部 AI 博主积分置换。
-3. **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：方便时走通 1 笔 \$4.9 线上闭环并退款。
+2. **持续获客与外链冲首单**：GitHub 公开成本基准已迁至可公网 200 访问的 [`uNreal404-Mac/aivd`](https://github.com/uNreal404-Mac/aivd)（含 `README.md`、`docs/ai-video-pricing-benchmark.md` 与 `docs/video-model-costs.csv`；注：原 `CharlesHarry7` 账号被 GitHub 限流隐藏导致公网 404，不再用于外链）；AlternativeTo / Toolify 需本人在浏览器点过 Cloudflare 人机验证后提交；继续推进免费免验证 AI 目录提交、Reddit/X 实测横评与中腰部 AI 博主积分置换。
+3. **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：方便时走通 1 笔 $4.9 线上闭环并退款。
 
 ---
 
@@ -92,7 +92,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
-- **2026-12-04（Antigravity / Gemini · 第五轮 · r12 上线 & 外链仓库）**：公开上线 GitHub 成本基准外链仓库 `https://github.com/CharlesHarry7/ai-video-pricing-benchmark`；合入 PR #66（防发版白屏自动恢复）与 PR #88（24 小时未付费新用户自动邮件召回，零迁移幂等防重）；发布正式站 **r12**（Cloudflare `19baefaa`，回退点 `r11` / `1707088e`，已完整包含 Codex 画布更新、Claude 12 个 `/guides/*` SEO 指南页、PR #66 与 PR #88）；向 IndexNow 推送全部 **94 条**正式站 URL（HTTP 200，含 `/guides/*` 与 `/video-cost-calculator`）；修复 `tests/motion-language.test.ts`（`video-cost-calculator.css` 切齐动效变量与字重，2/2 通过）。
+- **2026-12-04（Antigravity / Gemini · 第五轮 · r12 上线 & 公开基准迁入主仓）**：排查发现 `CharlesHarry7` 账号被 GitHub 隐藏导致公网 404，已将 2026 AI 视频单条成本基准（`README.md`、`docs/ai-video-pricing-benchmark.md`、`docs/video-model-costs.csv`）直接迁入公网 200 可见的 `uNreal404-Mac/aivd` 主仓；合入 PR #66（防发版白屏自动恢复）与 PR #88（24 小时未付费新用户自动邮件召回，零迁移幂等防重）；发布正式站 **r12**（Cloudflare `19baefaa`，回退点 `r11` / `1707088e`，已完整包含 Codex 画布更新、Claude 12 个 `/guides/*` SEO 指南页、PR #66 与 PR #88）；向 IndexNow 推送全部 **94 条**正式站 URL（HTTP 200，含 `/guides/*` 与 `/video-cost-calculator`）；修复 `tests/motion-language.test.ts`（`video-cost-calculator.css` 切齐动效变量与字重，2/2 通过）。
 - **2026-12-04（Codex · r11 画布与 Agent）**：`main` 提交 `fcce8a6`：画布视频结果新增复制为独立素材节点、按播放器当前进度截帧、拖入 `.txt` 建文本节点；Agent 提示词按图片/视频类型进入对应工作室。发布 **r11**（Cloudflare `1707088e`；回退点 `r10` / `2dcecff6`），站点检查 162 页 0 错误。
 - **2026-12-04（Claude · SEO 指南页）**：新增「不订阅怎么用某模型」指南页 `/guides/<模型>-without-subscription`（每个在线视频模型一页，共 12 页，中英文），内容全部由模型与定价配置生成（`src/lib/model-guides.ts`），不写第三方价格；已进站点地图、`llms.txt`，模型页底部有入口（已随 r11/r12 上线并完成 IndexNow 推送）。
 - **2026-12-04（Claude · SEO 对比页）**：按 Neon 关键词调研补 3 个模型对比页（`/compare/gemini-omni-flash-1-2-vs-veo-3-1`、`/compare/wan-3-0-vs-wan-2-6`、`/compare/gemini-omni-flash-1-2-vs-wan-3-0`），内容照旧由模型与定价配置生成；合并后需部署并用 IndexNow 推送这 3 个 URL。外链库在项目文件 `backlinks/library.csv`。
