@@ -114,7 +114,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "expiry",
     question: "Do my credits expire?",
     answer:
-      "Yes. Monthly plan credits last 30 days from each grant and do not roll over; yearly plans grant the whole year up front, valid for 365 days; one-time packs last a year; welcome credits last 7 days. Credits closest to expiry are used first, and anything that expires unused shows up as an expiry entry under Credits & billing.",
+      "Yes. Monthly plan credits last 30 days from each grant and do not roll over; yearly plans release one month of credits each month, each grant valid for 365 days; one-time packs last a year; welcome credits last 7 days. Credits closest to expiry are used first, and anything that expires unused shows up as an expiry entry under Credits & billing.",
   },
   {
     id: "packs",
@@ -160,7 +160,7 @@ export const FAQ_ITEMS_ZH: FaqItem[] = [
     id: "expiry",
     question: "我的积分会过期吗？",
     answer:
-      "会。月付订阅每期发放的积分 30 天内有效，不滚存；年付一次发放全年积分、365 天内有效；单独购买的积分包 1 年内有效；新用户赠送积分 7 天内有效。使用时先扣即将到期的积分，到期未用的积分会在「积分与账单」里记一条过期记录。",
+      "会。月付订阅每期发放的积分 30 天内有效，不滚存；年付每月发放一个月的积分，每次发放的积分 365 天内有效；单独购买的积分包 1 年内有效；新用户赠送积分 7 天内有效。使用时先扣即将到期的积分，到期未用的积分会在「积分与账单」里记一条过期记录。",
   },
   {
     id: "packs",

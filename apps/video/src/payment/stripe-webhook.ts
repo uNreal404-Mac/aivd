@@ -129,6 +129,16 @@ async function grantForCheckoutSession(
     await recordSubscriber({ userId, stripeCustomerId, subscriptionId, active: true });
   }
 
+  // A paid session whose product is no longer sold (e.g. a pack disabled while
+  // the buyer was paying) must not be marked processed: answer 500 so Stripe
+  // keeps retrying and the delivery shows as failed until it is resolved.
+  if (result === "unknown_product") {
+    console.error(
+      `❌ Stripe paid session ${session.id} has unknown product ${productId}; credits not granted`
+    );
+    return { status: 500, body: { error: "unknown_product" } };
+  }
+
   return { status: 200, body: { received: true, result } };
 }
 
