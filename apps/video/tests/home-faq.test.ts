@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { LEGAL_CONFIG } from "@/config/legal";
-import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
+import { CREDIT_PACKAGES, GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
+import { cheapestVideoClip } from "@/lib/signup-gift";
 import { homeFaqs } from "@/lib/home-faq";
 import { LANDING_MODELS } from "@/lib/model-landing";
-import { PRICING_UNITS, cheapestUnit } from "@/lib/pricing-units";
+import { PRICING_UNITS } from "@/lib/pricing-units";
 
 const en = homeFaqs(false);
 const zh = homeFaqs(true);
@@ -32,37 +33,30 @@ describe("homepage questions", () => {
     }
   });
 
-  it("quotes the free credits and what they cover from the config", () => {
+  it("quotes both sign-up gifts and the clip the Google gift covers, from the config", () => {
     const free = answer(en, /free/i);
-    const cheapVideo = cheapestUnit("video");
-    expect(free).toContain(`${NEW_USER_GIFT.credits} free credits`);
+    const clip = cheapestVideoClip();
+    expect(free).toContain(`${GOOGLE_SIGNUP_GIFT_CREDITS} free credits`);
+    expect(free).toContain(`email sign-ups get ${NEW_USER_GIFT.credits}`);
     expect(free).toContain(`${NEW_USER_GIFT.validDays} days`);
-    expect(cheapVideo).toBeDefined();
-    if (cheapVideo && cheapVideo.credits <= NEW_USER_GIFT.credits) {
-      expect(free).toContain(cheapVideo.name);
-      expect(free).toContain(`${cheapVideo.credits} credits`);
-    }
+    expect(clip).not.toBeNull();
+    expect(free).toContain(`one ${clip!.name} video`);
     // It must not promise a video the free credits cannot pay for.
-    for (const unit of PRICING_UNITS.filter((item) => item.kind === "video" && item.credits > NEW_USER_GIFT.credits)) {
+    for (const unit of PRICING_UNITS.filter((item) => item.kind === "video" && item.credits > GOOGLE_SIGNUP_GIFT_CREDITS)) {
       expect(free).not.toContain(`${unit.name} video`);
     }
-    expect(answer(zh, /免费/)).toContain(`${NEW_USER_GIFT.credits} 积分`);
+    const freeZh = answer(zh, /免费/);
+    expect(freeZh).toContain(`${GOOGLE_SIGNUP_GIFT_CREDITS} 积分`);
+    expect(freeZh).toContain(`${NEW_USER_GIFT.credits} 积分`);
   });
 
-  it("names every video model the free credits pay for, so it never says they all need a plan", () => {
+  it("says which video models need a plan without claiming they all do", () => {
     const freeEn = answer(en, /free/i);
     const freeZh = answer(zh, /免费/);
-    const affordable = PRICING_UNITS.filter((unit) => unit.kind === "video" && unit.credits > 0 && unit.credits <= NEW_USER_GIFT.credits);
-    for (const unit of affordable) {
-      expect(freeEn).toContain(`${unit.name} video`);
-      expect(freeEn).toContain(`${unit.credits} credits`);
-      expect(freeZh).toContain(`${unit.name} 视频`);
-    }
-    // The old wording claimed every other model needed a plan.
     expect(freeEn).not.toMatch(/other video models/i);
     expect(freeZh).not.toContain("其他视频模型");
-    if (PRICING_UNITS.some((unit) => unit.kind === "video" && unit.credits > NEW_USER_GIFT.credits)) {
-      expect(freeEn).toContain(`more than ${NEW_USER_GIFT.credits} credits a clip`);
+    if (PRICING_UNITS.some((unit) => unit.kind === "video" && unit.credits > GOOGLE_SIGNUP_GIFT_CREDITS)) {
+      expect(freeEn).toContain(`more than ${GOOGLE_SIGNUP_GIFT_CREDITS} credits a clip`);
     }
   });
 

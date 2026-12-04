@@ -1,5 +1,6 @@
 import type { CreditPackageConfig } from "@/config/credits";
 import { FIRST_MONTH_OFFER, LAUNCH_OFFER, NEW_USER_GIFT, REFUND_POLICY } from "@/config/pricing-user";
+import { signupGiftSentence } from "@/lib/signup-gift";
 import { SUPPORT_EMAIL } from "@/config/site";
 import { CARD_VIDEO_UNIT_IDS, FREE_VIDEO_UNIT_ID, type PlanOffer, creditPriceUsd, packOffers, planOffers, pricingUnit, usd } from "@/lib/pricing-offers";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -313,12 +314,10 @@ const packCredit = (credits: number) => {
   return low === `US$${high}` ? low : `${low}–${high}`;
 };
 const biggestPack = packs[packs.length - 1];
-const giftLine = (zh: boolean) =>
-  NEW_USER_GIFT.enabled
-    ? zh
-      ? `新用户赠送的 ${NEW_USER_GIFT.credits} 积分 ${NEW_USER_GIFT.validDays} 天内有效。`
-      : ` Welcome credits (${NEW_USER_GIFT.credits}) last ${NEW_USER_GIFT.validDays} days.`
-    : "";
+const giftLine = (zh: boolean) => {
+  const sentence = signupGiftSentence(zh);
+  return sentence ? (zh ? sentence : ` ${sentence}`) : "";
+};
 
 export const FAQ_ITEMS_PACKS: FaqItem[] = [
   {

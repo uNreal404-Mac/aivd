@@ -62,8 +62,10 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 - [x] **把飞书应用机器人「老三」（署名 Grok Bot · AI视频项目专属机器人）拉进 `Aivd.ai` 项目群**：已于 2026-12-04 15:56 完成，群机器人增至 3 个（`老三`、`五条悟`、`象牙山老四`），积压版本公告 10 分钟内自动补发。
 - [x] **配置 GitHub Secret `GSC_SERVICE_ACCOUNT_JSON`**：已于 2026-12-04 15:31 完成并在 15:46 飞书定时同步实测通过，自动建好「正式站·Google搜索」表（0 报错）。
 - [ ] **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：目前用户反馈暂时无法自测真卡，可在方便时或找海外测试员走通 1 笔 $4.9 闭环并退款。
+- [ ] **开通邮箱登录（负责人自己配 Resend）**：在 Resend 验证发信域名（MX + SPF TXT + DKIM TXT，建议加 DMARC TXT，具体值以 Resend 控制台为准），然后 `npx --prefix apps/video wrangler secret put RESEND_API_KEY --name aivd-prod`；`RESEND_FROM` 必须是已验证域名下的地址（未配则同样 `secret put RESEND_FROM`）。两项都在时登录框自动出现邮箱登录（`/api/auth/providers` 运行时判断），没配时只显示 Google，不用重新部署。
 
 ### 🔵 待审 / 挂起 PR
+- **PR #104**（`feat/conversion-funnel`）：转化漏斗补齐 + 注册赠送分档 + GA4 漏斗事件。Google 注册送 `GOOGLE_SIGNUP_GIFT_CREDITS`=30（正好够最便宜的 Gemini Omni Flash 1.2 · 3 秒 · 360p 一条，测试会在价格变化时报错），邮箱注册仍送 20；`sign_up` 事件带 provider/credits。`sign_up`、`generation_started`、`generation_succeeded`、`purchase_completed`（成功页，带 value/currency，按 session 去重）、`auth_failed` 在 gtag 已加载时同时发到 GA4，D1 照常记录。
 - **PR #59**（`claude/project-thread-wvcc41`）：带标签 Issue 自动发飞书群公告。
 - **PR #24**（`claude/project-thread-uq4j7q`）：后台数据分析补收入金额与上游毛利（基于早期 `admin001`，待视需要适配 `main`）。
 

@@ -10,7 +10,7 @@ import { getSafeCallbackURL } from "@/lib/auth/redirect";
 import * as Icons from "@/components/ui/icons";
 import { cn } from "@/components/ui";
 import { siteConfig } from "@/config/site";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
 import "./sign-in-modal.css";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { toast } from "sonner";
@@ -168,7 +168,7 @@ export const SignInModalContent = ({ lang, callbackURL: landing, magicLinkEnable
         <p className="si-sub">{t("signin_subtitle")}</p>
         <p className="si-gift">
           <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-          {t("gift", { credits: NEW_USER_GIFT.credits })}
+          {t("gift", { credits: GOOGLE_SIGNUP_GIFT_CREDITS, emailCredits: NEW_USER_GIFT.credits })}
         </p>
       </div>
 

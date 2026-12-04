@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { creditPackages } from "@/db/schema";
 import { requireAuth } from "@/lib/api/auth";
+import { analyticsDb } from "@/lib/analytics-events";
 import { apiError, apiSuccess, handleApiError } from "@/lib/api/response";
 import {
   isValidSessionId,
@@ -12,6 +13,21 @@ import {
 } from "@/lib/checkout-status";
 
 export const dynamic = "force-dynamic";
+
+/** What the webhook recorded the checkout charged, for the GA4 purchase event. Null when unknown. */
+async function purchaseValue(sessionId: string, userId: string): Promise<{ value: number; currency: string } | null> {
+  try {
+    const row = await analyticsDb()
+      .prepare("SELECT properties FROM analytics_events WHERE event_key = ? AND user_id = ? LIMIT 1")
+      .bind(`purchase:${orderNoForSession(sessionId)}`, userId)
+      .first() as { properties: string | null } | null;
+    const props = row?.properties ? (JSON.parse(row.properties) as { value?: string; currency?: string }) : null;
+    const value = props?.value ? Number(props.value) : Number.NaN;
+    return Number.isFinite(value) ? { value, currency: props?.currency || "USD" } : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Read-only lookup of the credits granted for a checkout session.
@@ -40,7 +56,7 @@ export async function GET(request: NextRequest) {
       )
       .limit(1);
 
-    return apiSuccess(toCheckoutStatus(rows[0]));
+    return apiSuccess(toCheckoutStatus(rows[0], rows[0] ? await purchaseValue(sessionId, user.id) : null));
   } catch (error) {
     return handleApiError(error);
   }

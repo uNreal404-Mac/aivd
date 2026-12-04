@@ -27,6 +27,8 @@ export const grantCreditsOnce: GrantCreditsOnce = async ({
   orderNo,
   userId,
   productId,
+  amountTotal,
+  currency,
 }) => {
   const product = getProductById(productId);
   if (!product) {
@@ -64,7 +66,12 @@ export const grantCreditsOnce: GrantCreditsOnce = async ({
       name: "purchase_completed",
       userId,
       eventKey: `purchase:${orderNo}`,
-      properties: { product_id: productId, source: "stripe" },
+      properties: {
+        product_id: productId,
+        source: "stripe",
+        // Read back by the checkout success page to report the purchase value to GA4.
+        ...(typeof amountTotal === "number" ? { value: (amountTotal / 100).toFixed(2), currency: (currency ?? "usd").toUpperCase() } : {}),
+      },
     }).catch(() => undefined);
   }
   return result.created ? "granted" : "duplicate";
