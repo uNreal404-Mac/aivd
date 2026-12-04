@@ -133,7 +133,7 @@ export const SUBSCRIPTION_PRODUCTS = [
     id: "prod_jsRIeZmqn3L9NN2fiFIn6", // 从 Creem 后台复制 Basic Monthly Product ID
     name: "Basic Plan",
     priceUsd: 12.9, // 2026-12-05 用户定：9.9→12.9，拉开和 Pro、Ultimate 的单价差
-    credits: 1000,
+    credits: 1200, // 每积分要比所有积分包便宜（Max 包 1.11 美分），1200 积分是 1.075 美分
     period: "month" as const,
     popular: false,
     enabled: true,
@@ -165,7 +165,7 @@ export const SUBSCRIPTION_PRODUCTS = [
     id: "prod_3tlZPSRNHZSaNq22zX2Z10", // 从 Creem 后台复制 Basic Yearly Product ID
     name: "Basic Plan (Yearly)",
     priceUsd: 125.9, // 折合 US$10.5/月，省 19%（12.9×12×0.8 取不到 .9 结尾且整月价对得上的数）
-    credits: 12000, // 1000 × 12
+    credits: 14400, // 1200 × 12
     period: "year" as const,
     popular: false,
     enabled: true,
