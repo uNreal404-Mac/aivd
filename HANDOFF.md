@@ -92,6 +92,8 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Claude · 计算器可下载价格表）**：新增 `/video-model-costs.csv`（由计费配置实时生成，和 `/video-cost-calculator` 的对比表同源，预览环境返回 404），计算器页口径说明后加「下载这张表（CSV）」链接，便于外部文章引用；`docs/video-model-costs.csv` 是手工快照，以站内这份为准。待合并后部署并用 IndexNow 推送该地址。
+
 - **2026-12-04（Antigravity / Gemini · 第五轮 · r12 上线 & 公开基准迁入主仓）**：排查发现 `CharlesHarry7` 账号被 GitHub 隐藏导致公网 404，已将 2026 AI 视频单条成本基准（`README.md`、`docs/ai-video-pricing-benchmark.md`、`docs/video-model-costs.csv`）直接迁入公网 200 可见的 `uNreal404-Mac/aivd` 主仓；合入 PR #66（防发版白屏自动恢复）与 PR #88（24 小时未付费新用户自动邮件召回，零迁移幂等防重）；发布正式站 **r12**（Cloudflare `19baefaa`，回退点 `r11` / `1707088e`，已完整包含 Codex 画布更新、Claude 12 个 `/guides/*` SEO 指南页、PR #66 与 PR #88）；向 IndexNow 推送全部 **94 条**正式站 URL（HTTP 200，含 `/guides/*` 与 `/video-cost-calculator`）；修复 `tests/motion-language.test.ts`（`video-cost-calculator.css` 切齐动效变量与字重，2/2 通过）。
 - **2026-12-04（Codex · r11 画布与 Agent）**：`main` 提交 `fcce8a6`：画布视频结果新增复制为独立素材节点、按播放器当前进度截帧、拖入 `.txt` 建文本节点；Agent 提示词按图片/视频类型进入对应工作室。发布 **r11**（Cloudflare `1707088e`；回退点 `r10` / `2dcecff6`），站点检查 162 页 0 错误。
 - **2026-12-04（Claude · SEO 指南页）**：新增「不订阅怎么用某模型」指南页 `/guides/<模型>-without-subscription`（每个在线视频模型一页，共 12 页，中英文），内容全部由模型与定价配置生成（`src/lib/model-guides.ts`），不写第三方价格；已进站点地图、`llms.txt`，模型页底部有入口（已随 r11/r12 上线并完成 IndexNow 推送）。
