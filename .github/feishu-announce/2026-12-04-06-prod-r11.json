@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r11 · 12-04 16:42",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r11（Cloudflare 版本 19baefaa），北京时间 12-04 16:42 上线。",
+    "**新增**\n上线 24 小时未付费新用户自动邮件召回接口（/api/v1/growth/signup-followup，零迁移幂等防重，配置 RESEND_API_KEY 后自动生效）；带入最新 /guides/* 模型使用指南 SEO 页与画布 Agent 优化。",
+    "**修复**\n合入 PR #66：浏览器端静态 JS/CSS 文件因发版加载失败时自动重载恢复一次，并上报 [client-error] 日志，防止定价页和公开页白屏卡死。",
+    "**说明**\n数据库、订阅按月发放积分与价格档位均保持稳定。回退点是 r10（Cloudflare 版本 2dcecff6）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · 分支 claude/project-thread-u7l654 · 提交 aee36cb"
+}
