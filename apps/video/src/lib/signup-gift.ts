@@ -58,8 +58,9 @@ const clipSpec = (clip: CheapestVideoClip, zh: boolean) =>
   [clip.duration ? (zh ? `${clip.duration} 秒` : `${clip.duration}s`) : "", clip.resolution ?? ""].filter(Boolean).join(" · ");
 
 /**
- * The cheapest clip that starts from an uploaded image (image to video),
- * priced with one image attached, the way the server freezes credits.
+ * The cheapest clip of at least MIN_GIFT_CLIP_SECONDS that starts from an
+ * uploaded image (image to video), priced with one image attached, the way
+ * the server freezes credits.
  */
 export function cheapestImageToVideoClip(): CheapestVideoClip | null {
   let best: CheapestVideoClip | null = null;
@@ -68,7 +69,7 @@ export function cheapestImageToVideoClip(): CheapestVideoClip | null {
     const market = getMarketModel(nav.id);
     if (!market || market.kind !== "video" || market.tool || !(market.options.maxImages && market.options.maxImages >= 1)) continue;
     const { durations, resolutions, audioToggle } = market.options;
-    for (const duration of durations?.length ? durations : [undefined]) {
+    for (const duration of (durations?.length ? durations : [undefined]).filter(longEnough)) {
       for (const resolution of resolutions?.length ? resolutions : [undefined]) {
         const credits = marketCredits(market, { prompt: "", duration, resolution, audio: audioToggle ? false : undefined, imageUrls: ["start-frame"] });
         if (credits > 0 && (!best || credits < best.credits)) best = { modelId: nav.id, name: market.name, duration, resolution, credits };

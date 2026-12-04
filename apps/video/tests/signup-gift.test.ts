@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
 import { LANDING_MODELS, landingPrice } from "@/lib/model-landing";
-import { MIN_GIFT_CLIP_SECONDS, cheapestVideoClip, googleGiftClip, signupGiftSentence } from "@/lib/signup-gift";
+import { MIN_GIFT_CLIP_SECONDS, cheapestImageToVideoClip, cheapestVideoClip, googleGiftClip, signupGiftSentence } from "@/lib/signup-gift";
 import { newUserGiftCredits } from "@/services/credit";
 import { faqItemsFor } from "@/components/pricing/pricing-data";
 
@@ -15,6 +15,8 @@ describe("sign-up gift", () => {
     expect(GOOGLE_SIGNUP_GIFT_CREDITS).toBe(clip!.credits);
     expect(GOOGLE_SIGNUP_GIFT_CREDITS).toBeLessThan(2 * clip!.credits);
     expect(googleGiftClip()).toEqual(clip);
+    const imageClip = cheapestImageToVideoClip();
+    expect(imageClip?.duration ?? MIN_GIFT_CLIP_SECONDS).toBeGreaterThanOrEqual(MIN_GIFT_CLIP_SECONDS);
   });
 
   it("matches the lowest 'from' price any live video page quotes", () => {
