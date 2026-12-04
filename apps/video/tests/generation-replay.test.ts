@@ -1,12 +1,14 @@
 import { NextRequest } from "next/server";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { analyticsEvents, db } from "@/db";
 import { POST as mediaPost } from "@/app/api/v1/media/generate/route";
 import { POST as videoPost } from "@/app/api/v1/video/generate/route";
 import { postGeneration } from "@/lib/creative-space/canvas-submit";
 import { submitMedia } from "@/lib/media-studio";
 import { countHoldsForUser, getBalance, getHoldRow, giveCredits, uniqueUserId } from "./helpers";
 
-const state = vi.hoisted(() => ({ owner: "", blocked: false, preview: true, moderation: vi.fn(), provider: vi.fn() }));
+const state = vi.hoisted(() => ({ owner: "", blocked: false, preview: true, safetyUnavailable: false, moderation: vi.fn(), provider: vi.fn() }));
 vi.mock("@/lib/auth/client", () => ({ getSession: async () => ({ data: { user: { id: state.owner } } }) }));
 vi.mock("@/lib/api/auth", () => ({ requireAuth: async () => ({ id: state.owner }) }));
 vi.mock("@/lib/internal-test-account", async (original) => ({
@@ -16,6 +18,10 @@ vi.mock("@/lib/content-safety", async (original) => ({
   ...await original<typeof import("@/lib/content-safety")>(),
   moderateContent: async () => {
     state.moderation();
+    if (state.safetyUnavailable) {
+      const { ApiError } = await import("@/lib/api/error");
+      throw new ApiError("Safety review unavailable", 503, { code: "CONTENT_SAFETY_UNAVAILABLE" });
+    }
     return { decision: state.blocked ? "block" : "allow", categories: [], source: "rules", reason: "fixture" };
   },
 }));
@@ -36,7 +42,7 @@ const request = (path: string, body: unknown, key: string, owner = state.owner) 
 });
 
 beforeEach(async () => {
-  state.owner = uniqueUserId(); state.blocked = false; state.preview = true;
+  state.owner = uniqueUserId(); state.blocked = false; state.preview = true; state.safetyUnavailable = false;
   await giveCredits(state.owner, 2000);
   state.provider.mockReset(); state.moderation.mockReset();
   stored = new Map(); keys = []; loseResponse = false; staleRejection = false; acceptedUuid = "";
@@ -69,6 +75,26 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("generation replay after an accepted job loses its response", () => {
+  it("records a safety outage before a generation row exists", async () => {
+    state.safetyUnavailable = true;
+    const key = crypto.randomUUID();
+    const response = await mediaPost(request(media, image, key));
+    expect(response.status).toBe(503);
+    let rows: typeof analyticsEvents.$inferSelect[] = [];
+    await vi.waitFor(async () => {
+      rows = await db.select().from(analyticsEvents).where(and(
+        eq(analyticsEvents.eventName, "generation_diagnostic"), eq(analyticsEvents.userId, state.owner),
+      ));
+      expect(rows).toHaveLength(1);
+    });
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0].properties)).toMatchObject({
+      source: "server", route: "media", stage: "moderation", requestKey: key,
+      code: "CONTENT_SAFETY_UNAVAILABLE", status: 503,
+    });
+    expect(state.provider).not.toHaveBeenCalled();
+  });
+
   it("recovers the same 69-credit Kling batch even after an intervening 422 from an older worker", async () => {
     loseResponse = true;
     expect(await submitMedia(image, false)).toMatchObject({ ok: false });

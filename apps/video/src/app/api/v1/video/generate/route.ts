@@ -12,6 +12,7 @@ import { isAllowedImageInput } from "@/lib/image-url-allowlist";
 import { WAN_REFERENCE_MAX_FILES } from "@/lib/wan-video-references";
 import { imageRefSchema } from "@/lib/image-ref-schema";
 import { getStorage } from "@/lib/storage";
+import { generationErrorCode, recordGenerationDiagnosticInBackground } from "@/lib/generation-diagnostics";
 import {
   isSafetyApproved,
   moderateContent,
@@ -53,10 +54,16 @@ const generateSchema = z.object({
 }).refine(data => data.prompt.length > 0 || data.model === VIDEO_MOTION_MODEL, {path:["prompt"], message:"Enter a prompt."});
 
 export async function POST(request: NextRequest) {
+  let stage = "auth";
+  let userId: string | null = null;
+  let modelId: string | undefined;
+  let requestKey: string | null | undefined = request.headers.get("Idempotency-Key");
   try {
     const user = await requireAuth(request);
+    userId = user.id;
     assertMediaAccount(request, user.id);
 
+    stage = "parse";
     const body = await request.json();
     const parsed = generateSchema.safeParse(body);
     if (!parsed.success) {
@@ -64,9 +71,12 @@ export async function POST(request: NextRequest) {
       throw parsed.error;
     }
     const data = parsed.data;
+    modelId = data.model;
+    stage = "replay";
     const paletteId = videoPalettePrompt(data.canvasPaletteId) ? data.canvasPaletteId : undefined;
     const promptForModel = applyVideoPalette(data.prompt, paletteId);
     const idempotencyKey = generationRequestKey(request, data.idempotencyKey);
+    requestKey = idempotencyKey;
     const replay = await readGenerationReplay(user.id, idempotencyKey);
     if (replay) return apiSuccess(replay);
     if (data.model === VIDEO_MOTION_MODEL) {
@@ -82,6 +92,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    stage = "validation";
     const imageUrls = [
       ...(data.imageUrl ? [data.imageUrl] : []),
       ...(data.imageUrls ?? []),
@@ -100,6 +111,7 @@ export async function POST(request: NextRequest) {
     // The service moderates role-based frames after resolving their owner and
     // exact output index, immediately before reserving credits.
     if (!data.keyframes && data.model !== VIDEO_MOTION_MODEL) {
+      stage = "moderation";
       const safety = await moderateContent({
         text: promptForModel,
         images: imageUrls.map((imageUrl, index) => ({
@@ -115,6 +127,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    stage = "submission";
     const result = await videoService.generate({
       userId: user.id,
       prompt: data.prompt,
@@ -143,6 +156,14 @@ export async function POST(request: NextRequest) {
 
     return apiSuccess(result);
   } catch (error) {
-    return handleApiError(error);
+    const response = handleApiError(error);
+    if (response.status >= 500) recordGenerationDiagnosticInBackground({
+      source: "server", route: "video", stage, userId, requestKey, model: modelId,
+      claimedAccountId: request.headers.get("X-Media-Account") ?? request.headers.get("X-Extend-Account"),
+      status: response.status, code: generationErrorCode(error),
+      errorName: error instanceof Error ? error.name : "unknown",
+      cfRay: request.headers.get("cf-ray"),
+    });
+    return response;
   }
 }
