@@ -33,6 +33,9 @@ import { collectGrowthStats } from "./growth-stats.mjs";
 import { NO_AUDIENCE, PUBLIC_EVENT, audienceParams, loadInternalAudience, publicUser } from "./internal-audience.mjs";
 import { collectTrend, dailyInsights } from "./daily-insights.mjs";
 import { collectUserGrowth } from "./user-growth.mjs";
+import { collectVisitors } from "./visitor-journeys.mjs";
+import { backlinkProgress, loadBacklinks } from "./backlinks.mjs";
+import { growthInsights } from "./growth-insights.mjs";
 import { beijingDate, buildDailyCard, buildErrorCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
 
 export const SITE_URL = "https://aivd-preview.pages.dev";
@@ -357,7 +360,15 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
     const insights = await (async () => {
       const week = await collectDailyStats(query, due.daily.to - 7 * DAY, due.daily.to, audience);
       const trend = await collectTrend(query, due.daily.to - 7 * DAY, due.daily.to, audience);
-      return dailyInsights({ day, week, growth, trend, siteLabel });
+      // 增长诊断 first: where visitors come from, where they drop off, how the backlinks are doing.
+      const visitors = await collectVisitors(query, due.daily.to - 7 * DAY, due.daily.to, audience).catch(() => []);
+      const backlinks = isPreview ? [] : backlinkProgress(await loadBacklinks(env, fetchImpl), visitors);
+      const general = dailyInsights({ day, week, growth, trend, siteLabel });
+      const funnel = growthInsights({ visitors, backlinks });
+      // The "sample too small" note adds nothing once the growth rules have spoken.
+      const merged = [...funnel, ...general.filter((i) => !(funnel.length && i.level === "info"))];
+      const order = { red: 0, yellow: 1, green: 2, info: 3 };
+      return merged.sort((a, b) => order[a.level] - order[b.level]);
     })().catch((error) => {
       console.log(`::warning title=后台日报::诊断与建议没生成：${redactSecrets(String(error?.message || error), env)}`);
       return undefined;

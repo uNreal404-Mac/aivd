@@ -126,6 +126,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Team accounts left out of the numbers (comma-separated emails); optional.
           ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
+          BACKLINKS_CSV: ${{ secrets.BACKLINKS_CSV }}
         run: node scripts/feishu-table-sync.mjs
 
       - name: Remember last run
