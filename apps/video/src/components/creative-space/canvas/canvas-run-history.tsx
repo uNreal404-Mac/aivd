@@ -1,10 +1,9 @@
 "use client";
 
-import { Check, Download, Film, Image as ImageIcon, Loader2 } from "lucide-react";
+import { Check, Film, Image as ImageIcon, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { GenerateData, GenerationRecord } from "@/lib/creative-space/canvas-graph";
 import { resolveMedia, type ResolvedResult } from "@/lib/creative-space/canvas-submit";
-import { downloadCanvasMedia, generatedDownloadUrl, loadSaveLocation } from "@/lib/generated-download";
 import { CanvasFloatingPanel } from "./canvas-floating-panel";
 import "./canvas-run-history.css";
 
@@ -20,9 +19,6 @@ export function CanvasRunHistory({ data, zh, canvasFetch, onClose, onChoose }: {
   const ids = records.map((record) => record.uuid).join(",");
   const [results, setResults] = useState<Record<string, ResolvedResult>>({});
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [downloadError, setDownloadError] = useState("");
-  useEffect(loadSaveLocation, []);
   useEffect(() => {
     let live = true;
     void resolveMedia(ids ? ids.split(",") : [], [], canvasFetch).then((resolved) => {
@@ -34,18 +30,6 @@ export function CanvasRunHistory({ data, zh, canvasFetch, onClose, onChoose }: {
   const currentRun = records[0];
   const past = records.slice(current ? 1 : 0);
   const Icon = data.kind === "video" ? Film : ImageIcon;
-  const download = async (record: GenerationRecord, index: number) => {
-    if (saving) return;
-    const url = generatedDownloadUrl(record.uuid, index);
-    const name = `aivd-${record.uuid.replace(/[^a-zA-Z0-9_-]/g, "")}-${index}.${data.kind === "video" ? "mp4" : "png"}`;
-    setDownloadError("");
-    setSaving(true);
-    try {
-      await downloadCanvasMedia(url, name, canvasFetch);
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) setDownloadError(zh ? "下载失败，请重试" : "Download failed; please try again");
-    } finally { setSaving(false); }
-  };
   const card = (record: GenerationRecord, isCurrent: boolean) => {
     const result = results[record.uuid];
     const urls = result?.status === "COMPLETED" ? result.urls : [];
@@ -62,9 +46,9 @@ export function CanvasRunHistory({ data, zh, canvasFetch, onClose, onChoose }: {
       </div>
       <div className="ncrh-card-foot">
         {isCurrent ? <span><Check size={14} />{zh ? "当前连线使用中" : "Used by connected nodes"}</span>
+          : data.kind === "video" ? <span>{zh ? "双击应用到当前节点" : "Double-click to use in node"}</span>
           : <button type="button" disabled={!available} onClick={() => choose()}>{zh ? "用于当前节点" : "Use in node"}</button>}
-        {urls.length > 1 && <div className="ncrh-variants" aria-label={zh ? "选择结果版本" : "Choose output"}>{urls.map((url, index) => <button key={`${record.uuid}-${index}`} type="button" disabled={!available} onClick={() => choose(index)} aria-label={`${zh ? "使用第" : "Use output "}${index + 1}${zh ? "个结果" : ""}`}>{index + 1}</button>)}</div>}
-        {preview && <button type="button" className="ncrh-download" disabled={saving} onClick={(event) => { event.stopPropagation(); void download(record, selected); }} onDoubleClick={(event) => event.stopPropagation()} aria-label={zh ? "下载此结果" : "Download this result"} title={zh ? "下载此结果" : "Download this result"}><Download size={15} /></button>}
+        {data.kind !== "video" && urls.length > 1 && <div className="ncrh-variants" aria-label={zh ? "选择结果版本" : "Choose output"}>{urls.map((url, index) => <button key={`${record.uuid}-${index}`} type="button" disabled={!available} onClick={() => choose(index)} aria-label={`${zh ? "使用第" : "Use output "}${index + 1}${zh ? "个结果" : ""}`}>{index + 1}</button>)}</div>}
       </div>
     </article>;
   };
@@ -74,7 +58,6 @@ export function CanvasRunHistory({ data, zh, canvasFetch, onClose, onChoose }: {
       ? zh ? "当前任务完成后可切换历史结果；现有连线保持不变。" : "You can switch results after the current job finishes. Existing wires stay connected."
       : zh ? "双击历史结果可替换当前节点输出；现有连线保持不变。" : "Double-click a past result to use it in this node. Existing wires stay connected."}</p>
     <div className="ncrh-scroll">
-      {downloadError && <p className="ncrh-error" role="alert">{downloadError}</p>}
       {currentRun && <section><h3>{zh ? "当前" : "Current"}</h3><div className="ncrh-grid">{card(currentRun, true)}</div></section>}
       <section><h3>{zh ? "更早" : "Earlier"}</h3>{past.length ? <div className="ncrh-grid">{past.map((record) => card(record, false))}</div> : <p className="ncrh-empty">{zh ? "暂无更早的结果" : "No earlier results"}</p>}</section>
     </div>
