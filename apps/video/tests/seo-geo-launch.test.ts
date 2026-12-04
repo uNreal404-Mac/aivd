@@ -54,6 +54,9 @@ describe("crawler access, sitemap freshness, and IndexNow", () => {
     expect(NAMED_CRAWLERS).toContain("PerplexityBot");
     expect(NAMED_CRAWLERS).toContain("ClaudeBot");
     expect(NAMED_CRAWLERS).toContain("GPTBot");
+    expect(NAMED_CRAWLERS).toContain("Claude-SearchBot");
+    expect(NAMED_CRAWLERS).toContain("Claude-User");
+    expect(NAMED_CRAWLERS).toContain("Perplexity-User");
   });
 
   it("sets honest lastModified dates on sitemap entries", () => {
@@ -130,6 +133,9 @@ describe("crawler telemetry", () => {
     expect(identifyCrawler("GPTBot/1.0")).toBe("GPTBot");
     expect(identifyCrawler("ClaudeBot/1.0")).toBe("ClaudeBot");
     expect(identifyCrawler("PerplexityBot/1.0")).toBe("PerplexityBot");
+    expect(identifyCrawler("Mozilla/5.0 (compatible; Claude-SearchBot/1.0)")).toBe("Claude-SearchBot");
+    expect(identifyCrawler("Mozilla/5.0 (compatible; Claude-User/1.0)")).toBe("Claude-User");
+    expect(identifyCrawler("Mozilla/5.0 (compatible; Perplexity-User/1.0)")).toBe("Perplexity-User");
     expect(identifyCrawler("Googlebot/2.1")).toBe("Googlebot");
     expect(identifyCrawler("bingbot/2.0")).toBe("Bingbot");
     expect(identifyCrawler("Mozilla/5.0 Chrome/130.0.0.0")).toBeNull();

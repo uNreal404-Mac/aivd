@@ -61,6 +61,9 @@
     "BETTER_AUTH_URL": "https://aivd.ai",
     "NEXT_PUBLIC_IS_PREVIEW": "false",
     "NEXT_PUBLIC_NOINDEX": "false",
+    // GA4 property "aivd.ai" (web stream https://aivd.ai). Public ID, read by
+    // src/components/google-analytics.tsx; cf-build.mjs bakes it into the bundle.
+    "NEXT_PUBLIC_GA_MEASUREMENT_ID": "G-RPLN4QH2HH",
     // Shown on the contact, about, pricing and help pages and in the
     // Organization structured data; built into the bundle, so it lives here.
     "NEXT_PUBLIC_SUPPORT_EMAIL": "REPLACE_support_email",

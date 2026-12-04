@@ -35,19 +35,20 @@ export function CanvasRunHistory({ data, zh, canvasFetch, onClose, onChoose }: {
     const urls = result?.status === "COMPLETED" ? result.urls : [];
     const selected = isCurrent && data.status === "done" ? data.resultIndex ?? 0 : 0;
     const preview = urls[selected] ?? urls[0];
-    const available = !isCurrent && data.status === "done" && urls.length > 0;
+    const available = !isCurrent && data.status !== "running" && data.status !== "submitting" && urls.length > 0;
     const choose = (index = 0) => { if (available) onChoose(record, index, urls); };
     const date = record.at ? new Date(record.at).toLocaleString(zh ? "zh-CN" : "en-US", { dateStyle: "medium", timeStyle: "short" }) : "";
-    return <article key={record.uuid} className={`ncrh-card${isCurrent ? " is-current" : ""}`}>
+    return <article key={record.uuid} className={`ncrh-card${isCurrent ? " is-current" : ""}`} onDoubleClick={(event) => { event.preventDefault(); choose(selected); }}>
       <div className="ncrh-card-head"><span>{isCurrent ? zh ? "当前结果" : "Current result" : date || (zh ? "历史结果" : "Past result")}</span><small>{record.modelId || ""}</small></div>
-      <div className="ncrh-preview" onDoubleClick={(event) => { event.preventDefault(); choose(selected); }} title={available ? zh ? "双击作为当前节点结果" : "Double-click to use this result" : undefined}>
-        {preview ? data.kind === "video" ? result?.thumbnailUrl ? <img src={result.thumbnailUrl} alt="" loading="lazy" /> : <><Film aria-hidden="true"/><span>{zh ? "视频结果" : "Video result"}</span></> : <img src={preview} alt="" loading="lazy" />
+      <div className="ncrh-preview" title={available ? zh ? "双击作为当前节点结果" : "Double-click to use this result" : undefined}>
+        {preview ? data.kind === "video" ? result?.thumbnailUrl ? <img src={result.thumbnailUrl} alt="" loading="lazy" /> : <video src={preview} preload="auto" muted playsInline aria-label={zh ? "视频首帧预览" : "Video first frame preview"} onLoadedMetadata={(event) => { event.currentTarget.currentTime = Math.min(0.05, event.currentTarget.duration || 0); }} /> : <img src={preview} alt="" loading="lazy" />
           : loading ? <Loader2 className="nc-spin" aria-hidden="true" /> : <><Icon aria-hidden="true" /><span>{result?.status === "PENDING" || result?.status === "GENERATING" ? zh ? "生成中" : "Generating" : zh ? "结果暂不可用" : "Result unavailable"}</span></>}
       </div>
       <div className="ncrh-card-foot">
         {isCurrent ? <span><Check size={14} />{zh ? "当前连线使用中" : "Used by connected nodes"}</span>
+          : data.kind === "video" ? <span>{zh ? "双击应用到当前节点" : "Double-click to use in node"}</span>
           : <button type="button" disabled={!available} onClick={() => choose()}>{zh ? "用于当前节点" : "Use in node"}</button>}
-        {urls.length > 1 && <div className="ncrh-variants" aria-label={zh ? "选择结果版本" : "Choose output"}>{urls.map((url, index) => <button key={`${record.uuid}-${index}`} type="button" disabled={!available} onClick={() => choose(index)} aria-label={`${zh ? "使用第" : "Use output "}${index + 1}${zh ? "个结果" : ""}`}>{index + 1}</button>)}</div>}
+        {data.kind !== "video" && urls.length > 1 && <div className="ncrh-variants" aria-label={zh ? "选择结果版本" : "Choose output"}>{urls.map((url, index) => <button key={`${record.uuid}-${index}`} type="button" disabled={!available} onClick={() => choose(index)} aria-label={`${zh ? "使用第" : "Use output "}${index + 1}${zh ? "个结果" : ""}`}>{index + 1}</button>)}</div>}
       </div>
     </article>;
   };

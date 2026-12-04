@@ -12,6 +12,8 @@
  *   and, once the site records them, client_error / api_error events in analytics_events.
  *   Same feature + model + reason are merged into one line; nothing new posts nothing.
  * 「后台数据日报」 once a day after 09:00 Beijing time, for the previous Beijing day.
+ * 「新收款」 every run: each payment, and each Stripe refund or dispute, since the last run,
+ *   with the paying user's first-visit source. Nothing new posts nothing.
  *
  * Env (credentials only from env):
  *   CLOUDFLARE_API_TOKEN       token with D1 Read on the account (required, else exits 0)
@@ -36,7 +38,9 @@ import { collectUserGrowth } from "./user-growth.mjs";
 import { collectVisitors } from "./visitor-journeys.mjs";
 import { backlinkProgress, loadBacklinks } from "./backlinks.mjs";
 import { growthInsights } from "./growth-insights.mjs";
-import { beijingDate, buildDailyCard, buildErrorCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
+import { beijingDate, buildDailyCard, buildErrorCard, buildPaymentCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
+import { channelLabel } from "./visitor-journeys.mjs";
+import { MEDIUM_LABELS, channelOf, countryOf, isDirectoryHost, landingOf } from "./growth-stats.mjs";
 
 export const SITE_URL = "https://aivd-preview.pages.dev";
 const PREVIEW_D1_ID = "2d38ed50-8b20-4d9e-bd2a-5b805762b8fa";
@@ -48,6 +52,8 @@ const MAX_ERROR_LOOKBACK = 6 * HOUR;
 /** Errors this recent may still be getting written; the next run picks them up. */
 const SETTLE = 30;
 const ONGOING_WINDOW = HOUR;
+/** A first run, or one after a long gap, looks back at most this far for payments. */
+const MAX_PAYMENT_LOOKBACK = 24 * HOUR;
 
 export function makeD1(env, fetchImpl = fetch) {
   const db = env.SITE_D1_DATABASE_ID?.trim() || env.KIE_D1_DATABASE_ID?.trim() || PREVIEW_D1_ID;
@@ -95,6 +101,86 @@ export async function fetchIncidents(query, from, to) {
     [from, to],
   );
   return [...failed, ...events].map(toIncident).sort((a, b) => a.at - b.at);
+}
+
+/**
+ * Payments (ORDER_PAY / SUBSCRIPTION) and Stripe refunds / disputes in [from, to), oldest first.
+ * Each payment carries how many payments the user made before it, the checkout amount when
+ * the site recorded one (purchase_completed), and where the user first came from.
+ */
+export async function fetchPayments(query, from, to) {
+  const rows = await query(
+    `SELECT c.user_id AS userId, c.trans_type AS type, c.credits, c.order_no AS orderNo, c.remark, c.created_at AS at,
+       (SELECT count(*) FROM credit_transactions p WHERE p.user_id=c.user_id AND p.trans_type IN ('ORDER_PAY','SUBSCRIPTION')
+          AND (p.created_at<c.created_at OR (p.created_at=c.created_at AND p.id<c.id))) AS earlier,
+       CASE WHEN c.trans_type='REFUND' THEN (SELECT o.remark FROM credit_transactions o WHERE o.order_no=substr(c.remark, instr(c.remark, ': ')+2)) END AS originalRemark
+     FROM credit_transactions c
+     WHERE c.created_at>=? AND c.created_at<? AND (c.trans_type IN ('ORDER_PAY','SUBSCRIPTION')
+       OR (c.trans_type='REFUND' AND (c.order_no GLOB 'stripe_refund_*' OR c.order_no GLOB 'stripe_dispute_*') AND c.order_no NOT GLOB '*_bonus'))
+     ORDER BY c.created_at, c.id`,
+    [from, to],
+  );
+  if (!rows.length) return [];
+  const payments = rows.map((r) => ({
+    ...r,
+    kind: r.type !== "REFUND" ? "payment" : String(r.orderNo).startsWith("stripe_dispute_") ? "dispute" : "refund",
+    credits: Number(r.credits),
+    earlier: Number(r.earlier || 0),
+    at: Number(r.at),
+  }));
+
+  const orders = payments.filter((p) => p.kind === "payment" && p.orderNo).map((p) => `purchase:${p.orderNo}`);
+  const amounts = new Map();
+  if (orders.length) {
+    const found = await optional(query,
+      `SELECT event_key k, json_extract(properties,'$.value') value, json_extract(properties,'$.currency') currency
+       FROM analytics_events WHERE event_key IN (SELECT value FROM json_each(?))`, [JSON.stringify(orders)]);
+    for (const row of found) amounts.set(row.k, row);
+  }
+
+  // Each payer's first page view ever, over every browser the account was used in.
+  const users = [...new Set(payments.filter((p) => p.kind === "payment").map((p) => p.userId).filter(Boolean))];
+  const first = new Map();
+  if (users.length) {
+    const found = await optional(query,
+      `WITH ids AS (SELECT value u FROM json_each(?)),
+        browsers AS (SELECT DISTINCT user_id u, anonymous_id a FROM analytics_events WHERE user_id IN (SELECT u FROM ids) AND anonymous_id IS NOT NULL),
+        views AS (SELECT coalesce(b.u, e.user_id) u, e.properties p, e.occurred_at t, e.id
+          FROM analytics_events e LEFT JOIN browsers b ON e.anonymous_id=b.a
+          WHERE e.event_name='page_view' AND (e.anonymous_id IN (SELECT a FROM browsers) OR e.user_id IN (SELECT u FROM ids))),
+        ranked AS (SELECT u, p, t, row_number() OVER (PARTITION BY u ORDER BY t, id) r FROM views WHERE u IN (SELECT u FROM ids))
+       SELECT u, t, json_extract(p,'$.source') source, json_extract(p,'$.utm_source') utmSource, json_extract(p,'$.utm_medium') utmMedium,
+         json_extract(p,'$.utm_campaign') utmCampaign, json_extract(p,'$.path') path, json_extract(p,'$.country') country, json_extract(p,'$.device') device
+       FROM ranked WHERE r=1`, [JSON.stringify(users)]);
+    for (const row of found) first.set(row.u, row);
+  }
+
+  return payments.map((p) => {
+    const amount = amounts.get(`purchase:${p.orderNo}`);
+    const f = first.get(p.userId);
+    return {
+      ...p,
+      amount: amount?.value ?? null,
+      currency: amount?.currency ?? null,
+      attribution: f ? attributionOf(f) : null,
+    };
+  });
+}
+
+/** The same reading of a first page view as the visitor sheets (scripts/visitor-journeys.mjs). */
+export function attributionOf(f) {
+  const raw = String(f.utmSource || f.source || "").trim();
+  const channel = channelOf({ source: f.source || f.utmSource, utmMedium: f.utmMedium });
+  return {
+    firstSeen: Number(f.t),
+    channel: channelLabel(channel),
+    source: !raw || raw === "direct" || raw === "(direct)" ? "直接访问" : raw,
+    medium: isDirectoryHost(f.source) ? "目录站" : f.utmMedium ? MEDIUM_LABELS[String(f.utmMedium).toLowerCase()] ?? String(f.utmMedium) : "",
+    campaign: f.utmCampaign || "",
+    landing: f.path ? landingOf(f.path) : "",
+    country: f.country ? countryOf(f.country) : "",
+    device: f.device || "",
+  };
 }
 
 const num = async (query, sql, params) => Number((await query(sql, params))[0]?.total ?? 0);
@@ -209,8 +295,10 @@ export function plan(now, state, dailyHour = 9) {
   const dayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
   const yesterday = beijingDate(dayStart - DAY);
   const afterHour = now - dayStart >= dailyHour * HOUR;
+  const paidFrom = Math.max(state.lastPaymentTo ?? state.lastErrorTo ?? to - 15 * 60, to - MAX_PAYMENT_LOOKBACK);
   return {
     errors: from < to ? { from, to } : null,
+    payments: paidFrom < to ? { from: paidFrom, to } : null,
     daily: afterHour && state.lastDailyDate !== yesterday ? { from: dayStart - DAY, to: dayStart, date: yesterday } : null,
   };
 }
@@ -255,6 +343,16 @@ export function sampleIncidents(now) {
     { kind: "api_error", properties: JSON.stringify({ endpoint: "/api/v1/video/generate", status: 500, message: "Internal Server Error", feature: "video", model: "wan2.6" }), userId: "3fa9c2e1", at: t - 120 },
     { kind: "client_error", properties: JSON.stringify({ path: "/zh/canvas", message: "TypeError: Cannot read properties of undefined (reading 'id')" }), userId: null, at: t },
   ].map(toIncident);
+}
+
+export function samplePayments(now) {
+  const first = (source, extra = {}) => ({ firstSeen: now - 3 * 86400, channel: "AI 搜索（GEO）", source, medium: "", campaign: "", landing: "/models/veo-3-1", country: "美国", device: "桌面", ...extra });
+  return [
+    { kind: "payment", type: "ORDER_PAY", userId: "3fa9c2e1", credits: 1000, remark: "Stripe payment: Starter Pack", earlier: 0, amount: "9.90", currency: "USD", at: now - 900, attribution: first("chatgpt.com") },
+    { kind: "payment", type: "SUBSCRIPTION", userId: "b71d04aa", credits: 3000, remark: "Stripe payment: Pro Monthly", earlier: 2, amount: "29.00", currency: "USD", at: now - 400,
+      attribution: { ...first("www.google.com"), channel: "搜索（SEO）", landing: "/", firstSeen: now - 40 * 86400 } },
+    { kind: "refund", type: "REFUND", userId: "c02f19d3", credits: -500, originalRemark: "Stripe payment: Starter Pack", at: now - 120 },
+  ];
 }
 
 export function sampleDay(scale = 1) {
@@ -317,6 +415,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
     await send(buildErrorCard({ from: now - 1800, to: now, incidents: sampleIncidents(now), siteUrl, now, deployments }));
     const dayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
     await send(buildDailyCard({ date: `${beijingDate(dayStart - DAY)}（示例数据）`, day: sampleDay(), prev: sampleDay(0.9), growth: sampleGrowth(), prevGrowth: sampleGrowth(0.8), siteUrl, siteLabel }));
+    await send(buildPaymentCard({ from: now - 1800, to: now, payments: samplePayments(now), siteUrl, siteLabel: `${siteLabel}（示例数据）`, now }));
     return;
   }
 
@@ -345,6 +444,22 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       console.log("这段时间没有新的报错");
     }
     state.lastErrorTo = due.errors.to;
+  }
+
+  // 新收款: a failure here is retried next run and never holds the other cards back.
+  if (due.payments) {
+    try {
+      const payments = await fetchPayments(query, due.payments.from, due.payments.to);
+      if (payments.length) {
+        const audience = await loadInternalAudience(query, env).catch(() => NO_AUDIENCE);
+        await send(buildPaymentCard({ ...due.payments, payments, team: new Set(audience.users), siteUrl, siteLabel, now }));
+      } else {
+        console.log("这段时间没有新收款");
+      }
+      state.lastPaymentTo = due.payments.to;
+    } catch (error) {
+      console.log(`::warning title=新收款::这次没发出去，下次重试：${redactSecrets(String(error?.message || error), env)}`);
+    }
   }
 
   if (due.daily) {

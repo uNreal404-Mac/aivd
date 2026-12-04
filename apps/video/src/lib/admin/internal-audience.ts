@@ -5,7 +5,8 @@ import { analyticsDb } from "@/lib/analytics-events";
  * dashboards show strangers only.
  *
  * A browser is internal once it has opened the admin (admin_opened is only
- * accepted from a signed-in administrator). An account is internal when it is
+ * accepted from a signed-in administrator) or opened the team link
+ * (team_marked, only accepted with TEAM_MARK_KEY). An account is internal when it is
  * flagged (isAdmin / isSuperAccount), listed in ANALYTICS_INTERNAL_EMAILS, or
  * has been used in an internal browser. Every browser an internal account has
  * signed in on is internal too, so a teammate's phone is covered after one
@@ -46,7 +47,7 @@ export async function getInternalAudience(): Promise<InternalAudience> {
   const rows = async <T>(query: string, ...bindings: string[]): Promise<T[]> =>
     (await db.prepare(query).bind(...bindings).all()).results as T[];
   const [adminBrowsers, flaggedUsers, links] = await Promise.all([
-    rows<{ id: string }>("SELECT DISTINCT anonymous_id id FROM analytics_events WHERE event_name='admin_opened' AND anonymous_id IS NOT NULL"),
+    rows<{ id: string }>("SELECT DISTINCT anonymous_id id FROM analytics_events WHERE event_name IN ('admin_opened','team_marked') AND anonymous_id IS NOT NULL"),
     rows<{ id: string }>("SELECT id FROM user WHERE isAdmin=1 OR isSuperAccount=1 OR lower(email) IN (SELECT value FROM json_each(?))", JSON.stringify(internalEmails())),
     rows<Link>("SELECT DISTINCT user_id userId,anonymous_id anonymousId FROM analytics_events WHERE user_id IS NOT NULL AND anonymous_id IS NOT NULL"),
   ]);
