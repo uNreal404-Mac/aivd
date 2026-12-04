@@ -7,7 +7,7 @@ import { InViewVideo } from "@/components/hf/in-view-video";
 import { VideoPlayToggle } from "@/components/hf/video-play-toggle";
 import { ModelPrompt } from "@/components/model-landing/model-prompt";
 import { localizedHref } from "@/lib/du-home";
-import { withPrompt } from "@/lib/home-showcase";
+import { SAMPLE_PROMPTS, withPrompt } from "@/lib/home-showcase";
 import {
   kindLabel,
   landingFaqs,
@@ -35,7 +35,7 @@ import { guideFor } from "@/lib/model-guides";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { giftVideoUnit } from "@/lib/pricing-offers";
 import { getLocaleUrl } from "@/lib/seo";
-import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers } from "@/lib/structured-data";
+import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers, videoObject } from "@/lib/structured-data";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "@/components/hf/home-showcase.css";
 import "./model-landing.css";
@@ -82,6 +82,18 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
         isPartOf: { "@id": WEBSITE_ID },
         publisher: { "@id": ORGANIZATION_ID },
       },
+      ...(model.kind === "video" && media.hero.video
+        ? [
+            videoObject({
+              name: `${model.name} example video`,
+              description: SAMPLE_PROMPTS[media.hero.src]?.[zh ? "zh" : "en"] ?? `${model.name} example generation on aivd.ai.`,
+              contentUrl: `${siteConfig.url}${media.hero.src}`,
+              thumbnailUrl: media.hero.poster ? `${siteConfig.url}${media.hero.poster}` : undefined,
+              uploadDate: CONTENT_UPDATED.models,
+              pageUrl,
+            }),
+          ]
+        : []),
       ...(model.live
         ? [
             {

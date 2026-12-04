@@ -36,10 +36,17 @@ const PAIRS = [
 const IMAGE_PAIRS = [
   { slug: "gpt-image-2-6-sunburst-vs-nano-banana-2-1", a: "gpt-image-2-6-sunburst", b: "nano-banana-2-1" },
   { slug: "nano-banana-2-1-vs-nano-banana-pro", a: "nano-banana-2-1", b: "nano-banana-pro" },
-  { slug: "seedream-5-5-vs-gpt-image-2-6-sunburst", a: "seedream-5-5", b: "gpt-image-2-6-sunburst" },
+  { slug: "nano-banana-pro-vs-gpt-image-2", a: "nano-banana-pro", b: "gpt-image-2" },
+  { slug: "midjourney-v8-1-vs-seedream-5-5", a: "midjourney-v8-1", b: "seedream-5-5" },
 ] as const;
 
-const ALL_PAIRS = [...PAIRS, ...IMAGE_PAIRS];
+/** Voice model comparisons; both sides must be live audio models. */
+const AUDIO_PAIRS = [
+  { slug: "eleven-v3-vs-gemini-3-8-flash-tts", a: "eleven-v3", b: "gemini-3-8-flash-tts" },
+  { slug: "eleven-multilingual-v2-vs-gemini-3-8-flash-tts", a: "eleven-multilingual-v2", b: "gemini-3-8-flash-tts" },
+] as const;
+
+const ALL_PAIRS = [...PAIRS, ...IMAGE_PAIRS, ...AUDIO_PAIRS];
 
 type Side = {
   model: LandingModel;
@@ -53,10 +60,11 @@ type Side = {
 };
 
 type ImageSide = { model: LandingModel; maxK: number; references: number; credits: number; option: { zh: string; en: string }; cost: string };
+type AudioSide = { model: LandingModel; maxPromptLength: number; voices: number; credits: number; option: { zh: string; en: string }; cost: string };
 
 export type ComparePage = {
   slug: string;
-  kind: "video" | "image";
+  kind: "video" | "image" | "audio";
   a: LandingModel;
   b: LandingModel;
   title: string;
@@ -103,6 +111,14 @@ function imageSide(model: LandingModel): ImageSide | null {
   return { model, maxK: sizes.length ? Math.max(...sizes) : 0, references, credits: rows[0].credits, option: rows[0].option, cost: rows[0].cost };
 }
 
+function audioSide(model: LandingModel): AudioSide | null {
+  const rows = landingPriceRows(model);
+  if (!model.live || model.kind !== "audio" || !rows.length) return null;
+  const maxPromptLength = Number(/([\d,]+) characters?/.exec(specValue(model, "Text per run", false))?.[1]?.replace(",", "") ?? 0);
+  const voices = Number(/([\d,]+)/.exec(specValue(model, "Voices", false))?.[1]?.replace(",", "") ?? 0);
+  return { model, maxPromptLength, voices, credits: rows[0].credits, option: rows[0].option, cost: rows[0].cost };
+}
+
 /** The live comparisons; a pair drops out if either model stops generating. */
 export function compareSlugs(): string[] {
   const video = PAIRS.filter((pair) => {
@@ -115,7 +131,12 @@ export function compareSlugs(): string[] {
     const b = getLandingModel(pair.b);
     return Boolean(a && b && imageSide(a) && imageSide(b));
   }).map((pair) => pair.slug);
-  return [...video, ...image];
+  const audio = AUDIO_PAIRS.filter((pair) => {
+    const a = getLandingModel(pair.a);
+    const b = getLandingModel(pair.b);
+    return Boolean(a && b && audioSide(a) && audioSide(b));
+  }).map((pair) => pair.slug);
+  return [...video, ...image, ...audio];
 }
 
 /** Comparisons that include a model, for the links on its own page. */
@@ -258,8 +279,107 @@ function imageComparePage(slug: string, zh: boolean): ComparePage | null {
   };
 }
 
+/** An audio comparison: voice count, prompt length and price, read from config. */
+function audioComparePage(slug: string, zh: boolean): ComparePage | null {
+  const pair = AUDIO_PAIRS.find((item) => item.slug === slug);
+  const modelA = pair && getLandingModel(pair.a);
+  const modelB = pair && getLandingModel(pair.b);
+  const a = modelA ? audioSide(modelA) : null;
+  const b = modelB ? audioSide(modelB) : null;
+  if (!pair || !a || !b) return null;
+  const A = a.model.name;
+  const B = b.model.name;
+  const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
+  const days = NEW_USER_GIFT.validDays;
+  const rows = [
+    { label: zh ? "音色" : "Voices", a: specValue(a.model, "Voices", zh), b: specValue(b.model, "Voices", zh) },
+    { label: zh ? "单次字数" : "Text per run", a: specValue(a.model, "Text per run", zh), b: specValue(b.model, "Text per run", zh) },
+    {
+      label: zh ? "每 200 字最低积分" : "Credits per 200 characters, from",
+      a: zh ? `${a.credits}（${a.option.zh}）` : `${a.credits} (${a.option.en})`,
+      b: zh ? `${b.credits}（${b.option.zh}）` : `${b.credits} (${b.option.en})`,
+    },
+    { label: zh ? "约合美元" : "Cost in US$", a: a.cost, b: b.cost },
+  ];
+  const voices =
+    a.voices === b.voices
+      ? zh
+        ? `两者都提供 ${a.voices} 种预设音色。`
+        : `Both offer ${a.voices} preset voices.`
+      : zh
+        ? `${A} 有 ${a.voices} 种预设音色，${B} 有 ${b.voices} 种。`
+        : `${A} offers ${a.voices} preset voices, while ${B} offers ${b.voices}.`;
+  const length =
+    a.maxPromptLength === b.maxPromptLength
+      ? zh
+        ? `单次最多 ${a.maxPromptLength.toLocaleString("en-US")} 字符。`
+        : `Both accept up to ${a.maxPromptLength.toLocaleString("en-US")} characters per run.`
+      : zh
+        ? `${A} 单次最多 ${a.maxPromptLength.toLocaleString("en-US")} 字符，${B} 最多 ${b.maxPromptLength.toLocaleString("en-US")} 字符。`
+        : `${A} accepts up to ${a.maxPromptLength.toLocaleString("en-US")} characters, while ${B} accepts ${b.maxPromptLength.toLocaleString("en-US")}.`;
+  const cheaper = a.credits === b.credits ? null : a.credits < b.credits ? a : b;
+  const dearer = cheaper === a ? b : a;
+  const freeAnswer =
+    gift >= a.credits + b.credits
+      ? zh
+        ? `可以。新注册账号送 ${gift} 积分（${days} 天内有效），够两者各生成一段短语音。`
+        : `Yes. New accounts get ${gift} free credits for ${days} days, enough for one short voice run on each.`
+      : gift >= Math.min(a.credits, b.credits)
+        ? zh
+          ? `可以先试一个。新注册账号送 ${gift} 积分（${days} 天内有效），够积分更低的模型生成一段短语音。`
+          : `You can try one. New accounts get ${gift} free credits for ${days} days, enough for one short run on the cheaper model.`
+        : zh
+          ? `新注册账号送 ${gift} 积分，但两者最低配置都需要更多积分。`
+          : `New accounts get ${gift} free credits, but both models start above that amount.`;
+  const strengths = (x: AudioSide, y: AudioSide): string[] => {
+    const out: string[] = [];
+    if (x.credits < y.credits) out.push(zh ? `更在意每段成本：最低 ${x.credits} 积分，${y.model.name} 是 ${y.credits} 积分。` : `Cost per short run matters most: from ${x.credits} credits, against ${y.credits} for ${y.model.name}.`);
+    if (x.voices > y.voices) out.push(zh ? `需要更多预设音色：${x.voices} 种，${y.model.name} 有 ${y.voices} 种。` : `You want more preset voices: ${x.voices}, against ${y.voices} for ${y.model.name}.`);
+    if (x.maxPromptLength > y.maxPromptLength) out.push(zh ? `要一次处理更长脚本：最多 ${x.maxPromptLength.toLocaleString("en-US")} 字符，${y.model.name} 最多 ${y.maxPromptLength.toLocaleString("en-US")}。` : `You need longer scripts in one run: up to ${x.maxPromptLength.toLocaleString("en-US")} characters, against ${y.maxPromptLength.toLocaleString("en-US")} for ${y.model.name}.`);
+    out.push(zh ? "更在意它的情绪、停顿和语气：用同一段脚本各生成一次，比参数更能说明问题。" : "You prefer its emotion, pacing and delivery: one identical script on each says more than any table.");
+    return out;
+  };
+  const answer = zh
+    ? `在 aivd.ai，${A} 每段最低 ${a.credits} 积分（约合 ${a.cost}），${B} 每段最低 ${b.credits} 积分（约合 ${b.cost}）。${voices}${length}两者共用一个积分余额，可以用同一段脚本各生成一段再比较。`
+    : `On aivd.ai, ${A} starts at ${a.credits} credits a run (about ${a.cost}) and ${B} at ${b.credits} credits (about ${b.cost}). ${voices} ${length} Both draw on one credit balance, so you can run the same script on each and compare.`;
+  const faqs = zh
+    ? [
+        { q: `${A} 和 ${B} 哪个便宜？`, a: cheaper ? `${cheaper.model.name} 更便宜：最低 ${cheaper.credits} 积分（约合 ${cheaper.cost}），${dearer.model.name} 最低 ${dearer.credits} 积分（约合 ${dearer.cost}）。实际积分随脚本长度变化，生成按钮上会显示。` : `两者最低都是 ${a.credits} 积分（约合 ${a.cost}）。实际积分随脚本长度变化，生成按钮上会显示。` },
+        { q: `${A} 和 ${B} 各有多少音色？`, a: voices },
+        { q: `一次能输入多长的 ${A} 或 ${B} 脚本？`, a: length },
+        { q: `可以用免费积分试 ${A} 和 ${B} 吗？`, a: freeAnswer },
+        { q: `能在同一个账号里用 ${A} 和 ${B} 吗？`, a: "可以。两个模型在 aivd.ai 语音生成器里共用同一份积分余额，生成前按钮显示准确积分，失败自动退回。" },
+      ]
+    : [
+        { q: `Is ${A} or ${B} cheaper?`, a: cheaper ? `${cheaper.model.name} is cheaper: from ${cheaper.credits} credits (about ${cheaper.cost}), against ${dearer.credits} credits (about ${dearer.cost}) for ${dearer.model.name}. The exact cost changes with script length and shows on the generate button.` : `Both start at ${a.credits} credits (about ${a.cost}). The exact cost changes with script length and shows on the generate button.` },
+        { q: `How many voices do ${A} and ${B} offer?`, a: voices },
+        { q: `How long can one ${A} or ${B} script be?`, a: length },
+        { q: `Can I try ${A} and ${B} with free credits?`, a: freeAnswer },
+        { q: `Can I use ${A} and ${B} from one account?`, a: "Yes. Both run in the aivd.ai voice generator on one shared credit balance, the button shows the exact cost first, and failed runs refund automatically." },
+      ];
+  const enTitle = `${A} vs ${B}: Price, Voices and Length`;
+  const zhTitle = `${A} 和 ${B} 对比：价格、音色和字数`;
+  return {
+    slug,
+    kind: "audio",
+    a: a.model,
+    b: b.model,
+    title: zh ? (displayWidth(`${zhTitle} | aivd.ai`) <= LIMITS.title[1] ? zhTitle : `${A} vs ${B}`) : displayWidth(`${enTitle} | aivd.ai`) <= LIMITS.title[1] ? enTitle : `${A} vs ${B}`,
+    description: zh ? `${A} 还是 ${B}？对比语音价格、音色、单次字数和积分：最低 ${a.credits} 与 ${b.credits} 积分。` : `${A} or ${B}? Compare voice cost, preset voices, script length and credits: from ${a.credits} and ${b.credits} credits per run.`,
+    h1: zh ? `${A} 和 ${B} 对比` : `${A} vs ${B}`,
+    answer,
+    columns: [zh ? "对比项" : "Compare", A, B],
+    rows,
+    pickTitle: (name) => (zh ? `什么时候选 ${name}` : `When to pick ${name}`),
+    pickA: strengths(a, b),
+    pickB: strengths(b, a),
+    faqs,
+  };
+}
+
 export function comparePage(slug: string, zh: boolean): ComparePage | null {
   if (IMAGE_PAIRS.some((item) => item.slug === slug)) return imageComparePage(slug, zh);
+  if (AUDIO_PAIRS.some((item) => item.slug === slug)) return audioComparePage(slug, zh);
   const pair = PAIRS.find((item) => item.slug === slug);
   const modelA = pair && getLandingModel(pair.a);
   const modelB = pair && getLandingModel(pair.b);

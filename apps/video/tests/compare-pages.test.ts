@@ -31,18 +31,12 @@ describe("comparison pages", () => {
       "gemini-omni-flash-1-2-vs-veo-3-1",
       "wan-3-0-vs-wan-2-6",
       "gemini-omni-flash-1-2-vs-wan-3-0",
-      "kling-4-0-vs-kling-4-0-flash",
-      "seedance-2-5-vs-seedance-2-5-flash",
-      "grok-imagine-vs-grok-imagine-1-5",
-      "grok-imagine-vs-kling-4-0",
-      "gemini-omni-flash-1-2-vs-seedance-2-5",
-      "gemini-omni-flash-1-2-vs-kling-4-0",
-      "happyhorse-1-1-vs-seedance-2-5",
-      "happyhorse-1-1-vs-kling-4-0",
-      "happyhorse-1-1-vs-wan-3-0",
       "gpt-image-2-6-sunburst-vs-nano-banana-2-1",
       "nano-banana-2-1-vs-nano-banana-pro",
-      "seedream-5-5-vs-gpt-image-2-6-sunburst",
+      "nano-banana-pro-vs-gpt-image-2",
+      "midjourney-v8-1-vs-seedream-5-5",
+      "eleven-v3-vs-gemini-3-8-flash-tts",
+      "eleven-multilingual-v2-vs-gemini-3-8-flash-tts",
     ]);
     for (const slug of slugs) {
       const page = comparePage(slug, false);
@@ -82,7 +76,9 @@ describe("comparison pages", () => {
     expect(labels).toEqual(
       page.kind === "image"
         ? ["Resolution", "Aspect ratio", "References", "Credits an image, from", "Cost in US$"]
-        : ["Length", "Resolution", "Aspect ratio", "Sound", "Input", "Credits a clip, from", "Cost in US$"],
+        : page.kind === "audio"
+          ? ["Voices", "Text per run", "Credits per 200 characters, from", "Cost in US$"]
+          : ["Length", "Resolution", "Aspect ratio", "Sound", "Input", "Credits a clip, from", "Cost in US$"],
     );
     expect(page.faqs.length).toBeGreaterThanOrEqual(4);
     expect(page.faqs.length).toBeLessThanOrEqual(5);
@@ -102,6 +98,17 @@ describe("comparison pages", () => {
     expect(page.answer).toContain("an image");
     expect(page.answer).not.toMatch(/clip|sound/i);
     expect(JSON.stringify(page.faqs)).not.toMatch(/clip|sound|video/i);
+  });
+
+  it("builds distinct voice advice from voice model data", () => {
+    const first = comparePage("eleven-v3-vs-gemini-3-8-flash-tts", false);
+    const second = comparePage("eleven-multilingual-v2-vs-gemini-3-8-flash-tts", false);
+    expect(first?.kind).toBe("audio");
+    expect(second?.kind).toBe("audio");
+    expect(first?.answer).toContain("Eleven v3");
+    expect(first?.answer).toContain("Gemini 3.8 Flash TTS");
+    expect(JSON.stringify(first)).not.toEqual(JSON.stringify(second));
+    expect(JSON.stringify(first)).not.toMatch(/video|clip|resolution/i);
   });
 
   it("says a model is silent only when its config has no sound", () => {
@@ -132,11 +139,10 @@ describe("comparison pages", () => {
     ]);
     expect(comparisonsFor("kling-4-0").map((item) => item.other.slug)).toEqual(["veo-3-1", "seedance-2-5", "wan-3-0", "minimax-h3"]);
     expect(comparisonsFor("wan-2-6").map((item) => item.other.slug)).toEqual(["wan-3-0"]);
-<<<<<<< HEAD
-    expect(comparisonsFor("happyhorse-1-1")).toEqual([]);
-=======
     expect(comparisonsFor("happyhorse-1-1")).toEqual([]);
     expect(comparisonsFor("nano-banana-2-1").map((item) => item.other.slug)).toEqual(["gpt-image-2-6-sunburst", "nano-banana-pro"]);
+    expect(comparisonsFor("eleven-v3").map((item) => item.other.slug)).toEqual(["gemini-3-8-flash-tts"])
+    expect(comparisonsFor("eleven-multilingual-v2").map((item) => item.other.slug)).toEqual(["gemini-3-8-flash-tts"]);
     expect(read("src/components/model-landing/model-landing.tsx")).toContain("comparisonsFor(model.slug)");
     expect(getLandingModel("kling-4-0")?.live).toBe(true);
   });
