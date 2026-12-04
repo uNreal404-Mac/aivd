@@ -92,6 +92,26 @@ export function breadcrumbList(items: { name: string; path: string }[], locale: 
   };
 }
 
+/** A sample clip shown on a model landing page. */
+export function videoObject(input: {
+  name: string;
+  description: string;
+  contentUrl: string;
+  thumbnailUrl?: string;
+  uploadDate?: string;
+  pageUrl?: string;
+}): Json {
+  return {
+    "@type": "VideoObject",
+    name: input.name,
+    description: input.description,
+    contentUrl: input.contentUrl,
+    ...(input.thumbnailUrl ? { thumbnailUrl: input.thumbnailUrl } : {}),
+    uploadDate: input.uploadDate ?? CONTENT_UPDATED.models,
+    ...(input.pageUrl ? { mainEntityOfPage: input.pageUrl } : {}),
+  };
+}
+
 function planLabel(name: string): string {
   return name.replace(/\s*\((?:yearly|annual|year)\)\s*$/i, "").replace(/\s*plan$/i, "").trim();
 }

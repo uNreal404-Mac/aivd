@@ -79,6 +79,7 @@ export function GET() {
     "",
     "## Guides",
     "",
+    `- [All AI model guides](${url("/guides")}): one directory for every no-subscription model guide`,
     ...guideSlugs().flatMap((slug) => {
       const guide = modelGuide(slug, false);
       return guide ? [`- [${guide.question}](${url(`/guides/${slug}`)}): ${guide.answer}`] : [];

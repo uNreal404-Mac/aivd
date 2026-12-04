@@ -107,6 +107,7 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { path: "/audio", changeFrequency: "weekly", priority: 0.7 },
   { path: "/models", changeFrequency: "weekly", priority: 0.8 },
   { path: "/compare", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/guides", changeFrequency: "weekly", priority: 0.8 },
   { path: "/alternatives", changeFrequency: "weekly", priority: 0.8 },
   { path: "/templates", changeFrequency: "weekly", priority: 0.7 },
   { path: "/creative-space", changeFrequency: "weekly", priority: 0.7 },
