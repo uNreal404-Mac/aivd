@@ -8,6 +8,7 @@
 | 网址 | 返回演示站 `https://dreamutopia-video.pages.dev` |
 | 健康 | GET 固定地址 `/api/health`，返回 HTTP 状态和选定布尔字段 |
 | 需求： / 需求: | 仅白名单群可建单：群 `chat_id` 必须在 `config.allowedChatIds` 或环境变量 `ALLOWED_CHAT_IDS` 中。未设置或为空时 **失败关闭**。通过后在本仓库创建带 `feishu-request` 标签的 GitHub issue（正文已脱敏，不含提出人 / `open_id` / `chat_id`），并在原消息线程回复链接。映射只写 KV。issue 关闭后通过 GitHub webhook 回帖 |
+| （自动）群公告 | 每 10 分钟检查两处，各发成一张卡片到公告群（`ANNOUNCE_CHAT_IDS`，没设就用 `ALLOWED_CHAT_IDS`），发过的记在 KV 里不会重发：① `uNreal404-Mac/aivd` 的 `feishu-announce` 分支里 `.github/feishu-announce/` 下、列在 `index.json`（`{ "files": [..] }`）里的 json 文件（`{ "title", "template"?, "sections": [..] }`，每个 section 是卡片的一段；要更新就加新文件，不要改旧文件）；② 带 `feishu-announce` 标签、还开着的 issue（只认 `config.announce.authors` 里的作者，发完自动关闭）。仓库是公开的，公告里不要写密钥、真名、邮箱和可被利用的漏洞细节 |
 | 其他 @ / 私聊文本 | **默认关闭**。仅当同时配置 `LLM_BASE_URL`、`LLM_MODEL`、`LLM_API_KEY` 且会话在白名单内时，才把未识别文本发给 OpenAI 兼容 chat；否则仍返回帮助说明 |
 
 所有飞书出站回复（进度 / 网址 / 健康 / 需求 / 关单 / 帮助）以及仓库根目录的部署/验收卡片，统一署名为 `Grok Bot · AI视频项目专属机器人 老三`（`botConfig.signature`，复制角色机器人时可覆盖）。用户可见出站文案不得出现「三儿」。需求回复还会提醒「将公开到 GitHub，请勿写客户名、联系方式和报价」。

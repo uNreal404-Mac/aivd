@@ -197,6 +197,30 @@ export async function sendTextToChat({ token, chatId, text, fetchImpl = fetch, u
   if (payload?.code !== 0) throw new Error("Feishu chat message was rejected");
 }
 
+export async function sendCardToChat({ token, chatId, card, fetchImpl = fetch, uuid }) {
+  if (typeof token !== "string" || !token || typeof chatId !== "string" || !chatId || !card || typeof card !== "object") {
+    throw new TypeError("A token, chat id, and card are required");
+  }
+  const response = await fetchImpl(`${FEISHU_API}/im/v1/messages?receive_id_type=chat_id`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      receive_id: chatId,
+      msg_type: "interactive",
+      content: JSON.stringify(card),
+      ...(uuid ? { uuid } : {}),
+    }),
+  });
+  // Status and Feishu code are numbers only, safe to log, and say why a card was refused.
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.code !== 0) {
+    throw new Error(`Feishu card rejected HTTP ${response.status} code ${Number.isFinite(payload?.code) ? payload.code : "n/a"}`);
+  }
+}
+
 // Only real user open ids can be mentioned; anything else falls back to a plain text reply.
 const MENTIONABLE_OPEN_ID_PATTERN = /^ou_[A-Za-z0-9_-]+$/;
 
