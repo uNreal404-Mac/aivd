@@ -1,0 +1,12 @@
+{
+  "title": "aivd.ai 正式站更新 · r31 · 12-05 03:05",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r31（Cloudflare 版本 3f7cac65），北京时间 12-05 03:05 上线。",
+    "**更新**\n定价页大升级，价格不变：默认显示年付订阅；积分包放到前面，每张卡写出折合每条视频多少钱；购买保障四格（生成失败自动退积分、首次购买可退、不绑定不自动续费、Stripe 安全支付）和支付方式说明；新增「积分包还是订阅」对比；手机底部常驻购买条；FAQ 新增「积分包和订阅怎么选」。",
+    "**新增**\nrobots.txt 增加 Claude-SearchBot、Claude-User、Perplexity-User（PR 126）。同时带上 main 上 uNreal404-Mac 最新的画布历史下载改动。",
+    "**修复**\nr29（02:35）、r30（02:54）从 main 直接部署，又缺了年付积分按月发放，r31 已补回。正式站请只从部署分支 codex/featured-prod-20261204 发版。",
+    "**说明**\n无数据库变更，无新增密钥。回退点是 r30（Cloudflare 版本 510a1f1c），但 r30 缺年付按月发积分，非必要不要回退。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · PR #125、#126 · 部署分支 codex/featured-prod-20261204 · 提交 da2893fd · 部署 CharlesHarry7"
+}
