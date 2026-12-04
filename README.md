@@ -19,7 +19,7 @@ Generate AI videos, images, and audio across **60+ live models** — including *
 - Full benchmark & CSV dataset: [`docs/ai-video-pricing-benchmark.md`](./docs/ai-video-pricing-benchmark.md) · [`docs/video-model-costs.csv`](./docs/video-model-costs.csv)
 - Model comparisons: [Veo 3.1 vs Kling 4.0](https://aivd.ai/compare/veo-3-1-vs-kling-4-0?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) · [Seedance 2.5 vs Wan 3.0](https://aivd.ai/compare/seedance-2-5-vs-wan-3-0?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) · [Higgsfield vs Runway](https://aivd.ai/compare/higgsfield-vs-runway?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo)
 - No-subscription guides: [All Model Guides](https://aivd.ai/models?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) · [Pricing](https://aivd.ai/pricing?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo)
-- Active engineering handoff: [`HANDOFF.md`](./HANDOFF.md) (main Next.js 16 + Cloudflare Workers app lives in [`apps/video/`](./apps/video/))
+- Main Next.js 16 + Cloudflare Workers app: [`apps/video/`](./apps/video/)
 
 ---
 
