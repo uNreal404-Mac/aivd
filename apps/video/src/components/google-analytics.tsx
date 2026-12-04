@@ -1,5 +1,6 @@
 import Script from "next/script";
 
+import { Ga4Bridge } from "@/components/ga4-bridge";
 import { isPreviewSite } from "@/config/site";
 
 const GA_ID_PATTERN = /^G-[A-Z0-9]+$/i;
@@ -26,6 +27,7 @@ function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
 gtag('config', '${measurementId}', { anonymize_ip: true });`}
       </Script>
+      <Ga4Bridge />
     </>
   );
 }
