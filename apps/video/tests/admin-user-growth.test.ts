@@ -42,3 +42,38 @@ describe("admin user growth", () => {
     expect(result.returned).toBe(1);
   });
 });
+
+import { channelFunnel, dropOffFunnel, summarizeVisitor } from "@/lib/admin/growth";
+import { channelOf } from "@/lib/admin/channels";
+
+describe("admin channel and drop-off funnels", () => {
+  const base = { medium: "", campaign: "", landing: "/", country: "US", device: "桌面", firstSeen: 1, lastSeen: 2, stayed: false, openedGenerator: false, sawPricing: false, registered: false, generated: false, paid: false };
+  const visitors = [
+    summarizeVisitor({ ...base, id: "a", source: "www.google.com", paths: ["/"] }),
+    summarizeVisitor({ ...base, id: "b", source: "chatgpt.com", paths: ["/", "/pricing"], sawPricing: true }),
+    summarizeVisitor({ ...base, id: "c", source: "futuretools", medium: "directory", paths: ["/", "/ai/video"], openedGenerator: true, registered: true, generated: true, paid: true }),
+    summarizeVisitor({ ...base, id: "d", source: "来源未知", paths: ["/"], stayed: true }),
+  ];
+
+  it("classifies sources the same way as the Feishu reports", () => {
+    expect(channelOf("gemini.google.com")).toBe("AI 引擎");
+    expect(channelOf("mail.google.com")).toBe("外链");
+    expect(channelOf("accounts.google.com")).toBe("直接访问");
+    expect(channelOf("wechat", "group")).toBe("社媒");
+    expect(channelOf("google", "cpc")).toBe("广告");
+    expect(visitors.map(v => v.channelLabel)).toEqual(["搜索（SEO）", "AI 搜索（GEO）", "外链和导航站", "直接访问"]);
+    expect(visitors.map(v => v.stageLabel)).toEqual(["只看了一页就走", "看了生成器或定价", "已付费", "停留或多看了几页"]);
+  });
+
+  it("lists every channel and a total", () => {
+    const rows = channelFunnel(visitors);
+    expect(rows).toHaveLength(7);
+    expect(rows.find(r => r.label === "外链和导航站")).toMatchObject({ visitors: 1, registered: 1, generated: 1, paid: 1, topSources: "futuretools 1" });
+    expect(rows.find(r => r.label === "社媒")).toMatchObject({ visitors: 0 });
+    expect(rows.at(-1)).toMatchObject({ label: "合计", visitors: 4, engaged: 3, interested: 2, registered: 1 });
+  });
+
+  it("shows how many were lost at each step", () => {
+    expect(dropOffFunnel(visitors).map(s => [s.count, s.lost])).toEqual([[4, 0], [3, 1], [2, 1], [1, 1], [1, 0], [1, 0]]);
+  });
+});

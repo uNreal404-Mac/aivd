@@ -1,4 +1,5 @@
 import { analyticsDb } from "@/lib/analytics-events";
+import { CHANNELS, CHANNEL_LABELS, channelOf } from "@/lib/admin/channels";
 import { normalizeCountry } from "@/lib/visitor-country";
 import { getInternalAudience } from "@/lib/admin/internal-audience";
 import { isProbePath } from "@/lib/crawler-telemetry";
@@ -9,7 +10,7 @@ type UserRow = { id: string; createdAt: number };
 type PaymentRow = { userId: string; orderNo: string; createdAt: number };
 type VideoRow = { userId: string; createdAt: number };
 type UserLink = { userId: string; anonymousId: string };
-type Properties = { path?: string; source?: string; utm_source?: string; country?: string; device?: string };
+type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string };
 
 // Beijing days, the same as /admin/analytics and the Feishu reports, so the pages agree with each other.
 export const GROWTH_TIME_ZONE = "Asia/Shanghai";
@@ -90,6 +91,55 @@ export function summarizeUserGrowth({ users, generations, payers, visitorsByDay,
   };
 }
 
+type VisitorInput = {
+  id: string; source: string; medium: string; campaign: string; landing: string; country: string; device: string;
+  firstSeen: number; lastSeen: number; paths: string[]; stayed: boolean; openedGenerator: boolean; sawPricing: boolean;
+  registered: boolean; generated: boolean; paid: boolean;
+};
+
+/** The steps of the funnel, in order. A visitor's stage is the furthest one reached. */
+export const VISITOR_STAGES = ["只看了一页就走", "停留或多看了几页", "看了生成器或定价", "已注册", "已生成", "已付费"] as const;
+
+export function summarizeVisitor(visitor: VisitorInput) {
+  const distinct = [...new Set(visitor.paths)];
+  const stage = visitor.paid ? 5 : visitor.generated ? 4 : visitor.registered ? 3
+    : visitor.openedGenerator || visitor.sawPricing ? 2 : visitor.stayed || visitor.paths.length > 1 ? 1 : 0;
+  const channel = channelOf(visitor.source, visitor.medium);
+  return { ...visitor, channel, channelLabel: CHANNEL_LABELS[channel], pageViews: visitor.paths.length, distinctPaths: distinct, stage, stageLabel: VISITOR_STAGES[stage] };
+}
+type VisitorRecord = ReturnType<typeof summarizeVisitor>;
+
+/** One row per channel (the empty ones too) and a 合计 row: visitors and how many reached each step. */
+export function channelFunnel(visitors: VisitorRecord[]) {
+  const row = (label: string, list: VisitorRecord[]) => {
+    const sources = new Map<string, number>();
+    for (const visitor of list) sources.set(visitor.source, (sources.get(visitor.source) || 0) + 1);
+    return {
+      label, visitors: list.length,
+      engaged: list.filter(v => v.stage >= 1).length, interested: list.filter(v => v.openedGenerator || v.sawPricing || v.stage >= 3).length,
+      registered: list.filter(v => v.registered).length, generated: list.filter(v => v.generated).length, paid: list.filter(v => v.paid).length,
+      topSources: [...sources].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, total]) => `${name} ${total}`).join("、"),
+    };
+  };
+  return [...CHANNELS.map(channel => row(CHANNEL_LABELS[channel], visitors.filter(v => v.channel === channel))), row("合计", visitors)];
+}
+
+/** 访客 → 停留 → 看了生成器或定价 → 注册 → 生成 → 付费, each step with how many were lost since the one before. */
+export function dropOffFunnel(visitors: VisitorRecord[]) {
+  const steps = [
+    ["来到网站", visitors.length],
+    ["停留或多看了几页", visitors.filter(v => v.stage >= 1).length],
+    ["看了生成器或定价", visitors.filter(v => v.openedGenerator || v.sawPricing || v.stage >= 3).length],
+    ["注册", visitors.filter(v => v.registered).length],
+    ["生成过", visitors.filter(v => v.generated).length],
+    ["付费", visitors.filter(v => v.paid).length],
+  ] as const;
+  return steps.map(([label, count], index) => {
+    const previous = index ? steps[index - 1][1] : count;
+    return { label, count, lost: Math.max(0, previous - count), previous, total: visitors.length };
+  });
+}
+
 export async function getGrowthData(days: number) {
   // Whole Beijing days ending today, so the first row of the table is never a partial day.
   const now = Math.floor(Date.now() / 1000);
@@ -139,7 +189,7 @@ export async function getGrowthData(days: number) {
   const userVisitor = new Map<string, string>();
   for (const row of links) if (!userVisitor.has(row.userId)) userVisitor.set(row.userId, row.anonymousId);
 
-  type Visit = { id: string; source: string; landing: string; country: string; device: string; firstAt: number; originalAt: number; pages: Array<{ path: string; at: number }>; events: Set<string> };
+  type Visit = { id: string; source: string; medium: string; campaign: string; landing: string; country: string; device: string; firstAt: number; originalAt: number; pages: Array<{ path: string; at: number }>; events: Set<string> };
   const visits = new Map<string, Visit>();
   const publicEvents = events.filter(row => {
     const key = visitorKey(row);
@@ -154,6 +204,7 @@ export async function getGrowthData(days: number) {
     let visit = visits.get(key);
     if (!visit) {
       visit = { id: key, source: touch?.utm_source || touch?.source || p.utm_source || p.source || "来源未知",
+        medium: touch?.utm_medium || "", campaign: touch?.utm_campaign || "",
         landing: touch?.path || (row.name === "page_view" ? p.path : undefined) || "路径未知",
         country: normalizeCountry(touch?.country) || (row.anonymousId && observedCountry.get(row.anonymousId)) || normalizeCountry(p.country) || "未知", device: touch?.device || p.device || "未知",
         firstAt: row.occurredAt, originalAt: touch?.occurredAt || row.occurredAt, pages: [], events: new Set() };
@@ -264,9 +315,28 @@ export async function getGrowthData(days: number) {
     visitorsByDay: new Map([...daily.values()].map(row => [row.day, row.visitors.size])),
     now, days,
   });
+  // Per visitor: channel and how far they got, for the channel funnel, the drop-off funnel and the visitor list.
+  const publicUserIds = new Set(everyUser.filter(row => !internalUsers.has(row.id)).map(row => row.id));
+  const generatedIds = new Set(firstGenerations.map(row => row.userId));
+  const payerIdsEver = new Set(everyPayer.map(row => row.userId));
+  const browserUser = new Map<string, string>();
+  for (const row of links) if (!browserUser.has(row.anonymousId)) browserUser.set(row.anonymousId, row.userId);
+  const visitorRecords = activity.map(visit => {
+    const linked = visit.id.startsWith("user:") ? visit.id.slice(5) : browserUser.get(visit.id);
+    const userId = linked && publicUserIds.has(linked) ? linked : null;
+    return summarizeVisitor({
+      id: visit.id, source: visit.source, medium: visit.medium, campaign: visit.campaign, landing: visit.landing,
+      country: visit.country, device: visit.device, firstSeen: visit.originalAt, lastSeen: visit.pages.at(-1)!.at,
+      paths: visit.pages.map(page => page.path), stayed: visit.events.has("stayed_15s"),
+      openedGenerator: visit.events.has("generator_opened") || visit.pages.some(page => isStudio(page.path)),
+      sawPricing: visit.events.has("pricing_viewed") || visit.pages.some(page => isPricing(page.path)),
+      registered: Boolean(userId), generated: Boolean(userId && generatedIds.has(userId)), paid: Boolean(userId && payerIdsEver.has(userId)),
+    });
+  });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
   return {
-    days, since, userGrowth, daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
+    days, since, userGrowth, channelFunnel: channelFunnel(visitorRecords), dropOff: dropOffFunnel(visitorRecords),
+    recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
       payments: orderKeys.size, paidVideos: paidVideos.length },
