@@ -439,6 +439,190 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       ],
     },
   },
+  "magi-2": {
+    title: {
+      en: "MAGI-2 AI Video Generator: 30s 1080p with Sound",
+      zh: "MAGI-2 AI 视频生成器：30 秒 1080p 有声视频",
+    },
+    description: {
+      en: "Make 4–30 second 1080p AI videos with sound using Sand AI's MAGI-2 on aivd.ai. Up to 10 reference images, credits shown before you run, failed runs refunded.",
+      zh: "在线使用 Sand AI 的 MAGI-2 生成 4–30 秒、1080p、可带声音的 AI 视频，最多 10 张参考图。生成前显示积分，失败自动退回。",
+    },
+    intro: {
+      en: "Sand AI's flagship video model: one clip of 4 to 30 seconds at 1080p, with sound on or off, from text, a first frame or up to 10 reference images.",
+      zh: "Sand AI 的旗舰视频模型：单条 4–30 秒、1080p，声音可开可关，支持纯文字、首帧图或最多 10 张参考图生成。",
+    },
+    useCases: {
+      en: [
+        "Longer single takes, up to 30 seconds, without stitching short clips together",
+        "Product and brand stories that keep the same subject across up to 10 reference images",
+        "Scenes where picture and sound should come out of the same run",
+      ],
+      zh: [
+        "一条最长 30 秒的长镜头，不用把多条短片拼起来",
+        "用最多 10 张参考图锁定同一个产品或人物的品牌故事短片",
+        "希望画面和声音一次生成的场景",
+      ],
+    },
+    promptTips: {
+      en: [
+        "For a 20–30 second clip, write the action in order (first, then, finally) so the model knows how the take unfolds.",
+        "With several reference images, say in the prompt which image is the subject and which sets the place or style.",
+        "Check framing on a 4–5 second run first; a 30 second clip costs about six times as much.",
+      ],
+      zh: [
+        "生成 20–30 秒的长片时，按先后顺序写动作（先……然后……最后……），让模型知道整条镜头怎么推进。",
+        "上传多张参考图时，在提示词里写明哪张是主体、哪张定场景或风格。",
+        "先用 4–5 秒试构图，满意再出 30 秒成片；30 秒的积分约是 5 秒的六倍。",
+      ],
+    },
+    faqs: {
+      en: [
+        {
+          q: "Who makes MAGI-2?",
+          a: "MAGI-2 is made by Sand AI. On aivd.ai it runs at 1080p with clips from 4 to 30 seconds.",
+        },
+        {
+          q: "How long can a MAGI-2 video be?",
+          a: "Any length from 4 to 30 seconds per clip. Credits are charged per second, and the exact total shows on the generate button before you start.",
+        },
+        {
+          q: "Does MAGI-2 make sound?",
+          a: "Yes. Sound is on by default and can be switched off; on aivd.ai the price is the same either way.",
+        },
+        {
+          q: "Can I use reference images with MAGI-2?",
+          a: "Yes. Use one image as the first frame, or up to 10 images as references for the subject and style.",
+        },
+        {
+          q: `Can I try MAGI-2 with the free sign-up credits?`,
+          a: `New accounts get free credits (${GIFT} with email, valid ${GIFT_DAYS} days, no card needed). The price table above lists what each MAGI-2 option costs, and the generate button shows before you start whether your balance covers it.`,
+        },
+        {
+          q: "What happens if a MAGI-2 run fails?",
+          a: "The credits held for a failed run are refunded to your balance automatically.",
+        },
+      ],
+      zh: [
+        {
+          q: "MAGI-2 是哪家出的？",
+          a: "MAGI-2 由 Sand AI 推出。在 aivd.ai 上输出 1080p，单条 4–30 秒。",
+        },
+        {
+          q: "MAGI-2 一条视频最长多久？",
+          a: "单条可选 4 到 30 秒，按秒计积分，提交前生成按钮会显示准确总价。",
+        },
+        {
+          q: "MAGI-2 能生成声音吗？",
+          a: "能。默认带声音，也可以关闭；在 aivd.ai 上开不开声音价格一样。",
+        },
+        {
+          q: "MAGI-2 支持参考图吗？",
+          a: "支持。可以用一张图做首帧，也可以上传最多 10 张参考图锁定主体和风格。",
+        },
+        {
+          q: "新用户免费积分能试 MAGI-2 吗？",
+          a: `新账号有免费积分（邮箱注册 ${GIFT} 积分，${GIFT_DAYS} 天有效、无需绑卡）。上方价格表列出了 MAGI-2 各档位的积分，生成按钮会在提交前显示余额够不够。`,
+        },
+        {
+          q: "MAGI-2 生成失败会扣积分吗？",
+          a: "不会，失败任务占用的积分会自动退回余额。",
+        },
+      ],
+    },
+  },
+  "pixverse-v6": {
+    title: {
+      en: "PixVerse V6 AI Video Generator Online",
+      zh: "PixVerse V6 AI 视频生成器：1–15 秒可带声音",
+    },
+    description: {
+      en: "Generate 1–15 second AI videos from 360p to 1080p with PixVerse V6 on aivd.ai, with optional sound, up to 7 reference images and credits shown upfront.",
+      zh: "在线使用 PixVerse V6 生成 1–15 秒、360p 到 1080p 的 AI 视频，可带声音，最多 7 张参考图。生成前显示积分，失败自动退回。",
+    },
+    intro: {
+      en: "PixVerse's V6 video model: clips from 1 to 15 seconds at 360p up to 1080p, with optional sound, from text, a start image or up to 7 reference images.",
+      zh: "PixVerse 的 V6 视频模型：单条 1–15 秒，360p 到 1080p，声音可选，支持文字、起始图或最多 7 张参考图生成。",
+    },
+    useCases: {
+      en: [
+        "Cheap drafts at 360p or 540p to test an idea before a 1080p render",
+        "Short social clips with sound, from a single second up to 15 seconds",
+        "Keeping a character or product consistent with up to 7 reference images",
+      ],
+      zh: [
+        "先用 360p 或 540p 低价试稿，确认创意后再出 1080p",
+        "1 秒到 15 秒、可带声音的社媒短视频",
+        "用最多 7 张参考图让人物或产品在镜头里保持一致",
+      ],
+    },
+    promptTips: {
+      en: [
+        "Name one camera move per clip (push in, orbit, crane up) and say how fast it goes.",
+        "Draft at 360p or 540p, then re-run the prompt you like at 720p or 1080p.",
+        "Turn sound off when you will add your own music or voiceover; the run costs less.",
+      ],
+      zh: [
+        "每条只写一种运镜（推近、环绕、升镜），并说明快慢。",
+        "先用 360p 或 540p 试稿，满意的提示词再用 720p 或 1080p 重跑。",
+        "打算自己配音乐或旁白时关掉声音，这一条更省积分。",
+      ],
+    },
+    faqs: {
+      en: [
+        {
+          q: "Who makes PixVerse V6?",
+          a: "PixVerse. V6 is its flagship video model, announced in March 2026.",
+        },
+        {
+          q: "What resolutions and lengths does PixVerse V6 support on aivd.ai?",
+          a: "360p, 540p, 720p and 1080p, with clips from 1 to 15 seconds. The price table above lists the credits for each option.",
+        },
+        {
+          q: "Does PixVerse V6 make sound?",
+          a: "Yes, sound is on by default. Switching it off lowers the credit cost of the run.",
+        },
+        {
+          q: "Can I use reference images with PixVerse V6?",
+          a: "Yes. Use one image as the start frame, or up to 7 images as references for characters and objects.",
+        },
+        {
+          q: "Can I try PixVerse V6 with the free sign-up credits?",
+          a: `New accounts get free credits (${GIFT} with email, valid ${GIFT_DAYS} days, no card needed). The generate button shows the cost of your settings before you start, so you can see whether they cover a short low-resolution clip.`,
+        },
+        {
+          q: "What happens if a PixVerse V6 run fails?",
+          a: "The credits held for a failed run are refunded to your balance automatically.",
+        },
+      ],
+      zh: [
+        {
+          q: "PixVerse V6 是哪家出的？",
+          a: "PixVerse。V6 是它在 2026 年 3 月发布的旗舰视频模型。",
+        },
+        {
+          q: "PixVerse V6 在 aivd.ai 支持哪些分辨率和时长？",
+          a: "360p、540p、720p 和 1080p，单条 1 到 15 秒。各档位积分见上方价格表。",
+        },
+        {
+          q: "PixVerse V6 能生成声音吗？",
+          a: "能，默认带声音；关掉声音这一条的积分更少。",
+        },
+        {
+          q: "PixVerse V6 支持参考图吗？",
+          a: "支持。可以用一张图做起始帧，也可以上传最多 7 张参考图锁定人物和物体。",
+        },
+        {
+          q: "新用户免费积分能试 PixVerse V6 吗？",
+          a: `新账号有免费积分（邮箱注册 ${GIFT} 积分，${GIFT_DAYS} 天有效、无需绑卡）。生成按钮会在提交前显示当前设置的积分，可以看够不够生成一条低分辨率短片。`,
+        },
+        {
+          q: "PixVerse V6 生成失败会扣积分吗？",
+          a: "不会，失败任务占用的积分会自动退回余额。",
+        },
+      ],
+    },
+  },
   "grok-imagine": {
     title: {
       en: "Grok Imagine AI Video Generator Online",
