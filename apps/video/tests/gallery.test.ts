@@ -53,6 +53,7 @@ function makeVideo(overrides: Partial<Video> = {}): Video {
     publicPrompt: null,
     promptProtected: false,
     assetsReusable: false,
+    featuredAt: null,
     ...overrides,
   };
 }

@@ -104,7 +104,7 @@ type VisitorInput = {
 export const VISITOR_ACTIONS: Array<[event: string, label: string]> = [
   ["generator_opened", "打开生成器"], ["model_selected", "选了模型"], ["preview_opened", "点了示例视频"], ["paywall_hit", "积分不足被拦"],
   ["pricing_viewed", "看了定价"], ["pricing_plan_clicked", "点了套餐"], ["auth_modal_opened", "弹出登录框"],
-  ["checkout_abandoned", "支付中途返回"], ["checkout_error", "支付报错"], ["result_downloaded", "下载了结果"], ["canvas_saved", "保存了画布"],
+  ["checkout_abandoned", "支付中途返回"], ["checkout_error", "支付报错"], ["result_downloaded", "下载了结果"], ["canvas_saved", "保存了画布"], ["creation_shared", "分享了作品"],
 ];
 const SESSION_GAP = 30 * 60;
 const SITE_LANGUAGES: Record<string, string> = { zh: "中文", en: "英文", ja: "日文", ko: "韩文", es: "西班牙文", fr: "法文", de: "德文", pt: "葡萄牙文", ru: "俄文" };
