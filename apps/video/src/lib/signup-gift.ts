@@ -6,9 +6,19 @@ import { NAV_VIDEO_MODELS } from "@/lib/nav-models";
 export type CheapestVideoClip = { modelId: string; name: string; duration?: number; resolution?: string; credits: number };
 
 /**
- * The cheapest clip a user can actually generate: every video model in the
- * menus, every length and resolution it offers, sound off where it can be
- * turned off. Priced the same way the server freezes credits.
+ * Shortest clip the gift copy may count. A one- or two-second clip is cheaper
+ * (PixVerse V6 goes down to 1 s) but is not what "one video" means to a
+ * visitor, so the gift is sized and described against clips of 3 s or more.
+ */
+export const MIN_GIFT_CLIP_SECONDS = 3;
+
+const longEnough = (duration: number | undefined) => duration === undefined || duration >= MIN_GIFT_CLIP_SECONDS;
+
+/**
+ * The cheapest clip of at least MIN_GIFT_CLIP_SECONDS a user can actually
+ * generate: every video model in the menus, every length and resolution it
+ * offers, sound off where it can be turned off. Priced the same way the server
+ * freezes credits.
  */
 export function cheapestVideoClip(): CheapestVideoClip | null {
   let best: CheapestVideoClip | null = null;
@@ -20,7 +30,7 @@ export function cheapestVideoClip(): CheapestVideoClip | null {
     const market = getMarketModel(nav.id);
     if (market && market.kind === "video" && !market.tool) {
       const { durations, resolutions, audioToggle, requiresImage } = market.options;
-      for (const duration of durations?.length ? durations : [undefined]) {
+      for (const duration of (durations?.length ? durations : [undefined]).filter(longEnough)) {
         for (const resolution of resolutions?.length ? resolutions : [undefined]) {
           consider({
             modelId: nav.id,
@@ -35,7 +45,7 @@ export function cheapestVideoClip(): CheapestVideoClip | null {
     }
     const studio = STUDIO_MODELS.find((item) => item.id === nav.id && item.available);
     if (!studio) continue;
-    for (const duration of studio.durations) {
+    for (const duration of studio.durations.filter(longEnough)) {
       for (const resolution of studio.resolutions) {
         consider({ modelId: studio.id, name: studio.name, duration, resolution, credits: estimateCredits({ modelId: studio.id, duration, resolution }) });
       }
