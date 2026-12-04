@@ -97,6 +97,8 @@ Apply `0009_model_launch_signups.sql` to the production D1 before (or with)
 the deploy that contains this feature, or the sign-up endpoint returns 500:
 `pnpm --dir apps/video db:migrate` for the preview DB, and
 `wrangler d1 migrations apply aivd-prod --remote` for production.
-The production branch already has its own `0009_credit_installments`; the two
-files have different names, so both apply. Resolve the `_journal.json` entry
-when merging.
+The production deploy branches (for example `codex/prod-deploy-*`, `macv-001`)
+carry their own `0009_credit_installments.sql`, which is not on `main`. D1
+tracks applied migrations by file name, so both files apply; when this lands on
+a production branch, keep both `_journal.json` entries (renumber this one to
+`idx` 10 there).
