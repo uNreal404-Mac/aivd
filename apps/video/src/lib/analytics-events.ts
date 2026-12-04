@@ -15,10 +15,11 @@ export const CLIENT_EVENTS = [
   "stayed_15s",
   "preview_opened",
   "admin_opened",
+  "auth_failed",
 ] as const;
 export type ClientEvent = typeof CLIENT_EVENTS[number];
-export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent";
-const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device"] as const;
+export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent" | "sign_up" | "generation_started" | "generation_succeeded" | "generation_failed" | "purchase_completed";
+const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "provider", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device"] as const;
 
 declare global { var __D1_TEST_ANALYTICS_DB__: CloudflareEnv["DB"] | undefined; }
 

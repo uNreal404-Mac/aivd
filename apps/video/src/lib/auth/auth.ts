@@ -19,6 +19,7 @@ import * as schema from "@/db/schema";
 import { env } from "./env.mjs";
 import { eq } from "drizzle-orm";
 import { requestCountry } from "@/lib/visitor-country";
+import { recordAnalyticsEvent } from "@/lib/analytics-events";
 
 const toLogString = (value: unknown) => {
   if (value === null || value === undefined) return String(value);
@@ -328,12 +329,19 @@ export const auth = betterAuth({
       create: {
         after: async (user, ctx) => {
           const country = requestCountry(ctx?.request);
-          if (!country) return;
-          try {
-            await db.update(users).set({ registrationCountry: country }).where(eq(users.id, user.id));
-          } catch (error) {
-            console.error("[Auth] Failed to record registration country:", error);
+          if (country) {
+            try {
+              await db.update(users).set({ registrationCountry: country }).where(eq(users.id, user.id));
+            } catch (error) {
+              console.error("[Auth] Failed to record registration country:", error);
+            }
           }
+          await recordAnalyticsEvent({
+            name: "sign_up",
+            userId: user.id,
+            eventKey: `sign_up:${user.id}`,
+            properties: { source: "auth" },
+          }).catch(() => undefined);
         },
       },
     },

@@ -5,6 +5,7 @@ import { getProductById, getProductExpiryDays } from "@/config/credits";
 import { db, stripeWebhookEvents } from "@/db";
 import { bonusOrderNo, hasPaidBefore, launchBonusCredits } from "@/payment/offers";
 import { CreditTransType, creditService } from "@/services/credit";
+import { recordAnalyticsEvent } from "@/lib/analytics-events";
 
 import type {
   FindOrderNoForPaymentIntent,
@@ -58,6 +59,14 @@ export const grantCreditsOnce: GrantCreditsOnce = async ({
     });
   }
 
+  if (result.created) {
+    await recordAnalyticsEvent({
+      name: "purchase_completed",
+      userId,
+      eventKey: `purchase:${orderNo}`,
+      properties: { product_id: productId, source: "stripe" },
+    }).catch(() => undefined);
+  }
   return result.created ? "granted" : "duplicate";
 };
 

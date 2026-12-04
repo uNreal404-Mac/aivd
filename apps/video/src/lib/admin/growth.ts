@@ -380,6 +380,14 @@ export async function getGrowthData(days: number) {
     checkoutErrors,
     paid: orderKeys.size,
   };
+  const conversionFunnel = {
+    authFailed: uniqueEventVisitors("auth_failed"),
+    signUps: uniqueEventVisitors("sign_up"),
+    generationStarted: uniqueEventVisitors("generation_started"),
+    generationSucceeded: uniqueEventVisitors("generation_succeeded"),
+    generationFailed: uniqueEventVisitors("generation_failed"),
+    purchasesCompleted: uniqueEventVisitors("purchase_completed"),
+  };
   const pricingClicksByProduct = [...clicksByProductMap.values()]
     .map(r => ({ productId: r.productId, clicks: r.clicks, visitors: r.visitors.size }))
     .sort((a, b) => b.clicks - a.clicks);
@@ -387,7 +395,7 @@ export async function getGrowthData(days: number) {
   const dropOff = dropOffFunnel(visitorRecords);
   return {
     days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
-    pricingFunnel, pricingClicksByProduct,
+    pricingFunnel, conversionFunnel, pricingClicksByProduct,
     channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,

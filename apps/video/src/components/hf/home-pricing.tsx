@@ -145,13 +145,13 @@ export function HomePricing({
         title: plansOn ? "选择适合你的 AI 视频套餐" : "AI 视频积分包，按需购买",
         homeTitle: plansOn ? "选择适合你的 AI 视频套餐" : "AI 视频积分包，按需购买",
         sub: "一套积分畅用全部视频、图像与音频模型 · 成片无水印可商用 · 生成失败自动退积分",
-        homeNote: "想查看每个模型具体扣多少积分，或不订阅直接购买积分包？",
+        homeNote: "想查看每个模型具体扣多少积分？可以订阅，也可以买一次性积分包。",
         offer: (percent: number, date: string) =>
           `开业优惠：首次购买积分包或年付，额外赠送 ${percent}% 积分（年付按单月积分计），${date} 截止`,
         monthly: "按月付费",
         yearly: "按年付费",
         saveBadge: (n: number) => `立省 ${n}%`,
-        packsJump: (price: string) => `免订阅积分包 ${price} 起`,
+        packsJump: (price: string) => `一次性积分包 ${price} 起`,
         names: { basic: "BASIC", pro: "PRO", ultimate: "ULTIMATE" } as Record<PaidTier, string>,
         ctaNames: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         blurbs: {
@@ -195,7 +195,7 @@ export function HomePricing({
           `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分（免费试生成 3–4 张高清图）`,
         ],
         freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试用`,
-        packsKicker: "PAY AS YOU GO · 无需订阅",
+        packsKicker: "PAY AS YOU GO · 一次性积分包",
         packsTitle: "按次购买积分包",
         packsNote: (years: number, others: number) =>
           `一次性付款，不自动续费 · 积分 ${years} 年有效 · 其余 ${others} 个模型同样可用，按各自积分价扣`,
@@ -243,7 +243,7 @@ export function HomePricing({
         title: plansOn ? "AI Video Pricing & Plans" : "AI Video Pricing: Credit Packs",
         homeTitle: plansOn ? "AI Video Pricing & Plans" : "AI Video Pricing: Credit Packs",
         sub: "One credit balance for every video, image & audio model · No watermark · Commercial rights · Auto-refund on failures",
-        homeNote: "Want exact per-model credit rates or one-time credit packs without a subscription?",
+        homeNote: "Want exact per-model credit rates? Subscribe for recurring credits or buy one-time credit packs.",
         offer: (percent: number, date: string) =>
           `Launch offer: ${percent}% extra credits on your first credit pack or yearly plan (based on 1 month of credits), until ${date}.`,
         monthly: "Monthly",
@@ -293,7 +293,7 @@ export function HomePricing({
           `${NEW_USER_GIFT.credits} free credits on signup (try 3–4 HD images free)`,
         ],
         freeTryCta: `Try free with ${NEW_USER_GIFT.credits} credits`,
-        packsKicker: "PAY AS YOU GO · NO SUBSCRIPTION",
+        packsKicker: "PAY AS YOU GO · ONE-TIME PACKS",
         packsTitle: "One-Time Credit Packs",
         packsNote: (years: number, others: number) =>
           `One-time payment, no renewal · Credits valid ${years} year${years === 1 ? "" : "s"} · Works with ${others} more models at their own credit price`,
@@ -352,7 +352,6 @@ export function HomePricing({
       const result = await startStripeCheckout(productId, { returnTo: params.get("returnTo") });
       if (!result.ok) {
         if (result.error === "unauthorized") {
-          trackClientEvent("auth_modal_opened", { path, product_id: productId, reason: "pricing_cta" });
           params.set("buy", productId);
           const nextSearch = params.toString();
           signIn.onOpenWithRedirect(`${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
