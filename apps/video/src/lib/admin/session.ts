@@ -60,6 +60,30 @@ export async function verifyAdminCredentials(username: string, password: string)
   return Boolean(account && Number(account.disabled) === 0 && verifyPassword(password, account.password_hash));
 }
 
+/**
+ * Site accounts that may enter the admin without a separate password: verified email
+ * addresses listed in ADMIN_GOOGLE_EMAILS (comma-separated). Empty or unset turns this
+ * off and leaves only username + password sign-in.
+ */
+export function adminSsoEmails(raw: string | undefined = process.env.ADMIN_GOOGLE_EMAILS): string[] {
+  return (raw ?? "").split(/[\s,;]+/).map(value => value.trim().toLowerCase()).filter(value => value.includes("@"));
+}
+
+/**
+ * The admin account behind an allowed site account, created on first use. Its password
+ * hash is not a valid hash, so it can never be used with username + password. Returns
+ * null when the address is not allowed or the account was disabled.
+ */
+export async function adminAccountForSiteUser(user: { email?: string | null; emailVerified?: boolean | null } | null): Promise<string | null> {
+  const email = user?.email?.trim().toLowerCase();
+  if (!email || user?.emailVerified !== true || !adminSsoEmails().includes(email)) return null;
+  const username = `site:${email}`;
+  const db = adminDb();
+  await db.prepare("INSERT OR IGNORE INTO admin_accounts (username, password_hash) VALUES (?, 'sso-only')").bind(username).run();
+  const account = await db.prepare("SELECT disabled FROM admin_accounts WHERE username = ?").bind(username).first<{ disabled: number }>();
+  return account && Number(account.disabled) === 0 ? username : null;
+}
+
 export async function adminLoginAllowed(clientAddress: string): Promise<boolean> {
   const key = await sha256(`admin-login:${clientAddress}`);
   const row = await adminDb().prepare("SELECT attempts, window_start FROM admin_login_attempts WHERE key_hash = ?")
