@@ -16,8 +16,6 @@
 .ncrh-preview > svg { width: 25px; height: 25px; }
 .ncrh-card-foot > span { display: inline-flex; align-items: center; gap: 5px; color: var(--du-accent-text); }
 .ncrh-card-foot > button { padding: 5px 9px; border-radius: var(--ds-r-sm); background: var(--ds-fill-2); }
-.ncrh-card-foot > .ncrh-download { margin-left: auto; }
-.ncrh-error { margin: 0 0 12px; color: var(--du-danger); font-size: var(--ds-fs-xs); }
 .ncrh-card-foot button:disabled { opacity: .45; cursor: not-allowed; }
 .ncrh-variants { display: flex; gap: 4px; overflow-x: auto; }
 .ncrh-variants button { min-width: 25px; height: 25px; border-radius: var(--ds-r-sm); background: var(--ds-fill-2); }
