@@ -53,7 +53,7 @@ export default async function PrivacyPage({
         <LegalPage
             doc={getLegalDoc("privacy", resolvedLocale, buildLegalContext())}
             locale={resolvedLocale}
-            lastUpdated={LEGAL_CONFIG.lastUpdated}
+            lastUpdated={LEGAL_CONFIG.privacyLastUpdated}
             email={legalSupportEmail()}
         />
     );

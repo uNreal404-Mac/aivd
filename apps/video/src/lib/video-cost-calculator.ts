@@ -209,7 +209,7 @@ export function calculatorFaqs(zh: boolean): Array<{ q: string; a: string }> {
       },
       {
         q: "这些价格数据多久更新一次？是否包含推广佣金？",
-        a: `本页所有数字直接由本站真实计费配置自动生成（最近核对日期 ${CONTENT_UPDATED.models}），与工作台实际扣费完全一致，零联盟推广链接。新账号注册即送 ${NEW_USER_GIFT.credits} 免费积分可先免费试生成 3–4 张高清图。`,
+        a: `本页所有数字直接由本站真实计费配置自动生成（最近核对日期 ${CONTENT_UPDATED.models}），与工作台实际扣费完全一致，零联盟推广链接。新账号注册即送 ${NEW_USER_GIFT.credits} 免费积分，够先免费试几张图。`,
       },
     ];
   }
@@ -229,7 +229,7 @@ export function calculatorFaqs(zh: boolean): Array<{ q: string; a: string }> {
     },
     {
       q: "Where do these rates come from and how often are they updated?",
-      a: `Every figure on this page is computed directly from the live aivd.ai billing config (last verified ${CONTENT_UPDATED.models}), matching what the studio actually charges—with zero affiliate links. New accounts also include ${NEW_USER_GIFT.credits} free credits to test 3–4 HD images before buying.`,
+      a: `Every figure on this page is computed directly from the live aivd.ai billing config (last verified ${CONTENT_UPDATED.models}), matching what the studio actually charges—with zero affiliate links. New accounts also include ${NEW_USER_GIFT.credits} free credits, enough to try a few images before buying.`,
     },
   ];
 }
