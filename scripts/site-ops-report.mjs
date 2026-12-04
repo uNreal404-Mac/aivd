@@ -32,6 +32,7 @@ import { listDeployments, listVersions, versionForCf } from "./cf-deploy-watch.m
 import { collectGrowthStats } from "./growth-stats.mjs";
 import { NO_AUDIENCE, PUBLIC_EVENT, audienceParams, loadInternalAudience, publicUser } from "./internal-audience.mjs";
 import { collectTrend, dailyInsights } from "./daily-insights.mjs";
+import { collectUserGrowth } from "./user-growth.mjs";
 import { beijingDate, buildDailyCard, buildErrorCard, failureReasons, groupKey, toIncident } from "./site-ops-cards.mjs";
 
 export const SITE_URL = "https://aivd-preview.pages.dev";
@@ -361,7 +362,13 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       console.log(`::warning title=后台日报::诊断与建议没生成：${redactSecrets(String(error?.message || error), env)}`);
       return undefined;
     });
-    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, prevGrowth, insights, siteUrl, siteLabel }));
+    // 用户增长 leads the card. A failure here never holds the report back.
+    const users = await collectUserGrowth(query, due.daily.from, due.daily.to, audience).catch((error) => {
+      console.log(`::warning title=后台日报::用户增长没取到：${redactSecrets(String(error?.message || error), env)}`);
+      return undefined;
+    });
+    const prevUsers = users ? await collectUserGrowth(query, due.daily.from - DAY, due.daily.from, audience).catch(() => undefined) : undefined;
+    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, prevGrowth, insights, users, prevUsers, siteUrl, siteLabel }));
     state.lastDailyDate = due.daily.date;
   }
 

@@ -15,6 +15,8 @@
  *   获客数据   one row per day: visitors, channels (search / AI / social / ads / referral / direct),
  *              landing pages, countries, languages, sign-ups and conversion, first generations
  *   获客明细   one row per day × channel / source / landing page / country / language / device
+ *   用户增长   one row per day: new and total users (team left out), last 7 days, visitor→sign-up,
+ *              how many new users generated / paid, everyone who ever generated / came back / paid
  *   用户       one row per user (#short id only): balance, generations, payments
  *   生成记录   one row per generation: user, model, status, credits, failure reason
  *
@@ -33,6 +35,7 @@ import { beijingDate, classifyError, FEATURE_LABELS, scrubError, shortUser } fro
 import { collectDailyStats, makeD1 } from "./site-ops-report.mjs";
 import { CHANNELS, collectGrowthStats, pctOf } from "./growth-stats.mjs";
 import { NO_AUDIENCE, loadInternalAudience } from "./internal-audience.mjs";
+import { collectUserGrowth } from "./user-growth.mjs";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -224,6 +227,54 @@ export async function syncGrowth({ query, table, now, dryRun, site = "预览站"
   console.log(`${spec.name}：新增 ${creates.length} 行，更新 ${updates.length} 行；${detailSpec.name}：${details.length} 行`);
 }
 
+export const USER_GROWTH_TABLE = {
+  name: "用户增长",
+  fields: [
+    ["日期", text], ["统计范围", text],
+    ["新增用户", number], ["累计用户", number], ["近7天新增", number], ["前7天新增", number],
+    ["访客", number], ["访客→注册%", number],
+    ["新用户已生成", number], ["新用户生成率%", number], ["新用户已付费", number],
+    ["累计生成过", number], ["累计生成率%", number], ["隔天回来再生成", number], ["累计付费用户", number], ["累计付费率%", number],
+    ["新用户来自", text], ["新用户国家", text], ["更新时间", datetime],
+  ],
+};
+
+export function userGrowthRow(date, users, g, { partialAt, now }) {
+  const signupsBy = (list) => (list ?? []).filter((x) => x.signups).map((x) => `${x.label} ${x.signups}`).join("；");
+  return clean({
+    日期: date,
+    统计范围: partialAt ? `今天截至 ${beijingClock(partialAt)}（北京时间）` : "全天",
+    新增用户: users.newUsers, 累计用户: users.totalUsers, 近7天新增: users.week, 前7天新增: users.prevWeek,
+    ...(g?.available ? { 访客: g.visitors, "访客→注册%": pctOf(g.signups, g.visitors) } : {}),
+    新用户已生成: users.newGenerated, "新用户生成率%": pctOf(users.newGenerated, users.newUsers), 新用户已付费: users.newPaid,
+    累计生成过: users.everGenerated, "累计生成率%": pctOf(users.everGenerated, users.totalUsers), 隔天回来再生成: users.returned,
+    累计付费用户: users.everPaid, "累计付费率%": pctOf(users.everPaid, users.totalUsers),
+    新用户来自: signupsBy(g?.channels), 新用户国家: signupsBy(g?.countries),
+    更新时间: now * 1000,
+  });
+}
+
+/** 用户增长: one row per Beijing day, today's row refreshed every run. */
+export async function syncUserGrowth({ query, table, now, dryRun, site = "预览站", audience = NO_AUDIENCE }) {
+  const spec = forSite(USER_GROWTH_TABLE, site);
+  const id = await table.ensureTable({ ...spec, legacy: undefined });
+  const existing = new Map((await table.allRecords(id, ["日期", "统计范围"])).map((r) => [r.fields.日期, r]));
+  const creates = [];
+  const updates = [];
+  for (const d of daysToSync(existing, now)) {
+    const users = await collectUserGrowth(query, d.from, d.to, audience);
+    const g = await collectGrowthStats(query, d.from, d.to, audience).catch(() => undefined);
+    const fields = userGrowthRow(d.date, users, g, { partialAt: d.partial ? now : null, now });
+    const known = existing.get(d.date);
+    if (known) updates.push({ recordId: known.recordId, fields });
+    else creates.push(fields);
+  }
+  if (dryRun) return console.log(JSON.stringify({ [spec.name]: { creates, updates } }, null, 2));
+  await table.create(id, creates);
+  await table.update(id, updates);
+  console.log(`${spec.name}：新增 ${creates.length} 行，更新 ${updates.length} 行`);
+}
+
 /** "#3fa9c2", lengthened only where two users would share the same six characters. */
 export function userKeys(ids) {
   const counts = new Map();
@@ -361,7 +412,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   // The team's own browsers and accounts are left out of the daily and acquisition sheets.
   const audience = await loadInternalAudience(query, env);
   const failures = [];
-  for (const [name, sync] of [["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
+  for (const [name, sync] of [["用户增长", syncUserGrowth], ["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
     try {
       await sync({ query, table, now, dryRun, site, audience });
     } catch (error) {
