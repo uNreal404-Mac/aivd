@@ -50,7 +50,7 @@ describe("Higgsfield vs Runway", () => {
   });
 
   it("is one of the platform pages and unknown slugs return null", () => {
-    expect(PLATFORM_COMPARE_SLUGS).toEqual(["higgsfield-vs-runway", "openart-vs-higgsfield"]);
+    expect(PLATFORM_COMPARE_SLUGS).toEqual(["higgsfield-vs-runway", "openart-vs-higgsfield", "magnific-vs-higgsfield"]);
     expect(platformComparePage("nope", false)).toBeNull();
   });
 
@@ -107,4 +107,28 @@ describe("OpenArt vs Higgsfield", () => {
     expect(html).not.toContain("/alternatives/runway");
     expect(html).not.toContain("/alternatives/openart");
   });
+});
+
+describe("Magnific vs Higgsfield", () => {
+  for (const zh of [false, true]) {
+    const page = platformComparePage("magnific-vs-higgsfield", zh)!;
+
+    it(`${zh ? "zh" : "en"}: says Magnific is the former Freepik, dates the figures and fills every cell`, () => {
+      expect(page.h1).toContain("Freepik");
+      expect(page.answer).toContain("freepik.com");
+      expect(page.answer).toContain(page.checked);
+      expect(page.checkedIso).toBe("2026-12-04");
+      expect(page.sources.map((source) => source.href)).toEqual(["https://www.magnific.com/pricing", "https://higgsfield.ai/pricing"]);
+      expect(page.columns.slice(1)).toEqual(["Magnific", "Higgsfield", "aivd.ai"]);
+      expect(page.rows).toHaveLength(9);
+      for (const row of page.rows) for (const cell of row.cells) expect(cell.length).toBeGreaterThan(3);
+      expect(page.rows[2].cells[0]).toContain("$14.50");
+      expect(page.faqs).toHaveLength(5);
+      const text = JSON.stringify(page);
+      expect(text).not.toMatch(/undefined|\bNaN\b|scam|rip[- ]?off|overpriced|割韭菜/i);
+      expect(text).not.toMatch(/free credits?[^.]*(clip|video)|免费积分[^。]*视频/i);
+      expect(`${page.title} | aivd.ai`.length).toBeLessThanOrEqual(60);
+      expect(page.description.length).toBeLessThanOrEqual(160);
+    });
+  }
 });

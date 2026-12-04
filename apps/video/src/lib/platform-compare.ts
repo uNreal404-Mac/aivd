@@ -13,10 +13,10 @@ import { subscriptionsEnabled } from "@/lib/subscriptions";
 /** When Higgsfield's and Runway's pricing pages were last read (ISO date). */
 export const PLATFORM_FACTS_CHECKED = "2026-12-03";
 
-/** When OpenArt's pricing page, and Higgsfield's for the same page, were last read. */
+/** When OpenArt's and Magnific's pricing pages, and Higgsfield's for those pages, were last read. */
 const OPENART_FACTS_CHECKED = "2026-12-04";
 
-export const PLATFORM_COMPARE_SLUGS = ["higgsfield-vs-runway", "openart-vs-higgsfield"] as const;
+export const PLATFORM_COMPARE_SLUGS = ["higgsfield-vs-runway", "openart-vs-higgsfield", "magnific-vs-higgsfield"] as const;
 export type PlatformCompareSlug = (typeof PLATFORM_COMPARE_SLUGS)[number];
 
 export function isPlatformCompareSlug(value: string): value is PlatformCompareSlug {
@@ -92,6 +92,32 @@ const OPENART = {
   extra: { en: "Add-on of 5,000 credits for $15 a month, on Plus and above", zh: "Plus 及以上可加购，每月 $15 加 5,000 积分" },
   models: { en: "Over 100 image, video and audio models on every paid plan; the pricing page does not name them", zh: "所有付费套餐可用 100 多个图片、视频和音频模型；价格页没有逐个列出" },
   example: { en: "OpenArt's own estimate: Starter covers about 50 videos or 4,000 images a month", zh: "OpenArt 自己的估算：Starter 每月约 50 条视频或 4,000 张图片" },
+} as const;
+
+/**
+ * Read from https://www.magnific.com/pricing, individual plans, both billing
+ * tabs. freepik.com/pricing redirects there: Freepik now trades as Magnific.
+ */
+const MAGNIFIC = {
+  name: "Magnific",
+  pricingUrl: "https://www.magnific.com/pricing",
+  free: { en: "The pricing page lists no free credit allowance", zh: "价格页没有列出免费积分额度" },
+  entry: { en: "Premium: $20 a month for 20,000 credits, or $14.50 a month billed yearly for 240,000 a year", zh: "Premium：每月 $20，20,000 积分；年付合每月 $14.50，全年 240,000 积分" },
+  mid: { en: "Plus: $45 a month for 45,000 credits, or $33.75 a month billed yearly for 600,000 a year", zh: "Plus：每月 $45，45,000 积分；年付合每月 $33.75，全年 600,000 积分" },
+  top: {
+    en: "Pro: $110 a month for 112,500 credits, or $82.50 a month billed yearly for 1.5 million a year; a larger Pro tier is also sold",
+    zh: "Pro：每月 $110，112,500 积分；年付合每月 $82.50，全年 150 万积分；另有更大的 Pro 档",
+  },
+  rollover: {
+    en: "Yearly plans: credits are valid for 1 year with no monthly reset. The page does not say for monthly billing",
+    zh: "年付套餐：积分一年内有效，不按月清零。月付的情况价格页没有写",
+  },
+  extra: { en: "Credit top-ups at any time on every paid plan", zh: "所有付费套餐都可以随时加购积分" },
+  models: {
+    en: "Kling, Seedance, Veo, Wan, MiniMax and other video models, plus image and audio models and a stock library, on every paid plan",
+    zh: "所有付费套餐可用 Kling、Seedance、Veo、Wan、MiniMax 等视频模型，另有图片、音频模型和素材库",
+  },
+  example: { en: "Seedance 2.5 at 720p: 1,760 credits per 4 s; Kling 4.0 at 1080p: 840 per 3 s", zh: "Seedance 2.5 720p：每 4 秒 1,760 积分；Kling 4.0 1080p：每 3 秒 840 积分" },
 } as const;
 
 const FEATURED = ["veo-3-1", "kling-4-0", "seedance-2-5", "wan-3-0"];
@@ -331,7 +357,87 @@ function openartVsHiggsfield(zh: boolean): PlatformComparePage {
   };
 }
 
+function magnificVsHiggsfield(zh: boolean): PlatformComparePage {
+  const t = (value: Bi) => (zh ? value.zh : value.en);
+  const a = ours(zh);
+  const checked = formatChecked(zh, OPENART_FACTS_CHECKED);
+  const subscription = zh ? "按月或按年订阅" : "Monthly or yearly subscription";
+  const days = CREDIT_EXPIRATION.purchaseDays;
+  const hfModels = zh ? "Seedance、Kling 3.0 等模型；Starter 只能用 Seedance 2.0 Fast 和 Mini" : "Seedance, Kling 3.0 and other models; Starter is limited to Seedance 2.0 Fast and Mini";
+  const hfExample = zh ? "随模型、时长和分辨率变化，见它的价格表" : "Varies by model, length and resolution; see its pricing table";
+
+  return {
+    slug: "magnific-vs-higgsfield",
+    title: zh ? "Magnific 和 Higgsfield 对比：价格、积分与模型" : "Magnific vs Higgsfield: Pricing, Credits & Models",
+    description: zh
+      ? `Magnific（原 Freepik）和 Higgsfield 的套餐价格、积分、积分有效期和可用模型逐项对比，数据核对于 ${checked}，另附不用订阅的 aivd.ai 积分包。`
+      : `Magnific (formerly Freepik) vs Higgsfield: plan prices, credits, rollover and video models, checked ${checked}. Plus a no-subscription option.`,
+    h1: zh ? "Magnific（原 Freepik）和 Higgsfield 对比：价格、积分与模型" : "Magnific (formerly Freepik) vs Higgsfield: Pricing, Credits and Models",
+    answer: zh
+      ? `Magnific 就是原来的 Freepik，freepik.com 的价格页现在跳转到 magnific.com。入门价两家接近：Magnific Premium 每月 $20（年付合 $14.50），Higgsfield Starter 每月 $19。差别在积分怎么给：Magnific 年付是一次给全年积分，一年内有效，不按月清零；Higgsfield 的订阅积分每期作废，不结转。两家的积分不是一个单位，数量不能直接比。如果不想订阅，aivd.ai 卖一次性积分包，${usd(a.smallest.priceUsd)} 起，${days} 天内有效。两家的数字于 ${checked} 核对自官方价格页。`
+      : `Magnific is the new name of Freepik; freepik.com's pricing page now redirects to magnific.com. The two start close together: Magnific Premium is $20 a month ($14.50 billed yearly) and Higgsfield Starter is $19 a month. The difference is how credits arrive. A yearly Magnific plan grants the whole year's credits, valid for 1 year with no monthly reset, while Higgsfield subscription credits expire each cycle and do not roll over. The two credits are not the same unit, so the counts do not compare directly. If you would rather not subscribe, aivd.ai sells one-time credit packs from ${usd(a.smallest.priceUsd)}, valid ${days} days. Both sets of figures were checked against the official pricing pages on ${checked}.`,
+    checked,
+    checkedIso: OPENART_FACTS_CHECKED,
+    related: [{ label: zh ? "Higgsfield 替代方案" : "Higgsfield alternative", path: "/alternatives/higgsfield" }],
+    columns: [zh ? "对比项" : "", MAGNIFIC.name, HIGGSFIELD.name, "aivd.ai"],
+    rows: [
+      { label: zh ? "付费方式" : "How you pay", cells: [subscription, subscription, a.billing] },
+      { label: zh ? "免费额度" : "Free credits", cells: [t(MAGNIFIC.free), t(HIGGSFIELD.free), a.free] },
+      { label: zh ? "入门档" : "Entry", cells: [t(MAGNIFIC.entry), t(HIGGSFIELD.entry), a.entry] },
+      { label: zh ? "中间档" : "Middle", cells: [t(MAGNIFIC.mid), t(HIGGSFIELD.mid), a.mid] },
+      { label: zh ? "最高档" : "Top", cells: [t(MAGNIFIC.top), t(HIGGSFIELD.top), a.top] },
+      { label: zh ? "没用完的积分" : "Unused credits", cells: [t(MAGNIFIC.rollover), t(HIGGSFIELD.rollover), a.rollover] },
+      { label: zh ? "加购积分" : "More credits", cells: [t(MAGNIFIC.extra), t(HIGGSFIELD.extra), a.extra] },
+      { label: zh ? "模型" : "Models", cells: [t(MAGNIFIC.models), hfModels, a.models] },
+      { label: zh ? "单条价格举例" : "Example cost", cells: [t(MAGNIFIC.example), hfExample, a.example] },
+    ],
+    picks: [
+      {
+        name: MAGNIFIC.name,
+        title: zh ? "什么时候选 Magnific" : "Pick Magnific if",
+        items: zh
+          ? ["你除了 AI 生成，还要用素材库里的照片、矢量图和视频。", "你愿意年付，想要一年内有效、不按月清零的积分。", "你要用它的放大工具和设计编辑工具。"]
+          : ["You want the stock library of photos, vectors and video as well as AI generation.", "You will pay yearly and want credits that last the year instead of resetting each month.", "You want its upscalers and design editing tools."],
+      },
+      {
+        name: HIGGSFIELD.name,
+        title: zh ? "什么时候选 Higgsfield" : "Pick Higgsfield if",
+        items: zh
+          ? ["你主要做视频，要用 Higgsfield 自家的预设和应用。", "你主要用 Seedance，并且愿意订 Plus 或以上的套餐。", `你要给团队开账号：${t(HIGGSFIELD.team)}。`]
+          : ["You mostly make video and want Higgsfield's own presets and apps.", "You mostly generate with Seedance and will take Plus or above.", `You are buying for a team. ${t(HIGGSFIELD.team)}.`],
+      },
+      {
+        name: "aivd.ai",
+        title: zh ? "什么时候选 aivd.ai" : "Pick aivd.ai if",
+        items: zh
+          ? [`你不想订阅：积分包 ${usd(a.smallest.priceUsd)} 起，一次付清，${days} 天内有效。`, `你想在一个余额里换着用 ${a.few(4)}模型。`, "你想在点生成之前就看到这次要用多少积分，失败自动退回。"]
+          : [`You would rather not subscribe: packs from ${usd(a.smallest.priceUsd)}, paid once, valid ${days} days.`, `You want ${a.few(4)} on one balance.`, "You want to see the exact credits before each run, with failed runs refunded automatically."],
+      },
+    ],
+    faqs: zh
+      ? [
+          { q: "Magnific 和 Freepik 是同一家吗？", a: "是。Freepik 已改名为 Magnific，freepik.com 的价格页现在跳转到 magnific.com，页面标题写着“原 Freepik”。" },
+          { q: "Magnific 和 Higgsfield 哪个便宜？", a: "月付入门价接近：Magnific Premium 每月 $20，Higgsfield Starter 每月 $19。年付 Magnific Premium 合每月 $14.50。两家的积分不是一个单位，要按你常用的模型来算：Magnific 上 Seedance 2.5 720p 每 4 秒 1,760 积分，Premium 月付的 20,000 积分按它的估算约 9 条 5 秒视频。" },
+          { q: "没用完的积分会留到下个月吗？", a: "Magnific 年付套餐的积分一年内有效，不按月清零；月付的情况它的价格页没有写。Higgsfield 的订阅积分不结转。" },
+          { q: "两家都能用 Kling 和 Seedance 吗？", a: "都能。Magnific 的价格页列了 Kling 2.5、3.0 Pro、4.0 和 Seedance 2.0、2.5 等。Higgsfield 有 Seedance 和 Kling 3.0，但 Starter 只能用 Seedance 2.0 Fast 和 Mini。" },
+          { q: "有不用订阅的选择吗？", a: `有。aivd.ai 卖一次性积分包，${usd(a.smallest.priceUsd)} 起，${days} 天内有效，可以用 ${a.few(4)}模型，生成前显示积分，失败自动退回。` },
+        ]
+      : [
+          { q: "Are Magnific and Freepik the same company?", a: "Yes. Freepik now trades as Magnific: freepik.com's pricing page redirects to magnific.com, and the page title reads \"formerly Freepik\"." },
+          { q: "Is Magnific or Higgsfield cheaper?", a: "On monthly billing they start close: Magnific Premium is $20 a month and Higgsfield Starter is $19. Billed yearly, Magnific Premium works out at $14.50 a month. The credits are different units, so work it out for the model you use most: on Magnific, Seedance 2.5 at 720p is 1,760 credits per 4 s, and by its own estimate the 20,000 credits of monthly Premium cover about 9 five-second videos." },
+          { q: "Do unused credits roll over?", a: "On a yearly Magnific plan, credits are valid for 1 year with no monthly reset; its pricing page does not say what happens on monthly billing. Higgsfield subscription credits do not roll over." },
+          { q: "Can I use Kling and Seedance on both?", a: "Yes. Magnific's pricing page lists Kling 2.5, 3.0 Pro and 4.0 and Seedance 2.0 and 2.5, among others. Higgsfield has Seedance and Kling 3.0, but Starter only runs Seedance 2.0 Fast and Mini." },
+          { q: "Is there an option without a subscription?", a: `Yes. aivd.ai sells one-time credit packs from ${usd(a.smallest.priceUsd)}, valid ${days} days, for ${a.few(4)}, with the cost shown before each run and failed runs refunded.` },
+        ],
+    sources: [
+      { label: zh ? "Magnific 官方价格页" : "Magnific pricing", href: MAGNIFIC.pricingUrl },
+      { label: zh ? "Higgsfield 官方价格页" : "Higgsfield pricing", href: HIGGSFIELD.pricingUrl },
+    ],
+  };
+}
+
 export function platformComparePage(slug: string, zh: boolean): PlatformComparePage | null {
+  if (slug === "magnific-vs-higgsfield") return magnificVsHiggsfield(zh);
   if (slug === "higgsfield-vs-runway") return higgsfieldVsRunway(zh);
   if (slug === "openart-vs-higgsfield") return openartVsHiggsfield(zh);
   return null;
