@@ -1,7 +1,7 @@
 // node scripts/test-backlinks.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { backlinkProgress, cameFrom, loadBacklinks, parseLibrary, progressOf } from "./backlinks.mjs";
+import { backlinkProgress, cameFrom, loadBacklinks, parseBacklinkCsv, parseLibrary, progressOf } from "./backlinks.mjs";
 import { backlinkRow } from "./feishu-table-sync.mjs";
 
 const library = `# 外链库
@@ -62,7 +62,23 @@ test("visitors are matched by utm_source or by the site's domain", () => {
 });
 
 test("a missing list is an empty list, not an error", async () => {
-  assert.deepEqual(await loadBacklinks({}, async () => ({ ok: false })), []);
-  assert.deepEqual(await loadBacklinks({}, async () => { throw new Error("offline"); }), []);
-  assert.equal((await loadBacklinks({}, async () => ({ ok: true, json: async () => ({ sites: [{ name: "A" }, {}] }) }))).length, 1);
+  const env = { BACKLINKS_URL: "https://example.com/list" };
+  assert.deepEqual(await loadBacklinks({}, async () => { throw new Error("must not fetch without a URL"); }), []);
+  assert.deepEqual(await loadBacklinks(env, async () => ({ ok: false })), []);
+  assert.deepEqual(await loadBacklinks(env, async () => { throw new Error("offline"); }), []);
+  assert.equal((await loadBacklinks(env, async () => ({ ok: true, text: async () => JSON.stringify({ sites: [{ name: "A" }, {}] }) }))).length, 1);
+});
+
+test("reads the team's CSV, quoted cells and BOM included", async () => {
+  const csv = '\uFEFF站名,域名,类型,是否免费,是否要徽章,提交状态,提交日期,是否已出链接,落地链接,来源,备注\r\n' +
+    'Insidr.ai,insidr.ai,AI 目录,是,否,已提交待审核,2026-12-04,否,https://aivd.ai/?utm_source=insidr&utm_medium=directory&utm_campaign=launch,Neon,"等编辑审核, 不保证收录"\r\n' +
+    'SaaSHub,www.saashub.com,替代品站,是,否,待本人注册,,否,,Claude,写信给 a@b.co\r\n';
+  const sites = parseBacklinkCsv(csv);
+  assert.equal(sites.length, 2);
+  assert.deepEqual({ ...sites[0] }, { name: "Insidr.ai", domain: "insidr.ai", url: "https://aivd.ai/?utm_source=insidr&utm_medium=directory&utm_campaign=launch", type: "AI 目录", group: "Neon", free: "是", badge: "否", status: "已提交待审核", submitted: "2026-12-04", live: false, utmSource: "insidr", note: "等编辑审核, 不保证收录", progress: "已提交待审核" });
+  assert.equal(sites[1].domain, "saashub.com");
+  assert.equal(sites[1].utmSource, "saashub");
+  assert.equal(sites[1].progress, "等本人操作");
+  assert.ok(!sites[1].note.includes("@"));
+  assert.equal((await loadBacklinks({ BACKLINKS_CSV: csv })).length, 2);
 });

@@ -2,12 +2,15 @@
  * 外链进度: the sites the team submits aivd.ai to, joined with the visitors and sign-ups each
  * one actually sent.
  *
- * The list lives outside main so updating it needs no merge and no deploy: the branch
- * `backlinks-data` holds backlinks/backlinks.json, read over raw.githubusercontent.com by the
- * Feishu sync (here) and by the admin dashboard (apps/video/src/lib/admin/backlinks.ts).
- * The file is generated from the hand-kept library:
+ * The list is the team's working file, not something to publish, so it is not in the repository:
+ * the Feishu sync reads it from the repository variable BACKLINKS_CSV (the whole CSV as text;
+ * update with `gh variable set BACKLINKS_CSV < backlinks/library.csv`, no merge needed), or from
+ * BACKLINKS_URL when that points at a private copy.
+ * CSV columns (fixed order, first row is the header):
+ *   站名, 域名, 类型, 是否免费, 是否要徽章, 提交状态, 提交日期, 是否已出链接, 落地链接, 来源, 备注
+ * parseLibrary() also reads the older hand-kept Markdown library:
  *
- *   node scripts/backlinks.mjs path/to/library.md > backlinks/backlinks.json
+ *   node scripts/backlinks.mjs path/to/library.md > backlinks.json
  *
  * Entry: { name, domain, url, type, group, free, badge, status, submitted, live, utmSource, note }
  */
@@ -15,7 +18,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const BACKLINKS_URL = "https://raw.githubusercontent.com/uNreal404-Mac/aivd/backlinks-data/backlinks/backlinks.json";
 
 const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
 const blank = (value) => !value || /^[—\-–]+$/.test(value);
@@ -30,7 +32,7 @@ export function progressOf(status = "") {
   if (/已收录|已出链接|已上线/.test(status)) return "已收录";
   if (/已提交/.test(status)) return "已提交待审核";
   if (/被拒|失败/.test(status)) return "被拒或失败";
-  if (/跳过|不做|排除|失效|不适合|暂不/.test(status)) return "不做";
+  if (/跳过|不做|排除|失效|不适合|暂不|暂缓/.test(status)) return "不做";
   if (/本人|验证|注册|账号/.test(status)) return "等本人操作";
   return "待提交";
 }
@@ -101,14 +103,76 @@ export function parseLibrary(markdown) {
   return [...entries.values()].map((e) => ({ ...e, status: scrub(e.status), note: scrub(e.note), utmSource: e.utmSource || slug(e.name), progress: progressOf(e.status) }));
 }
 
-/** The list from the data branch; [] when it is missing or unreadable (the caller just skips the sheet). */
+/** RFC 4180 CSV → rows of cells (quoted cells may hold commas, quotes and line breaks). */
+export function parseCsv(text) {
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  const input = String(text).replace(/^\uFEFF/, "");
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input[i];
+    if (quoted) {
+      if (ch === '"' && input[i + 1] === '"') { cell += '"'; i += 1; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && input[i + 1] === "\n") i += 1;
+      row.push(cell); cell = "";
+      if (row.some((c) => c.trim())) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim())) rows.push(row);
+  return rows;
+}
+
+/** The team's CSV (see the header comment) → entries. */
+export function parseBacklinkCsv(text) {
+  const [header, ...rows] = parseCsv(text);
+  if (!header) return [];
+  const at = (pattern) => header.findIndex((h) => pattern.test(h.trim()));
+  const col = { name: at(/^站名|^站点/), domain: at(/^域名/), type: at(/^类型/), free: at(/免费/), badge: at(/徽章/), status: at(/状态/), submitted: at(/提交日期/), live: at(/已出链接/), link: at(/落地链接/), by: at(/^来源/), note: at(/^备注/) };
+  const get = (row, index) => (index === -1 ? "" : String(row[index] ?? "").trim());
+  const scrub = (value) => value.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "（邮箱见外链库）");
+  return rows.filter((row) => get(row, col.name)).map((row) => {
+    const link = get(row, col.link);
+    const status = scrub(get(row, col.status)) || "待提交";
+    return {
+      name: get(row, col.name),
+      domain: domainOf(get(row, col.domain)),
+      url: link,
+      type: get(row, col.type),
+      group: get(row, col.by),
+      free: get(row, col.free),
+      badge: get(row, col.badge),
+      status,
+      submitted: /^\d{4}-\d{2}-\d{2}$/.test(get(row, col.submitted)) ? get(row, col.submitted) : null,
+      live: /^是/.test(get(row, col.live)),
+      utmSource: (link.match(/utm_source=([^&#\s]+)/i)?.[1] ?? slug(get(row, col.name))).toLowerCase(),
+      note: scrub(get(row, col.note)),
+      progress: progressOf(status),
+    };
+  });
+}
+
+/** The list from BACKLINKS_CSV (or BACKLINKS_URL); [] when neither is set or readable (the caller skips the sheet). */
 export async function loadBacklinks(env = process.env, fetchImpl = fetch) {
-  const url = env.BACKLINKS_URL?.trim() || BACKLINKS_URL;
-  try {
-    const response = await fetchImpl(url);
-    if (!response.ok) return [];
-    const data = await response.json();
+  const parse = (body) => {
+    const text = String(body).replace(/^\uFEFF/, "");
+    if (!/^\s*[[{]/.test(text)) return parseBacklinkCsv(text);
+    const data = JSON.parse(text);
     return (Array.isArray(data) ? data : data.sites ?? []).filter((e) => e?.name);
+  };
+  try {
+    if (env.BACKLINKS_CSV?.trim()) return parse(env.BACKLINKS_CSV);
+    const url = env.BACKLINKS_URL?.trim();
+    if (!url) return [];
+    const response = await fetchImpl(url);
+    return response.ok ? parse(await response.text()) : [];
   } catch {
     return [];
   }

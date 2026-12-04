@@ -312,7 +312,7 @@ export async function syncVisitors({ query, table, now, dryRun, site = "预览�
 export const BACKLINK_TABLE = {
   name: "外链进度",
   fields: [
-    ["站点", text], ["进度", text], ["状态说明", text], ["类型", text], ["分组", text], ["域名", text],
+    ["站点", text], ["进度", text], ["状态说明", text], ["类型", text], ["谁找到的", text], ["域名", text],
     ["提交日期", text], ["已出链接", text], ["带来访客", number], ["带来注册", number], ["带来生成", number],
     ["免费", text], ["要挂徽章", text], ["来源标记", text], ["备注", text], ["更新时间", datetime],
   ],
@@ -322,7 +322,7 @@ const PROGRESS_ORDER = ["已收录", "已提交待审核", "等本人操作", "�
 
 export function backlinkRow(b, now) {
   return clean({
-    站点: b.name, 进度: `${PROGRESS_ORDER.indexOf(b.progress) + 1} ${b.progress}`, 状态说明: b.status, 类型: b.type, 分组: b.group, 域名: b.domain,
+    站点: b.name, 进度: `${PROGRESS_ORDER.indexOf(b.progress) + 1} ${b.progress}`, 状态说明: b.status, 类型: b.type, 谁找到的: b.group, 域名: b.domain,
     提交日期: b.submitted || "未提交", 已出链接: b.live ? "是" : "否", 带来访客: b.visitors, 带来注册: b.signups, 带来生成: b.generated,
     免费: b.free, 要挂徽章: b.badge, 来源标记: b.utmSource, 备注: b.note, 更新时间: now * 1000,
   });
@@ -332,7 +332,7 @@ export function backlinkRow(b, now) {
 export async function syncBacklinks({ query, table, now, dryRun, site = "预览站", audience = NO_AUDIENCE, env = process.env, fetchImpl = fetch }) {
   if (site === "预览站") return;
   const entries = await loadBacklinks(env, fetchImpl);
-  if (!entries.length) return console.log("外链进度：外链清单还没放到 backlinks-data 分支，跳过");
+  if (!entries.length) return console.log("外链进度：没有配置外链清单（仓库变量 BACKLINKS_CSV），跳过");
   const todayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
   const visitors = await collectVisitors(query, todayStart - 29 * DAY, now, audience);
   const rows = backlinkProgress(entries, visitors).map((b) => backlinkRow(b, now));
