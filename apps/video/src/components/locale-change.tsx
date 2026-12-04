@@ -24,7 +24,7 @@ export function LocaleChange() {
     <DropdownMenu onOpenChange={open => { if (open) setSuffix(languageSwitchSuffix(window.location.search, window.location.hash)); }}>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="sm" className="h-8 w-8 px-0" aria-label="语言 / Language">
-          <Icons.Languages />
+          <Icons.Globe />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

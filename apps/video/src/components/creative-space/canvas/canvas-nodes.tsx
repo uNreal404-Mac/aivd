@@ -40,7 +40,7 @@ import { CanvasGenerationInspector } from "./canvas-generation-inspector";
 import { CanvasVideoPreview } from "./canvas-video-preview";
 import { CanvasTextEditor, CanvasTextInspector, CanvasTextPreview } from "./canvas-text-inspector";
 import { NodePins } from "./canvas-pins";
-import { choicesFor, modelsFor, withModel } from "./model-options";
+import { choicesFor, defaultsFor, modelsFor, withModel } from "./model-options";
 
 export interface NodeInputsSummary {
   texts: number;
@@ -289,7 +289,7 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
     } catch { setCopyState("failed"); }
   };
   return <>
-    <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} offset={38} className="nc-node-tools">
+    <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} offset={30} className="nc-node-tools">
       {generated && media === "video" ? (
         <ToolButton label={zh ? "截取当前帧" : "Capture frame"} onClick={() => actions.captureFrame(id)}><Camera className="h-4 w-4" /></ToolButton>
       ) : null}
@@ -339,11 +339,12 @@ export const TextNode = memo(function TextNode({ id, data, selected }: NodeProps
 export const MediaNode = memo(function MediaNode({ id, data, selected }: NodeProps<MediaData>) {
   const { zh } = useActions();
   const missing = !data.url && !data.busy;
+  const aspect = data.media === "audio" ? undefined : defaultsFor(data.media, "").aspect;
   return (
     <>
       <OutputTools id={id} media={data.media} url={data.url} selected={selected} resultUuid={data.resultUuid} resultIndex={data.resultIndex} assetKey={data.assetKey} />
       <Shell id={id} data={data} selected={selected} status={data.busy ? "running" : missing ? "failed" : "done"}>
-        <div className={`nc-preview nc-preview-${data.media}`}>
+        <div className={`nc-preview nc-preview-${data.media}`} style={aspect ? { width: frameWidth(aspect), minHeight: frameHeight(aspect) } : undefined}>
           {data.busy ? (
             <output className="nc-empty"><Loader2 className="h-5 w-5 nc-spin" aria-hidden="true" />{zh ? "上传中…" : "Uploading…"}</output>
           ) : null}
