@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r8 · 12-04 13:55",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r8（Cloudflare 版本 19e328b2），北京时间 12-04 13:55 上线。操作人 CharlesHarry7。",
+    "**更新**\n首页和定价页打开更快：没登录的访客直接拿缓存好的页面。同时修正了页面缓存之前对第一次来的访客和搜索爬虫不生效的问题，另外做了几项前端减负。",
+    "**新增**\n接通了 Google Search Console，后台「Google 搜索表现」已经能读取数据（新站暂时还没有搜索数据）。",
+    "**说明**\n数据库、价格、订阅都没动。回退点是 r7（Cloudflare 版本 4edca7cc）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd"
+}
