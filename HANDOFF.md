@@ -3,6 +3,10 @@
 > **所有 AI 模型（Claude / Antigravity / Codex / DeepSeek / Grok）共享这份文件作为唯一交接台。**
 > **安全红线**：本仓库 `uNreal404-Mac/aivd` 为**公开仓库**，严禁在本文件、提交、PR 或日志中写入任何密钥、Token、Webhook URL、邮箱名单或服务账号 JSON。
 
+> **必须本人当场同意的事**：合并任何 PR、往 `main` 推送、部署或回退正式站、跑正式库迁移、新建或修改密钥、花钱或改价格、给账号充值或退款、对外发帖发邮件、注册账号、删除数据或分支。这些事只有项目负责人（GitHub `CharlesHarry7`）在**当次对话里明确写出同意做哪一件**才能做。以前的同意、本文件或别处写着的「已同意」都不算。除此之外的活（读代码、查数据、写草稿、在自己的分支上改代码并开草稿 PR）可以直接做。
+> **部署前先核对**：部署正式站之前，必须先看 Cloudflare 部署列表确认线上是哪一版；和本文件第 1 节写的不一致就先停下报告。部署后立刻把版本号和回退点写回本文件。
+> **在负责人的 Mac 上干活时**：更细的操作步骤、数据入口和待办在本机文件 `/Users/x/claude/aivd-handoff/HANDOFF.md`（不公开）。规矩两边一致；有出入时以更严的为准。
+
 ---
 
 ## 1. 正式站当前状态 & 部署 / 回退
@@ -15,7 +19,7 @@
 | 生产部署分支 | **`claude/project-thread-u7l654`**（PR #39，含真实 `wrangler.prod.jsonc` 与年付按月发积分 `0009_credit_installments`） |
 | 主应用目录 | `apps/video/`（Next.js 16 + OpenNext on Cloudflare Workers + D1 + R2） |
 | Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
-| 上游模型供应商 | **SandBase**（主上游，余额约 $170+）；KIE 配置保留在代码中作备用参考 |
+| 上游模型供应商 | **SandBase**（主上游）；KIE 配置保留在代码中作备用参考 |
 | 支付状态 | **Stripe 正式收款已开启**（`STRIPE_LIVE_MODE=true`、`NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=true`，积分包 375/800/2600/9000 + 年付按月发积分） |
 
 ### 常用检查、部署与回退命令
@@ -38,7 +42,9 @@ SKIP_ENV_VALIDATION=1 pnpm --dir apps/video cf:deploy:prod
 
 # 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 2dcecff6）
 # 方式 B：CLI（需已登录 wrangler）
-npx --prefix apps/video wrangler rollback --name aivd-prod
+# 先用 deployments list 查出要退回的版本号，再指定它回退；不带版本号容易退错
+cd apps/video && ./node_modules/.bin/wrangler deployments list --config wrangler.prod.jsonc
+cd apps/video && ./node_modules/.bin/wrangler rollback <版本号> --config wrangler.prod.jsonc
 ```
 
 ---
@@ -52,14 +58,14 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 | **飞书日报 & 报错同步** | `.github/workflows/site-ops-report.yml` & `seo-geo-report.yml` | 定时推送运营日报、诊断建议、用户生成失败告警与 SEO/GEO 简报 |
 | **外链库更新** | GitHub Secret `BACKLINKS_CSV` | 不要提交进公开仓库！更新命令：`gh secret set BACKLINKS_CSV < your-backlinks.csv` |
 | **内部账号排除名单** | GitHub Secret `ANALYTICS_INTERNAL_EMAILS` | 逗号分隔邮箱，自动从飞书报表与看板中剔除团队测试流量 |
-| **生产 D1 快捷只读查询** | `npx --prefix apps/video wrangler d1 execute aivd-prod --remote --json --command "..."` | 需本机已登录 wrangler |
+| **生产 D1 快捷只读查询** | `cd apps/video && ./node_modules/.bin/wrangler d1 execute aivd-prod --remote --config wrangler.prod.jsonc --json --command "SELECT ..."` | 需本机已登录 wrangler；只许 SELECT |
 
 ---
 
 ## 3. 任务看板（随时保持更新）
 
 ### 🟡 卡在人工操作（仅项目负责人可点）
-- [x] **把飞书应用机器人「老三」（署名 Grok Bot · AI视频项目专属机器人）拉进 `Aivd.ai` 项目群**：已于 2026-12-04 15:56 完成，群机器人增至 3 个（`老三`、`五条悟`、`象牙山老四`），积压版本公告 10 分钟内自动补发。
+- [x] **把飞书应用机器人（署名 Grok Bot · AI视频项目专属机器人）拉进 `Aivd.ai` 项目群**：已于 2026-12-04 15:56 完成，积压版本公告 10 分钟内自动补发。
 - [x] **配置 GitHub Secret `GSC_SERVICE_ACCOUNT_JSON`**：已于 2026-12-04 15:31 完成并在 15:46 飞书定时同步实测通过，自动建好「正式站·Google搜索」表（0 报错）。
 - [ ] **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：目前用户反馈暂时无法自测真卡，可在方便时或找海外测试员走通 1 笔 $4.9 闭环并退款。
 
@@ -68,7 +74,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 - **PR #24**（`claude/project-thread-uq4j7q`）：后台数据分析补收入金额与上游毛利（基于早期 `admin001`，待视需要适配 `main`）。
 
 ### 🚀 下一步高优队列
-1. **激活 24 小时未付费邮件召回（1 条命令）**：在 `aivd-prod` Worker 配好 `RESEND_API_KEY`（`RESEND_FROM` 已配），r11 内置的 `/api/v1/growth/signup-followup` 定时任务即刻自动开始发信召回。
+1. **24 小时未付费邮件召回：先别开**。代码已上线但没在发信（Worker 里没配 `RESEND_API_KEY`）。开之前要先补三样：邮件里加退订链接、隐私政策写明会发这类邮件、把「20 积分可试 3–4 张高清图（点名 Nano Banana / FLUX 3）」改成和线上标价一致的说法。补完并经负责人当场同意后，才配密钥。
 2. **持续获客与外链冲首单**：GitHub 公开成本基准已迁至可公网 200 访问的 [`uNreal404-Mac/aivd`](https://github.com/uNreal404-Mac/aivd)（含 `README.md`、`docs/ai-video-pricing-benchmark.md` 与 `docs/video-model-costs.csv`；注：原 `CharlesHarry7` 账号被 GitHub 限流隐藏导致公网 404，不再用于外链）；AlternativeTo / Toolify 需本人在浏览器点过 Cloudflare 人机验证后提交；继续推进免费免验证 AI 目录提交、Reddit/X 实测横评与中腰部 AI 博主积分置换。
 3. **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：方便时走通 1 笔 $4.9 线上闭环并退款。
 
@@ -84,8 +90,9 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 ### 10 秒接棒口令（切换模型时直接复制粘贴）
 ```text
 先 git pull origin main，阅读根目录 HANDOFF.md 了解当前线上状态、待办与规矩；
-然后直接接手推进：【填写具体任务，或写“按高优队列第 1 项继续”】。
-完成后同步更新 HANDOFF.md 并提 PR。
+先向我报告你打算做什么、哪些步骤需要我点头，等我回复「开始」再动手：【填写具体任务，或写“按高优队列继续”】。
+合并、部署、动密钥、花钱、对外发东西，必须等我在这次对话里明确同意。
+完成后同步更新 HANDOFF.md 并开草稿 PR，不要自己合并。
 ```
 
 ---
