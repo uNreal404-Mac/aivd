@@ -10,7 +10,7 @@
  * be set by people with triage access, the author list is a second check).
  */
 import { botConfig, resolveAllowedChatIds } from "./config.mjs";
-import { getTenantAccessToken, sendCardToChat } from "./feishu-api.mjs";
+import { getTenantAccessToken, replyUuid, sendCardToChat } from "./feishu-api.mjs";
 
 const SENT_PREFIX = "announce:sent:";
 const MAX_SECTION_CHARS = 3500;
@@ -152,7 +152,7 @@ export async function postPendingAnnouncements({ kv, env = {}, fetchImpl = fetch
       const card = buildAnnouncementCard(item, config);
       for (const chatId of chatIds) {
         // The uuid makes Feishu drop a repeat of the same announcement to the same chat within an hour.
-        await sendCardToChat({ token: feishuToken, chatId, card, fetchImpl, uuid: `announce-${id}-${chatId}`.slice(-50) });
+        await sendCardToChat({ token: feishuToken, chatId, card, fetchImpl, uuid: await replyUuid(`announce:${id}:${chatId}`) });
       }
       await kv.put(key, String(now()));
       sent.push(id);

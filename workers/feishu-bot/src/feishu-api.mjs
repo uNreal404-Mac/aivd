@@ -214,8 +214,11 @@ export async function sendCardToChat({ token, chatId, card, fetchImpl = fetch, u
       ...(uuid ? { uuid } : {}),
     }),
   });
-  const payload = await jsonResponse(response);
-  if (payload?.code !== 0) throw new Error("Feishu card message was rejected");
+  // Status and Feishu code are numbers only, safe to log, and say why a card was refused.
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || payload?.code !== 0) {
+    throw new Error(`Feishu card rejected HTTP ${response.status} code ${Number.isFinite(payload?.code) ? payload.code : "n/a"}`);
+  }
 }
 
 // Only real user open ids can be mentioned; anything else falls back to a plain text reply.

@@ -42,6 +42,7 @@ test("posts each allowed issue once, skips other authors and pull requests", asy
   const cards = calls.filter((c) => c.url.includes("/im/v1/messages"));
   assert.equal(cards.length, 2);
   assert.equal(JSON.parse(cards[0].init.body).msg_type, "interactive");
+  assert.match(JSON.parse(cards[0].init.body).uuid, /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.equal(calls.filter((c) => c.init.method === "PATCH").length, 2);
   const second = await postPendingAnnouncements({ kv, env, fetchImpl: fakeFetch(issues, calls) });
   assert.deepEqual(second.sent, []);
