@@ -7,6 +7,10 @@ import { ApiError } from "./error";
  * Returns null if not authenticated
  */
 export async function getAuthUser(request: Request): Promise<User | null> {
+  const cookie = request.headers.get("cookie") ?? "";
+  if (!cookie.includes("session_token") && !request.headers.get("authorization")) {
+    return null;
+  }
   const session = await auth.api.getSession({
     headers: request.headers,
   });
