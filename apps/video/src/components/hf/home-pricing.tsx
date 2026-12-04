@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSegmentIndicator } from "@/hooks/use-segment-indicator";
 import {
   ArrowDown,
@@ -52,6 +52,7 @@ import {
 import { marketModelsOf } from "@/ai/kie-market";
 import { PackCards, PlanCards } from "@/components/hf/pricing-cards";
 import { PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
+import { trackClientEvent } from "@/lib/analytics-client";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "./home-pricing.css";
@@ -93,6 +94,7 @@ export function HomePricing({
   const firstPurchase = useFirstPurchase();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const resumedBuyRef = useRef(false);
   // Annual by default: matches 8/8 top-converting AI video & model-keyword sites,
   // surfacing discounted monthly-equivalent prices and upfront savings on first view.
   const [period, setPeriod] = useState<Period>("year");
@@ -186,12 +188,13 @@ export function HomePricing({
           "生成失败自动秒退积分",
         ],
         trust: [
-          "Stripe 安全加密支付",
+          "Stripe 安全加密支付（支持信用卡 / Apple Pay / Google Pay）",
           `首次购买 ${REFUND_POLICY.days} 天未用全额退`,
           "账户页随时一键取消",
-          `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分`,
+          "生成失败 100% 自动退还积分",
+          `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分（免费试生成 3–4 张高清图）`,
         ],
-        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试试`,
+        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试用`,
         packsKicker: "PAY AS YOU GO · 无需订阅",
         packsTitle: "按次购买积分包",
         packsNote: (years: number, others: number) =>
@@ -283,10 +286,11 @@ export function HomePricing({
           "Credits auto-refunded on failed runs",
         ],
         trust: [
-          "Secure checkout by Stripe",
+          "Secure checkout by Stripe (Card, Apple Pay & Google Pay)",
           `${REFUND_POLICY.days}-day refund if unused`,
           "One-click cancel in Account",
-          `${NEW_USER_GIFT.credits} free credits, no card needed`,
+          "100% auto-refund on failed runs",
+          `${NEW_USER_GIFT.credits} free credits on signup (try 3–4 HD images free)`,
         ],
         freeTryCta: `Try free with ${NEW_USER_GIFT.credits} credits`,
         packsKicker: "PAY AS YOU GO · NO SUBSCRIPTION",
@@ -341,20 +345,41 @@ export function HomePricing({
     if (!checkout?.enabled || pendingId) return;
     setCheckoutError(null);
     setPendingId(productId);
+    const path = typeof window === "undefined" ? "/pricing" : window.location.pathname;
+    trackClientEvent("pricing_plan_clicked", { path, product_id: productId });
     try {
-      const result = await startStripeCheckout(productId, { returnTo: new URLSearchParams(window.location.search).get("returnTo") });
+      const params = new URLSearchParams(window.location.search);
+      const result = await startStripeCheckout(productId, { returnTo: params.get("returnTo") });
       if (!result.ok) {
         if (result.error === "unauthorized") {
-          signIn.onOpenWithRedirect(`${window.location.pathname}${window.location.search}`);
+          trackClientEvent("auth_modal_opened", { path, product_id: productId, reason: "pricing_cta" });
+          params.set("buy", productId);
+          const nextSearch = params.toString();
+          signIn.onOpenWithRedirect(`${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
         } else {
+          trackClientEvent("checkout_error", { path, product_id: productId, reason: result.error });
           setCheckoutError(copy.checkoutError);
         }
       }
     } catch {
+      trackClientEvent("checkout_error", { path, product_id: productId, reason: "network_error" });
       setCheckoutError(copy.checkoutError);
     }
     setPendingId(null);
   };
+
+  // Auto-resume the chosen pack/plan checkout right after sign-in redirect (?buy=<productId>).
+  useEffect(() => {
+    if (!checkout?.enabled || resumedBuyRef.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const pendingBuy = params.get("buy");
+    if (!pendingBuy) return;
+    resumedBuyRef.current = true;
+    params.delete("buy");
+    const cleaned = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
+    window.history.replaceState(null, "", cleaned);
+    void buy(pendingBuy);
+  }, [checkout?.enabled]);
 
   const action = ({
     productId,
@@ -489,9 +514,9 @@ export function HomePricing({
 
       {plansOn ? null : packsSection}
 
-      {/* Quiet Trust Bar (no "cancel" promise when nothing renews) */}
+      {/* Quiet Trust Bar (hide only "cancel subscription" when running packs-only) */}
       <ul className="hp-trust">
-        {copy.trust.filter((_, index) => plansOn || index === 3).map((item) => (
+        {copy.trust.filter((_, index) => plansOn || index !== 2).map((item) => (
           <li key={item}>
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{item}</span>

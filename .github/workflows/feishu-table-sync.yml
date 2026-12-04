@@ -64,4 +64,7 @@ jobs:
           ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
           # 外链库的 CSV 全文（可选）。更新：gh secret set BACKLINKS_CSV < library.csv（用密钥而不是变量：公开仓库的运行日志会打印变量的值）
           BACKLINKS_CSV: ${{ secrets.BACKLINKS_CSV }}
+          # Google Search Console 只读服务账号 JSON（可选；配好后同步「正式站·Google搜索」表）
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
         run: node scripts/feishu-table-sync.mjs

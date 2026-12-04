@@ -69,6 +69,31 @@ export function growthInsights({ visitors = [], backlinks = [], days = 7 }) {
       `${period} ${worst.prev} 人里只剩 ${worst.count} 人${total < 30 ? "；人数还少，只当线索看" : ""}`, advice);
   }
 
+  // ---- Pricing & checkout funnel diagnostics (mirrors admin/growth-insights.ts) ----
+  const checkoutErrors = visitors.reduce((sum, v) => sum + Number(v.checkoutErrors ?? 0), 0);
+  const pricingViewed = visitors.filter((v) => v.sawPricing).length;
+  const planClicks = visitors.filter((v) => v.clickedPlan).length;
+  const authGates = visitors.filter((v) => v.hitAuthGate).length;
+  const startedCheckouts = visitors.filter((v) => v.startedCheckout).length;
+  const abandonedCheckouts = visitors.filter((v) => v.abandonedCheckout).length;
+  const paidVisitors = visitors.filter((v) => v.paid).length;
+  if (checkoutErrors > 0) {
+    add("red", "有用户点击购买但结账报错", `${period}发生 ${checkoutErrors} 次 checkout_error`,
+      "立刻排查 Stripe 密钥、商品 ID 与 /api/payments/checkout 日志，并用真实卡跑通 1 笔测试。");
+  }
+  if (pricingViewed >= 3 && planClicks === 0 && visitors.some((v) => v.clickedPlan !== undefined)) {
+    add("yellow", "有人看了定价页但没人点购买按钮", `${period} ${pricingViewed} 人看过定价页，点击套餐 0 人`,
+      "检查定价页首屏价格锚点、每档积分可生成条数说明以及 $4.9 体验包性价比。");
+  }
+  if (authGates >= 2 && startedCheckouts < authGates) {
+    add("yellow", "用户在点击购买后的登录弹窗流失", `${period} ${authGates} 人点购买被要求登录，仅 ${startedCheckouts} 人进入结账`,
+      "确保 Google 一键登录顺畅，且登录后自动续接刚才选中的套餐结账。");
+  }
+  if (abandonedCheckouts >= 2 && paidVisitors === 0) {
+    add("yellow", "有用户进入 Stripe 付款页后取消返回", `${period}发起结账 ${startedCheckouts} 人、取消 ${abandonedCheckouts} 人、成交 0 单`,
+      "核对 Stripe 收银台币种、支付方式（Apple Pay / Google Pay）与退款保障说明。");
+  }
+
   // ---- Backlinks ----
   if (backlinks.length) {
     if (waitingOwner.length >= 3) {

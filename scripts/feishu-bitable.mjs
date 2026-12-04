@@ -189,10 +189,24 @@ export function makeBitable(config, fetchImpl = fetch) {
         if (!have.has(field_name)) await call("POST", `/tables/${id}/fields`, { field_name, type });
       }
     } else {
-      const data = await call("POST", "/tables", {
-        table: { name: spec.name, default_view_name: "全部", fields: spec.fields.map(([field_name, type]) => ({ field_name, type })) },
-      });
-      id = data.table_id;
+      try {
+        const data = await call("POST", "/tables", {
+          table: { name: spec.name, default_view_name: "全部", fields: spec.fields.map(([field_name, type]) => ({ field_name, type })) },
+        });
+        id = data.table_id;
+      } catch (error) {
+        // Someone else (another run, or a person) made a sheet with this name since we listed them: use theirs.
+        if (!/TableNameDuplicated|1254013/.test(String(error?.message))) throw error;
+        tables = new Map();
+        await listPages("/tables", (t) => tables.set(t.name.trim(), t.table_id));
+        id = tables.get(spec.name);
+        if (!id) throw error;
+        const have = new Set();
+        await listPages(`/tables/${id}/fields`, (f) => have.add(f.field_name));
+        for (const [field_name, type] of spec.fields) {
+          if (!have.has(field_name)) await call("POST", `/tables/${id}/fields`, { field_name, type });
+        }
+      }
       tables.set(spec.name, id);
     }
     ensured.set(spec.name, id);

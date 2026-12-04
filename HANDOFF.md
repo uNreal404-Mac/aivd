@@ -1,0 +1,93 @@
+# Aivd.ai 跨模型交接手册（Single Source of Truth）
+
+> **所有 AI 模型（Claude / Antigravity / Codex / DeepSeek / Grok）共享这份文件作为唯一交接台。**
+> **安全红线**：本仓库 `uNreal404-Mac/aivd` 为**公开仓库**，严禁在本文件、提交、PR 或日志中写入任何密钥、Token、Webhook URL、邮箱名单或服务账号 JSON。
+
+---
+
+## 1. 正式站当前状态 & 部署 / 回退
+
+| 项目 | 当前值 |
+| --- | --- |
+| 线上域名 | `https://aivd.ai`（`http://` 与 `www.` 均 301 跳转至根域） |
+| 当前线上版本 | **r8**（Cloudflare Workers 版本 `19e328b2`，2026-12-04 13:55 北京时间上线） |
+| 线上回退点 | **r7**（Cloudflare Workers 版本 `4edca7cc`） |
+| 主应用目录 | `apps/video/`（Next.js 15 + OpenNext on Cloudflare Workers + D1 + R2） |
+| Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
+| 上游模型供应商 | **SandBase**（主上游，余额约 $170+）；KIE 配置保留在代码中作备用参考 |
+| 支付状态 | **Stripe 正式收款已配置**；当前线上为 **纯积分包模式**（`NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=false`） |
+
+### 常用检查、部署与回退命令
+```bash
+# 1. 拉取最新代码
+git fetch --all --prune && git pull --ff-only origin main
+
+# 2. 本地验证（提交 PR 前必跑）
+pnpm --dir apps/video typecheck
+pnpm --dir apps/video test
+
+# 3. 正式站验收脚本（只读）
+pnpm --dir apps/video check:site https://aivd.ai
+
+# 4. 正式站部署（需本地已填写真实 wrangler.prod.jsonc，切勿提交占位符以外的配置）
+pnpm --dir apps/video cf:deploy:prod
+
+# 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 4edca7cc）
+# 方式 B：CLI（需已登录 wrangler）
+npx --prefix apps/video wrangler rollback --name aivd-prod
+```
+
+---
+
+## 2. 数据看板与外链入口地图
+
+| 数据 / 工具 | 位置 / 方式 | 说明 |
+| --- | --- | --- |
+| **网站增长后台（含 GSC）** | `https://aivd.ai/admin/growth` | 支持白名单 Google 账号直登（Worker Secret `ADMIN_GOOGLE_EMAILS`）；已接通 D1 + Google Search Console（Worker Secret `GSC_SERVICE_ACCOUNT_JSON`） |
+| **飞书多维表格（每 10 分钟自动同步）** | `.github/workflows/feishu-table-sync.yml` | 同步表：每日数据、用户增长、获客数据、获客明细、访客明细、渠道汇总、外链进度、用户、生成记录、动态流水（及 GSC 搜索表现表，配好 Repo Secret 后自动开启） |
+| **飞书日报 & 报错同步** | `.github/workflows/site-ops-report.yml` & `seo-geo-report.yml` | 定时推送运营日报、诊断建议、用户生成失败告警与 SEO/GEO 简报 |
+| **外链库更新** | GitHub Secret `BACKLINKS_CSV` | 不要提交进公开仓库！更新命令：`gh secret set BACKLINKS_CSV < your-backlinks.csv` |
+| **内部账号排除名单** | GitHub Secret `ANALYTICS_INTERNAL_EMAILS` | 逗号分隔邮箱，自动从飞书报表与看板中剔除团队测试流量 |
+| **生产 D1 快捷只读查询** | `npx --prefix apps/video wrangler d1 execute aivd-prod --remote --json --command "..."` | 需本机已登录 wrangler |
+
+---
+
+## 3. 任务看板（随时保持更新）
+
+### 🟡 卡在人工操作（仅项目负责人可点）
+- [ ] **把飞书应用机器人「Grok Bot · AI视频项目专属机器人」拉进项目群**：拉进群后，积压的 5 条版本公告（含 r6/r7/r8）会在 10 分钟内自动补发。
+- [ ] **配置 GitHub Secret `GSC_SERVICE_ACCOUNT_JSON`**（可选，用于飞书直接显示 GSC 数据）：把已配在 Cloudflare Worker 的同一份服务账号 JSON 写入仓库 Secret：`gh secret set GSC_SERVICE_ACCOUNT_JSON < gsc-key.json`。
+
+### 🔵 待审 / 挂起 PR
+- **PR #66**（`claude/project-thread-8ysdhu`）：静态资源 chunk 加载失败自动恢复 + 记录前端报错。
+- **PR #59**（`claude/project-thread-wvcc41`）：带标签 Issue 自动发飞书群公告。
+
+### 🚀 下一步高优队列
+1. **正式站重新部署（r9）**：把最新 `main`（含爬虫参数封堵 PR #77、5 个转化归因埋点 PR #78、新版定价页与 375/800/2600/9000 积分包 + 登录后自动续接结账 + 信任条修复）部署到 `aivd-prod`，并用真实银行卡走通 1 笔 \$4.9 闭环测试。
+2. **新客防刷升级（可选二期）**：若后续要把新客免费积分从 20 提升到 70（够免费试 1 条快视频），需先加 Google 账号校验 + 同 IP 限领防刷，守住 \$170 上游余额。
+3. **持续获客与外链**：推进目录站、Product Hunt、Reddit/X 实测对比与中腰部 AI 博主积分置换，拿到第一笔真实 Stripe 付费订单。
+
+---
+
+## 4. 多模型防撞车与交接纪律
+
+1. **开工前**：先执行 `git fetch --all --prune && git pull --ff-only origin main`，读完本文件再动手。
+2. **开发隔离**：所有改动必须从最新 `origin/main` 切新分支并提 PR，绝不直接 push 到 `main`；不覆盖其他模型未合并的 WIP 分支；**永远不要 `git add .` 或触碰本地未跟踪的 `color/` 目录**。
+3. **验证再合并**：改动 `apps/video/` 时必须通过 `pnpm --dir apps/video typecheck` 与相关 `vitest` 用例；改动 `scripts/` 时运行对应 `node --test scripts/test-*.mjs`。
+4. **收尾更新本文件**：每完成一个 PR、部署新版本或额度即将耗尽前，把最新进度、版本号和下一棒事项写回本文件并提交推送。
+
+### 10 秒接棒口令（切换模型时直接复制粘贴）
+```text
+先 git pull origin main，阅读根目录 HANDOFF.md 了解当前线上状态、待办与规矩；
+然后直接接手推进：【填写具体任务，或写“按高优队列第 1 项继续”】。
+完成后同步更新 HANDOFF.md 并提 PR。
+```
+
+---
+
+## 5. 最近交接日志
+
+- **2026-12-04（Antigravity / Gemini · 第二轮）**：合并 PR #78（补齐 5 个转化归因埋点 `paywall_hit` / `pricing_plan_clicked` / `auth_modal_opened` / `checkout_error` / `checkout_abandoned`，接入 `/admin/growth` 面板与飞书自动诊断）；整合 PR #50 与转化增强升级定价体系（积分包升级 `375 / 800 / 2,600 / 9,000`，年付重算保底毛利 ≥25%，用户价与上游解耦 + `pnpm pricing:check` 守底线，修复纯积分包模式隐藏 Stripe/退款信任条的 bug，新增未登录点击购买后自动续接结账 `?buy=`，明确 20 免费积分可试 3–4 张高清图）。
+- **2026-12-04（Antigravity / Gemini · 第一轮）**：核对 Claude r6–r8 线上与仓库进度；合并 PR #76（建立跨模型交接台 `HANDOFF.md` / `CLAUDE.md` / `AGENTS.md`）、合并 PR #74（修飞书重名建表报错）、关闭过期 PR #67；新增飞书多维表格与 SEO/GEO 日报的 Google Search Console 同步（`scripts/gsc.mjs`），并在 `robots.txt` 封堵 `/ai/video?*` 与 `/ai/image?*` 爬虫参数浪费；产出 SandBase 成本毛利测算、全站埋点审计与增长分析报告。
+- **2026-12-04（Claude）**：上线正式站 r6/r7/r8（Cloudflare `19e328b2`），合并 PR #68–#73、#75（后台 Google 登录、GSC 接入增长看板、飞书多维表格新增用户增长/访客明细/渠道汇总/外链进度、首页与定价页边缘缓存提速）。
+- **2026-12-03（Antigravity / Gemini）**：合并 PR #63 / #64 / #65（解锁 `/image` 索引、压缩 WebP 省 864 KiB、新增 7 个 BoFu 对比/替代页、公共 SEO 路由边缘缓存、连接 SEO/GEO 日报至生产 D1），完成首轮全站 SEO/GEO 审计与 70 URL IndexNow 推送。

@@ -23,9 +23,19 @@ export function localePrefixes(): string[] {
   return i18n.locales.map((locale) => (locale === i18n.defaultLocale ? "" : `/${locale}`));
 }
 
-/** robots.txt Disallow lines: every private path under every locale, plus the API. */
+/**
+ * Query-string studio URLs that create combinatorial crawl waste (?model=&prompt=&preset=).
+ * Bare /ai/video and /ai/image remain crawlable so search engines see their noindex + canonical.
+ */
+export const STUDIO_QUERY_DISALLOW_PATHS = ["/ai/video?*", "/ai/image?*"] as const;
+
+/** robots.txt Disallow lines: private paths and parameterized studio traps under every locale, plus the API. */
 export function privateDisallowPaths(): string[] {
-  return ["/api/", ...localePrefixes().flatMap((prefix) => PRIVATE_PATHS.map((path) => `${prefix}${path}`))];
+  return [
+    "/api/",
+    ...localePrefixes().flatMap((prefix) => PRIVATE_PATHS.map((path) => `${prefix}${path}`)),
+    ...localePrefixes().flatMap((prefix) => STUDIO_QUERY_DISALLOW_PATHS.map((path) => `${prefix}${path}`)),
+  ];
 }
 
 /** Whether a request path is private, with or without a locale prefix. */
@@ -78,9 +88,8 @@ export const SITEMAP_LOCALES: readonly (typeof i18n.locales)[number][] = ["en"];
 /**
  * Finished public pages offered in the sitemap. Model pages are added from
  * INDEXED_LANDING_SLUGS. Left out on purpose: old addresses that redirect,
- * /ai/video (the same studio as /text-to-video, canonical points there), and
- * pages waiting for a decision on whether their content is final (/image,
- * /ai/image, /effects, /gallery).
+ * /ai/video and /ai/image (interactive studios whose canonicals point to
+ * /text-to-video and /image), and draft pages (/effects, /gallery).
  */
 export const PUBLIC_ROUTES: PublicRoute[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },

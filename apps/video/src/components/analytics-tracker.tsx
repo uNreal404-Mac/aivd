@@ -19,6 +19,7 @@ export function AnalyticsTracker() {
       ...(attribution?.utm_campaign ? { utm_campaign: attribution.utm_campaign } : {}),
     });
     if (/\/pricing\/?$/.test(pathname)) trackClientEvent("pricing_viewed", { path: pathname });
+    if (/\/checkout\/cancel\/?$/.test(pathname)) trackClientEvent("checkout_abandoned", { path: pathname });
     const mediaType = /\/(?:video|text-to-video|reference-to-video)\/?$/.test(pathname) ? "video"
       : /\/(?:image|images)\/?$/.test(pathname) ? "image"
       : /\/(?:canvas|creative-space)\/?$/.test(pathname) ? "canvas" : null;

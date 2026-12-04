@@ -12,6 +12,7 @@ import {
   PRIVATE_PATHS,
   PUBLIC_ROUTES,
   SITEMAP_LOCALES,
+  STUDIO_QUERY_DISALLOW_PATHS,
   isPrivatePath,
   privateDisallowPaths,
 } from "@/config/indexing-paths";
@@ -48,6 +49,12 @@ describe("private paths", () => {
       for (const path of PRIVATE_PATHS) {
         expect(disallow).toContain(`${prefix}${path}`);
       }
+      for (const path of STUDIO_QUERY_DISALLOW_PATHS) {
+        expect(disallow).toContain(`${prefix}${path}`);
+      }
+      // Bare studio routes stay crawlable so bots see their noindex + canonical directive.
+      expect(disallow).not.toContain(`${prefix}/ai/video`);
+      expect(disallow).not.toContain(`${prefix}/ai/image`);
     }
   });
 });
