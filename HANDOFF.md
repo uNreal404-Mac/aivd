@@ -92,6 +92,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Codex · 生成故障诊断待上线）**：分支 `codex/generation-diagnostics-20261204` 为图片/视频生成接口 5xx、画布与工作室提交失败加入可查询诊断。事件写入生产 D1 的 `analytics_events`（`event_name='generation_diagnostic'`），按 `user_id`、时间和请求 UUID 查询；记录阶段、状态码、错误码、模型、Cloudflare Ray 和客户端发生时间，不保存提示词或素材。浏览器断网时暂存报告，联网或再次生成时补发；增长漏斗排除该事件。定向与增长统计测试、类型检查通过，待 PR / CI / 发布。用户重试后从生产 D1 核对事件与 `videos.idempotency_key`。
 - **2026-12-04（Codex · r16 匿名请求鉴权短路）**：r15 上线验收时发现未登录生成、余额接口偶发 500，健康接口稳定。PR #106 已合入 `main` 并发布 **r16**（Cloudflare `a6a7c791`；回退点 r15 / `7856c576`）。`getAuthUser` 无凭证时直接返回未登录，保留 Cookie 和 Authorization 的会话校验。CI 与定向测试、类型检查通过；上线后健康接口 5/5、首页 3/3 为 HTTP 200，未登录余额和生成接口各 20/20 返回预期的 HTTP 401。
 - **2026-12-04（Codex · r15 画布内容审核异常分类）**：PR #105 已合入 `main` 并从保留年付按月发积分的生产分支部署 **r15**（Cloudflare `7856c576`；回退点 r14 / `ac996358`），15 项 Secret 保留，首页中英文与健康接口 HTTP 200。审查确认内容审核发生在任务入库前；画布不再把审核服务 503 误报为“网络中断”，审核服务返回格式异常也不再误报用户参数错误。完整测试 135 文件 / 1434 项、类型检查和生产分支定向测试通过。
 - **2026-12-04（Codex · r14 Featured on 框架）**：PR #101 合入 `main`，页脚加入配置驱动的「Featured on」徽章条，统一 54px 高度、横向滚动、图片懒加载，链接默认不加 `nofollow`。徽章配置位于 `apps/video/src/config/featured-on.ts`；当前列表为空，按负责人要求待合伙人提供正式图片和链接后再填入，线上不会显示空区块。已从生产分支合入最新 `main` 并部署 **r14**（Cloudflare `ac996358`；回退点 `r13` / `d869a2e1`），保留 15 项 Secret；首页中英文及健康接口均 HTTP 200。

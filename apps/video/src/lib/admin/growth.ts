@@ -166,7 +166,7 @@ export async function getGrowthData(days: number) {
     all<{ userId: string }>("SELECT DISTINCT user_id userId FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION')"),
   ]);
   const [events, firstRows, links, allUsers, allPayments, allPaidVideos, botPathRows] = await Promise.all([
-    all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? AND event_name<>'bot_crawl' ORDER BY occurred_at,id", since),
+    all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? AND event_name NOT IN ('bot_crawl','generation_diagnostic') ORDER BY occurred_at,id", since),
     all<FirstRow>(`WITH active AS (SELECT DISTINCT anonymous_id FROM analytics_events WHERE occurred_at>=? AND anonymous_id IS NOT NULL),
       ranked AS (SELECT e.anonymous_id anonymousId,e.properties,e.occurred_at occurredAt,
       row_number() OVER (PARTITION BY e.anonymous_id ORDER BY e.occurred_at,e.id) rank

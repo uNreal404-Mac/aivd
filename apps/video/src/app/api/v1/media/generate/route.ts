@@ -12,6 +12,7 @@ import { isSafetyApproved, moderateContent, safetyMessage } from "@/lib/content-
 import { imageRefSchema } from "@/lib/image-ref-schema";
 import { isAllowedImageInput } from "@/lib/image-url-allowlist";
 import { getStorage } from "@/lib/storage";
+import { generationErrorCode, recordGenerationDiagnosticInBackground } from "@/lib/generation-diagnostics";
 import { videoService } from "@/services/video";
 import "@/lib/proxy-config";
 
@@ -39,10 +40,16 @@ const schema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  let stage = "auth";
+  let userId: string | null = null;
+  let modelId: string | undefined;
+  let requestKey: string | null | undefined = request.headers.get("Idempotency-Key");
   try {
     const user = await requireAuth(request);
+    userId = user.id;
     assertMediaAccount(request, user.id);
 
+    stage = "parse";
     const parsed = schema.safeParse(await request.json().catch(() => null));
     if (!parsed.success) {
       const tooLong = parsed.error.issues.some((issue) => issue.path[0] === "prompt" && issue.code === "too_big");
@@ -51,7 +58,10 @@ export async function POST(request: NextRequest) {
       });
     }
     const data = parsed.data;
+    modelId = data.model;
+    stage = "replay";
     const idempotencyKey = generationRequestKey(request, data.idempotencyKey);
+    requestKey = idempotencyKey;
     const replay = await readGenerationReplay(user.id, idempotencyKey);
     if (replay) return apiSuccess(replay);
     if (!canGenerateInPreview(user)) {
@@ -60,6 +70,7 @@ export async function POST(request: NextRequest) {
       });
     }
     const model = getMarketModel(data.model);
+    stage = "validation";
     if (!model || model.kind === "video") {
       return apiError("Unsupported model", 400, { code: "UNSUPPORTED_MODEL" });
     }
@@ -69,6 +80,7 @@ export async function POST(request: NextRequest) {
       return apiError("Image URL host is not allowed.", 400, { code: "IMAGE_URL_NOT_ALLOWED" });
     }
 
+    stage = "moderation";
     const safety = await moderateContent({
       text: [data.prompt, data.style].filter(Boolean).join("\n"),
       images: imageUrls.map((url, index) => ({
@@ -85,6 +97,7 @@ export async function POST(request: NextRequest) {
       });
     }
 
+    stage = "submission";
     const result = await videoService.generateMedia({
       userId: user.id,
       model: model.id,
@@ -103,6 +116,14 @@ export async function POST(request: NextRequest) {
     });
     return apiSuccess(result);
   } catch (error) {
-    return handleApiError(error);
+    const response = handleApiError(error);
+    if (response.status >= 500) recordGenerationDiagnosticInBackground({
+      source: "server", route: "media", stage, userId, requestKey, model: modelId,
+      claimedAccountId: request.headers.get("X-Media-Account"),
+      status: response.status, code: generationErrorCode(error),
+      errorName: error instanceof Error ? error.name : "unknown",
+      cfRay: request.headers.get("cf-ray"),
+    });
+    return response;
   }
 }

@@ -97,6 +97,7 @@ import {
   toStoredGraph,
 } from "@/lib/creative-space/canvas-graph";
 import { jobStatus, postGeneration, resolveMedia } from "@/lib/creative-space/canvas-submit";
+import { flushGenerationFailures, reportGenerationFailure } from "@/lib/generation-diagnostic-client";
 import { buildCanvasAgentForm } from "@/lib/creative-space/agent-form";
 import { nextCanvasName } from "@/lib/creative-space/canvas-name";
 import { AGENT_CANVAS_HANDOFF, AGENT_CANVAS_LINKS, type AgentCanvasHandoff, type AgentCanvasMessage } from "@/lib/creative-space/agent-canvas-handoff";
@@ -1364,7 +1365,15 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
     async (id: string) => {
       const node = nodesRef.current.find((item) => item.id === id);
       if (!node || !isGen(node.data) || lifetime.current.signal.aborted) return;
+      void flushGenerationFailures();
       const data = node.data;
+      let requestKey: string | undefined;
+      let stage = "prepare";
+      const report = (reason: string, code?: string, status?: number) => {
+        if (!userId) return;
+        reportGenerationFailure({ accountId: userId, route: data.kind === "video" ? "video" : "media",
+          stage, requestKey, model: data.modelId, reason, code, status });
+      };
       // A new attempt that fails before a new job exists keeps the last result on show.
       const previous = data.status === "done" && data.resultUuid ? { status: "done" as const } : null;
       const fail = (error: string, extra: Partial<GenerateData> = {}) =>
@@ -1395,6 +1404,8 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         const credits = internalFree ? 0 : quote(data, images.prompt, images.values.length);
         const current = nodesRef.current.find((item) => item.id === id)?.data as GenerateData | undefined;
         const { key, reused } = submitKey(current?.pending, signature, newId);
+        requestKey = key;
+        stage = "balance";
         // Retrying an unanswered request must reach the server even if its
         // first attempt already froze the credits: it returns that job.
         const available = reused || internalFree ? null : await refreshBalance();
@@ -1408,12 +1419,15 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         patch(id, { pending: { key, signature, at: current?.pending?.at ?? Date.now() } } as Partial<GenerateData>);
         // The key is saved to the account before sending, so a reload or a
         // lost answer retries under it instead of starting a second job.
+        stage = "canvas_save";
         if (!(await persistNow()) || !savedKeys.current.has(`${id}:${key}`)) {
           // Never sent: forget this key (keep any older unanswered one).
+          report("canvas_save_failed");
           fail(L("画布还没能保存，为免重复扣积分这次没有提交，请稍后再点生成", "The canvas could not be saved, so nothing was sent; try again shortly"), { pending: current?.pending });
           return;
         }
         if (lifetime.current.signal.aborted) return;
+        stage = "submission";
         const answer = await postGeneration(request.endpoint, request.body, key, canvasFetch);
         if (lifetime.current.signal.aborted) return;
         if (answer.kind === "ok" && isGenerationUuid(answer.uuid)) {
@@ -1428,10 +1442,12 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
           return;
         }
         if (answer.kind === "lost" || answer.kind === "ok") {
+          report(answer.kind === "lost" ? answer.reason : "invalid_uuid", undefined, answer.kind === "lost" ? answer.httpStatus : undefined);
           fail(L("网络中断，不确定是否已提交。再点一次生成会沿用同一个请求，不会重复扣积分。", "The connection dropped. Generating again reuses this request and cannot charge twice."));
           return;
         }
         const message = errorMessage(answer.code, answer.message, zh);
+        report("rejected", answer.code);
         // A refused retry says nothing about the first, unanswered attempt: keep its key.
         fail(message, reused || answer.code === "CONTENT_BLOCKED" ? {} : { pending: undefined });
         if (answer.code === "INSUFFICIENT_CREDITS") shortfall.report(message, answer.requiredCredits);
@@ -1439,12 +1455,15 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
       } catch (error) {
         const message = error instanceof UploadError ? uploadErrorText(error, zh) : error instanceof Error ? error.message : L("生成失败", "Generation failed");
         const latest = nodesRef.current.find((item) => item.id === id)?.data as GenerateData | undefined;
-        if (latest?.status === "submitting") fail(message);
+        if (latest?.status === "submitting") {
+          report(error instanceof UploadError ? "upload_error" : "client_exception");
+          fail(message);
+        }
       } finally {
         void saveRemote();
       }
     },
-    [L, canvasFetch, inputsOf, internalFree, lifetime, mergedPrompt, patch, persistNow, prepareImages, refreshBalance, requireLogin, saveRemote, say, shortfall, zh],
+    [L, canvasFetch, inputsOf, internalFree, lifetime, mergedPrompt, patch, persistNow, prepareImages, refreshBalance, requireLogin, saveRemote, say, shortfall, userId, zh],
   );
 
   const agentForm = useCallback((id: string, instruction: string) => buildCanvasAgentForm({
