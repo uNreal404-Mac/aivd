@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: page.title,
       description: page.description,
       url: alternates.canonical,
-      modifiedTime: CONTENT_UPDATED.models,
+      modifiedTime: CONTENT_UPDATED.facts,
       ...openGraphLocale(locale),
       images: defaultShareImages(page.title),
     },
@@ -49,7 +49,7 @@ export default async function AlternativePageRoute({ params }: Props) {
     description: page.description,
     locale: lang,
     faqs: page.faqs,
-    dateModified: CONTENT_UPDATED.models,
+    dateModified: CONTENT_UPDATED.facts,
   });
 
   return (

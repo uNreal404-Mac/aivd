@@ -47,6 +47,37 @@ export function cheapestVideoClip(): CheapestVideoClip | null {
 const clipSpec = (clip: CheapestVideoClip, zh: boolean) =>
   [clip.duration ? (zh ? `${clip.duration} 秒` : `${clip.duration}s`) : "", clip.resolution ?? ""].filter(Boolean).join(" · ");
 
+/**
+ * The cheapest clip that starts from an uploaded image (image to video),
+ * priced with one image attached, the way the server freezes credits.
+ */
+export function cheapestImageToVideoClip(): CheapestVideoClip | null {
+  let best: CheapestVideoClip | null = null;
+  for (const nav of NAV_VIDEO_MODELS) {
+    if (!isMarketModelAvailable(nav.id)) continue;
+    const market = getMarketModel(nav.id);
+    if (!market || market.kind !== "video" || market.tool || !(market.options.maxImages && market.options.maxImages >= 1)) continue;
+    const { durations, resolutions, audioToggle } = market.options;
+    for (const duration of durations?.length ? durations : [undefined]) {
+      for (const resolution of resolutions?.length ? resolutions : [undefined]) {
+        const credits = marketCredits(market, { prompt: "", duration, resolution, audio: audioToggle ? false : undefined, imageUrls: ["start-frame"] });
+        if (credits > 0 && (!best || credits < best.credits)) best = { modelId: nav.id, name: market.name, duration, resolution, credits };
+      }
+    }
+  }
+  return best;
+}
+
+/** The image to video clip the Google sign-up gift pays for, or null. */
+export function googleGiftImageClip(): CheapestVideoClip | null {
+  const clip = cheapestImageToVideoClip();
+  return NEW_USER_GIFT.enabled && clip && clip.credits <= GOOGLE_SIGNUP_GIFT_CREDITS ? clip : null;
+}
+
+export function giftClipSpec(clip: CheapestVideoClip, zh: boolean): string {
+  return clipSpec(clip, zh);
+}
+
 /** The video the Google sign-up gift pays for, or null when it no longer covers one. */
 export function googleGiftClip(): CheapestVideoClip | null {
   const clip = cheapestVideoClip();

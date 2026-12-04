@@ -17,6 +17,46 @@ type Json = Record<string, unknown>;
 export const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 export const WEBSITE_ID = `${siteConfig.url}/#website`;
 
+/** What the organization is not: the AIVD, the Dutch intelligence service (aivd.nl). */
+export const ORGANIZATION_DISAMBIGUATION =
+  "aivd.ai is an AI video and image generation platform. It is not related to the AIVD (Algemene Inlichtingen- en Veiligheidsdienst), the Dutch General Intelligence and Security Service at aivd.nl.";
+
+/**
+ * The /about page: AboutPage whose main entity is the Organization from the
+ * site graph, repeated here with sameAs so the page stands on its own.
+ */
+export function aboutPageGraph(input: { path: string; name: string; description: string; locale: string; dateModified: string }): Json {
+  const zh = isZh(input.locale);
+  const url = getLocaleUrl(input.path, input.locale as (typeof i18n.locales)[number]);
+  const sameAs = sameAsLinks();
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "AboutPage",
+        "@id": `${url}#webpage`,
+        url,
+        name: input.name,
+        description: input.description,
+        inLanguage: zh ? "zh-CN" : "en",
+        dateModified: input.dateModified,
+        isPartOf: { "@id": WEBSITE_ID },
+        mainEntity: { "@id": ORGANIZATION_ID },
+      },
+      {
+        "@type": "Organization",
+        "@id": ORGANIZATION_ID,
+        name: siteConfig.name,
+        url: siteConfig.url,
+        description: siteConfig.description,
+        disambiguatingDescription: ORGANIZATION_DISAMBIGUATION,
+        logo: { "@type": "ImageObject", url: `${siteConfig.url}/icon-512.png`, width: 512, height: 512 },
+        ...(sameAs.length ? { sameAs } : {}),
+      },
+    ],
+  };
+}
+
 /** JSON for a <script type="application/ld+json">, with "<" escaped so it can never close the element. */
 export function jsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
@@ -43,6 +83,8 @@ export function siteGraph(): Json {
         name: siteConfig.name,
         url: siteConfig.url,
         description: siteConfig.description,
+        // AI assistants mix the site up with the Dutch intelligence service.
+        disambiguatingDescription: ORGANIZATION_DISAMBIGUATION,
         // Google reads raster logos only (no SVG), at least 112px square.
         logo: { "@type": "ImageObject", url: `${siteConfig.url}/icon-512.png`, width: 512, height: 512 },
         ...(SUPPORT_EMAIL

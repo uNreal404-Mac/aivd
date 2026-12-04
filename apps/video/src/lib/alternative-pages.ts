@@ -8,6 +8,8 @@
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
+import { type ModelFacts, modelFactsBySlug } from "@/lib/model-facts";
+import { type PublishedPrices, publishedPrices } from "@/lib/platform-compare";
 import { LIMITS, displayWidth } from "@/lib/site-check";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
@@ -398,6 +400,10 @@ export type AlternativePage = {
   columns: [string, string, string];
   rows: { label: string; aivd: string; competitor: string }[];
   featuredModels: { slug: string; name: string; href: string; credits: number; option: string; cost: string }[];
+  /** The fact table at the top: the three most searched models on aivd.ai. */
+  facts: ModelFacts[];
+  /** The competitor's own prices, with source and date, where we have read them. */
+  competitorPrices: PublishedPrices | null;
   stayTitle: string;
   stayReasons: string[];
   switchTitle: string;
@@ -562,6 +568,8 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
     columns: [zh ? "对比维度" : "Dimension", "aivd.ai", name],
     rows,
     featuredModels,
+    facts: ["veo-3-1", "seedance-2-5", "kling-4-0"].map(modelFactsBySlug).filter((item): item is ModelFacts => item !== null),
+    competitorPrices: publishedPrices(slug, zh),
     stayTitle: zh ? `什么时候继续用 ${name}` : `When ${name} is still the better fit`,
     stayReasons: zh ? config.stayReasons.zh : config.stayReasons.en,
     switchTitle: zh ? "什么时候更适合换到 aivd.ai" : "When aivd.ai is the better fit",

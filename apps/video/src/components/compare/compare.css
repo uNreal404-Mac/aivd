@@ -89,3 +89,10 @@
   color: var(--lg-text);
   line-height: 1.7;
 }
+
+/* The fact table at the top of compare, alternative and pricing pages. */
+.cmp-verified {
+  margin: -4px 0 12px;
+  color: var(--lg-muted);
+  font-size: var(--ds-fs-sm);
+}

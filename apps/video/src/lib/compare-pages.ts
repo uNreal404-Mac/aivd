@@ -11,6 +11,7 @@ import { getMarketModel } from "@/ai/kie-market";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { STUDIO_MODELS } from "@/lib/ai-video-studio";
 import { type LandingModel, getLandingModel, landingPriceRows, landingSpecs } from "@/lib/model-landing";
+import { type ModelFacts, creditsUsd, modelFacts, zhModelName } from "@/lib/model-facts";
 import { LIMITS, displayWidth } from "@/lib/site-check";
 
 /** The comparisons, by URL slug; both sides must be live video models. */
@@ -77,6 +78,8 @@ export type ComparePage = {
   pickA: string[];
   pickB: string[];
   faqs: { q: string; a: string }[];
+  /** Video pairs: the two models' fact tables, for the table at the top of the page. */
+  facts?: [ModelFacts, ModelFacts];
 };
 
 function side(model: LandingModel): Side | null {
@@ -395,9 +398,17 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
   const modelB = pair && getLandingModel(pair.b);
   const a = modelA ? side(modelA) : null;
   const b = modelB ? side(modelB) : null;
-  if (!pair || !a || !b) return null;
+  const factsA = modelFacts(modelA ?? undefined);
+  const factsB = modelFacts(modelB ?? undefined);
+  if (!pair || !a || !b || !factsA || !factsB) return null;
   const A = a.model.name;
   const B = b.model.name;
+  // Chinese titles carry the names people search for: 可灵 Kling, 即梦 Seedance.
+  const zA = zhModelName(A);
+  const zB = zhModelName(B);
+  const perSecond = (f: ModelFacts) =>
+    zh ? `${f.model.name} 每秒最低 ${f.perSecond.credits} 积分（约合 ${creditsUsd(f.perSecond.credits)}）` : `${f.model.name} from ${f.perSecond.credits} credits a second (about ${creditsUsd(f.perSecond.credits)})`;
+  const perSecondLine = zh ? `按秒算：${perSecond(factsA)}，${perSecond(factsB)}。` : ` Per second: ${perSecond(factsA)}; ${perSecond(factsB)}.`;
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
 
   const spec = (s: Side, label: string) => {
@@ -486,8 +497,8 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
   const faqs = zh
     ? [
         {
-          q: `${A} 和 ${B} 哪个便宜？`,
-          a: cheaper ? `${cheaper.model.name} 更便宜：最低 ${cheaper.credits} 积分一条（约合 ${cheaper.cost}），${dearer.model.name} 最低 ${dearer.credits} 积分（约合 ${dearer.cost}）。实际积分随时长和画质变化，生成按钮上会显示。` : `两者最低都是 ${a.credits} 积分一条（约合 ${a.cost}）。实际积分随时长和画质变化，生成按钮上会显示。`,
+          q: `${zA} 和 ${zB} 哪个便宜？`,
+          a: cheaper ? `${cheaper.model.name} 更便宜：最低 ${cheaper.credits} 积分一条（约合 ${cheaper.cost}），${dearer.model.name} 最低 ${dearer.credits} 积分（约合 ${dearer.cost}）。${perSecondLine}实际积分随时长和画质变化，生成按钮上会显示。` : `两者最低都是 ${a.credits} 积分一条（约合 ${a.cost}）。${perSecondLine}实际积分随时长和画质变化，生成按钮上会显示。`,
         },
         { q: `${A} 和 ${B} 哪个能生成更长的视频？`, a: length },
         { q: `${A} 和 ${B} 能生成声音吗？`, a: sound },
@@ -497,7 +508,7 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
     : [
         {
           q: `Is ${A} or ${B} cheaper?`,
-          a: cheaper ? `${cheaper.model.name} is cheaper: from ${cheaper.credits} credits a clip (about ${cheaper.cost}), against ${dearer.credits} credits (about ${dearer.cost}) for ${dearer.model.name}. The exact cost changes with length and quality and shows on the generate button.` : `Both start at ${a.credits} credits a clip (about ${a.cost}). The exact cost changes with length and quality and shows on the generate button.`,
+          a: cheaper ? `${cheaper.model.name} is cheaper: from ${cheaper.credits} credits a clip (about ${cheaper.cost}), against ${dearer.credits} credits (about ${dearer.cost}) for ${dearer.model.name}.${perSecondLine} The exact cost changes with length and quality and shows on the generate button.` : `Both start at ${a.credits} credits a clip (about ${a.cost}).${perSecondLine} The exact cost changes with length and quality and shows on the generate button.`,
         },
         { q: `Which makes longer videos, ${A} or ${B}?`, a: length },
         { q: `Do ${A} and ${B} generate sound?`, a: sound },
@@ -507,9 +518,16 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
 
   const enTitleLong = `${A} vs ${B}: Price, Length and Sound`;
   const enTitle = enTitleLong.length + " | aivd.ai".length <= LIMITS.title[1] ? enTitleLong : `${A} vs ${B}: Price & Sound`;
-  const zhTitleLong = `${A} vs ${B} 哪个好？价格、时长、音画对比`;
   const zhFits = (title: string) => displayWidth(title + " | aivd.ai") <= LIMITS.title[1];
-  const zhTitle = [zhTitleLong, `${A} vs ${B} 哪个好？价格与音画对比`, `${A} vs ${B} 哪个好？`].find(zhFits) ?? `${A} vs ${B}`;
+  const zhTitle =
+    [
+      `${zA} vs ${zB} 哪个好？价格、时长、音画对比`,
+      `${zA} vs ${zB} 哪个好？价格与音画对比`,
+      `${zA} vs ${zB} 哪个好？`,
+      `${A} vs ${B} 哪个好？价格、时长、音画对比`,
+      `${A} vs ${B} 哪个好？价格与音画对比`,
+      `${A} vs ${B} 哪个好？`,
+    ].find(zhFits) ?? `${A} vs ${B}`;
 
   return {
     slug,
@@ -520,7 +538,7 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
     description: zh
       ? `${A} 还是 ${B}？对比每条价格、时长、分辨率和音画同步：${A} 最低 ${a.credits} 积分，${B} 最低 ${b.credits} 积分，同一个积分余额都能用。`
       : `${A} or ${B}? Compare price, length, resolution and sound: from ${a.credits} and ${b.credits} credits a clip on aivd.ai, both on one credit balance.`,
-    h1: zh ? `${A} vs ${B} 哪个好？` : `${A} vs ${B}`,
+    h1: zh ? `${zA} vs ${zB} 哪个好？` : `${A} vs ${B}`,
     answer,
     columns: [zh ? "对比项" : "Compare", A, B],
     rows,
@@ -528,5 +546,6 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
     pickA: strengths(a, b),
     pickB: strengths(b, a),
     faqs,
+    facts: [factsA, factsB],
   };
 }

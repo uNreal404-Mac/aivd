@@ -6,6 +6,7 @@ import type { Locale } from "@/config/i18n-config";
 import { LEGAL_CONFIG, legalSupportEmail } from "@/config/legal";
 import { aboutDoc } from "@/lib/about-content";
 import { buildAlternates } from "@/lib/seo";
+import { aboutPageGraph, jsonLd } from "@/lib/structured-data";
 import "@/styles/legal-tokens.css";
 
 const ROUTE = "/about";
@@ -27,5 +28,12 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: L
 
 export default async function AboutPage({ params }: { params: Promise<{ locale: Locale }> }) {
   const { locale } = await params;
-  return <LegalPage doc={doc(locale)} locale={locale === "zh" ? "zh" : "en"} lastUpdated={CONTENT_UPDATED.models} email={legalSupportEmail()} />;
+  const about = doc(locale);
+  const graph = aboutPageGraph({ path: ROUTE, name: about.title, description: about.description, locale, dateModified: CONTENT_UPDATED.models });
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(graph) }} />
+      <LegalPage doc={about} locale={locale === "zh" ? "zh" : "en"} lastUpdated={CONTENT_UPDATED.models} email={legalSupportEmail()} />
+    </>
+  );
 }

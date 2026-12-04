@@ -200,12 +200,16 @@ describe("competitor alternative pages", () => {
         expect(page.rows.length).toBeGreaterThanOrEqual(5);
         expect(page.featuredModels.length).toBeGreaterThanOrEqual(4);
         expect(page.faqs.length).toBe(5);
-        const serialized = JSON.stringify(page);
-        expect(serialized).not.toContain("undefined");
-        expect(serialized).not.toContain("NaN");
-        expect(serialized).not.toMatch(/unlimited|无限|no sign[- ]?up|免登录|\bSora\b/i);
+        expect(page.facts.map((facts) => facts.model.slug)).toEqual(["veo-3-1", "seedance-2-5", "kling-4-0"]);
+        expect(JSON.stringify(page)).not.toMatch(/undefined|NaN/);
+        // A competitor's own price list is quoted as published (Runway's says
+        // "unlimited Seedance 2.5"); everything we write ourselves must not promise it.
+        const ours = JSON.stringify({ ...page, competitorPrices: null });
+        expect(ours).not.toMatch(/unlimited|无限|no sign[- ]?up|免登录|\bSora\b/i);
       }
     }
+    expect(alternativePage("higgsfield", false)?.competitorPrices?.source.href).toBe("https://higgsfield.ai/pricing");
+    expect(alternativePage("pollo-ai", false)?.competitorPrices).toBeNull();
     expect(alternativePage("unknown-tool", false)).toBeNull();
     expect(read("src/components/alternatives/alternative-page.tsx")).not.toContain("use client");
     expect(read("src/components/alternatives/alternative-page.tsx")).toContain("<table");

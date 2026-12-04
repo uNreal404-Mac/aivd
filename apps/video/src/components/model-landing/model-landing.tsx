@@ -31,6 +31,7 @@ import {
 import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import { siteConfig } from "@/config/site";
 import { comparisonsFor } from "@/lib/compare-pages";
+import { COST_PER_SECOND_PATH, hasPricingPage, pricingHref } from "@/lib/model-pricing-pages";
 import { guideFor } from "@/lib/model-guides";
 import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
 import { googleGiftClip } from "@/lib/signup-gift";
@@ -388,7 +389,18 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
                 ? "“约合美元”按各积分包的积分单价换算（最便宜的是最大的积分包，最贵的是最小的积分包）。价格更新于 "
                 : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. Prices last updated "}
             <time dateTime={CONTENT_UPDATED.models}>{formatUpdated(CONTENT_UPDATED.models, zh)}</time>
-            {zh ? "。" : "."}
+            {zh ? "。" : "."}{" "}
+            {model.kind === "video" ? (
+              <Link href={href(hasPricingPage(model.slug) ? pricingHref(model.slug) : COST_PER_SECOND_PATH)}>
+                {hasPricingPage(model.slug)
+                  ? zh
+                    ? `${model.name} 每种时长和画质的完整价格表 →`
+                    : `Full ${model.name} price list by length and quality →`
+                  : zh
+                    ? "所有视频模型的每秒价格 →"
+                    : "Cost per second for every video model →"}
+              </Link>
+            ) : null}
           </p>
         </section>
       ) : null}

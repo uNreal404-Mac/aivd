@@ -1,11 +1,12 @@
 import { getMarketModel } from "@/ai/kie-market";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
 import { STUDIO_MODELS } from "@/lib/ai-video-studio";
 import { HOME_TEMPLATES } from "@/lib/home-templates";
 import { MAX_BYTES } from "@/lib/image-to-video";
 import { LANDING_MODELS } from "@/lib/model-landing";
 import { planCostRange } from "@/lib/pricing-offers";
 import { PRICING_UNITS, type PricingUnit } from "@/lib/pricing-units";
+import { giftClipSpec, googleGiftImageClip } from "@/lib/signup-gift";
 import { maxVideoReferences } from "@/lib/video-references";
 
 /**
@@ -92,6 +93,34 @@ function freeAnswer(zh: boolean, noun: string): string {
   return zh
     ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效。${covered.length ? `够用 ${list(covered, true, "或")} 生成一条。` : ""}${dearer ? `单条超过 ${gift} 积分的模型，需要订阅套餐或购买积分包。` : ""}`
     : `New accounts get ${gift} free credits, valid for ${NEW_USER_GIFT.validDays} days.${covered.length ? ` That is enough for one clip on ${list(covered, false, "or")}.` : ""}${dearer ? ` Models that cost more than ${gift} credits a clip need a plan or a credit pack.` : ""}`;
+}
+
+/**
+ * "Free image to video": what the sign-up credits really pay for when the
+ * clip starts from an image. Never "unlimited": every clip costs credits.
+ */
+function imageFreeAnswers(zh: boolean): { free: string; unlimited: string } {
+  const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
+  const clip = googleGiftImageClip();
+  if (!gift) {
+    return zh
+      ? { free: "目前没有免费额度，需要订阅套餐或购买积分包。", unlimited: "没有。每条视频都要消耗积分，目前也没有免费额度。" }
+      : { free: "There are no free credits at the moment; image to video needs a plan or a credit pack.", unlimited: "No. Every clip costs credits, and there are no free credits at the moment." };
+  }
+  const google = clip
+    ? zh
+      ? `用 Google 注册送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分，够把一张图片用 ${clip.name} 生成一条视频（${giftClipSpec(clip, true)}，${clip.credits} 积分）`
+      : `Signing up with Google gives ${GOOGLE_SIGNUP_GIFT_CREDITS} free credits, enough to turn one image into a ${clip.name} clip (${giftClipSpec(clip, false)}, ${clip.credits} credits)`
+    : "";
+  return zh
+    ? {
+        free: `可以免费试一条。${google ? `${google}；` : ""}用邮箱注册送 ${gift} 积分，够试几张图片，不够生成视频。赠送积分 ${NEW_USER_GIFT.validDays} 天内有效，无需绑卡。之后按条消耗积分，生成前按钮上显示准确积分。`,
+        unlimited: `aivd.ai 没有。每条视频都要实际消耗算力，所以每条都按积分计费：${google ? `${google}，` : ""}用完后需要购买积分包或订阅套餐。生成失败的积分会自动退回。`,
+      }
+    : {
+        free: `You can try it free.${google ? ` ${google}.` : ""} Email sign-ups get ${gift} free credits, enough to try a few images but not a video. Free credits last ${NEW_USER_GIFT.validDays} days and need no card. After that each clip costs credits, shown on the button before you generate.`,
+        unlimited: `Not on aivd.ai. Every clip uses real GPU time, so every clip costs credits.${google ? ` ${google}.` : ""} After that you need a credit pack or a plan. Credits for failed runs come back automatically.`,
+      };
 }
 
 function examples(ids: string[], zh: boolean): { title: string; prompt: string }[] {
@@ -471,14 +500,14 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
   return zh
     ? {
         ...shared,
-        title: "AI 图片生成视频：让照片动起来",
+        title: googleGiftImageClip() ? "AI 图片生成视频：照片转视频，免费试一条" : "AI 图片生成视频：让照片动起来",
         description: `上传一张照片，描述它该怎么动，Veo 3.1、Seedance 2.5、Kling 4.0 等模型会把它变成一段视频。支持 PNG、JPG、WebP，生成前显示积分。`,
         h1: "AI 图片生成视频",
         intro: [
           "图片生成视频，就是让一张静态图片动起来：你上传一张照片或插画作为第一帧，再描述它该怎么动，模型会从这一帧开始把画面延续下去。和只用文字相比，它能留住你图片里的样子——人物的脸、颜色、构图——这些都很难只靠文字描述清楚。",
           `页面上方就是生成工具：上传图片（PNG、JPG 或 WebP，最大 ${maxMb} MB），写一句动作描述，选好模型、时长和比例，生成按钮上会显示要花多少积分。${giftLine}`,
         ],
-        stepsTitle: "怎么把照片变成视频",
+        stepsTitle: "怎么把照片变成视频（照片转视频三步）",
         steps: [
           { title: "上传图片", body: `点“上传起始帧”选一张图片（也可以直接拖进来或粘贴），支持 PNG、JPG 和 WebP，最大 ${maxMb} MB。这张图会成为视频的第一帧。画面比例尽量选得和图片接近，避免被裁掉重要部分。` },
           { title: "描述它怎么动", body: "写清楚什么在动、怎么动：头发被风吹起、人物慢慢露出笑容、镜头缓缓拉远。图片里已经有的东西不用再描述一遍，把字留给动作和镜头。" },
@@ -502,12 +531,14 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
         examplesTitle: "图片生成视频的动作描述示例",
         examplesIntro: "上传图片后，可以参考这些提示词来描述镜头和动作。",
         examples: examples(["boy-and-dog", "rain-couple", "mountain-wind", "autumn-walk"], true),
-        modelsTitle: "可以从图片开始生成视频的模型",
+        modelsTitle: "可以把图片转成视频的模型",
         modelsIntro: "下面这些模型都可以用一张图片作为起始帧。价格是一条视频的典型积分，实际以生成按钮上显示的为准。",
         models,
         faqTitle: "AI 图片生成视频常见问题",
         faqs: [
-          { q: "AI 图片生成视频免费吗？", a: freeAnswer(true, "图片生成视频") },
+          { q: "AI 图片生成视频免费吗？", a: imageFreeAnswers(true).free },
+          { q: "有免费又不限次数的图片转视频工具吗？", a: imageFreeAnswers(true).unlimited },
+          { q: "可以把多张图片合成一段视频吗？", a: `可以分两种做法：想让同一个人物或商品在视频里保持一致，用 Kling 4.0 上传最多 ${klingRefs} 张参考图生成一条；想把几张照片做成连续的几个镜头，就每张图各生成一条，再在剪辑软件里接起来。` },
           { q: "支持上传哪些图片格式？", a: `支持 PNG、JPG 和 WebP，单张最大 ${maxMb} MB。分辨率越高、画面越清楚，生成的视频细节越好。` },
           { q: "视频能保留照片里的人脸和细节吗？", a: "视频从你的图片开始，所以开头几帧会保留照片里的样子。动作幅度越大，越往后变化越多；想让人脸保持得更像，动作写得小一些、镜头运动慢一些。" },
           { q: "可以用多张图片吗？", a: `可以。Kling 4.0 支持最多 ${klingRefs} 张参考图，用来让同一个人物或物体在视频里保持一致；其他模型用一张图作为起始帧。` },
@@ -522,11 +553,11 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
       }
     : {
         ...shared,
-        title: "Image to Video AI: Turn Photos into Videos",
-        description: "Upload a photo and describe how it should move. Veo 3.1, Seedance 2.5, Kling 4.0 and more turn it into a clip, and the credit cost shows before you start.",
+        title: googleGiftImageClip() ? "Image to Video AI: Turn Photos to Video, Try Free" : "Image to Video AI: Turn Photos into Videos",
+        description: "Turn photos and images into video: upload a picture, describe the motion, and Veo 3.1, Seedance 2.5, Kling 4.0 and more animate it. Cost shown first.",
         h1: "Image to Video AI",
         intro: [
-          "Image to video AI animates a still picture. You upload a photo or an illustration as the first frame, describe how it should move, and the model carries the scene on from there. Unlike a text prompt alone, it keeps the look of your image — the faces, the colours, the composition — which words can hardly pin down.",
+          "Image to video AI animates a still picture: it turns a photo into a video, or a set of images into one consistent clip. You upload a photo or an illustration as the first frame, describe how it should move, and the model carries the scene on from there. Unlike a text prompt alone, it keeps the look of your image — the faces, the colours, the composition — which words can hardly pin down.",
           `The generator above is the whole tool: upload the image (PNG, JPG or WebP, up to ${maxMb} MB), write a line about the motion, pick the model, length and ratio, and the button shows the credits the clip will cost. ${giftLine}`,
         ],
         stepsTitle: "How to turn a photo into a video",
@@ -553,12 +584,14 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
         examplesTitle: "Image to video motion prompt examples",
         examplesIntro: "Once the image is in, prompts like these describe the camera and the movement.",
         examples: examples(["boy-and-dog", "rain-couple", "mountain-wind", "autumn-walk"], false),
-        modelsTitle: "Models that start from a photo",
+        modelsTitle: "Models that turn images into video",
         modelsIntro: "Every model below can take an image as the first frame. Prices are typical credits for one clip; the generate button shows the exact cost.",
         models,
         faqTitle: "Image to video AI FAQ",
         faqs: [
-          { q: "Is image to video AI free?", a: freeAnswer(false, "image to video") },
+          { q: "Is there a free image to video AI?", a: imageFreeAnswers(false).free },
+          { q: "Is there an unlimited free image to video AI?", a: imageFreeAnswers(false).unlimited },
+          { q: "Can I turn several images into one video?", a: `Two ways. To keep the same person or product consistent, give Kling 4.0 up to ${klingRefs} reference images and generate one clip. To make a sequence from several photos, turn each image into its own clip and join them in your editor.` },
           { q: "Which image formats can I upload?", a: `PNG, JPG and WebP, up to ${maxMb} MB each. The sharper and higher-resolution the image, the better the detail in the video.` },
           { q: "Will the video keep the faces and details in my photo?", a: "The video starts from your image, so the first frames keep its look. The bigger the motion, the more it changes later in the clip; for a likeness that holds, keep the movement small and the camera slow." },
           { q: "Can I use more than one image?", a: `Yes. Kling 4.0 takes up to ${klingRefs} reference images to keep the same person or object consistent; the other models use one image as the start frame.` },

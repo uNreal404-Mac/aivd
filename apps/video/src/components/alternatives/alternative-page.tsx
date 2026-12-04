@@ -1,9 +1,11 @@
 import Link from "next/link";
 
-import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
+import { FactTable } from "@/components/facts/fact-table";
+import { formatUpdated } from "@/config/content-dates";
 import type { AlternativePage } from "@/lib/alternative-pages";
 import { compareLinks } from "@/lib/compare-pages";
 import { localizedHref } from "@/lib/locale-path";
+import { factsVerified } from "@/lib/model-facts";
 import "@/styles/legal-tokens.css";
 import "@/components/help/help.css";
 import "@/components/compare/compare.css";
@@ -17,6 +19,8 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
   const zh = lang === "zh";
   const href = (path: string) => localizedHref(lang, path);
   const topComparisons = compareLinks().slice(0, 3);
+  const verified = factsVerified(zh);
+  const theirs = page.competitorPrices;
 
   return (
     <div className="help">
@@ -29,10 +33,14 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
 
         <h1 className="help-title">{page.h1}</h1>
         <p className="help-updated">
-          {zh ? "最后核对：" : "Last checked: "}
-          <time dateTime={CONTENT_UPDATED.models}>{formatUpdated(CONTENT_UPDATED.models, zh)}</time>
+          {zh ? "最后核对：" : "Last verified: "}
+          <time dateTime={verified.iso}>{verified.text}</time>
         </p>
         <p className="help-answer">{page.answer}</p>
+
+        {page.facts.length ? (
+          <FactTable models={page.facts} lang={lang} title={zh ? "aivd.ai 热门模型关键数据" : "aivd.ai's most used models: key facts"} />
+        ) : null}
 
         <section className="help-section" aria-labelledby="alt-table">
           <h2 id="alt-table">{zh ? `aivd.ai 与 ${page.competitor} 核心差异` : `aivd.ai vs ${page.competitor} at a glance`}</h2>
@@ -61,6 +69,35 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
             </table>
           </div>
         </section>
+
+        {theirs ? (
+          <section className="help-section" aria-labelledby="alt-their-prices">
+            <h2 id="alt-their-prices">{zh ? `${theirs.name} 官方公布的价格` : `${theirs.name}'s published prices`}</h2>
+            <div className="cmp-scroll">
+              <table className="cmp-table">
+                <tbody>
+                  {theirs.rows.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row" className="cmp-label">
+                        {row.label}
+                      </th>
+                      <td>{row.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="cmp-note">
+              {zh ? "来源：" : "Source: "}
+              <a href={theirs.source.href} rel="noreferrer nofollow noopener" target="_blank">
+                {theirs.source.label}
+              </a>
+              {zh ? "，读取于 " : ", read on "}
+              <time dateTime={theirs.checked}>{formatUpdated(theirs.checked, zh)}</time>
+              {zh ? "。价格以对方页面为准。" : ". Their page is the authority on their prices."}
+            </p>
+          </section>
+        ) : null}
 
         <div className="cmp-picks">
           <section className="help-section cmp-pick">

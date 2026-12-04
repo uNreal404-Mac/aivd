@@ -1,6 +1,7 @@
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { guideSlugs, guidesHubDoc } from "@/lib/model-guides";
 import { compareSlugs } from "@/lib/compare-pages";
+import { COST_PER_SECOND_PATH, pricingHref, pricingPageSlugs } from "@/lib/model-pricing-pages";
 import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { packOffers } from "@/lib/pricing-offers";
 import { existsSync } from "node:fs";
@@ -97,6 +98,8 @@ describe("sitemap", () => {
       ...HELP_SLUGS.map((slug) => `/help/${slug}`),
       ...[...compareSlugs(), ...PLATFORM_COMPARE_SLUGS].map((slug) => `/compare/${slug}`),
       ...ALTERNATIVE_SLUGS.map((slug) => `/alternatives/${slug}`),
+      COST_PER_SECOND_PATH,
+      ...pricingPageSlugs().map(pricingHref),
       ...guideSlugs().map((slug) => `/guides/${slug}`),
     ];
     expect(SITEMAP_LOCALES).toEqual(["en", "zh"]);
