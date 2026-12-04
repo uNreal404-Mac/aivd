@@ -1,5 +1,6 @@
 import { analyticsDb } from "@/lib/analytics-events";
 import { CHANNELS, CHANNEL_LABELS, channelOf } from "@/lib/admin/channels";
+import { growthInsights } from "@/lib/admin/growth-insights";
 import { normalizeCountry } from "@/lib/visitor-country";
 import { getInternalAudience } from "@/lib/admin/internal-audience";
 import { isProbePath } from "@/lib/crawler-telemetry";
@@ -347,8 +348,11 @@ export async function getGrowthData(days: number) {
     });
   });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
+  const channelRows = channelFunnel(visitorRecords);
+  const dropOff = dropOffFunnel(visitorRecords);
   return {
-    days, since, userGrowth, channelFunnel: channelFunnel(visitorRecords), dropOff: dropOffFunnel(visitorRecords), referrals: referralSources(visitorRecords),
+    days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth }),
+    channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),

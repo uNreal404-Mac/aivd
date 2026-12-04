@@ -83,3 +83,31 @@ describe("admin channel and drop-off funnels", () => {
     ]);
   });
 });
+
+import { growthInsights } from "@/lib/admin/growth-insights";
+
+describe("admin growth insights", () => {
+  const row = (label: string, visitors: number, registered = 0) => ({ label, visitors, registered, topSources: "" });
+  it("calls out all-direct traffic, thin traffic and the worst drop-off", () => {
+    const out = growthInsights({
+      days: 14,
+      channelFunnel: [row("搜索（SEO）", 0), row("直接访问", 13, 1), row("合计", 13, 1)],
+      dropOff: [
+        { label: "来到网站", count: 13, lost: 0, previous: 13 }, { label: "停留或多看了几页", count: 10, lost: 3, previous: 13 },
+        { label: "看了生成器或定价", count: 4, lost: 6, previous: 10 }, { label: "注册", count: 1, lost: 3, previous: 4 },
+        { label: "生成过", count: 1, lost: 0, previous: 1 }, { label: "付费", count: 0, lost: 1, previous: 1 },
+      ],
+    });
+    expect(out[0]).toMatchObject({ level: "red" });
+    expect(out[0].text).toContain("全部是直接打开网址");
+    expect(out.some(i => i.text.includes("流量太少"))).toBe(true);
+    const drop = out.find(i => i.text.includes("流失最多"));
+    expect(drop?.text).toContain("「看了生成器或定价」到「注册」");
+    expect(drop?.basis).toContain("4 人里只剩 1 人");
+  });
+  it("praises a channel that brings sign-ups", () => {
+    const out = growthInsights({ days: 7, dropOff: [], channelFunnel: [row("外链和导航站", 20, 3), row("直接访问", 20), row("合计", 40, 3)] });
+    expect(out.some(i => i.level === "green" && i.text.includes("外链和导航站"))).toBe(true);
+    expect(out.some(i => i.level === "red")).toBe(false);
+  });
+});
