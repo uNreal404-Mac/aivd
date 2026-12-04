@@ -225,7 +225,8 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
   const enTitleLong = `${A} vs ${B}: Price, Length and Sound`;
   const enTitle = enTitleLong.length + " | aivd.ai".length <= LIMITS.title[1] ? enTitleLong : `${A} vs ${B}: Price & Sound`;
   const zhTitleLong = `${A} vs ${B} 哪个好？价格、时长、音画对比`;
-  const zhTitle = displayWidth(zhTitleLong + " | aivd.ai") <= LIMITS.title[1] ? zhTitleLong : `${A} vs ${B} 哪个好？价格与音画对比`;
+  const zhFits = (title: string) => displayWidth(title + " | aivd.ai") <= LIMITS.title[1];
+  const zhTitle = [zhTitleLong, `${A} vs ${B} 哪个好？价格与音画对比`, `${A} vs ${B} 哪个好？`].find(zhFits) ?? `${A} vs ${B}`;
 
   return {
     slug,
