@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { createContext, memo, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Handle, NodeResizer, NodeToolbar, Position, type NodeProps } from "reactflow";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 import type {
   AgentData,
@@ -33,7 +33,7 @@ import type {
   TextData,
 } from "@/lib/creative-space/canvas-graph";
 import { inputTypes, outputType } from "@/lib/creative-space/canvas-graph";
-import { downloadCanvasMedia, generatedDownloadUrl, loadSaveLocation } from "@/lib/generated-download";
+import { downloadCanvasMedia, generatedDownloadUrl, loadSaveLocation, supportsCanvasSavePicker } from "@/lib/generated-download";
 import type { CanvasEditAction } from "../canvas-inpaint-modal";
 import { CanvasPrompt, type CanvasReference } from "./canvas-prompt";
 import { CanvasGenerationInspector } from "./canvas-generation-inspector";
@@ -253,6 +253,7 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
   const actions = useActions();
   const { zh } = actions;
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [browserDownloadOpen, setBrowserDownloadOpen] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
   const [downloadFailed, setDownloadFailed] = useState(false);
   useEffect(loadSaveLocation, []);
@@ -300,6 +301,7 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
       {(media === "image" || !generated) ? <ToolButton label={copyState === "copied" ? (zh ? "已复制" : "Copied") : copyState === "failed" ? (zh ? "复制失败，请重试" : "Copy failed; retry") : media === "image" ? (zh ? "复制图片" : "Copy image") : (zh ? "复制链接" : "Copy link")} onClick={() => void copyMedia()} disabled={copyState === "copying"}>{copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</ToolButton> : null}
       <button type="button" className="nc-tool" title={downloadFailed ? zh ? "下载失败，请重试" : "Download failed; retry" : zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"} onClick={() => {
         setDownloadFailed(false);
+        if (!supportsCanvasSavePicker()) { setBrowserDownloadOpen(true); return; }
         void downloadCanvasMedia(downloadUrl, downloadName).catch((error) => {
           if (!(error instanceof DOMException && error.name === "AbortError")) setDownloadFailed(true);
         });
@@ -311,6 +313,16 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
       <DialogContent className="nc-output-preview nodrag nopan nowheel" aria-describedby={undefined}>
         <DialogTitle className="sr-only">{zh ? "素材预览" : "Asset preview"}</DialogTitle>
         {media === "video" ? <CanvasVideoPreview url={url} zh={zh} /> : media === "audio" ? <audio src={url} controls /> : <img src={url} alt={zh ? "图片预览" : "Image preview"} />}
+      </DialogContent>
+    </Dialog>
+    <Dialog open={browserDownloadOpen} onOpenChange={setBrowserDownloadOpen}>
+      <DialogContent className="nodrag nopan nowheel">
+        <DialogTitle>{zh ? "选择下载位置" : "Choose a download location"}</DialogTitle>
+        <DialogDescription>{zh ? "当前浏览器不支持网站打开系统保存位置窗口。可在浏览器下载设置中开启“每次下载前询问保存位置”，然后继续下载。" : "This browser does not let websites open a save location dialog. You can turn on “Ask where to save each file” in your browser's download settings, then continue."}</DialogDescription>
+        <div className="flex justify-end gap-3">
+          <button type="button" onClick={() => setBrowserDownloadOpen(false)}>{zh ? "取消" : "Cancel"}</button>
+          <button type="button" onClick={() => { setBrowserDownloadOpen(false); void downloadCanvasMedia(downloadUrl, downloadName); }}>{zh ? "继续下载" : "Continue download"}</button>
+        </div>
       </DialogContent>
     </Dialog>
   </>;

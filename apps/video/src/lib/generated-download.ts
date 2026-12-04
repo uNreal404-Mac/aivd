@@ -8,6 +8,10 @@ const SAVE_DB = "aivd-canvas-download-location";
 let lastSaveHandle: SaveHandle | undefined;
 let saveLocationLoaded = false;
 
+export function supportsCanvasSavePicker(): boolean {
+  return typeof window !== "undefined" && typeof (window as Window & { showSaveFilePicker?: unknown }).showSaveFilePicker === "function";
+}
+
 function openSaveDb(onReady: (db: IDBDatabase) => void) {
   try {
     const request = indexedDB.open(SAVE_DB, 1);
@@ -40,7 +44,7 @@ function rememberSaveLocation(handle: SaveHandle) {
 
 /** Open the native save dialog first, then stream the chosen media to disk. */
 export async function downloadCanvasMedia(url: string, name: string, fetchImpl: typeof fetch = fetch): Promise<void> {
-  const picker = (window as Window & { showSaveFilePicker?: (options: { suggestedName: string; startIn?: SaveHandle }) => Promise<SaveHandle> }).showSaveFilePicker;
+  const picker = (window as Window & { showSaveFilePicker?: (options: { id: string; suggestedName: string; startIn?: SaveHandle }) => Promise<SaveHandle> }).showSaveFilePicker;
   if (!picker) {
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -48,7 +52,7 @@ export async function downloadCanvasMedia(url: string, name: string, fetchImpl: 
     anchor.click();
     return;
   }
-  const handle = await picker.call(window, { suggestedName: name, ...(lastSaveHandle ? { startIn: lastSaveHandle } : {}) });
+  const handle = await picker.call(window, { id: "aivd-canvas-media", suggestedName: name, ...(lastSaveHandle ? { startIn: lastSaveHandle } : {}) });
   rememberSaveLocation(handle);
   const response = await fetchImpl(url);
   if (!response.ok || !response.body) throw new Error("Download failed");
