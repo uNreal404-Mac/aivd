@@ -1,0 +1,11 @@
+{
+  "title": "🐞 aivd.ai 上线首日问题清单 · 12-03",
+  "template": "orange",
+  "sections": [
+    "正式站 aivd.ai 上线首日一共记了 **14 个问题**：已解决 6 个，已上线待确认 2 个，已合并等上线 2 个，待处理 4 个。状态截至北京时间 12-03 22:30。",
+    "**✅ 已解决（6）**\n**1. 用 http（不带 s）打开时 Google 登录失败，www.aivd.ai 打不开**\n已打开「始终使用 HTTPS」，www 跳转到 aivd.ai。\n**2. 刚上线时部分网络打不开 aivd.ai**\n网站本身正常，是本地网络记住了上线前的结果，过期后自动恢复。\n**3. 画布 Agent 点「开始策划」报 Safety review is temporarily unavailable**\n原因是 AI 回复的字数上限太小被截断。[PR 54](https://github.com/uNreal404-Mac/aivd/pull/54) 20:32 上线，之后日志里没有再出现。\n**4. 点购买提示「暂时无法打开支付页面」，定价页报错**\n原因是上线初期支付的正式密钥还没生效。20:44 起购买入口恢复正常。\n**5. 付款后积分到不了账**\n原因是到账通知的签名密钥填的不是正式地址那一个，当天 5 次通知全部失败。已换上正确的密钥，重发验证通过，重复的通知地址也已删除。\n**6. 定价页只卖积分包，常见问题却写着订阅档位**\n订阅三档已在 21:57 上线，常见问题的修正在 [PR 56](https://github.com/uNreal404-Mac/aivd/pull/56)。",
+    "**🟢 已上线，待确认（2）**\n**7. 画布 Agent 回复过长时报错（9 次请求里有 3 次）**\n[PR 58](https://github.com/uNreal404-Mac/aivd/pull/58) 21:57 上线，等复查日志。\n**8. Magi 模型用不了**\n原上游下架了这个模型，已改走新上游（[PR 27](https://github.com/uNreal404-Mac/aivd/pull/27)），正式站还没实测。",
+    "**🟡 已合并，等下一次上线（2）**\n**9. 图片创作页「查看创作指南」点了跳到客服帮助中心**\n真正的创作指南页在 [PR 55](https://github.com/uNreal404-Mac/aivd/pull/55)。\n**10. SEO 指标没做好（首页标题词不统一、中文页关键词标签是英文等）**\n修正在 [PR 56](https://github.com/uNreal404-Mac/aivd/pull/56)。上线后还要向 Google 和 Bing 提交网站。",
+    "**⏳ 待处理（4）**\n**11. 真实付款还没人验证过**\n需要 CharlesHarry7 各买一笔：最小积分包（US$4.9）和 Basic 月付（US$9.9），确认积分到账。\n**12. 邮箱注册和登录用不了**\n发邮件的服务还没配置，现在只能用 Google 登录。\n**13. 注册赠送积分的防滥用还要加强**\n目前先把赠送积分调到 20（[PR 52](https://github.com/uNreal404-Mac/aivd/pull/52)）。\n**14. CharlesHarry7 账号触发的 GitHub 自动任务暂时跑不了**\n影响：这个账号合并 PR 后不再发「仓库更新」卡片，也不跑自动检查。需要 CharlesHarry7 本人完成 GitHub 的短信验证后申诉。定时播报不受影响。"
+  ]
+}

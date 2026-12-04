@@ -1,0 +1,11 @@
+{
+  "title": "🚀 aivd.ai 正式站上线记录 · 12-03",
+  "template": "green",
+  "sections": [
+    "正式站 aivd.ai 今天（12-03）一共上线 3 次，时间为北京时间。",
+    "**第 1 次 · Cloudflare 版本 a67189f8 · 12-03 晚**\n- aivd.ai 绑定域名，首次上线\n- 可以用 Google 登录、生成视频、购买积分包",
+    "**第 2 次 · Cloudflare 版本 91320dc2 · 20:32**\n- 修复画布 Agent 点「开始策划」报 Safety review is temporarily unavailable（[PR 54](https://github.com/uNreal404-Mac/aivd/pull/54)）",
+    "**第 3 次 · Cloudflare 版本 f0ecabd6 · 21:57（当前线上）**\n- 新定价页上线：Basic、Pro、Ultimate 三档订阅（月付、年付）加四个积分包\n- 年付的积分改为按月发放\n- 修复画布 Agent 回复过长时报错（[PR 58](https://github.com/uNreal404-Mac/aivd/pull/58)）",
+    "**已合并，等下一次上线**\n- 图片创作页「查看创作指南」打开真正的创作指南页（[PR 55](https://github.com/uNreal404-Mac/aivd/pull/55)）\n- 定价页常见问题和一批 SEO 修正（[PR 56](https://github.com/uNreal404-Mac/aivd/pull/56)）"
+  ]
+}
