@@ -1,4 +1,5 @@
 import type { ClientEvent } from "@/lib/analytics-events";
+import { isGa4FunnelEvent, sendGa4Event } from "@/lib/ga4";
 
 const STORAGE_KEY = "aivd_analytics_id";
 
@@ -17,6 +18,7 @@ export function analyticsId(): string | undefined {
 export function trackClientEvent(name: ClientEvent, properties: Record<string, string> = {}, eventKey?: string): void {
   if (typeof window === "undefined") return;
   const anonymousId = analyticsId();
+  if (isGa4FunnelEvent(name)) sendGa4Event(name, properties);
   void fetch("/api/v1/analytics/event", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, anonymousId, eventKey, properties }), keepalive: true }).catch(() => undefined);
 }

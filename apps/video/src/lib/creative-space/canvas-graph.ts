@@ -402,7 +402,7 @@ export function acceptGeneration(data: GenerateData, uuid: string, at: number): 
 
 /** Show an earlier completed output on the same node without changing its wires. */
 export function activateGenerationRecord(data: GenerateData, record: GenerationRecord, index: number, urls: string[]): Partial<GenerateData> | null {
-  if (data.status !== "done" || !data.history?.some((item) => item.uuid === record.uuid) ||
+  if (data.status === "running" || data.status === "submitting" || !data.history?.some((item) => item.uuid === record.uuid) ||
       !Number.isInteger(index) || index < 0 || !urls[index]) return null;
   return {
     ...acceptGeneration(data, record.uuid, record.at),

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import type { AlternativePage } from "@/lib/alternative-pages";
-import { compareSlugs } from "@/lib/compare-pages";
+import { compareLinks } from "@/lib/compare-pages";
 import { localizedHref } from "@/lib/locale-path";
 import "@/styles/legal-tokens.css";
 import "@/components/help/help.css";
@@ -16,7 +16,7 @@ import "@/components/compare/compare.css";
 export function AlternativePageView({ page, lang }: { page: AlternativePage; lang: string }) {
   const zh = lang === "zh";
   const href = (path: string) => localizedHref(lang, path);
-  const topComparisons = compareSlugs().slice(0, 3);
+  const topComparisons = compareLinks().slice(0, 3);
 
   return (
     <div className="help">
@@ -114,7 +114,7 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
           </div>
           <p className="cmp-note">
             {zh
-              ? "我们如何对比：以上 aivd.ai 积分与能力直接读取自站内实时模型与计费配置（核验日期见文首），对第三方平台仅作结构化客观对比、不猜测第三方实时定价，且本页不包含任何联盟推广链接（No affiliate links）。"
+              ? "我们如何对比：以上 aivd.ai 积分与能力直接读取自站内实时模型与计费配置（核验日期见文首），对第三方平台仅作结构化客观对比、不猜测第三方实时定价，且本页不包含任何联盟推广链接。"
               : "How we compare: every aivd.ai figure comes directly from our live model and billing config (verified on the date above). Third-party tools are compared structurally without guessed pricing, and this page contains zero affiliate links."}
           </p>
         </section>
@@ -134,9 +134,9 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
         <aside className="help-more">
           <h2>{zh ? "继续对比与体验" : "Related comparisons & tools"}</h2>
           <ul>
-            {topComparisons.map((slug) => (
-              <li key={slug}>
-                <Link href={href(`/compare/${slug}`)}>{slug.replace(/-/g, " ")}</Link>
+            {topComparisons.map((item) => (
+              <li key={item.slug}>
+                <Link href={href(`/compare/${item.slug}`)}>{zh ? `${item.a} vs ${item.b} 哪个好？` : `${item.a} vs ${item.b}`}</Link>
               </li>
             ))}
             <li>

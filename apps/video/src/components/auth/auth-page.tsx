@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { SignInModalContent } from "@/components/sign-in-modal";
 import { PreviewBadge } from "@/components/layout/preview-badge";
 import "./auth-page.css";
+import { env } from "@/lib/auth/env.mjs";
 
 /**
  * The /login and /register pages: a picture from the site on the left and the
@@ -59,7 +60,12 @@ export function AuthPage({
           ) : null}
           <div className="au-card">
             <Suspense fallback={<div className="au-card-fallback" />}>
-              <SignInModalContent lang={locale} callbackURL={callbackURL} />
+              <SignInModalContent
+                lang={locale}
+                callbackURL={callbackURL}
+                magicLinkEnabled={Boolean(env.RESEND_API_KEY && env.RESEND_FROM)}
+                authFailedReason={error}
+              />
             </Suspense>
           </div>
           {note ? <p className="au-note">{note}</p> : null}

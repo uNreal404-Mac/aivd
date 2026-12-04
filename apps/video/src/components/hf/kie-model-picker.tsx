@@ -88,7 +88,7 @@ function ModelIcon({ family, kind }: { family: string; kind: "video" | "image" }
 const BACKUP_VIDEO_IDS = [
   "bytedance/seedance-2-5", "seedance-2-5-flash", "bytedance/seedance-2-5-draft", "bytedance/seedance-2",
   "bytedance/seedance-2-fast", "bytedance/seedance-2-mini", "seedance-1.5-pro",
-  "kling/v4-reference-to-video", "kling/v4-flash-reference-to-video", "kling/kling-3-0",
+  "magi-2", "kling/v4-reference-to-video", "kling/v4-flash-reference-to-video", "kling/kling-3-0",
   "wan/3-0-video-prime", "wan/3-0-video", "wan2.6", "google/gemini-omni-flash-1-1",
   "veo-3.1", "minimax-h3/text-to-video", "minimax-h3-max/text-to-video", "hailuo/02-text-to-video-pro",
   "hailuo/02-text-to-video-standard", "grok-imagine/text-to-video",
@@ -102,7 +102,7 @@ const BACKUP_IMAGE_IDS = [
 ];
 const BACKUP_VIDEO_FEATURED = [
   "bytedance/seedance-2-5", "seedance-2-5-flash", "bytedance/seedance-2-5-draft",
-  "kling/v4-reference-to-video", "minimax-h3/text-to-video", "minimax-h3-max/text-to-video", "wan/3-0-video",
+  "magi-2", "kling/v4-reference-to-video", "minimax-h3/text-to-video", "minimax-h3-max/text-to-video", "wan/3-0-video",
 ];
 const BACKUP_IMAGE_FEATURED = [
   "grok-imagine-image-2-0/text-to-image", "flux3/klein-text-to-image",

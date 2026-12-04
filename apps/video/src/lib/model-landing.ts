@@ -296,7 +296,8 @@ export function landingTitle(model: LandingModel, zh: boolean): string {
   if (editorial) return zh ? editorial.title.zh : editorial.title.en;
   if (model.seo) return zh ? model.seo.zh.title : model.seo.title;
   const kind = kindLabel(model.kind);
-  return zh ? `${model.name} AI ${kind.zh}生成器` : `${model.name} AI ${kind.en} Generator`;
+  const alias = zh ? zhAlias(model.name) : undefined;
+  return zh ? `${alias ? `${alias} ` : ""}${model.name} AI ${kind.zh}生成器` : `${model.name} AI ${kind.en} Generator`;
 }
 
 /**
@@ -306,7 +307,19 @@ export function landingTitle(model: LandingModel, zh: boolean): string {
  */
 export function landingHeadingSuffix(model: LandingModel, zh: boolean): string {
   const kind = kindLabel(model.kind);
-  return zh ? `AI ${kind.zh}生成器` : `AI ${kind.en} Generator`;
+  const alias = zh ? zhAlias(model.name) : undefined;
+  return zh ? `${alias ? `${alias} ` : ""}AI ${kind.zh}生成器` : `AI ${kind.en} Generator`;
+}
+
+/** The names Chinese searchers use for some model families ("可灵" for Kling). */
+const ZH_ALIASES: [RegExp, string][] = [
+  [/^Kling\b/i, "可灵"],
+  [/^Wan\b/i, "通义万相"],
+  [/^(MiniMax|Hailuo)\b/i, "海螺"],
+];
+
+export function zhAlias(name: string): string | undefined {
+  return ZH_ALIASES.find(([pattern]) => pattern.test(name))?.[1];
 }
 
 /** The model page's whole H1, as search engines read it. */
@@ -441,6 +454,13 @@ export function landingPriceAnswer(model: LandingModel, zh: boolean, giftCredits
   return `On aivd.ai, one ${model.name} ${unit} starts at ${first.credits} credits (${first.option.en}), about ${first.cost} at subscription credit prices.${covered ? ` The ${giftCredits} free credits new accounts get cover one ${unit}.` : ""} The generate button shows the exact cost first, and failed runs are refunded.`;
 }
 
+/** The options each kind of model really has, for copy shared across models. */
+export const OPTION_WORDS: Record<NavModelKind, Bi> = {
+  video: { zh: "时长、比例和画质", en: "length, ratio and quality" },
+  image: { zh: "比例和画质", en: "ratio and quality" },
+  audio: { zh: "音色、语言或曲风", en: "voice, language or style" },
+};
+
 export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: string }[] {
   const editorial = model.live ? MODEL_EDITORIAL[model.slug] : undefined;
   if (editorial) return zh ? editorial.faqs.zh : editorial.faqs.en;
@@ -451,7 +471,7 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
     ? [
         {
           q: `${model.name} 能做什么？`,
-          a: `${model.desc.zh}。上方的参数表列出了它目前在本站支持的时长、比例、画质或音色等选项。`,
+          a: `${model.desc.zh}。上方的参数表列出了它目前在本站支持的${OPTION_WORDS[model.kind].zh}等选项。`,
         },
         {
           q: `用 ${model.name} 生成一次要多少积分？`,
@@ -475,7 +495,7 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
     : [
         {
           q: `What can ${model.name} do?`,
-          a: `${model.desc.en}. The table above lists the lengths, ratios, quality or voice options it supports on this site today.`,
+          a: `${model.desc.en}. The table above lists the ${OPTION_WORDS[model.kind].en} options it supports on this site today.`,
         },
         {
           q: `How many credits does ${model.name} use?`,

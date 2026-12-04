@@ -10,6 +10,7 @@ import {
   creditService,
 } from "@/services/credit";
 import {
+  CREDITS_CONFIG,
   getProductById,
   getProductExpiryDays,
 } from "@/config/credits";
@@ -19,6 +20,8 @@ import * as schema from "@/db/schema";
 import { env } from "./env.mjs";
 import { eq } from "drizzle-orm";
 import { requestCountry } from "@/lib/visitor-country";
+import { recordAnalyticsEvent } from "@/lib/analytics-events";
+import { SIGNUP_COOKIE } from "@/lib/ga4";
 
 const toLogString = (value: unknown) => {
   if (value === null || value === undefined) return String(value);
@@ -328,11 +331,21 @@ export const auth = betterAuth({
       create: {
         after: async (user, ctx) => {
           const country = requestCountry(ctx?.request);
-          if (!country) return;
-          try {
-            await db.update(users).set({ registrationCountry: country }).where(eq(users.id, user.id));
-          } catch (error) {
-            console.error("[Auth] Failed to record registration country:", error);
+          if (country) {
+            try {
+              await db.update(users).set({ registrationCountry: country }).where(eq(users.id, user.id));
+            } catch (error) {
+              console.error("[Auth] Failed to record registration country:", error);
+            }
+          }
+          // 送积分时会带上注册方式和赠送数量记 sign_up（见下方 hooks）；赠送关闭时在这里记。
+          if (!CREDITS_CONFIG.registerGift.enabled) {
+            await recordAnalyticsEvent({
+              name: "sign_up",
+              userId: user.id,
+              eventKey: `sign_up:${user.id}`,
+              properties: { source: "auth" },
+            }).catch(() => undefined);
           }
         },
       },
@@ -353,7 +366,17 @@ export const auth = betterAuth({
         try {
           // 不等待这个操作，避免阻塞登录/注册响应（虽然它是异步的，但 await 会阻塞中间件链）
           // 但作为 after hook，最好还是 await 确保执行完成，反正数据库查询很快
-          await creditService.grantNewUserCredits(newSession.user.id);
+          const gift = await creditService.grantNewUserCredits(newSession.user.id);
+          if (gift.status === "granted") {
+            await recordAnalyticsEvent({
+              name: "sign_up",
+              userId: newSession.user.id,
+              eventKey: `sign_up:${newSession.user.id}`,
+              properties: { source: "auth", provider: gift.provider, credits: String(gift.credits) },
+            }).catch(() => undefined);
+            // One-shot, readable by the page so Ga4Bridge can send sign_up to GA4. Holds no personal data.
+            ctx.setCookie(SIGNUP_COOKIE, `${gift.provider}.${gift.credits}`, { path: "/", maxAge: 600, httpOnly: false, sameSite: "lax", secure: env.NEXT_PUBLIC_APP_URL.startsWith("https:") });
+          }
         } catch (error) {
           console.error("[Auth] Failed to grant new user credits:", error);
           // 不抛出错误，避免影响用户登录

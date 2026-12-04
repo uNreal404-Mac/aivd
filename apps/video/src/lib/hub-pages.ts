@@ -11,7 +11,23 @@ import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { PLATFORM_COMPARE_SLUGS, platformComparePage } from "@/lib/platform-compare";
 import { LANDING_MODELS, landingHref, landingPriceRows, landingSpecs } from "@/lib/model-landing";
+import { giftImageCount, giftVideoUnit } from "@/lib/pricing-offers";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
+
+/** What the sign-up credits really pay for, from live prices: a video only when they cover one. */
+function giftTrialZh(gift: number, packUsd: number): string {
+  const video = giftVideoUnit(gift);
+  if (video) return `够用 ${video.name} 生成一条 ${video.spec.zh} 的视频。`;
+  const images = giftImageCount(gift);
+  return `${images ? `大约够生成 ${images} 张图片；` : ""}生成视频需要购买积分包（US$${packUsd} 起）。`;
+}
+
+function giftTrialEn(gift: number, packUsd: number): string {
+  const video = giftVideoUnit(gift);
+  if (video) return `That covers one ${video.name} clip (${video.spec.en}).`;
+  const images = giftImageCount(gift);
+  return `${images ? `That covers about ${images} image${images === 1 ? "" : "s"}; ` : ""}video needs a credit pack (from US$${packUsd}).`;
+}
 
 function lowestPlanAndPack() {
   // Plans are only quoted while subscriptions are on sale (packs-only launch).
@@ -173,10 +189,12 @@ export function compareHubDoc(zh: boolean): HubDoc {
       {
         id: "hub-comparisons",
         heading: zh ? `全部在线模型对比（${pages.length} 组）` : `All live model comparisons (${pages.length})`,
-        columns: zh ? ["对比组合", "每条最低积分对比", "声音与核心差异"] : ["Comparison", "Starting credits", "Key takeaway"],
+        columns: zh ? ["对比组合", "起步积分对比", "核心差异"] : ["Comparison", "Starting credits", "Key takeaway"],
         rows: pages.map((page) => {
-          const creditsRow = page.rows.find((row) => row.label === (zh ? "每条最低积分" : "Credits a clip, from"));
-          const soundRow = page.rows.find((row) => row.label === (zh ? "声音" : "Sound"));
+          const image = page.kind === "image";
+          const audio = page.kind === "audio";
+          const creditsRow = page.rows.find((row) => row.label === (image ? (zh ? "每张最低积分" : "Credits an image, from") : audio ? (zh ? "每 200 字最低积分" : "Credits per 200 characters, from") : zh ? "每条最低积分" : "Credits a clip, from"));
+          const soundRow = page.rows.find((row) => row.label === (image ? (zh ? "分辨率" : "Resolution") : audio ? (zh ? "音色" : "Voices") : zh ? "声音" : "Sound"));
           return {
             label: page.h1,
             href: `/compare/${page.slug}`,
@@ -322,7 +340,7 @@ export function alternativesHubDoc(zh: boolean): HubDoc {
           {
             q: "切换到 aivd.ai 后可以先不绑卡体验吗？",
             a: gift
-              ? `可以。注册即可获得 ${gift} 免费积分（${NEW_USER_GIFT.validDays} 天有效，无需绑卡），足够生成真实测试视频验证画质与速度。`
+              ? `可以。注册即可获得 ${gift} 免费积分（${NEW_USER_GIFT.validDays} 天有效，无需绑卡），${giftTrialZh(gift, pack.priceUsd)}`
               : `可以直接从 US$${pack.priceUsd} 的入门积分包开始测试，未消耗积分的首单支持 7 天内全额退款。`,
           },
           {
@@ -346,7 +364,7 @@ export function alternativesHubDoc(zh: boolean): HubDoc {
           {
             q: "Can I test aivd.ai before entering a credit card?",
             a: gift
-              ? `Yes. New accounts get ${gift} free credits valid for ${NEW_USER_GIFT.validDays} days with no card required.`
+              ? `Yes. New accounts get ${gift} free credits valid for ${NEW_USER_GIFT.validDays} days with no card required. ${giftTrialEn(gift, pack.priceUsd)}`
               : `You can start with a US$${pack.priceUsd} one-time pack; unused first purchases can be refunded within 7 days.`,
           },
           {

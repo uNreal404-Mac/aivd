@@ -9,6 +9,7 @@
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { CREDIT_EXPIRATION, NEW_USER_GIFT } from "@/config/pricing-user";
 import type { HelpArticle, HelpSlug } from "@/lib/help-articles";
+import type { HubDoc } from "@/components/hubs/hub-page";
 import { LANDING_MODELS, type LandingModel, landingPriceRows } from "@/lib/model-landing";
 import { packOffers, usd } from "@/lib/pricing-offers";
 import { LIMITS, displayWidth } from "@/lib/site-check";
@@ -156,5 +157,70 @@ export function modelGuide(slug: string, zh: boolean): ModelGuide | null {
     ...(zh ? cn : en),
     related: ["pay-as-you-go-credits", "failed-generation-credits", "credit-expiry", "commercial-use"],
     updated: CONTENT_UPDATED.models,
+  };
+}
+
+/** The /guides directory, linking every published model guide. */
+export function guidesHubDoc(zh: boolean): HubDoc {
+  const guides = guideSlugs()
+    .map((slug) => modelGuide(slug, zh))
+    .filter((guide): guide is ModelGuide => Boolean(guide));
+  return {
+    path: "/guides",
+    crumb: zh ? "创作指南" : "Guides",
+    title: zh ? "AI 模型使用指南：不订阅也能生成" : "AI Model Guides: Use Models Without a Subscription",
+    description: zh
+      ? `查看 ${guides.length} 篇 AI 视频模型指南，了解每条价格、积分包和不订阅使用步骤。`
+      : `Read ${guides.length} practical AI video model guides covering per-clip cost, credit packs and how to use each model without a subscription.`,
+    h1: zh ? "AI 模型使用指南" : "AI model guides",
+    answer: zh
+      ? `这里汇总 aivd.ai 上线的 ${guides.length} 篇模型指南。每篇都从当前模型与积分配置读取价格，说明一次性积分包能生成多少条，以及如何在不订阅的情况下开始创作。`
+      : `Browse all ${guides.length} model guides published on aivd.ai. Each guide reads the current model and credit config, explains how many clips a one-time pack covers, and shows the steps to start without a subscription.`,
+    tables: [
+      {
+        id: "model-guides",
+        heading: zh ? `全部模型指南（${guides.length} 篇）` : `All model guides (${guides.length})`,
+        columns: zh ? ["指南", "起步积分", "内容"] : ["Guide", "Starting credits", "What it covers"],
+        rows: guides.map((guide) => {
+          const credits = landingPriceRows(guide.model)[0]?.credits ?? 0;
+          return {
+            label: guide.model.name,
+            href: `/guides/${guide.slug}`,
+            cells: [
+              zh ? `${credits} 积分/条起` : `${credits} credits a clip`,
+              zh ? "价格、积分包和不订阅使用步骤" : "Price, credit packs and no-subscription steps",
+            ],
+          };
+        }),
+      },
+    ],
+    guideHeading: zh ? "如何使用这些指南" : "How to use these guides",
+    guidePoints: zh
+      ? [
+          "先打开与你要用的模型对应的页面，查看最低配置和每条积分。",
+          "按照步骤购买一次性积分包，积分在有效期内不会自动续费。",
+          "生成按钮会在提交前显示准确积分，失败时积分自动退回。",
+        ]
+      : [
+          "Open the guide for the model you want and check its lowest settings and starting credits.",
+          "Follow the steps to buy a one-time credit pack. Credits do not renew automatically.",
+          "The generate button shows the exact cost before you submit, and failed runs refund credits automatically.",
+        ],
+    faqs: zh
+      ? [
+          { q: "这些指南适用于哪些模型？", a: `目前收录 ${guides.length} 款可直接生成的在线视频模型，每款模型都有独立页面。` },
+          { q: "不订阅能用这些模型吗？", a: "可以。aivd.ai 支持一次性购买积分包，指南会列出起步价格和使用步骤。" },
+          { q: "指南里的价格会更新吗？", a: "会。页面从站内模型和积分配置读取当前数字，模型或价格变化后会同步。" },
+        ]
+      : [
+          { q: "Which models are covered?", a: `The directory currently covers ${guides.length} live video models, with one guide for each model.` },
+          { q: "Can I use the models without a subscription?", a: "Yes. aivd.ai supports one-time credit packs, and each guide lists the starting cost and steps." },
+          { q: "Do the prices stay current?", a: "Yes. Each page reads its numbers from the site's model and credit config, so changes flow through automatically." },
+        ],
+    related: [
+      { href: "/models", label: zh ? "全部模型" : "All AI models" },
+      { href: "/compare", label: zh ? "模型对比" : "Model comparisons" },
+      { href: "/pricing", label: zh ? "价格与积分包" : "Pricing & credit packs" },
+    ],
   };
 }
