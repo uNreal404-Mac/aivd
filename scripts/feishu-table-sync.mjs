@@ -32,6 +32,7 @@ import { bitableConfig, FIELD, makeBitable } from "./feishu-bitable.mjs";
 import { beijingDate, classifyError, FEATURE_LABELS, scrubError, shortUser } from "./site-ops-cards.mjs";
 import { collectDailyStats, makeD1 } from "./site-ops-report.mjs";
 import { CHANNELS, collectGrowthStats, pctOf } from "./growth-stats.mjs";
+import { NO_AUDIENCE, loadInternalAudience } from "./internal-audience.mjs";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -120,14 +121,14 @@ export function forSite(spec, site) {
   return { ...spec, name: `${site}·${spec.name}`, legacy: site === "预览站" ? spec.name : undefined };
 }
 
-export async function syncDaily({ query, table, now, dryRun, site = "预览站" }) {
+export async function syncDaily({ query, table, now, dryRun, site = "预览站", audience = NO_AUDIENCE }) {
   const spec = forSite(DAILY_TABLE, site);
   const id = await table.ensureTable(spec);
   const existing = new Map((await table.allRecords(id, ["日期", "统计范围"])).map((r) => [r.fields.日期, r]));
   const creates = [];
   const updates = [];
   for (const d of daysToSync(existing, now)) {
-    const stats = await collectDailyStats(query, d.from, d.to);
+    const stats = await collectDailyStats(query, d.from, d.to, audience);
     const fields = dailyRow(d.date, stats, { partialAt: d.partial ? now : null, now });
     const known = existing.get(d.date);
     if (known) updates.push({ recordId: known.recordId, fields });
@@ -197,7 +198,7 @@ export function growthDetailRows(date, g, now) {
 }
 
 /** 获客数据 (one row a day) and 获客明细 (one row per day × channel / source / landing page / country / language / device). */
-export async function syncGrowth({ query, table, now, dryRun, site = "预览站" }) {
+export async function syncGrowth({ query, table, now, dryRun, site = "预览站", audience = NO_AUDIENCE }) {
   const spec = forSite(GROWTH_TABLE, site);
   const detailSpec = forSite(GROWTH_DETAIL_TABLE, site);
   const id = await table.ensureTable({ ...spec, legacy: undefined });
@@ -207,7 +208,7 @@ export async function syncGrowth({ query, table, now, dryRun, site = "预览站"
   const updates = [];
   const details = [];
   for (const d of daysToSync(existing, now)) {
-    const g = await collectGrowthStats(query, d.from, d.to);
+    const g = await collectGrowthStats(query, d.from, d.to, audience);
     const fields = growthRow(d.date, g, { partialAt: d.partial ? now : null, now });
     const known = existing.get(d.date);
     if (known) updates.push({ recordId: known.recordId, fields });
@@ -264,10 +265,11 @@ export function userRows(users) {
 const same = (a, b) => Object.entries(a).every(([k, v]) => (k === "内部账号" ? Boolean(v) === Boolean(b[k]) : v === b[k]));
 
 /** Upserts every user; rows that did not change are left alone. */
-export async function syncUsers({ query, table, dryRun, site = "预览站" }) {
+export async function syncUsers({ query, table, dryRun, site = "预览站", audience = NO_AUDIENCE }) {
   const spec = forSite(USER_TABLE, site);
   const id = await table.ensureTable(spec);
-  const rows = userRows(await fetchUsers(query));
+  const team = new Set(audience.users);
+  const rows = userRows((await fetchUsers(query)).map((u) => ({ ...u, internal: Number(u.internal) || team.has(u.id) ? 1 : 0 })));
   const existing = new Map((await table.allRecords(id, USER_TABLE.fields.map(([n]) => n))).map((r) => [r.fields.用户编号, r]));
   const creates = [];
   const updates = [];
@@ -356,10 +358,12 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   if (site !== "预览站" && !(await hasTables(query))) return console.log(`${site}的数据库还没建表（网站还没部署上去），跳过`);
   const table = makeBitable(config, fetchImpl);
   const now = Math.floor(Date.now() / 1000);
+  // The team's own browsers and accounts are left out of the daily and acquisition sheets.
+  const audience = await loadInternalAudience(query, env);
   const failures = [];
   for (const [name, sync] of [["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
     try {
-      await sync({ query, table, now, dryRun, site });
+      await sync({ query, table, now, dryRun, site, audience });
     } catch (error) {
       const message = redactSecrets(String(error?.message || error), env);
       console.log(`::warning title=飞书数据表::${name} 同步失败：${message}`);

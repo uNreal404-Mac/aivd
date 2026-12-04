@@ -9,6 +9,7 @@ import {
   planDaily,
   sampleStats,
 } from "./seo-geo-report.mjs";
+import { loadInternalAudience } from "./internal-audience.mjs";
 
 test("classifies AI and organic search sources cleanly", () => {
   assert.equal(isAiSource("chatgpt"), true);
@@ -19,6 +20,10 @@ test("classifies AI and organic search sources cleanly", () => {
   assert.equal(isOrganicSearchSource("google"), true);
   assert.equal(isOrganicSearchSource("www.bing.com"), true);
   assert.equal(isOrganicSearchSource("chatgpt"), false);
+  // A Google sign-in return and other Google properties are not search.
+  assert.equal(isOrganicSearchSource("accounts.google.com"), false);
+  assert.equal(isOrganicSearchSource("mail.google.com"), false);
+  assert.equal(isOrganicSearchSource("www.google.co.jp"), true);
 });
 
 test("collects traffic, excludes admin browsers, and aggregates bot crawls", async () => {
@@ -46,7 +51,7 @@ test("collects traffic, excludes admin browsers, and aggregates bot crawls", asy
     return [];
   };
 
-  const stats = await collectSeoGeoStats(mockQuery, 1000, 2000);
+  const stats = await collectSeoGeoStats(mockQuery, 1000, 2000, await loadInternalAudience(mockQuery, {}));
   assert.equal(stats.visitors, 2);
   assert.equal(stats.pageViews, 3);
   assert.equal(stats.organicVisitors, 1);

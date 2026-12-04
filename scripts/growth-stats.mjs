@@ -4,10 +4,13 @@
 //
 // Built only on what the site already records:
 //   analytics_events page_view   { path, source (referrer host or utm_source), utm_*, country, device }
-//   analytics_events admin_opened  marks team browsers, which are left out
+//   analytics_events admin_opened  marks team browsers; they and the accounts used in them are left out
+//                                  (scripts/internal-audience.mjs)
 //   analytics_events bot_crawl   { bot, path }
 //   user (createdAt, isAdmin, registrationCountry), videos, credit_transactions
 // Used by scripts/feishu-table-sync.mjs (获客数据 / 获客明细) and the 后台数据日报 card.
+
+import { NO_AUDIENCE, PUBLIC_EVENT, audienceParams, collectCrawls, isNonSearchGoogleHost, isPassThroughSource, publicUser } from "./internal-audience.mjs";
 
 /** Channel of a page_view source. Order matters: AI before search (gemini.google.com). */
 export const CHANNELS = ["搜索", "AI 引擎", "社媒", "广告", "外链", "直接访问"];
@@ -20,7 +23,9 @@ const PAID = /^(?:cpc|ppc|paid|paidsocial|paid_social|ads?|display|cpm)$/i;
 export function channelOf({ source, utmMedium } = {}) {
   const s = String(source ?? "").trim().toLowerCase();
   if (utmMedium && PAID.test(String(utmMedium))) return "广告";
-  if (!s || s === "直接访问" || s === "direct" || s === "(direct)") return "直接访问";
+  // Coming back from a sign-in or payment page is the same visit, not a new source.
+  if (!s || s === "直接访问" || s === "direct" || s === "(direct)" || isPassThroughSource(s)) return "直接访问";
+  if (isNonSearchGoogleHost(s)) return "外链";
   if (AI.test(s)) return "AI 引擎";
   if (SEARCH.test(s)) return "搜索";
   if (SOCIAL.test(s)) return "社媒";
@@ -65,7 +70,11 @@ async function tryQuery(query, sql, params) {
   }
 }
 
-const TEAM = "SELECT anonymous_id FROM analytics_events WHERE event_name='admin_opened' AND anonymous_id IS NOT NULL";
+/** Source label of a visit: sign-in / payment hops read as direct. */
+export const sourceLabel = (value) => {
+  const s = String(value || "").trim();
+  return !s || isPassThroughSource(s) ? "直接访问" : s;
+};
 
 function tally(items, key, extra) {
   const map = new Map();
@@ -84,8 +93,9 @@ const sorted = (map) => [...map.values()].sort((a, b) => b.visitors - a.visitors
  * One day [from, to) of acquisition numbers. available=false when the site has no
  * analytics_events table yet (then only sign-ups and first generations are filled).
  */
-export async function collectGrowthStats(query, from, to) {
-  const p = [from, to];
+export async function collectGrowthStats(query, from, to, audience = NO_AUDIENCE) {
+  const p = [from, to, ...audienceParams(audience)];
+  const us = [from, to, audience.usersJson];
 
   // First page view of each public visitor that day: where they came from and landed.
   const firsts = await tryQuery(query, `
@@ -93,7 +103,7 @@ export async function collectGrowthStats(query, from, to) {
       SELECT coalesce(anonymous_id, 'u:' || user_id) v, properties p, occurred_at t, id
       FROM analytics_events
       WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<?
-        AND (anonymous_id IS NULL OR anonymous_id NOT IN (${TEAM}))
+        AND ${PUBLIC_EVENT}
     ), ranked AS (SELECT v, p, row_number() OVER (PARTITION BY v ORDER BY t, id) r FROM pv)
     SELECT v AS visitor,
       json_extract(p,'$.source') AS source, json_extract(p,'$.utm_source') AS utmSource,
@@ -103,20 +113,33 @@ export async function collectGrowthStats(query, from, to) {
   const available = firsts.ok;
 
   const pageViews = Number((await tryQuery(query, `SELECT count(*) total FROM analytics_events
-    WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? AND (anonymous_id IS NULL OR anonymous_id NOT IN (${TEAM}))`, p)).rows[0]?.total ?? 0);
+    WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? AND ${PUBLIC_EVENT}`, p)).rows[0]?.total ?? 0);
   const newVisitors = Number((await tryQuery(query, `SELECT count(*) total FROM (
       SELECT coalesce(anonymous_id, 'u:' || user_id) v, min(occurred_at) m FROM analytics_events
-      WHERE event_name='page_view' AND (anonymous_id IS NULL OR anonymous_id NOT IN (${TEAM}))
-      GROUP BY v) WHERE m>=? AND m<?`, p)).rows[0]?.total ?? 0);
+      WHERE event_name='page_view' AND ${PUBLIC_EVENT}
+      GROUP BY v) WHERE m>=? AND m<?`, [...audienceParams(audience), from, to])).rows[0]?.total ?? 0);
   const engaged = Number((await tryQuery(query, `SELECT count(DISTINCT coalesce(anonymous_id, 'u:' || user_id)) total FROM analytics_events
-    WHERE event_name='stayed_15s' AND occurred_at>=? AND occurred_at<? AND (anonymous_id IS NULL OR anonymous_id NOT IN (${TEAM}))`, p)).rows[0]?.total ?? 0);
-  const crawls = (await tryQuery(query, `SELECT coalesce(nullif(json_extract(properties,'$.bot'),''), anonymous_id, '未知') bot, count(*) hits
-    FROM analytics_events WHERE event_name='bot_crawl' AND occurred_at>=? AND occurred_at<? GROUP BY bot ORDER BY hits DESC`, p)).rows;
+    WHERE event_name='stayed_15s' AND occurred_at>=? AND occurred_at<? AND ${PUBLIC_EVENT}`, p)).rows[0]?.total ?? 0);
+  const crawls = (await collectCrawls(query, from, to)).bots;
 
-  const visits = firsts.rows.map((r) => ({
+  // The source is the one on a visitor's first page view ever. A returning visitor's later
+  // page views can carry a first-touch cookie that was written after a Google sign-in.
+  const origins = new Map();
+  if (firsts.rows.length) {
+    const first = await tryQuery(query, `WITH ranked AS (
+        SELECT coalesce(anonymous_id, 'u:' || user_id) v, properties p,
+          row_number() OVER (PARTITION BY coalesce(anonymous_id, 'u:' || user_id) ORDER BY occurred_at, id) r
+        FROM analytics_events
+        WHERE event_name='page_view' AND coalesce(anonymous_id, 'u:' || user_id) IN (SELECT value FROM json_each(?)))
+      SELECT v, json_extract(p,'$.source') AS source, json_extract(p,'$.utm_source') AS utmSource, json_extract(p,'$.utm_medium') AS utmMedium
+      FROM ranked WHERE r=1`, [JSON.stringify(firsts.rows.map((r) => r.visitor))]);
+    for (const r of first.rows) origins.set(r.v, r);
+  }
+
+  const visits = firsts.rows.map((row) => ({ ...row, ...(origins.get(row.visitor) ?? {}) })).map((r) => ({
     visitor: r.visitor,
     channel: channelOf({ source: r.source || r.utmSource, utmMedium: r.utmMedium }),
-    source: String(r.utmSource || r.source || "直接访问"),
+    source: sourceLabel(r.utmSource || r.source),
     landing: landingOf(r.path),
     language: languageOf(r.path),
     country: countryOf(r.country),
@@ -126,15 +149,15 @@ export async function collectGrowthStats(query, from, to) {
   // Sign-ups (team accounts left out), attributed to the first page view ever of a browser they used.
   let signupRows = await tryQuery(query, `SELECT u.id, u.registrationCountry AS country,
       (SELECT e.anonymous_id FROM analytics_events e WHERE e.user_id=u.id AND e.anonymous_id IS NOT NULL ORDER BY e.occurred_at, e.id LIMIT 1) AS anon
-    FROM user u WHERE coalesce(u.isAdmin,0)=0 AND u.createdAt>=? AND u.createdAt<?`, p);
+    FROM user u WHERE u.createdAt>=? AND u.createdAt<? AND ${publicUser("u.id")}`, us);
   if (!signupRows.ok) {
     // Databases from before registrationCountry; analytics_events may be missing too.
     signupRows = await tryQuery(query, `SELECT u.id, NULL AS country,
         (SELECT e.anonymous_id FROM analytics_events e WHERE e.user_id=u.id AND e.anonymous_id IS NOT NULL ORDER BY e.occurred_at, e.id LIMIT 1) AS anon
-      FROM user u WHERE coalesce(u.isAdmin,0)=0 AND u.createdAt>=? AND u.createdAt<?`, p);
+      FROM user u WHERE u.createdAt>=? AND u.createdAt<? AND ${publicUser("u.id")}`, us);
   }
   if (!signupRows.ok) {
-    signupRows = await tryQuery(query, "SELECT u.id, NULL AS country, NULL AS anon FROM user u WHERE coalesce(u.isAdmin,0)=0 AND u.createdAt>=? AND u.createdAt<?", p);
+    signupRows = await tryQuery(query, `SELECT u.id, NULL AS country, NULL AS anon FROM user u WHERE u.createdAt>=? AND u.createdAt<? AND ${publicUser("u.id")}`, us);
   }
   const anons = signupRows.rows.map((r) => r.anon).filter(Boolean);
   const origin = new Map();
@@ -150,7 +173,7 @@ export async function collectGrowthStats(query, from, to) {
     const o = origin.get(u.anon);
     return {
       channel: o ? channelOf({ source: o.source || o.utmSource, utmMedium: o.utmMedium }) : "未知",
-      source: o ? String(o.utmSource || o.source || "直接访问") : "未知",
+      source: o ? sourceLabel(o.utmSource || o.source) : "未知",
       landing: o ? landingOf(o.path) : "未知",
       language: o ? languageOf(o.path) : "未知",
       country: countryOf(u.country || o?.country),
@@ -159,12 +182,12 @@ export async function collectGrowthStats(query, from, to) {
   });
 
   const firstGenerations = Number((await query(`SELECT count(*) total FROM (
-      SELECT v.user_id, min(v.created_at) m FROM videos v JOIN user u ON u.id=v.user_id AND coalesce(u.isAdmin,0)=0 GROUP BY v.user_id)
-    WHERE m>=? AND m<?`, p))[0]?.total ?? 0);
+      SELECT v.user_id, min(v.created_at) m FROM videos v WHERE ${publicUser("v.user_id")} GROUP BY v.user_id)
+    WHERE m>=? AND m<?`, [audience.usersJson, from, to]))[0]?.total ?? 0);
   const firstPayments = Number((await query(`SELECT count(*) total FROM (
-      SELECT c.user_id, min(c.created_at) m FROM credit_transactions c JOIN user u ON u.id=c.user_id AND coalesce(u.isAdmin,0)=0
-      WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') GROUP BY c.user_id)
-    WHERE m>=? AND m<?`, p))[0]?.total ?? 0);
+      SELECT c.user_id, min(c.created_at) m FROM credit_transactions c
+      WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND ${publicUser("c.user_id")} GROUP BY c.user_id)
+    WHERE m>=? AND m<?`, [audience.usersJson, from, to]))[0]?.total ?? 0);
 
   const breakdown = (key) => {
     const map = tally(visits, (v) => v[key]);
@@ -194,7 +217,7 @@ export async function collectGrowthStats(query, from, to) {
     devices: breakdown("device"),
     aiCrawls: crawls.filter((c) => isAiBot(c.bot)).reduce((n, c) => n + Number(c.hits), 0),
     searchCrawls: crawls.filter((c) => !isAiBot(c.bot)).reduce((n, c) => n + Number(c.hits), 0),
-    crawlers: crawls.map((c) => ({ label: c.bot, total: Number(c.hits) })),
+    crawlers: crawls.map((c) => ({ label: c.bot, total: Number(c.hits), paths: c.uniquePaths })),
   };
 }
 
