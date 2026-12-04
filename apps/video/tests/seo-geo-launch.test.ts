@@ -155,7 +155,7 @@ describe("crawler telemetry", () => {
     expect(bind).toHaveBeenCalledWith(
       "bot_crawl",
       "PerplexityBot",
-      JSON.stringify({ bot: "PerplexityBot", path: "/compare/veo-3-1-vs-kling-4-0" }),
+      JSON.stringify({ bot: "PerplexityBot", path: "/compare/veo-3-1-vs-kling-4-0", trust: "unverified" }),
     );
 
     const failingDb = {

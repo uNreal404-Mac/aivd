@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import { summarizeUserGrowth } from "@/lib/admin/growth";
+
+const DAY = 86400;
+// 2026-12-04 12:00 Beijing time.
+const now = Date.UTC(2026, 11, 4, 4, 0, 0) / 1000;
+const at = (daysAgo: number, hourBeijing = 12) => Date.UTC(2026, 11, 4 - daysAgo, hourBeijing - 8, 0, 0) / 1000;
+
+describe("admin user growth", () => {
+  const result = summarizeUserGrowth({
+    users: [
+      { id: "a", createdAt: at(0, 1) }, // today 01:00 Beijing = yesterday in UTC
+      { id: "b", createdAt: at(1) },
+      { id: "c", createdAt: at(1, 23) },
+      { id: "d", createdAt: at(8) },
+    ],
+    generations: [
+      { userId: "b", firstAt: at(1), lastAt: at(0) },
+      { userId: "c", firstAt: at(1, 23), lastAt: at(1, 23) },
+      { userId: "team", firstAt: at(1), lastAt: at(0) },
+    ],
+    payers: ["b", "team"],
+    visitorsByDay: new Map([["2026-12-03", 10]]),
+    now,
+    days: 7,
+  });
+
+  it("counts sign-ups by Beijing day", () => {
+    expect(result.today).toBe(1);
+    expect(result.yesterday).toBe(2);
+    expect(result.last7).toBe(3);
+    expect(result.previous7).toBe(1);
+    expect(result.total).toBe(4);
+    expect(result.daily[0]).toMatchObject({ day: "2026-12-04", newUsers: 1, totalUsers: 4, visitors: 0 });
+    expect(result.daily[1]).toMatchObject({ day: "2026-12-03", newUsers: 2, totalUsers: 3, visitors: 10, generated: 2, paid: 1 });
+    expect(result.daily).toHaveLength(7);
+  });
+
+  it("ignores generations and payments of accounts that are not in the user list", () => {
+    expect(result.everGenerated).toBe(2);
+    expect(result.everPaid).toBe(1);
+    expect(result.returned).toBe(1);
+  });
+});
+
+import { channelFunnel, dropOffFunnel, referralSources, summarizeVisitor } from "@/lib/admin/growth";
+import { channelOf } from "@/lib/admin/channels";
+
+describe("admin channel and drop-off funnels", () => {
+  const base = { medium: "", campaign: "", landing: "/", country: "US", device: "桌面", firstSeen: 1, lastSeen: 2, stayed: false, openedGenerator: false, sawPricing: false, registered: false, generated: false, paid: false };
+  const visitors = [
+    summarizeVisitor({ ...base, id: "a", source: "www.google.com", paths: ["/"] }),
+    summarizeVisitor({ ...base, id: "b", source: "chatgpt.com", paths: ["/", "/pricing"], sawPricing: true }),
+    summarizeVisitor({ ...base, id: "c", source: "futuretools", medium: "directory", paths: ["/", "/ai/video"], openedGenerator: true, registered: true, generated: true, paid: true }),
+    summarizeVisitor({ ...base, id: "d", source: "来源未知", paths: ["/"], stayed: true }),
+  ];
+
+  it("classifies sources the same way as the Feishu reports", () => {
+    expect(channelOf("gemini.google.com")).toBe("AI 引擎");
+    expect(channelOf("mail.google.com")).toBe("外链");
+    expect(channelOf("accounts.google.com")).toBe("直接访问");
+    expect(channelOf("wechat", "group")).toBe("社媒");
+    expect(channelOf("google", "cpc")).toBe("广告");
+    expect(visitors.map(v => v.channelLabel)).toEqual(["搜索（SEO）", "AI 搜索（GEO）", "外链和导航站", "直接访问"]);
+    expect(visitors.map(v => v.stageLabel)).toEqual(["只看了一页就走", "看了生成器或定价", "已付费", "停留或多看了几页"]);
+  });
+
+  it("lists every channel and a total", () => {
+    const rows = channelFunnel(visitors);
+    expect(rows).toHaveLength(7);
+    expect(rows.find(r => r.label === "外链和导航站")).toMatchObject({ visitors: 1, registered: 1, generated: 1, paid: 1, topSources: "futuretools 1" });
+    expect(rows.find(r => r.label === "社媒")).toMatchObject({ visitors: 0 });
+    expect(rows.at(-1)).toMatchObject({ label: "合计", visitors: 4, engaged: 3, interested: 2, registered: 1 });
+  });
+
+  it("shows how many were lost at each step", () => {
+    expect(dropOffFunnel(visitors).map(s => [s.count, s.lost])).toEqual([[4, 0], [3, 1], [2, 1], [1, 1], [1, 0], [1, 0]]);
+  });
+
+  it("lists outside sources with what they sent, direct visits left out", () => {
+    expect(referralSources(visitors).map(r => [r.source, r.channel, r.visitors, r.registered])).toEqual([
+      ["chatgpt.com", "AI 搜索（GEO）", 1, 0], ["futuretools", "外链和导航站", 1, 1], ["www.google.com", "搜索（SEO）", 1, 0],
+    ]);
+  });
+});
+
+import { growthInsights } from "@/lib/admin/growth-insights";
+
+describe("admin growth insights", () => {
+  const row = (label: string, visitors: number, registered = 0) => ({ label, visitors, registered, topSources: "" });
+  it("calls out all-direct traffic, thin traffic and the worst drop-off", () => {
+    const out = growthInsights({
+      days: 14,
+      channelFunnel: [row("搜索（SEO）", 0), row("直接访问", 13, 1), row("合计", 13, 1)],
+      dropOff: [
+        { label: "来到网站", count: 13, lost: 0, previous: 13 }, { label: "停留或多看了几页", count: 10, lost: 3, previous: 13 },
+        { label: "看了生成器或定价", count: 4, lost: 6, previous: 10 }, { label: "注册", count: 1, lost: 3, previous: 4 },
+        { label: "生成过", count: 1, lost: 0, previous: 1 }, { label: "付费", count: 0, lost: 1, previous: 1 },
+      ],
+    });
+    expect(out[0]).toMatchObject({ level: "red" });
+    expect(out[0].text).toContain("全部是直接打开网址");
+    expect(out.some(i => i.text.includes("流量太少"))).toBe(true);
+    const drop = out.find(i => i.text.includes("流失最多"));
+    expect(drop?.text).toContain("「看了生成器或定价」到「注册」");
+    expect(drop?.basis).toContain("4 人里只剩 1 人");
+  });
+  it("praises a channel that brings sign-ups", () => {
+    const out = growthInsights({ days: 7, dropOff: [], channelFunnel: [row("外链和导航站", 20, 3), row("直接访问", 20), row("合计", 40, 3)] });
+    expect(out.some(i => i.level === "green" && i.text.includes("外链和导航站"))).toBe(true);
+    expect(out.some(i => i.level === "red")).toBe(false);
+  });
+});

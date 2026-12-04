@@ -3,20 +3,15 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { trackClientEvent } from "@/lib/analytics-client";
-import { readAttributionCookie } from "@/lib/attribution";
+import { externalReferrerHost, readAttributionCookie } from "@/lib/attribution";
 
 export function AnalyticsTracker() {
   const pathname = usePathname();
   useEffect(() => {
     if (!pathname || /\/admin(?:\/|$|-login)/.test(pathname)) return;
     const attribution = readAttributionCookie();
-    let source = "直接访问";
-    try {
-      if (document.referrer) {
-        const host = new URL(document.referrer).hostname;
-        if (host && host !== window.location.hostname) source = host;
-      }
-    } catch { /* An invalid referrer is treated as unknown direct traffic. */ }
+    // Sign-in and payment hops (accounts.google.com, Stripe) are not a source.
+    const source = externalReferrerHost(document.referrer, window.location.hostname) ?? "直接访问";
     trackClientEvent("page_view", { path: pathname,
       source: attribution?.utm_source || source,
       ...(attribution?.utm_source ? { utm_source: attribution.utm_source } : {}),
