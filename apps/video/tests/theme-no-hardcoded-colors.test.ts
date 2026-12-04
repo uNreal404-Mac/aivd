@@ -79,6 +79,9 @@ const LEGACY_ALLOWLIST: string[] = [
   "src/components/hf/unified-video-player.css",
   "src/lib/creative-space/video-palette-prompts.ts",
   "src/lib/creative-space/video-palettes.ts",
+  // Standalone recovery UI and email HTML cannot rely on the site's CSS variables.
+  "src/lib/client-error.ts",
+  "src/lib/growth/signup-followup.ts",
 ];
 
 const ALLOWED_EXTENSIONS = [".ts", ".tsx", ".css"];
