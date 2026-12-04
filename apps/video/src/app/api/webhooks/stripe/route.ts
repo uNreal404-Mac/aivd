@@ -14,10 +14,16 @@ import { recordStripeSubscriber } from "@/payment/stripe-customer";
 import { handleStripeWebhook } from "@/payment/stripe-webhook";
 
 const STRIPE_WEBHOOK_SECRET_VAR = "STRIPE_WEBHOOK_SECRET";
+// Read by name at runtime (not inlined at build), like isPaymentsConfigured.
+const PAYMENTS_FLAG_VAR = "NEXT_PUBLIC_PAYMENTS_ENABLED";
 
 export const dynamic = "force-dynamic";
 
 export const POST = async (req: NextRequest) => {
+  // With payments off nothing may grant credits, whatever keys are set.
+  if (process.env[PAYMENTS_FLAG_VAR] !== "true") {
+    return NextResponse.json({ error: "payments_disabled" }, { status: 503 });
+  }
   const keyResult = getUsableStripeKey();
   if (!keyResult.ok) {
     return NextResponse.json({ error: keyResult.error }, { status: 503 });

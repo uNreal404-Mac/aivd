@@ -276,6 +276,21 @@ describe("handleStripeWebhook", () => {
     expect(state.credits).toBe(100);
   });
 
+  it("answers 500 and does not mark processed when the product is unknown", async () => {
+    const grantCreditsOnce: GrantCreditsOnce = async () => "unknown_product";
+    const { store, processed } = createMemoryEventStore();
+    const event = checkoutSessionEvent("evt_unknown_product");
+    const payload = JSON.stringify(event);
+
+    const res = await deliver(event, sign(payload), grantCreditsOnce, {
+      eventStore: store,
+    });
+
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: "unknown_product" });
+    expect(processed.has("evt_unknown_product")).toBe(false);
+  });
+
   it("treats a duplicate delivery of the same event id as a no-op", async () => {
     const { grantCreditsOnce, state } = createIdempotentGranter();
     const event = checkoutSessionEvent("evt_dup");

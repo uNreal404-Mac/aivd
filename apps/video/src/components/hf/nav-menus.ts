@@ -16,7 +16,6 @@ import {
   Layers,
   LayoutGrid,
   Mic,
-  Music,
   Orbit,
   Sparkles,
   SunMedium,
@@ -142,8 +141,6 @@ export function buildDropdowns(zh: boolean): Dropdown[] {
           title: zh ? "功能" : "Features",
           items: [
             { title: zh ? "文本转语音" : "Text to speech", desc: zh ? "把脚本读成自然的人声" : "Turn a script into a natural voice", icon: AudioLines, href: "/audio?voiceMode=voiceover", badge: "new" },
-            { title: zh ? "生成音乐" : "Create music", desc: zh ? "描述一首歌或填入歌词" : "Describe a song or add lyrics", icon: Music, href: "/audio?voiceMode=music" },
-            { title: zh ? "生成音效" : "Create sound effects", desc: zh ? "描述需要的声音" : "Describe the sound you need", icon: AudioLines, href: "/audio?voiceMode=effects" },
             { title: zh ? "变声" : "Voice changer", desc: zh ? "为录音换音色或添加声音效果" : "Revoice a recording or apply a voice effect", icon: Mic, href: "/audio?voiceMode=change" },
             { title: zh ? "翻译" : "Translate audio", desc: zh ? "翻译台词并制作配音" : "Translate dialogue and generate a voiceover", icon: Languages, href: "/audio?voiceMode=translate" },
             { title: zh ? "视频原生音效" : "Native video sound", desc: zh ? "Veo 3.1 生成画面时同步生成声音" : "Veo 3.1 renders sound with the picture", icon: Volume2, href: "/models/veo-3-1", badge: "hot" },

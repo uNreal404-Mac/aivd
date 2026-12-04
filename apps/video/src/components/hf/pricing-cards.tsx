@@ -96,8 +96,8 @@ export function PlanCards({
         const grant =
           period === "year"
             ? zh
-              ? `全年 ${count(plan.creditsPerYear)} 积分一次到账`
-              : `${count(plan.creditsPerYear)} credits for the year, up front`
+              ? `全年 ${count(plan.creditsPerYear)} 积分，每月到账 ${count(plan.creditsPerMonth)}`
+              : `${count(plan.creditsPerYear)} credits a year, ${count(plan.creditsPerMonth)} released each month`
             : zh
               ? "每月到账，当月有效"
               : "Granted monthly, valid 30 days";
@@ -111,7 +111,8 @@ export function PlanCards({
 
             <p className="pc-price">
               <strong>{usd(price)}</strong>
-              <span>{zh ? "/月" : "/mo"}</span>
+              {/* Say when the monthly figure is the yearly price spread out. */}
+              <span>{period === "year" ? (zh ? "/月（年付折合）" : "/mo, billed yearly") : zh ? "/月" : "/mo"}</span>
             </p>
             <p className="pc-note">{note}</p>
 

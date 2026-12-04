@@ -1,19 +1,22 @@
 {
   // Production Cloudflare Workers config for aivd.ai (@opennextjs/cloudflare).
   // Build and deploy with `pnpm cf:deploy:prod`; the default `pnpm cf:deploy`
-  // keeps publishing the preview from wrangler.jsonc.
-  //
-  // Values marked REPLACE_ still need the real production resources. While
-  // any remain, scripts/cf-build.mjs refuses to build with this file.
+  // keeps publishing the preview from wrangler.jsonc. First-time setup of the
+  // two databases: `pnpm db:migrate:prod`, then
+  // `pnpm node scripts/seed-admin.mjs <username> --prod` for the first admin.
   //
   // Secrets are not inherited from the preview worker: set every one again on
   // this worker with `wrangler secret put <NAME> --config wrangler.prod.jsonc`
-  // (BETTER_AUTH_SECRET, DEEPSEEK_API_KEY, KIE_API_KEY, FAL_KEY,
-  // STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY, CALLBACK_HMAC_SECRET,
-  // STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET; for sign-in also GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM). Never commit them here.
+  // (BETTER_AUTH_SECRET, SANDBASE_API_KEY, RECONCILE_SECRET, DEEPSEEK_API_KEY,
+  // KIE_API_KEY, FAL_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY,
+  // CALLBACK_HMAC_SECRET, INDEXNOW_KEY; for sign-in also GOOGLE_CLIENT_ID,
+  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM; for payments the live
+  // STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET of the webhook endpoint
+  // https://aivd.ai/api/webhooks/stripe). Never commit them here.
+  // RECONCILE_SECRET drives the 10-minute cron that refunds stuck generations
+  // and resubmits queued ones; without it they stay stuck.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "REPLACE_production_worker_name",
+  "name": "aivd-prod",
   // custom-worker.ts wraps .open-next/worker.js and adds the cron below.
   "main": "custom-worker.ts",
   "compatibility_date": "2025-09-01",
@@ -29,20 +32,20 @@
     {
       "binding": "WORKER_SELF_REFERENCE",
       // Must equal "name" above.
-      "service": "REPLACE_production_worker_name"
+      "service": "aivd-prod"
     }
   ],
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "REPLACE_production_d1_name",
-      "database_id": "REPLACE_production_d1_id",
+      "database_name": "aivd-prod",
+      "database_id": "20786ecb-8ecb-482a-bd2b-e8f95131ecd9",
       "migrations_dir": "src/db/migrations"
     },
     {
       "binding": "ADMIN_DB",
-      "database_name": "REPLACE_production_admin_d1_name",
-      "database_id": "REPLACE_production_admin_d1_id",
+      "database_name": "aivd-admin-prod",
+      "database_id": "19d1c655-35d5-4392-953d-a44deb4752eb",
       "migrations_dir": "src/db/admin-migrations"
     }
   ],
@@ -62,16 +65,22 @@
     "NEXT_PUBLIC_NOINDEX": "false",
     // Shown on the contact, about, pricing and help pages and in the
     // Organization structured data; built into the bundle, so it lives here.
-    "NEXT_PUBLIC_SUPPORT_EMAIL": "REPLACE_support_email",
-    // Decide before launch; kept off and in test mode until then.
-    "VIDEO_GENERATION_ENABLED": "false",
+    "NEXT_PUBLIC_SUPPORT_EMAIL": "support@aivd.ai",
+    // Generation and credit-pack sales are open at launch (decided 2026-12-03).
+    "VIDEO_GENERATION_ENABLED": "true",
     "DEFAULT_AI_PROVIDER": "sandbase",
     "NEXT_PUBLIC_BILLING_PROVIDER": "stripe",
+    // Checkout only works once the live STRIPE_SECRET_KEY secret is set; until
+    // then isPaymentsConfigured() is false and buy buttons stay hidden.
     "NEXT_PUBLIC_PAYMENTS_ENABLED": "true",
-    "STRIPE_LIVE_MODE": "false",
+    "STRIPE_LIVE_MODE": "true",
+    // Plans on sale (decided 2026-12-03, new prices). Yearly plans release
+    // their credits monthly, which needs migration 0009 applied first.
+    // "false" hides plans and refuses subscription checkout.
+    "NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED": "true",
     "AI_CALLBACK_URL": "https://aivd.ai/api/v1/video/callback",
     "STORAGE_ENDPOINT": "https://3d16103f94443a1948212feedf4ddcc1.r2.cloudflarestorage.com",
     "STORAGE_REGION": "auto",
-    "STORAGE_BUCKET": "REPLACE_production_r2_bucket"
+    "STORAGE_BUCKET": "aivd-prod-media"
   }
 }

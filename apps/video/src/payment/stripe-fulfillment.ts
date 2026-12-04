@@ -3,6 +3,13 @@ import { eq } from "drizzle-orm";
 
 import { getProductById, getProductExpiryDays } from "@/config/credits";
 import { db, stripeWebhookEvents } from "@/db";
+import {
+  cancelInstallments,
+  creditsForMonth,
+  installmentOrderNo,
+  installmentPlanFor,
+  recordInstallments,
+} from "@/payment/installments";
 import { bonusOrderNo, hasPaidBefore, launchBonusCredits } from "@/payment/offers";
 import { CreditTransType, creditService } from "@/services/credit";
 
@@ -32,9 +39,16 @@ export const grantCreditsOnce: GrantCreditsOnce = async ({
     return "unknown_product";
   }
 
+  // A yearly plan releases its first month now and the rest monthly
+  // (see installments.ts); everything else is granted in full.
+  const plan = installmentPlanFor(product);
+  if (plan) {
+    await recordInstallments({ orderNo, userId, productId, plan, startedAt: new Date() });
+  }
+
   const result = await creditService.recharge({
     userId,
-    credits: product.credits,
+    credits: plan ? creditsForMonth(product.credits, plan, 1) : product.credits,
     orderNo,
     transType:
       product.type === "subscription"
@@ -77,6 +91,17 @@ export const revokeCreditsForOrder: RevokeCreditsForOrder = async ({
     ratio,
     remark: `Stripe ${reason}: ${orderNo}`,
   });
+  // A refunded yearly plan stops its remaining months and gives back the
+  // months already released, in the same share.
+  const monthsGranted = await cancelInstallments(orderNo);
+  for (let month = 2; month <= monthsGranted; month += 1) {
+    await creditService.revokeForOrder({
+      orderNo: installmentOrderNo(orderNo, month),
+      revokeOrderNo: installmentOrderNo(revokeOrderNo, month),
+      ratio,
+      remark: `Stripe ${reason}: month ${month} of ${orderNo}`,
+    });
+  }
   // A refunded first purchase gives back its launch bonus in the same share.
   // When there was no bonus this finds nothing and does nothing.
   await creditService.revokeForOrder({
