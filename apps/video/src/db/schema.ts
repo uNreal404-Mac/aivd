@@ -311,6 +311,8 @@ export const videos = sqliteTable(
     publicPrompt: text("public_prompt"),
     promptProtected: boolean("prompt_protected").default(false).notNull(),
     assetsReusable: boolean("assets_reusable").default(false).notNull(),
+    /** Set by an admin: a public creation whose /v/<uuid> page may be indexed and listed in the sitemap. */
+    featuredAt: timestamp("featured_at"),
   },
   (table) => [
     index("videos_user_id_idx").on(table.userId),

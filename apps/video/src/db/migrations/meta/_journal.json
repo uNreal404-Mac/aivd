@@ -64,6 +64,13 @@
       "when": 1796250657517,
       "tag": "0008_colorful_toro",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796401634797,
+      "tag": "0010_featured_creations",
+      "breakpoints": true
     }
   ]
 }

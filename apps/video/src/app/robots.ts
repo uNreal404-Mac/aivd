@@ -24,6 +24,7 @@ export default function robots(): MetadataRoute.Robots {
       ...NAMED_CRAWLERS.map((userAgent) => ({ userAgent, allow: "/", disallow })),
       { userAgent: "*", allow: "/", disallow },
     ],
-    sitemap: `${siteConfig.url}/sitemap.xml`,
+    // The second lists the public creations an admin featured (/v/<uuid>).
+    sitemap: [`${siteConfig.url}/sitemap.xml`, `${siteConfig.url}/sitemap-creations.xml`],
   };
 }

@@ -1,0 +1,175 @@
+/* Public creation page (/v/<uuid>): the player on the left, the prompt and
+   the actions beside it; stacked on phones. */
+
+.cv-page {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: var(--ds-space-6) var(--ds-space-3) var(--ds-space-8);
+  color: var(--ds-text-1);
+}
+
+.cv-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-bottom: var(--ds-space-4);
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+}
+
+.cv-crumbs a:hover {
+  color: var(--ds-text-1);
+}
+
+.cv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ds-space-6);
+}
+
+@media (min-width: 960px) {
+  .cv-grid {
+    grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+    align-items: start;
+  }
+}
+
+.cv-media {
+  overflow: hidden;
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-2xl);
+  background: var(--du-bg, #000);
+}
+
+.cv-media video,
+.cv-media img {
+  display: block;
+  width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  background: #000;
+}
+
+.cv-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-5);
+}
+
+.cv-title {
+  font-family: var(--du-font-display, inherit);
+  font-size: clamp(var(--ds-fs-2xl), 3vw, var(--ds-fs-3xl));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.cv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-top: var(--ds-space-3);
+}
+
+.cv-chip {
+  padding: 4px 10px;
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-full);
+  background: var(--ds-surface-1);
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-xs);
+}
+
+.cv-block {
+  padding: var(--ds-space-4);
+  border: 1px solid var(--ds-line-1);
+  border-radius: var(--ds-r-xl);
+  background: var(--ds-surface-1);
+}
+
+.cv-label {
+  margin-bottom: var(--ds-space-2);
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cv-prompt {
+  max-height: 320px;
+  overflow-y: auto;
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cv-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-3);
+}
+
+.cv-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+}
+
+.cv-btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  padding: 0 var(--ds-space-4);
+  border: 1px solid var(--ds-line-2);
+  border-radius: var(--ds-r-lg);
+  background: var(--ds-surface-2);
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  font-weight: 500;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.cv-btn:hover {
+  border-color: var(--ds-line-3);
+  background: var(--ds-surface-3);
+}
+
+.cv-btn:disabled {
+  opacity: 0.6;
+}
+
+.cv-btn-primary {
+  border-color: transparent;
+  background: var(--du-accent);
+  color: var(--du-on-accent);
+  box-shadow: var(--du-glow);
+}
+
+.cv-btn-primary:hover {
+  border-color: transparent;
+  background: var(--du-accent-hover);
+}
+
+.cv-note {
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+}
+
+.cv-more {
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-sm);
+}
+
+.cv-more a {
+  color: var(--du-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

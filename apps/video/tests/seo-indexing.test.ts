@@ -77,7 +77,7 @@ describe("robots.txt", () => {
       expect(group?.allow).toBe("/");
       expect(group?.disallow).toEqual(disallow);
     }
-    expect(result.sitemap).toBe(`${BASE}/sitemap.xml`);
+    expect(result.sitemap).toEqual([`${BASE}/sitemap.xml`, `${BASE}/sitemap-creations.xml`]);
   });
 });
 

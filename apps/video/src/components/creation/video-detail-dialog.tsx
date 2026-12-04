@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { X, Download, Trash2, Share2, EyeOff, Loader2, Eye, Pencil } from "lucide-react";
+import { X, Download, Trash2, Share2, EyeOff, Loader2, Eye, Pencil, Link2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { cn } from "@/components/ui";
@@ -32,6 +32,9 @@ import type { Video } from "@/lib/types/dashboard";
 import { PublishDialog } from "@/components/gallery/publish-dialog";
 import { localizedHref } from "@/lib/du-home";
 import { generatedDownloadUrl } from "@/lib/generated-download";
+import { trackClientEvent } from "@/lib/analytics-client";
+import { useSession } from "@/lib/auth/client";
+import { creationPath, shareRefFor, withShareRef } from "@/lib/public-creation";
 
 /** A work is public only when the API says so; anything else counts as private. */
 function isPublicVideo(video: Video | null): boolean {
@@ -71,6 +74,17 @@ export function VideoDetailDialog({
   const [isPublic, setIsPublic] = useState(() => isPublicVideo(video));
   const [isUnpublishing, setIsUnpublishing] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const { data: session } = useSession();
+  const userId = session?.user?.id ?? null;
+  const [shareRef, setShareRef] = useState<string | null>(null);
+
+  // The owner's share links carry their ref, so visits they bring are attributed.
+  useEffect(() => {
+    let active = true;
+    if (!userId) { setShareRef(null); return; }
+    shareRefFor(userId).then((ref) => { if (active) setShareRef(ref); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [userId]);
 
   // Auto-play video when dialog opens
   useEffect(() => {
@@ -117,6 +131,17 @@ export function VideoDetailDialog({
   const handlePublished = (uuid: string) => {
     setIsPublic(true);
     onPublished?.(uuid);
+  };
+
+  const handleCopyShareLink = async () => {
+    const url = withShareRef(`${window.location.origin}${localizedHref(locale, creationPath(video.uuid))}`, shareRef);
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(locale === "zh" ? "已复制作品链接" : "Link copied");
+      trackClientEvent("creation_shared", { path: window.location.pathname, source: "copy_link" });
+    } catch {
+      window.prompt(locale === "zh" ? "复制作品链接" : "Copy link", url);
+    }
   };
 
   const handleUnpublish = async () => {
@@ -265,6 +290,14 @@ export function VideoDetailDialog({
                           <Eye className="h-4 w-4 mr-2" />
                           {tg("viewInGallery")}
                         </Link>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => void handleCopyShareLink()}
+                      >
+                        <Link2 className="h-4 w-4 mr-2" />
+                        {locale === "zh" ? "复制作品链接" : "Copy share link"}
                       </Button>
                       {isSuperAccount ? (
                         <Button
