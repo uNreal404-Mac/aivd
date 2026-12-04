@@ -44,11 +44,13 @@ test("a day without sign-ups says so instead of showing empty ratios", () => {
   assert.ok(!lines.some((l) => l.includes("新用户里")));
 });
 
-test("用户增长 is the first data section of the daily card", () => {
+test("the daily card leads with the conclusion, then what matters and what to do", () => {
   const card = buildDailyCard({ date: "2026-12-03", day: sampleDay(), users, insights: [{ level: "info", text: "x", basis: "y", action: "z" }] });
   const texts = card.card.elements.filter((e) => e.tag === "div").map((e) => e.text.content);
-  assert.match(texts[1], /^\*\*用户增长\*\*/);
-  assert.match(texts[2], /^\*\*诊断与建议\*\*/);
+  assert.match(texts[0], /注册 \*\*3\*\* 人/);
+  assert.match(texts[1], /^\*\*最重要的 1 件事\*\*/);
+  assert.match(texts[2], /^\*\*今天该做什么\*\*\n1\. z/);
+  assert.match(texts.at(-2), /累计用户 12/);
 });
 
 test("sheet row carries counts and rates", () => {
@@ -57,4 +59,35 @@ test("sheet row carries counts and rates", () => {
   assert.equal(row["累计生成率%"], 58.3);
   assert.equal(row.统计范围, "全天");
   assert.equal(row.访客, undefined);
+});
+
+test("the daily card details each channel, what visitors saw, the backlinks and every funnel step", () => {
+  const v = (extra) => ({ channel: "直接访问", source: "", landing: "/", country: "美国", device: "桌面", days: [20426], pageViews: 1, stayed: false, openedGenerator: false, sawPricing: false, userId: null, generations: 0, paid: false, ...extra });
+  const visitors = [
+    v(), v({ stayed: true }), v({ stayed: true, openedGenerator: true, landing: "/pricing" }), v({ stayed: true, sawPricing: true }),
+    v({ channel: "外链", source: "insidr", stayed: true, openedGenerator: true, userId: "u1", generations: 1 }),
+    v({ channel: "外链", source: "insidr", days: [20425] }), v({ days: [20425] }),
+  ];
+  const backlinks = [
+    { name: "Insidr.ai", progress: "已收录", live: true, visitors: 2, signups: 1 },
+    { name: "Future Tools", progress: "等本人操作", live: false, visitors: 0, signups: 0 },
+    { name: "SaaSHub", progress: "已收录", live: true, visitors: 0, signups: 0 },
+  ];
+  const card = buildDailyCard({ date: "2026-12-03", day: sampleDay(), visitors, backlinks, dayNumber: 20426 });
+  const texts = card.card.elements.filter((e) => e.tag === "div").map((e) => e.text.content);
+  const from = texts.find((t) => t.startsWith("**访客从哪来**"));
+  assert.match(from, /这一天 5 人，比前一天多 3/);
+  assert.match(from, /- 外链和导航站：\*\*1\*\* 人，和前一天一样；近 7 天 2 人；其中注册 1 人（insidr 1）/);
+  assert.match(from, /- 直接访问：\*\*4\*\* 人，比前一天多 3；近 7 天 5 人/);
+  assert.match(from, /一个人都没带来的渠道：搜索（SEO）、AI 搜索（GEO）、社媒、广告/);
+  const saw = texts.find((t) => t.startsWith("**访客看了什么**"));
+  assert.match(saw, /最先打开的页面：\/ 4 人、\/pricing 1 人/);
+  assert.match(saw, /只看一页就走 1 人（20%） · 打开生成器 2 人 · 看了定价 1 人/);
+  const links = texts.find((t) => t.startsWith("**外链**"));
+  assert.match(links, /已收录 2 · 已提交待审核 0 · 等本人操作 1/);
+  assert.match(links, /带来访客的外链：Insidr\.ai 2 人（注册 1）/);
+  assert.match(links, /已经上线但没人点的：SaaSHub/);
+  const stuck = texts.find((t) => t.startsWith("**卡在哪一步**"));
+  assert.match(stuck, /3\. 注册 \*\*1\*\* 人，上一步的 33\.3% 走到这里，流失 2 人/);
+  assert.match(stuck, /掉得最多：「看了生成器或定价」到「注册」，3 人只剩 1 人/);
 });

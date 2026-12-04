@@ -364,14 +364,14 @@ test("short user ids stay unique", () => {
   assert.notEqual(keys.get("abcdef111"), keys.get("abcdef222"));
 });
 
-test("the daily card shows 获客 and names 正式站", () => {
+test("the daily card compares with the day before and names 正式站", () => {
   const card = buildDailyCard({ date: "2026-12-10", day: sampleDay(), prev: sampleDay(0.9), growth: sampleGrowth(), prevGrowth: sampleGrowth(0.8), siteLabel: "正式站", siteUrl: "https://aivd.ai" });
   assert.equal(card.card.header.title.content, "正式站 · 后台数据日报");
   const text = JSON.stringify(card);
-  assert.match(text, /\*\*获客\*\*/);
-  assert.match(text, /渠道：搜索 121/);
+  assert.match(text, /访客 \*\*318\*\*（前一天 286，变好）/);
+  assert.match(text, /爬虫抓取：搜索引擎 312 次/);
   assert.match(text, /数据来自正式站数据库/);
   const preview = buildDailyCard({ date: "2026-12-10", day: sampleDay() });
   assert.equal(preview.card.header.title.content, "后台数据日报");
-  assert.doesNotMatch(JSON.stringify(preview), /获客/);
+  assert.doesNotMatch(JSON.stringify(preview), /和前一天比/);
 });

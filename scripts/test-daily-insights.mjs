@@ -195,9 +195,10 @@ test("trend and card run end to end on the seeded day", async () => {
   const week = await collectDailyStats(query, START - 6 * DAY, START + DAY, audience);
   const insights = dailyInsights({ day, week, trend, siteLabel: "正式站" });
   const text = JSON.stringify(buildDailyCard({ date: "2026-12-03", day, insights, siteLabel: "正式站", siteUrl: "https://aivd.ai" }));
-  assert.match(text, /诊断与建议/);
+  assert.match(text, /最重要的 1 件事/);
+  assert.match(text, /今天该做什么/);
   assert.match(text, /样本还太小/);
-  assert.match(text, /已剔除团队自己的 3 个浏览器和 2 个账号/);
-  assert.match(text, /另有团队自己：浏览 23 次 · 注册 2 个 · 生成 1 次/);
+  assert.match(text, /已剔除团队的 3 个浏览器和 2 个账号/);
+  assert.match(text, /团队自己另有浏览 23 次、注册 2 个、生成 1 次/);
   assert.doesNotMatch(text, /example\.test/);
 });

@@ -11,7 +11,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { beijingDate, buildErrorCard, classifyError, groupIncidents, scrubError, toIncident } from "./site-ops-cards.mjs";
-import { collectDailyStats, fetchIncidents, main, makeD1, plan, sampleDay, sampleIncidents } from "./site-ops-report.mjs";
+import { DAILY_CARD_VERSION, collectDailyStats, fetchIncidents, main, makeD1, plan, sampleDay, sampleIncidents } from "./site-ops-report.mjs";
 
 const SCHEMA = `
 CREATE TABLE user (id TEXT PRIMARY KEY, email TEXT, createdAt INTEGER);
@@ -112,7 +112,9 @@ test("plan: errors since last run, daily once after 09:00 Beijing", () => {
   const due = plan(nine + 60, {});
   assert.equal(due.daily.date, "2026-12-01");
   assert.equal(due.daily.from, DAY_START);
-  assert.equal(plan(nine + 60, { lastDailyDate: "2026-12-01" }).daily, null);
+  assert.equal(plan(nine + 60, { lastDailyDate: "2026-12-01", dailyCardVersion: DAILY_CARD_VERSION }).daily, null);
+  assert.equal(plan(nine + 60, { lastDailyDate: "2026-12-01" }).daily.resend, true, "a new card layout is sent once more");
+  assert.equal(due.daily.resend, false);
   const e = plan(nine + 60, { lastErrorTo: nine - 600 }).errors;
   assert.equal(e.from, nine - 600);
   assert.ok(plan(nine, { lastErrorTo: 0 }).errors.from >= nine - 6 * 3600 - 60, "long gaps are capped");
