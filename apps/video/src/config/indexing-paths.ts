@@ -14,6 +14,7 @@ export const PRIVATE_PATHS = [
   "/checkout",
   "/admin",
   "/admin-login",
+  "/team-mark",
   "/login",
   "/register",
 ] as const;

@@ -1872,7 +1872,11 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
           URL.revokeObjectURL(url);
         }
         if (!frame) throw new Error();
-        await addFiles([new File([frame], `${(node.data.title || "frame").slice(0, 40)}-frame.png`, { type: "image/png" })], besideOf(id), undefined, true);
+        const source = absolute(node);
+        await addFiles([new File([frame], `${(node.data.title || "frame").slice(0, 40)}-frame.png`, { type: "image/png" })], {
+          x: source.x + (node.width ?? 280) + 24,
+          y: source.y + (node.height ?? 280) + 24,
+        }, undefined, true);
       } catch {
         say(L("截帧失败，请等视频加载完成后再试", "Could not capture a frame; wait for the video to load"), true);
       }
@@ -2000,9 +2004,11 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const copyVideoOutput = useCallback((id: string, uuid: string, index: number, url: string) => {
     const source = nodesRef.current.find((node) => node.id === id);
     if (!source || source.data.kind !== "video" || !url) return;
-    const title = source.data.title || L("视频", "Video");
-    const media = makeNode({ kind: "media", media: "video", title, mime: "video/mp4", resultUuid: uuid, resultIndex: index, url }, absolute(source));
-    clipboard.current = { nodes: [media], edges: [] };
+    const data = source.data;
+    const title = data.title || L("视频", "Video");
+    const urls = Array.from({ length: index + 1 }, (_, position) => position === index ? url : data.urls?.[position] ?? url);
+    const video = makeNode({ ...copyGenerationSettings(data, "duplicate"), title, resultUuid: uuid, resultIndex: index, urls, status: "done", inheritedResult: true }, absolute(source));
+    clipboard.current = { nodes: [video], edges: [] };
     clipboardText.current = title;
     void navigator.clipboard?.writeText(title).catch(() => { clipboardText.current = null; });
     say(L("视频已复制，可在画布中粘贴", "Video copied; paste it on the canvas"));

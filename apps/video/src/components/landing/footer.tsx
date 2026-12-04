@@ -2,7 +2,7 @@
 
 import { useTranslations, useLocale } from "next-intl";
 
-import { Languages } from "lucide-react";
+import { Globe } from "lucide-react";
 
 import Link from "next/link";
 
@@ -181,7 +181,7 @@ export function LandingFooter() {
         <p>{t("copyright", { year: currentYear })}</p>
         <div className="ft-bottom-links">
           <Link href={localizedHref(zh ? "en" : "zh", pathname)} className="ft-lang" hrefLang={zh ? "en" : "zh"}>
-            <Languages aria-hidden="true" />
+            <Globe aria-hidden="true" />
             {zh ? "English" : "简体中文"}
           </Link>
           <LocaleLink href="/contact">{zh ? "联系我们" : "Contact"}</LocaleLink>

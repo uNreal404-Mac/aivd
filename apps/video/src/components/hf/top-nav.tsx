@@ -18,7 +18,7 @@ import {
   Crown,
   Folder,
   Film,
-  Languages,
+  Globe,
   LogOut,
   Megaphone,
   Menu,
@@ -670,7 +670,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
                     <Link href={localizedHref(otherLang, pathname + languageSuffix)} className="hf-acct-row hf-acct-row-split">
                       <span className="flex items-center gap-1.5">
                         <span className="hf-acct-ico">
-                          <Languages aria-hidden="true" />
+                          <Globe aria-hidden="true" />
                         </span>
                         {t.language}
                       </span>
@@ -785,7 +785,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
                   </Link>
                   <Link href={href("/help")} className="hf-mm-lang"><CircleHelp aria-hidden="true" />{zh ? "帮助中心" : "Help center"}</Link>
                   <Link href={localizedHref(otherLang, pathname + languageSuffix)} className="hf-mm-lang">
-                    <Languages aria-hidden="true" />
+                    <Globe aria-hidden="true" />
                     {zh ? "English" : "简体中文"}
                   </Link>
                   {user ? null : (

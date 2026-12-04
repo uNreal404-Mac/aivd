@@ -16,6 +16,7 @@ export const CLIENT_EVENTS = [
   "preview_opened",
   "admin_opened",
   "auth_failed",
+  "team_marked",
 ] as const;
 export type ClientEvent = typeof CLIENT_EVENTS[number];
 export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent" | "sign_up" | "generation_started" | "generation_succeeded" | "generation_failed" | "purchase_completed";
@@ -49,6 +50,11 @@ export function describeClient(userAgent: string, acceptLanguage: string | null)
     : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "其他";
   const lang = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?/.exec((acceptLanguage ?? "").trim())?.[0] ?? "";
   return { browser, os, ...(lang ? { lang } : {}) };
+}
+
+/** The team link key, set as the TEAM_MARK_KEY secret; at least 16 characters or the link stays off. */
+export function teamMarkKeyMatches(given: unknown, expected: string | undefined = process.env.TEAM_MARK_KEY): boolean {
+  return typeof given === "string" && typeof expected === "string" && expected.length >= 16 && given === expected;
 }
 
 export async function recordAnalyticsEvent(input: {
