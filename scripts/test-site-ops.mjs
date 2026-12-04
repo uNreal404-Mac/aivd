@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Tests for 「用户报错同步」 and 「后台数据日报」. Runs the real SQL against an
+ * Tests for 「用户报错同步」, 「后台数据日报」, 「新收款」 and the IndexNow push that rides
+ * along in the same workflow. Runs the real SQL against an
  * in-memory SQLite copy of the site's tables behind a fake D1 HTTP API.
  * No network, no credentials.   node scripts/test-site-ops.mjs
  */
@@ -10,14 +11,15 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { beijingDate, buildErrorCard, classifyError, groupIncidents, scrubError, toIncident } from "./site-ops-cards.mjs";
-import { collectDailyStats, fetchIncidents, main, makeD1, plan, sampleDay, sampleIncidents } from "./site-ops-report.mjs";
+import { beijingDate, buildErrorCard, buildPaymentCard, classifyError, groupIncidents, money, productOf, scrubError, toIncident } from "./site-ops-cards.mjs";
+import { diffSitemaps, parseSitemap, pushChanged, submit } from "../apps/video/scripts/indexnow-submit.mjs";
+import { collectDailyStats, fetchIncidents, fetchPayments, main, makeD1, plan, sampleDay, sampleIncidents, samplePayments } from "./site-ops-report.mjs";
 
 const SCHEMA = `
 CREATE TABLE user (id TEXT PRIMARY KEY, email TEXT, createdAt INTEGER);
 CREATE TABLE videos (id INTEGER PRIMARY KEY, uuid TEXT, user_id TEXT, model TEXT, provider TEXT, media_type TEXT, status TEXT,
   error_message TEXT, created_at INTEGER, updated_at INTEGER);
-CREATE TABLE credit_transactions (id INTEGER PRIMARY KEY, user_id TEXT, trans_type TEXT, credits INTEGER, created_at INTEGER);
+CREATE TABLE credit_transactions (id INTEGER PRIMARY KEY, user_id TEXT, trans_type TEXT, credits INTEGER, order_no TEXT UNIQUE, remark TEXT, created_at INTEGER);
 CREATE TABLE creative_workflows (id TEXT PRIMARY KEY, created_at INTEGER);`;
 const EVENTS = `CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, event_name TEXT, anonymous_id TEXT, user_id TEXT,
   event_key TEXT, properties TEXT DEFAULT '{}', occurred_at INTEGER);`;
@@ -223,4 +225,160 @@ test("errors on the live version name the upstream and stay urgent", () => {
   assert.match(text, /上游 SandBase 账户余额不足，需要给 SandBase 充值/);
   assert.match(text, /发生在当前线上 v1\.43/);
   assert.ok(!text.includes("kie"));
+});
+
+/** A paying user who first came from ChatGPT, signed in on a second browser, then paid twice and got one refund. */
+function seedPayments(db) {
+  const tx = db.prepare("INSERT INTO credit_transactions (user_id,trans_type,credits,order_no,remark,created_at) VALUES (?,?,?,?,?,?)");
+  tx.run("u2bbbbbb", "ORDER_PAY", 1000, "stripe_cs_old", "Stripe payment: Starter Pack", at(30));
+  tx.run("u2bbbbbb", "SYSTEM_ADJUST", 200, "stripe_cs_old_bonus", "Launch offer bonus: Starter Pack", at(30));
+  tx.run("u2bbbbbb", "SUBSCRIPTION", 3000, "stripe_cs_new", "Stripe payment: Pro Monthly", at(31));
+  tx.run("u2bbbbbb", "REFUND", -1000, "stripe_refund_evt1", "Stripe refund: stripe_cs_old", at(32));
+  tx.run("u2bbbbbb", "REFUND", -200, "stripe_refund_evt1_bonus", "Stripe refund: launch bonus of stripe_cs_old", at(32));
+  tx.run("u1aaaaaa", "REFUND", 75, "release_v9", "Video generation failed, credits released: v9", at(32));
+  tx.run("u3cccccc", "ORDER_PAY", 500, "creem_1", "Creem payment: Mini", at(33));
+  const ev = db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,user_id,event_key,properties,occurred_at) VALUES (?,?,?,?,?,?)");
+  ev.run("page_view", "b1", null, null, JSON.stringify({ source: "chatgpt.com", path: "/zh/models/veo-3-1", country: "US", device: "desktop" }), at(-48));
+  ev.run("page_view", "b1", "u2bbbbbb", null, JSON.stringify({ source: "direct", path: "/zh/pricing" }), at(29));
+  ev.run("page_view", "b2", "u2bbbbbb", null, JSON.stringify({ utm_source: "twitter", path: "/" }), at(29, 30));
+  ev.run("purchase_completed", null, "u2bbbbbb", "purchase:stripe_cs_new", JSON.stringify({ product_id: "pro", value: "29.00", currency: "USD" }), at(31));
+}
+
+test("payments: each one with its order, amount and first-visit source; refunds name the original order", async () => {
+  const db = seed();
+  seedPayments(db);
+  const query = makeD1({ CLOUDFLARE_ACCOUNT_ID: "acc", CLOUDFLARE_API_TOKEN: "t" }, fakeD1(db));
+  const rows = await fetchPayments(query, at(30, 30), at(34));
+  assert.deepEqual(rows.map((r) => r.kind), ["payment", "refund", "payment"]);
+  const [sub, refund, creem] = rows;
+  assert.equal(sub.earlier, 2, "the seed day's payment and stripe_cs_old came before");
+  assert.equal(sub.amount, "29.00");
+  assert.equal(sub.attribution.source, "chatgpt.com", "the first visit ever, from the earlier browser");
+  assert.equal(sub.attribution.firstSeen, at(-48));
+  assert.equal(refund.originalRemark, "Stripe payment: Starter Pack");
+  assert.equal(creem.attribution, null);
+  assert.equal(creem.amount, null);
+
+  const card = buildPaymentCard({ from: at(30, 30), to: at(34), payments: rows, team: new Set(["u3cccccc"]), siteUrl: "https://aivd.ai", siteLabel: "正式站", now: at(34) });
+  const text = JSON.stringify(card);
+  assert.equal(card.card.header.title.content, "正式站 · 新收款 · 含退款");
+  assert.match(text, /#u2bbbb · 订阅续费（第 3 次付费）/);
+  assert.match(text, /Pro Monthly · \+3,000 积分 · \$29\.00/);
+  assert.match(text, /chatgpt\.com/);
+  assert.match(text, /#u2bbbb · 退款/);
+  assert.match(text, /扣回 1,000 积分 · 原订单：Starter Pack/);
+  assert.match(text, /#u3cccc（团队内部账号） · 首次付费/);
+  assert.match(text, /没有访问记录/);
+  assert.ok(!text.includes("second@qq.com") && !text.includes("third@x.com"), "no emails");
+});
+
+test("payment helpers", () => {
+  assert.equal(productOf("Stripe payment: Pro Monthly"), "Pro Monthly");
+  assert.equal(productOf("Creem payment: Mini"), "Mini");
+  assert.equal(money("9.9", "usd"), "$9.90");
+  assert.equal(money("10", "EUR"), "10.00 EUR");
+  assert.equal(money(null, "USD"), "");
+  const card = buildPaymentCard({ from: 0, to: 60, payments: samplePayments(3600), now: 3600 });
+  assert.equal(card.card.header.title.content, "预览站 · 新收款 · 含退款");
+});
+
+test("plan: payments since the last run, the first run starts where the error sync is", () => {
+  const now = at(12);
+  assert.equal(plan(now, { lastErrorTo: now - 700 }).payments.from, now - 700);
+  assert.equal(plan(now, { lastPaymentTo: now - 1200, lastErrorTo: now - 700 }).payments.from, now - 1200);
+  assert.ok(plan(now, { lastPaymentTo: 0 }).payments.from >= now - 24 * 3600 - 60, "long gaps are capped at a day");
+});
+
+test("main posts each payment once", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-ops-pay-"));
+  const sent = [];
+  const env = {
+    CLOUDFLARE_ACCOUNT_ID: "acc",
+    CLOUDFLARE_API_TOKEN: "t",
+    SITE_LABEL: "正式站",
+    SITE_URL: "https://aivd.ai",
+    SITE_D1_DATABASE_ID: "prod-db",
+    FEISHU_WEBHOOK_URL: "https://open.feishu.cn/open-apis/bot/v2/hook/x",
+    SITE_OPS_STATE_FILE: path.join(dir, "prod.json"),
+    SITE_OPS_DAILY_HOUR: "25",
+  };
+  const db = seed();
+  seedPayments(db);
+  const nowSec = at(34);
+  const realNow = Date.now;
+  Date.now = () => nowSec * 1000;
+  try {
+    fs.writeFileSync(env.SITE_OPS_STATE_FILE, JSON.stringify({ lastErrorTo: at(30, 30) }));
+    await main([], env, fakeD1(db, sent));
+    const titles = sent.map((c) => c.card.header.title.content);
+    assert.deepEqual(titles, ["正式站 · 新收款 · 含退款"]);
+    await main([], env, fakeD1(db, sent));
+    assert.equal(sent.length, 1, "nothing new, nothing posted");
+    assert.equal(JSON.parse(fs.readFileSync(env.SITE_OPS_STATE_FILE, "utf8")).lastPaymentTo, nowSec - 30);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+const sitemapXml = (entries) => `<?xml version="1.0"?><urlset>${entries.map(([loc, lastmod]) => `<url>\n<loc>${loc}</loc>\n<xhtml:link rel="alternate" hreflang="zh-CN" href="${loc}/zh"/>\n${lastmod ? `<lastmod>${lastmod}</lastmod>` : ""}\n</url>`).join("")}</urlset>`;
+
+/** Fake aivd.ai + IndexNow: serves `site.sitemap` and `site.key`, answers POSTs with `site.status`. */
+function fakeIndexNow(site) {
+  return async (url, init = {}) => {
+    const u = String(url);
+    if (u.endsWith("/sitemap.xml")) return new Response(site.sitemap, { status: 200 });
+    if (u.endsWith("/indexnow-key.txt")) return site.key ? new Response(site.key, { status: 200 }) : new Response("Not Found", { status: 404 });
+    site.posts.push({ endpoint: u, body: JSON.parse(init.body) });
+    const status = (Array.isArray(site.status) ? site.status.shift() : site.status) ?? 200;
+    return new Response(status >= 400 ? "nope" : "", { status });
+  };
+}
+
+test("IndexNow: reads loc + lastmod and finds what changed", () => {
+  const map = parseSitemap(sitemapXml([["https://aivd.ai/a?x=1&amp;y=2", "2026-12-01"], ["https://aivd.ai/b", ""]]));
+  assert.deepEqual(map, { "https://aivd.ai/a?x=1&y=2": "2026-12-01", "https://aivd.ai/b": "" });
+  const d = diffSitemaps({ a: "1", b: "1", c: "1" }, { a: "1", b: "2", d: "1" });
+  assert.deepEqual(d, { added: ["d"], updated: ["b"], removed: ["c"] });
+});
+
+test("IndexNow: first run pushes everything once, later runs only what changed", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "indexnow-"));
+  const stateFile = path.join(dir, "indexnow.json");
+  const site = { key: "abcd1234-key", posts: [], status: 200, sitemap: sitemapXml([["https://aivd.ai/", "2026-12-01"], ["https://aivd.ai/pricing", "2026-12-01"]]) };
+  const run = (now = 1000) => pushChanged({ origin: "https://aivd.ai", stateFile, fetchImpl: fakeIndexNow(site), now, log: () => {} });
+
+  assert.equal((await run()).outcome, "pushed");
+  assert.deepEqual(site.posts[0].body, { host: "aivd.ai", key: "abcd1234-key", keyLocation: "https://aivd.ai/indexnow-key.txt", urlList: ["https://aivd.ai/", "https://aivd.ai/pricing"] });
+  assert.equal(site.posts[0].endpoint, "https://api.indexnow.org/indexnow");
+
+  assert.equal((await run()).outcome, "unchanged");
+  assert.equal(site.posts.length, 1);
+
+  site.sitemap = sitemapXml([["https://aivd.ai/", "2026-12-01"], ["https://aivd.ai/pricing", "2026-12-04"], ["https://aivd.ai/models/new", "2026-12-04"]]);
+  await run();
+  assert.deepEqual(site.posts[1].body.urlList, ["https://aivd.ai/models/new", "https://aivd.ai/pricing"]);
+});
+
+test("IndexNow: falls back only when an endpoint is down, waits an hour after a refusal, skips without a key", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "indexnow-"));
+  const stateFile = path.join(dir, "indexnow.json");
+  const site = { key: "abcd1234-key", posts: [], status: [503, 202], sitemap: sitemapXml([["https://aivd.ai/", "1"]]) };
+  const fetchImpl = fakeIndexNow(site);
+  const r = await submit({ host: "aivd.ai", key: "abcd1234-key", keyLocation: "https://aivd.ai/indexnow-key.txt", urlList: ["https://aivd.ai/"], fetchImpl });
+  assert.deepEqual([r.ok, r.endpoint, r.status], [true, "https://www.bing.com/indexnow", 202]);
+
+  site.posts = [];
+  site.status = [429];
+  const refused = await pushChanged({ origin: "https://aivd.ai", stateFile, fetchImpl, now: 5000, log: () => {} });
+  assert.equal(refused.outcome, "failed");
+  assert.equal(site.posts.length, 1, "a 429 is not retried on another engine");
+  assert.equal((await pushChanged({ origin: "https://aivd.ai", stateFile, fetchImpl, now: 5000 + 600, log: () => {} })).outcome, "waiting");
+  site.status = 200;
+  assert.equal((await pushChanged({ origin: "https://aivd.ai", stateFile, fetchImpl, now: 5000 + 3700, log: () => {} })).outcome, "pushed");
+
+  const noKey = { ...site, key: "", posts: [] };
+  const other = path.join(dir, "other.json");
+  assert.equal((await pushChanged({ origin: "https://aivd.ai", stateFile: other, fetchImpl: fakeIndexNow(noKey), log: () => {} })).outcome, "no-key");
+  assert.equal(fs.existsSync(other), false, "nothing remembered, so the first real push still sends everything");
+  await assert.rejects(pushChanged({ origin: "https://aivd-preview.pages.dev", stateFile: other, fetchImpl: fakeIndexNow(site), log: () => {} }), /preview/);
 });
