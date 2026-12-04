@@ -1,5 +1,7 @@
 import { analyticsDb } from "@/lib/analytics-events";
 import { normalizeCountry } from "@/lib/visitor-country";
+import { getInternalAudience } from "@/lib/admin/internal-audience";
+import { isProbePath } from "@/lib/crawler-telemetry";
 
 type EventRow = { id: number; name: string; anonymousId: string | null; userId: string | null; properties: string; occurredAt: number };
 type FirstRow = { anonymousId: string; properties: string; occurredAt: number };
@@ -9,9 +11,11 @@ type VideoRow = { userId: string; createdAt: number };
 type UserLink = { userId: string; anonymousId: string };
 type Properties = { path?: string; source?: string; utm_source?: string; country?: string; device?: string };
 
-const losAngelesDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+// Beijing days, the same as /admin/analytics and the Feishu reports, so the pages agree with each other.
+export const GROWTH_TIME_ZONE = "Asia/Shanghai";
+const localDay = new Intl.DateTimeFormat("en-US", { timeZone: GROWTH_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 const dayKey = (time: number) => {
-  const parts = Object.fromEntries(losAngelesDay.formatToParts(new Date(time * 1000)).map(part => [part.type, part.value]));
+  const parts = Object.fromEntries(localDay.formatToParts(new Date(time * 1000)).map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 const visitorKey = (row: EventRow) => row.anonymousId || (row.userId ? `user:${row.userId}` : null);
@@ -24,7 +28,8 @@ const isAiSource = (source: string) =>
   /(?:^|\.)(?:chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com|deepseek\.com|kimi\.com|kimi\.moonshot\.cn)$/i.test(source);
 const isSearchSource = (source: string) =>
   /^(?:google|bing|yahoo|duckduckgo|baidu|yandex)$/i.test(source) ||
-  /(?:^|\.)(?:google|bing|yahoo|duckduckgo|baidu|yandex)\./i.test(source) ||
+  /^(?:www\.)?google\.[a-z.]+$/i.test(source) ||
+  /(?:^|\.)(?:bing|yahoo|duckduckgo|baidu|yandex)\./i.test(source) ||
   isAiSource(source);
 
 function props(value: string): Properties {
@@ -36,32 +41,40 @@ async function all<T>(query: string, ...bindings: Array<string | number>): Promi
 }
 
 export async function getGrowthData(days: number) {
-  const since = Math.floor(Date.now() / 1000) - days * 86400;
-  const [events, firstRows, adminRows, links, users, payments, paidVideos, botRows] = await Promise.all([
+  // Whole Beijing days ending today, so the first row of the table is never a partial day.
+  const now = Math.floor(Date.now() / 1000);
+  const since = Math.floor((now + 8 * 3600) / 86400) * 86400 - 8 * 3600 - (days - 1) * 86400;
+  const internal = await getInternalAudience();
+  const internalUsers = new Set(internal.users);
+  const [events, firstRows, links, allUsers, allPayments, allPaidVideos, botPathRows] = await Promise.all([
     all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? ORDER BY occurred_at,id", since),
     all<FirstRow>(`WITH active AS (SELECT DISTINCT anonymous_id FROM analytics_events WHERE occurred_at>=? AND anonymous_id IS NOT NULL),
       ranked AS (SELECT e.anonymous_id anonymousId,e.properties,e.occurred_at occurredAt,
       row_number() OVER (PARTITION BY e.anonymous_id ORDER BY e.occurred_at,e.id) rank
       FROM analytics_events e JOIN active a ON a.anonymous_id=e.anonymous_id WHERE e.event_name='page_view')
       SELECT anonymousId,properties,occurredAt FROM ranked WHERE rank=1`, since),
-    all<{ anonymousId: string }>("SELECT DISTINCT anonymous_id anonymousId FROM analytics_events WHERE event_name='admin_opened' AND anonymous_id IS NOT NULL"),
     all<UserLink>("SELECT user_id userId,anonymous_id anonymousId FROM analytics_events WHERE user_id IS NOT NULL AND anonymous_id IS NOT NULL GROUP BY user_id,anonymous_id ORDER BY MIN(occurred_at)"),
-    all<UserRow>("SELECT id,createdAt FROM user WHERE isAdmin=0 AND createdAt>=?", since),
-    all<PaymentRow>("SELECT c.user_id userId,coalesce(c.order_no,c.trans_no) orderNo,c.created_at createdAt FROM credit_transactions c JOIN user u ON u.id=c.user_id AND u.isAdmin=0 WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=?", since),
-    all<VideoRow>("SELECT v.user_id userId,v.created_at createdAt FROM videos v JOIN user u ON u.id=v.user_id AND u.isAdmin=0 WHERE v.media_type='video' AND v.status='COMPLETED' AND v.credits_used>0 AND v.created_at>=?", since),
-    all<{ bot: string; hits: number; uniquePaths: number; lastSeen: number }>(
+    all<UserRow>("SELECT id,createdAt FROM user WHERE createdAt>=?", since),
+    all<PaymentRow>("SELECT c.user_id userId,coalesce(c.order_no,c.trans_no) orderNo,c.created_at createdAt FROM credit_transactions c WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=?", since),
+    all<VideoRow>("SELECT v.user_id userId,v.created_at createdAt FROM videos v WHERE v.media_type='video' AND v.status='COMPLETED' AND v.credits_used>0 AND v.created_at>=?", since),
+    // Grouped by path as well, so probes (/.env, /wp-login.php …) sent under a crawler's name can be dropped.
+    all<{ bot: string; path: string | null; hits: number; lastSeen: number }>(
       `SELECT coalesce(nullif(json_extract(properties,'$.bot'),''), anonymous_id, 'unknown') bot,
+        json_extract(properties,'$.path') path,
         count(*) hits,
-        count(DISTINCT json_extract(properties,'$.path')) uniquePaths,
         max(occurred_at) lastSeen
       FROM analytics_events
       WHERE event_name='bot_crawl' AND occurred_at>=?
-      GROUP BY bot ORDER BY hits DESC`,
+        AND coalesce(json_extract(properties,'$.trust'),'') <> 'fake'
+      GROUP BY bot, path`,
       since,
     ),
   ]);
+  const users = allUsers.filter(row => !internalUsers.has(row.id));
+  const payments = allPayments.filter(row => !internalUsers.has(row.userId));
+  const paidVideos = allPaidVideos.filter(row => !internalUsers.has(row.userId));
 
-  const adminIds = new Set(adminRows.map(row => row.anonymousId));
+  const adminIds = new Set(internal.browsers);
   const first = new Map(firstRows.map(row => [row.anonymousId, { ...props(row.properties), occurredAt: row.occurredAt }]));
   const observedCountry = new Map<string, string>();
   for (const row of events) {
@@ -75,7 +88,7 @@ export async function getGrowthData(days: number) {
   const visits = new Map<string, Visit>();
   const publicEvents = events.filter(row => {
     const key = visitorKey(row);
-    return !key || !adminIds.has(key);
+    return !(key && adminIds.has(key)) && !(row.userId && internalUsers.has(row.userId));
   });
   for (const row of publicEvents) {
     const key = visitorKey(row);
@@ -181,15 +194,17 @@ export async function getGrowthData(days: number) {
       journey: v.pages.map(p => `${p.path} +${Math.max(0,p.at-landed)}秒`).join(" → ") };
   });
   const aiSources = rollup(v => v.source).filter(row => isAiSource(row.label));
-  const botCrawls = botRows.map(row => ({
-    bot: row.bot,
-    hits: Number(row.hits),
-    uniquePaths: Number(row.uniquePaths),
-    lastSeen: Number(row.lastSeen),
-  }));
+  const botMap = new Map<string, { bot: string; hits: number; paths: Set<string>; lastSeen: number }>();
+  for (const row of botPathRows) {
+    if (isProbePath(row.path || "")) continue;
+    const item = botMap.get(row.bot) || { bot: row.bot, hits: 0, paths: new Set<string>(), lastSeen: 0 };
+    item.hits += Number(row.hits); item.paths.add(row.path || ""); item.lastSeen = Math.max(item.lastSeen, Number(row.lastSeen));
+    botMap.set(row.bot, item);
+  }
+  const botCrawls = [...botMap.values()].map(row => ({ bot: row.bot, hits: row.hits, uniquePaths: row.paths.size, lastSeen: row.lastSeen })).sort((a,b) => b.hits-a.hits);
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
   return {
-    days, since, daily: sortedDaily,
+    days, since, daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
       payments: orderKeys.size, paidVideos: paidVideos.length },
