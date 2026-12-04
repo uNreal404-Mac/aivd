@@ -30,6 +30,16 @@ const PAIRS = [
   { slug: "gemini-omni-flash-1-2-vs-veo-3-1", a: "gemini-omni-flash-1-2", b: "veo-3-1" },
   { slug: "wan-3-0-vs-wan-2-6", a: "wan-3-0", b: "wan-2-6" },
   { slug: "gemini-omni-flash-1-2-vs-wan-3-0", a: "gemini-omni-flash-1-2", b: "wan-3-0" },
+  // Batch 1 of searched-for pairs (Google autocomplete, US, 2026-12-04).
+  { slug: "kling-4-0-vs-kling-4-0-flash", a: "kling-4-0", b: "kling-4-0-flash" },
+  { slug: "seedance-2-5-vs-seedance-2-5-flash", a: "seedance-2-5", b: "seedance-2-5-flash" },
+  { slug: "grok-imagine-vs-grok-imagine-1-5", a: "grok-imagine", b: "grok-imagine-1-5" },
+  { slug: "grok-imagine-vs-kling-4-0", a: "grok-imagine", b: "kling-4-0" },
+  { slug: "gemini-omni-flash-1-2-vs-seedance-2-5", a: "gemini-omni-flash-1-2", b: "seedance-2-5" },
+  { slug: "gemini-omni-flash-1-2-vs-kling-4-0", a: "gemini-omni-flash-1-2", b: "kling-4-0" },
+  { slug: "happyhorse-1-1-vs-seedance-2-5", a: "happyhorse-1-1", b: "seedance-2-5" },
+  { slug: "happyhorse-1-1-vs-kling-4-0", a: "happyhorse-1-1", b: "kling-4-0" },
+  { slug: "happyhorse-1-1-vs-wan-3-0", a: "happyhorse-1-1", b: "wan-3-0" },
 ] as const;
 
 type Side = {
@@ -213,18 +223,30 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
       ];
 
   const enTitleLong = `${A} vs ${B}: Price, Length and Sound`;
-  const enTitle = enTitleLong.length + " | aivd.ai".length <= LIMITS.title[1] ? enTitleLong : `${A} vs ${B}: Price & Sound`;
+  const enFits = (title: string) => title.length + " | aivd.ai".length <= LIMITS.title[1];
+  const enTitleShort = `${A} vs ${B}: Price & Sound`;
+  const enTitle = enFits(enTitleLong) ? enTitleLong : enFits(enTitleShort) ? enTitleShort : `${A} vs ${B}: Price`;
   const zhTitleLong = `${A} 和 ${B} 对比：价格、时长和声音`;
-  const zhTitle = displayWidth(zhTitleLong + " | aivd.ai") <= LIMITS.title[1] ? zhTitleLong : `${A} 和 ${B} 对比：价格与声音`;
+  const zhFits = (title: string) => displayWidth(`${title} | aivd.ai`) <= LIMITS.title[1];
+  const zhTitle = [zhTitleLong, `${A} 和 ${B} 对比：价格与声音`, `${A} 和 ${B} 对比：价格`].find(zhFits) ?? `${A} 和 ${B} 对比`;
+
+  // Long model names can push the full sentence past the snippet limit.
+  const descriptions = zh
+    ? [
+        `${A} 还是 ${B}？对比每条价格、时长、分辨率和声音：${A} 最低 ${a.credits} 积分，${B} 最低 ${b.credits} 积分，同一个积分余额都能用。`,
+        `${A} 还是 ${B}？对比每条价格、时长、分辨率和声音：最低 ${a.credits} 和 ${b.credits} 积分一条，同一个积分余额都能用。`,
+      ]
+    : [
+        `${A} or ${B}? Compare price, length, resolution and sound: from ${a.credits} and ${b.credits} credits a clip on aivd.ai, both on one credit balance.`,
+        `${A} or ${B}? Compare price, length, resolution and sound: from ${a.credits} and ${b.credits} credits a clip on aivd.ai.`,
+      ];
 
   return {
     slug,
     a: a.model,
     b: b.model,
     title: zh ? zhTitle : enTitle,
-    description: zh
-      ? `${A} 还是 ${B}？对比每条价格、时长、分辨率和声音：${A} 最低 ${a.credits} 积分，${B} 最低 ${b.credits} 积分，同一个积分余额都能用。`
-      : `${A} or ${B}? Compare price, length, resolution and sound: from ${a.credits} and ${b.credits} credits a clip on aivd.ai, both on one credit balance.`,
+    description: descriptions.find((text) => displayWidth(text) <= LIMITS.description[1]) ?? descriptions[1],
     h1: zh ? `${A} 和 ${B} 对比` : `${A} vs ${B}`,
     answer,
     columns: [zh ? "对比项" : "Compare", A, B],
