@@ -68,7 +68,10 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
                 : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. The generate button shows the exact cost."}{" "}
             {zh
               ? "我们如何对比：参数与积分全部直读站内实时配置（核验日期见文首），不含任何第三方联盟推广链接。"
-              : "How we compare: every spec and credit figure reads live from our generator and billing config (verified on the date above), with zero affiliate links."}
+              : "How we compare: every spec and credit figure reads live from our generator and billing config (verified on the date above), with zero affiliate links."}{" "}
+            <Link className="cmp-more" href={href("/video-cost-calculator")}>
+              {zh ? "用免费 AI 视频成本计算器估算月度预算 →" : "Estimate your monthly budget with our free AI Video Cost Calculator →"}
+            </Link>
           </p>
         </section>
 

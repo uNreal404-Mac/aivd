@@ -1,4 +1,5 @@
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
+import { guideSlugs } from "@/lib/model-guides";
 import { compareSlugs } from "@/lib/compare-pages";
 import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { packOffers } from "@/lib/pricing-offers";
@@ -96,6 +97,7 @@ describe("sitemap", () => {
       ...HELP_SLUGS.map((slug) => `/help/${slug}`),
       ...[...compareSlugs(), ...PLATFORM_COMPARE_SLUGS].map((slug) => `/compare/${slug}`),
       ...ALTERNATIVE_SLUGS.map((slug) => `/alternatives/${slug}`),
+      ...guideSlugs().map((slug) => `/guides/${slug}`),
     ];
     expect(SITEMAP_LOCALES).toEqual(["en"]);
     expect(entries).toHaveLength(paths.length);

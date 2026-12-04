@@ -65,6 +65,7 @@ export interface CanvasActions {
   compare: (id: string) => void;
   canCompare: (id: string) => boolean;
   captureFrame: (id: string) => void;
+  copyVideoOutput: (id: string, uuid: string, index: number, url: string) => void;
   referencesFor: (id: string) => CanvasReference[];
   attachReference: (id: string, ref: CanvasReference) => boolean;
   replaceMedia: (id: string, file: File) => Promise<void>;
@@ -291,6 +292,9 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
     <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} className="nc-node-tools">
       {generated && media === "video" ? (
         <ToolButton label={zh ? "截取当前帧" : "Capture frame"} onClick={() => actions.captureFrame(id)}><Camera className="h-4 w-4" /></ToolButton>
+      ) : null}
+      {generated && media === "video" && resultUuid ? (
+        <ToolButton label={zh ? "复制视频（可在画布粘贴）" : "Copy video (paste on canvas)"} onClick={() => actions.copyVideoOutput(id, resultUuid, resultIndex, url)}><Copy className="h-4 w-4" /></ToolButton>
       ) : null}
       <ToolButton label={zh ? "放大预览" : "Enlarge preview"} onClick={() => setPreviewOpen(true)}><Maximize2 className="h-4 w-4" /></ToolButton>
       {(media === "image" || !generated) ? <ToolButton label={copyState === "copied" ? (zh ? "已复制" : "Copied") : copyState === "failed" ? (zh ? "复制失败，请重试" : "Copy failed; retry") : media === "image" ? (zh ? "复制图片" : "Copy image") : (zh ? "复制链接" : "Copy link")} onClick={() => void copyMedia()} disabled={copyState === "copying"}>{copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</ToolButton> : null}

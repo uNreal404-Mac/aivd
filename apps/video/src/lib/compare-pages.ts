@@ -27,6 +27,9 @@ const PAIRS = [
   { slug: "veo-3-1-vs-minimax-h3", a: "veo-3-1", b: "minimax-h3" },
   { slug: "wan-3-0-vs-minimax-h3", a: "wan-3-0", b: "minimax-h3" },
   { slug: "seedance-2-5-vs-grok-imagine", a: "seedance-2-5", b: "grok-imagine" },
+  { slug: "gemini-omni-flash-1-2-vs-veo-3-1", a: "gemini-omni-flash-1-2", b: "veo-3-1" },
+  { slug: "wan-3-0-vs-wan-2-6", a: "wan-3-0", b: "wan-2-6" },
+  { slug: "gemini-omni-flash-1-2-vs-wan-3-0", a: "gemini-omni-flash-1-2", b: "wan-3-0" },
 ] as const;
 
 type Side = {
