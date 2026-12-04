@@ -37,6 +37,7 @@ const LEGAL_PATHS = new Set(["/privacy", "/terms", "/refund-policy", "/contact"]
 
 function lastModifiedFor(path: string): string {
   if (path === "/pricing") return CONTENT_UPDATED.pricing;
+  if (path === "/prompts" || path === "/use-cases" || path.startsWith("/use-cases/")) return CONTENT_UPDATED.useCases;
   if (LEGAL_PATHS.has(path)) return LEGAL_CONFIG.lastUpdated;
   if (
     path === "/models" ||
