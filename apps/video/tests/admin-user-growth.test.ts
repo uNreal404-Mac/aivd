@@ -111,3 +111,22 @@ describe("admin growth insights", () => {
     expect(out.some(i => i.level === "red")).toBe(false);
   });
 });
+
+import { channelTrend } from "@/lib/admin/growth";
+
+describe("admin channel trend", () => {
+  const visitor = (id: string, source: string, medium: string, firstSeen: number) => summarizeVisitor({
+    id, source, medium, campaign: "", landing: "/", country: "US", device: "desktop", firstSeen, lastSeen: firstSeen, paths: ["/"],
+    stayed: false, openedGenerator: false, sawPricing: false, registered: false, generated: false, paid: false,
+  });
+  it("counts each day's new visitors per channel, oldest day first, by Beijing day", () => {
+    const since = Date.UTC(2026, 11, 2, 16, 0, 0) / 1000; // 12-03 00:00 Beijing
+    const rows = channelTrend([
+      visitor("a", "direct", "", at(1)), visitor("b", "insidr", "directory", at(1)),
+      visitor("c", "insidr", "directory", at(0, 1)), visitor("old", "direct", "", at(5)),
+    ], since, 2);
+    expect(rows.map(row => row.day)).toEqual(["2026-12-03", "2026-12-04"]);
+    expect(rows[0]).toMatchObject({ 直接访问: 1, 外链和导航站: 1, "搜索（SEO）": 0 });
+    expect(rows[1]).toMatchObject({ 直接访问: 0, 外链和导航站: 1 });
+  });
+});

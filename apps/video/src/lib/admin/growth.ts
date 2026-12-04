@@ -138,6 +138,21 @@ export function referralSources(visitors: VisitorRecord[]) {
   return [...map.values()].sort((a, b) => b.visitors - a.visitors || a.source.localeCompare(b.source));
 }
 
+/** New visitors per Beijing day and channel, oldest day first: the stacked chart of where each day's visitors came from. */
+export function channelTrend(visitors: VisitorRecord[], since: number, days: number) {
+  const first = beijingDay(since);
+  const rows = Array.from({ length: days }, (_, index) => {
+    const row: Record<string, number | string> = { day: beijingDayLabel(first + index) };
+    for (const channel of CHANNELS) row[CHANNEL_LABELS[channel]] = 0;
+    return row;
+  });
+  for (const visitor of visitors) {
+    const row = rows[beijingDay(visitor.firstSeen) - first];
+    if (row) row[visitor.channelLabel] = Number(row[visitor.channelLabel]) + 1;
+  }
+  return rows;
+}
+
 /** 访客 → 停留 → 看了生成器或定价 → 注册 → 生成 → 付费, each step with how many were lost since the one before. */
 export function dropOffFunnel(visitors: VisitorRecord[]) {
   const steps = [
@@ -389,6 +404,7 @@ export async function getGrowthData(days: number) {
     days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
     pricingFunnel, pricingClicksByProduct,
     channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
+    channelTrend: channelTrend(visitorRecords, since, days),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
