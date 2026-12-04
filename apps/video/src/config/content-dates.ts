@@ -8,7 +8,7 @@
  */
 export const CONTENT_UPDATED = {
   pricing: "2026-12-02",
-  models: "2026-12-02",
+  models: "2026-12-04",
   features: "2026-12-02",
   useCases: "2026-12-04",
   /**
