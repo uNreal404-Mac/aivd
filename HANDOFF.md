@@ -58,8 +58,9 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 ## 3. 任务看板（随时保持更新）
 
 ### 🟡 卡在人工操作（仅项目负责人可点）
-- [ ] **把飞书应用机器人「Grok Bot · AI视频项目专属机器人」拉进项目群**：拉进群后，积压的 5 条版本公告（含 r6/r7/r8）会在 10 分钟内自动补发。
-- [ ] **配置 GitHub Secret `GSC_SERVICE_ACCOUNT_JSON`**（可选，用于飞书直接显示 GSC 数据）：把已配在 Cloudflare Worker 的同一份服务账号 JSON 写入仓库 Secret：`gh secret set GSC_SERVICE_ACCOUNT_JSON < gsc-key.json`。
+- [x] **把飞书应用机器人「老三」（署名 Grok Bot · AI视频项目专属机器人）拉进 `Aivd.ai` 项目群**：已于 2026-12-04 15:56 完成，群机器人增至 3 个（`老三`、`五条悟`、`象牙山老四`），积压版本公告 10 分钟内自动补发。
+- [x] **配置 GitHub Secret `GSC_SERVICE_ACCOUNT_JSON`**：已于 2026-12-04 15:31 完成并在 15:46 飞书定时同步实测通过，自动建好「正式站·Google搜索」表（0 报错）。
+- [ ] **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：目前用户反馈暂时无法自测真卡，可在方便时或找海外测试员走通 1 笔 \$4.9 闭环并退款。
 
 ### 🔵 待审 / 挂起 PR
 - **PR #66**（`claude/project-thread-8ysdhu`）：静态资源 chunk 加载失败自动恢复 + 记录前端报错。
