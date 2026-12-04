@@ -57,9 +57,9 @@ export async function postGeneration(
   if (response.status === 202 && uuid) return { kind: "ok", uuid };
   const code = typeof payload?.error?.details?.code === "string" ? payload.error.details.code : undefined;
   const message = typeof payload?.error?.message === "string" ? payload.error.message : "";
-  // A server error may come after the job was created; only a 4xx (or the
-  // preview's "generation off" answer) is a definite no.
-  if (response.status >= 500 && code !== "GENERATION_DISABLED") return { kind: "lost", message };
+  // A server error may come after the job was created. The two explicit
+  // exceptions are returned before generation begins.
+  if (response.status >= 500 && code !== "GENERATION_DISABLED" && code !== "CONTENT_SAFETY_UNAVAILABLE") return { kind: "lost", message };
   const requiredCredits = typeof payload?.error?.details?.requiredCredits === "number" ? payload.error.details.requiredCredits : undefined;
   return { kind: "rejected", message, ...(code ? { code } : {}), ...(requiredCredits !== undefined ? { requiredCredits } : {}) };
 }
