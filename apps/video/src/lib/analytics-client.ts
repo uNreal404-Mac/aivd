@@ -2,16 +2,21 @@ import type { ClientEvent } from "@/lib/analytics-events";
 
 const STORAGE_KEY = "aivd_analytics_id";
 
-export function trackClientEvent(name: ClientEvent, properties: Record<string, string> = {}, eventKey?: string): void {
-  if (typeof window === "undefined") return;
-  let anonymousId: string | undefined;
+/** This browser's analytics id, created on first use; undefined when storage is blocked. */
+export function analyticsId(): string | undefined {
   try {
-    anonymousId = window.localStorage.getItem(STORAGE_KEY) ?? undefined;
+    let anonymousId = window.localStorage.getItem(STORAGE_KEY) ?? undefined;
     if (!anonymousId) {
       anonymousId = crypto.randomUUID();
       window.localStorage.setItem(STORAGE_KEY, anonymousId);
     }
-  } catch { /* Analytics must never break the page when storage is blocked. */ }
+    return anonymousId;
+  } catch { return undefined; /* Analytics must never break the page when storage is blocked. */ }
+}
+
+export function trackClientEvent(name: ClientEvent, properties: Record<string, string> = {}, eventKey?: string): void {
+  if (typeof window === "undefined") return;
+  const anonymousId = analyticsId();
   void fetch("/api/v1/analytics/event", { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, anonymousId, eventKey, properties }), keepalive: true }).catch(() => undefined);
 }
