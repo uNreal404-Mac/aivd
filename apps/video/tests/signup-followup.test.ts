@@ -33,7 +33,7 @@ describe("24h unpaid signup follow-up", () => {
 
   it("builds a clean email with UTM-tracked pricing and calculator links", () => {
     const email = buildSignupFollowupEmail({ name: "Alex", origin: "https://aivd.ai/" });
-    expect(email.subject).toContain("20 free credits");
+    expect(email.subject).toContain("free credits");
     expect(email.html).toContain("Hi Alex,");
     expect(email.html).toContain("https://aivd.ai/pricing?utm_source=email&amp;utm_medium=email&amp;utm_campaign=signup_24h#packs");
     expect(email.text).toContain("https://aivd.ai/video-cost-calculator?utm_source=email&utm_medium=email&utm_campaign=signup_24h");

@@ -9,8 +9,8 @@ function clock(seconds: number) {
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
 }
 
-export function UnifiedVideoPlayer({ url, zh, autoPlay = false, loop = false, startMuted = false, className = "" }: {
-  url: string; zh: boolean; autoPlay?: boolean; loop?: boolean; startMuted?: boolean; className?: string;
+export function UnifiedVideoPlayer({ url, zh, autoPlay = false, loop = false, startMuted = false, hoverPlay = false, className = "" }: {
+  url: string; zh: boolean; autoPlay?: boolean; loop?: boolean; startMuted?: boolean; hoverPlay?: boolean; className?: string;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const frame = useRef<HTMLDivElement>(null);
@@ -41,7 +41,9 @@ export function UnifiedVideoPlayer({ url, zh, autoPlay = false, loop = false, st
     else void frame.current?.requestFullscreen().catch(() => {});
   };
 
-  return <div ref={frame} className={`uvp ${className}`}>
+  return <div ref={frame} className={`uvp ${className}`}
+    onMouseEnter={() => { if (hoverPlay) void video.current?.play().catch(() => {}); }}
+    onMouseLeave={() => { if (hoverPlay) video.current?.pause(); }}>
     <video ref={video} className="uvp-video" src={url} muted={muted} autoPlay={autoPlay} loop={loop} playsInline preload="metadata" draggable={false}
       onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onEnded={() => setPlaying(false)}
       onLoadedMetadata={(event) => { event.currentTarget.volume = volume; setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0); }}

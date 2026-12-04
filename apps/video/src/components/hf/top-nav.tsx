@@ -18,7 +18,7 @@ import {
   Crown,
   Folder,
   Film,
-  Languages,
+  Globe,
   LogOut,
   Megaphone,
   Menu,
@@ -36,8 +36,8 @@ import {
 
 import { cn } from "@/components/ui";
 import { UserAvatar } from "@/components/user-avatar";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
-import { giftVideoUnit } from "@/lib/pricing-offers";
+import { GOOGLE_SIGNUP_GIFT_CREDITS } from "@/config/pricing-user";
+import { googleGiftClip } from "@/lib/signup-gift";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useLocalePathname } from "@/i18n/navigation";
 import { PreviewBadge } from "@/components/layout/preview-badge";
@@ -161,7 +161,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
         community: "社区",
         pricing: "定价",
         offer: "特别优惠",
-        offerTitle: giftVideoUnit(NEW_USER_GIFT.credits) ? `注册即送 ${NEW_USER_GIFT.credits} 积分，可免费生成第一条视频` : `注册即送 ${NEW_USER_GIFT.credits} 积分，可先免费试图片生成`,
+        offerTitle: googleGiftClip() ? `用 Google 注册即送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分，可免费生成第一条视频` : `用 Google 注册即送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分，可先免费试图片生成`,
         login: "登录",
         signup: "免费开始",
         openMenu: "打开菜单",
@@ -177,7 +177,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
         hot: "热门",
         fresh: "新",
         soonShort: "即将推出",
-        offerTag: `送${NEW_USER_GIFT.credits}积分`,
+        offerTag: `送${GOOGLE_SIGNUP_GIFT_CREDITS}积分`,
         creditsLabel: "积分",
         remaining: "剩余",
         upgradePlan: "开通高级版",
@@ -191,7 +191,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
         community: "Community",
         pricing: "Pricing",
         offer: "Special offer",
-        offerTitle: giftVideoUnit(NEW_USER_GIFT.credits) ? `Sign up and get ${NEW_USER_GIFT.credits} credits for your first video` : `Sign up and get ${NEW_USER_GIFT.credits} credits to try image generation`,
+        offerTitle: googleGiftClip() ? `Sign up with Google and get ${GOOGLE_SIGNUP_GIFT_CREDITS} credits for your first video` : `Sign up with Google and get ${GOOGLE_SIGNUP_GIFT_CREDITS} credits to try image generation`,
         login: "Log in",
         signup: "Start free",
         openMenu: "Open menu",
@@ -207,7 +207,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
         hot: "Hot",
         fresh: "New",
         soonShort: "Coming soon",
-        offerTag: `+${NEW_USER_GIFT.credits} credits`,
+        offerTag: `+${GOOGLE_SIGNUP_GIFT_CREDITS} credits`,
         creditsLabel: "Credits",
         remaining: "left",
         upgradePlan: "Go premium",
@@ -670,7 +670,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
                     <Link href={localizedHref(otherLang, pathname + languageSuffix)} className="hf-acct-row hf-acct-row-split">
                       <span className="flex items-center gap-1.5">
                         <span className="hf-acct-ico">
-                          <Languages aria-hidden="true" />
+                          <Globe aria-hidden="true" />
                         </span>
                         {t.language}
                       </span>
@@ -785,7 +785,7 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
                   </Link>
                   <Link href={href("/help")} className="hf-mm-lang"><CircleHelp aria-hidden="true" />{zh ? "帮助中心" : "Help center"}</Link>
                   <Link href={localizedHref(otherLang, pathname + languageSuffix)} className="hf-mm-lang">
-                    <Languages aria-hidden="true" />
+                    <Globe aria-hidden="true" />
                     {zh ? "English" : "简体中文"}
                   </Link>
                   {user ? null : (

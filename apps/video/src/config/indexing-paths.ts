@@ -14,6 +14,7 @@ export const PRIVATE_PATHS = [
   "/checkout",
   "/admin",
   "/admin-login",
+  "/team-mark",
   "/login",
   "/register",
 ] as const;
@@ -59,7 +60,10 @@ export const NAMED_CRAWLERS = [
   "ChatGPT-User",
   "GPTBot",
   "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
   "PerplexityBot",
+  "Perplexity-User",
   // Robots tokens rather than crawlers: allowing them lets Gemini and Apple's
   // AI features use the public pages.
   "Google-Extended",
