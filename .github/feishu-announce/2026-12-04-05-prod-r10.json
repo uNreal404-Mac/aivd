@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r10 · 12-04 16:14",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r10（Cloudflare 版本 2dcecff6），北京时间 12-04 16:14 上线。",
+    "**新增**\n上线免费免登录 SEO/GEO 引流工具页 /video-cost-calculator（中英双语），实时测算 Veo 3.1 / Kling 4.0 / Seedance 2.5 / Wan 2.6 / Grok Imagine 单条美元成本并对比积分包与订阅预算，含完整对比表与 SoftwareApplication / FAQPage 结构化数据。",
+    "**优化**\n新工具页已接入 sitemap.xml（79 条 URL）、Cloudflare Workers 边缘缓存、全站页脚及 12 个模型对比页内链，并已主动推送 IndexNow。",
+    "**说明**\n数据库、支付与价格档位无变更。回退点是 r9（Cloudflare 版本 785cc14b）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · 分支 claude/project-thread-u7l654"
+}
