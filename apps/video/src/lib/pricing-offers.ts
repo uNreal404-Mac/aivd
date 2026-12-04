@@ -5,7 +5,7 @@ import {
   SUBSCRIPTION_PRODUCTS,
   planTierOfName,
 } from "@/config/pricing-user";
-import { PRICING_UNITS } from "@/lib/pricing-units";
+import { PRICING_UNITS, cheapestUnit } from "@/lib/pricing-units";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export type PaidTier = "basic" | "pro" | "ultimate";
@@ -70,6 +70,12 @@ export function planOffers(): PlanOffer[] {
 /** USD one credit costs on a plan, for the period shown. */
 export function creditPriceUsd(offer: PlanOffer, period: "month" | "year"): number {
   return period === "year" ? offer.yearlyPriceUsd / offer.creditsPerYear : offer.monthlyPriceUsd / offer.creditsPerMonth;
+}
+
+/** How many images the sign-up credits pay for at the cheapest image price. */
+export function giftImageCount(giftCredits: number): number {
+  const unit = cheapestUnit("image");
+  return unit ? generationsFor(giftCredits, unit.credits) : 0;
 }
 
 /** Whole generations a credit balance pays for. */

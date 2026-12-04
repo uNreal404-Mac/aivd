@@ -1,4 +1,4 @@
-import { and, desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, lt, sql } from "drizzle-orm";
 
 import { db } from "@/db";
 import { users, videos, videoRatings } from "@/db/schema";
@@ -23,6 +23,8 @@ type PublishDenialCode = Extract<
 >["code"];
 
 const DEFAULT_LIMIT = 20;
+/** Signed URL lifetime behind the stable media redirects (seconds). */
+const MEDIA_REDIRECT_TTL = 3600;
 const MAX_LIMIT = 24;
 
 const MISSING_SCHEMA_WARNING =
@@ -259,7 +261,8 @@ export class GalleryService {
   async unpublish(userId: string, uuid: string) {
     const [updated] = await db
       .update(videos)
-      .set({ visibility: "private", updatedAt: new Date() })
+      // Taking a work out of the gallery also takes it out of search.
+      .set({ visibility: "private", featuredAt: null, updatedAt: new Date() })
       .where(
         and(
           eq(videos.uuid, uuid),
@@ -364,6 +367,74 @@ export class GalleryService {
       }
       throw error;
     }
+  }
+
+  /**
+   * Admin: feature or unfeature a public work. Only a featured work's /v page
+   * may be indexed and listed in the sitemap. A private work cannot be
+   * featured, so a feature never makes anything public on its own.
+   */
+  async setFeatured(uuid: string, featured: boolean): Promise<boolean> {
+    const [updated] = await db
+      .update(videos)
+      .set({ featuredAt: featured ? new Date() : null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(videos.uuid, uuid),
+          eq(videos.visibility, "public"),
+          eq(videos.isDeleted, false),
+          eq(videos.status, "COMPLETED")
+        )
+      )
+      .returning({ uuid: videos.uuid });
+    return Boolean(updated);
+  }
+
+  /** Featured public works for the sitemap: uuid and last change only. */
+  async listFeatured(limit = 1000): Promise<{ uuid: string; updatedAt: Date }[]> {
+    try {
+      return await db
+        .select({ uuid: videos.uuid, updatedAt: videos.updatedAt })
+        .from(videos)
+        .where(
+          and(
+            eq(videos.visibility, "public"),
+            eq(videos.isDeleted, false),
+            eq(videos.status, "COMPLETED"),
+            isNotNull(videos.featuredAt)
+          )
+        )
+        .orderBy(desc(videos.featuredAt))
+        .limit(limit);
+    } catch (error) {
+      if (isMissingGallerySchemaError(error)) return [];
+      throw error;
+    }
+  }
+
+  /**
+   * Freshly signed media URL of a public work, for the stable /v/<uuid>/video
+   * and /poster redirects. Null when the work is not public or has no media.
+   */
+  async getPublicMediaUrl(uuid: string, kind: "video" | "poster"): Promise<string | null> {
+    const [row] = await db
+      .select({ videoUrl: videos.videoUrl, thumbnailUrl: videos.thumbnailUrl, mediaType: videos.mediaType })
+      .from(videos)
+      .where(
+        and(
+          eq(videos.uuid, uuid),
+          eq(videos.visibility, "public"),
+          eq(videos.isDeleted, false),
+          eq(videos.status, "COMPLETED")
+        )
+      )
+      .limit(1);
+    if (!row) return null;
+    // An image creation is its own poster; it has no video.
+    const ref = kind === "video"
+      ? (row.mediaType === "image" ? null : row.videoUrl)
+      : (row.thumbnailUrl ?? (row.mediaType === "image" ? row.videoUrl : null));
+    return signMediaRef(ref, MEDIA_REDIRECT_TTL);
   }
 
   /** Build the "Use Template" prefill payload for a public work. */

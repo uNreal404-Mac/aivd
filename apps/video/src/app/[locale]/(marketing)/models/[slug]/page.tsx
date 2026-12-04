@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ModelLanding } from "@/components/model-landing/model-landing";
+import { ModelPreindex } from "@/components/model-landing/model-preindex";
 import { i18n, type Locale } from "@/config/i18n-config";
 import { siteConfig } from "@/config/site";
 import { isNoIndexEnvironment, NOINDEX_ROBOTS } from "@/lib/indexing";
-import { LANDING_SLUGS, getLandingModel, landingDescription, landingTitle } from "@/lib/model-landing";
+import { LANDING_SLUGS, getLandingModel, isIndexableLanding, landingDescription, landingTitle } from "@/lib/model-landing";
 import { buildAlternates, defaultShareImages, openGraphLocale } from "@/lib/seo";
 
 export const dynamicParams = false;
@@ -49,8 +50,9 @@ export async function generateMetadata({ params }: ModelPageProps): Promise<Meta
       description,
       images: defaultShareImages(title),
     },
-    // Models that cannot generate here yet are not offered to search engines.
-    robots: isNoIndexEnvironment() || !model.live ? NOINDEX_ROBOTS : undefined,
+    // Live models and announced ones with a pre-launch page are indexable;
+    // older "coming soon" pages are not offered to search engines.
+    robots: isNoIndexEnvironment() || !isIndexableLanding(model) ? NOINDEX_ROBOTS : undefined,
   };
 }
 
@@ -58,5 +60,6 @@ export default async function ModelPage({ params }: ModelPageProps) {
   const { locale, slug } = await params;
   const model = getLandingModel(slug);
   if (!model) notFound();
+  if (model.state === "preindex") return <ModelPreindex model={model} lang={locale} />;
   return <ModelLanding model={model} lang={locale} />;
 }

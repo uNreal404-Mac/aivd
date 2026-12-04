@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { PUBLIC_ROUTES } from "@/config/indexing-paths";
 import { isEdgeCacheablePath } from "@/lib/edge-cache";
+import { LIMITS, displayWidth } from "@/lib/site-check";
+import { generateMetadata } from "@/app/[locale]/(marketing)/video-cost-calculator/page";
 import {
   benchmarkCsv,
   benchmarkTableRows,
@@ -44,6 +46,14 @@ describe("video cost calculator", () => {
     expect(PUBLIC_ROUTES.some((r) => r.path === "/video-cost-calculator")).toBe(true);
     expect(isEdgeCacheablePath("/video-cost-calculator")).toBe(true);
     expect(isEdgeCacheablePath("/zh/video-cost-calculator")).toBe(true);
+  });
+
+  it("keeps the calculator title within the search snippet limit", async () => {
+    for (const locale of ["en", "zh"] as const) {
+      const metadata = await generateMetadata({ params: Promise.resolve({ locale }) });
+      expect(typeof metadata.title).toBe("string");
+      expect(displayWidth(String(metadata.title))).toBeLessThanOrEqual(LIMITS.title[1]);
+    }
   });
 
   it("exports the benchmark table as CSV with one row per model", () => {

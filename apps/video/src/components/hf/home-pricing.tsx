@@ -387,7 +387,7 @@ export function HomePricing({
           `用 Google 注册免绑卡送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分（够免费生成一条视频）；邮箱注册送 ${NEW_USER_GIFT.credits} 积分`,
         ],
         freeTryCta: `用 Google 注册领 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分先试用`,
-        packsKicker: "PAY AS YOU GO · 一次性积分包",
+        packsKicker: "按量付费 · 无需订阅",
         packsTitle: "按次购买积分包",
         packsNote: (years: number, others: number) =>
           `一次性付款，不自动续费 · 积分 ${years} 年有效 · 其余 ${others} 个模型同样可用，按各自积分价扣`,
@@ -404,7 +404,7 @@ export function HomePricing({
             : `约 ${veoCount} 条 ${veoName} 视频`,
         packBuy: "立即购买",
         bestValue: "热门",
-        compareKicker: "TRANSPARENT RATES · 明码标价",
+        compareKicker: "明码标价",
         compareTitle: "各模型积分消耗与可生成量",
         compareSub: "杜绝暗箱扣分：每个模型单次消耗清晰透明，数字下方为当前周期折合单条价格。",
         filters: { all: "全部", video: "视频", image: "图片", audio: "音频" } as Record<TableFilter, string>,

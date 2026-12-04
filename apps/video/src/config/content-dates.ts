@@ -8,8 +8,15 @@
  */
 export const CONTENT_UPDATED = {
   pricing: "2026-12-02",
-  models: "2026-12-02",
+  models: "2026-12-04",
   features: "2026-12-02",
+  useCases: "2026-12-04",
+  /**
+   * The fact tables on the compare, alternative and model pricing pages:
+   * every figure in them is read from the generator's pricing config at
+   * build time; this is the day that config was last checked against them.
+   */
+  facts: "2026-12-04",
 } as const;
 
 /** "21 November 2026" / "2026 年 11 月 21 日", without time zone surprises. */

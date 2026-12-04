@@ -89,7 +89,7 @@ export const NEW_USER_GIFT = {
 };
 
 /**
- * Google 注册赠送的积分：正好够用最便宜的视频模型和设置生成一条视频
+ * Google 注册赠送的积分：正好够用最便宜的视频模型和设置生成一条 3 秒及以上的视频
  * （Gemini Omni Flash 1.2 · 3 秒 · 360p，30 积分）。Google 账号难以批量注册，
  * 所以比邮箱注册多送；邮箱注册仍是 NEW_USER_GIFT.credits。
  * tests/signup-gift.test.ts 会核对它等于当前最便宜视频的真实价格，价格变了测试会提醒改这里。

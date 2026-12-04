@@ -8,6 +8,8 @@
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
+import { type ModelFacts, modelFactsBySlug } from "@/lib/model-facts";
+import { type PublishedPrices, publishedPrices } from "@/lib/platform-compare";
 import { LIMITS, displayWidth } from "@/lib/site-check";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
@@ -398,6 +400,10 @@ export type AlternativePage = {
   columns: [string, string, string];
   rows: { label: string; aivd: string; competitor: string }[];
   featuredModels: { slug: string; name: string; href: string; credits: number; option: string; cost: string }[];
+  /** The fact table at the top: the three most searched models on aivd.ai. */
+  facts: ModelFacts[];
+  /** The competitor's own prices, with source and date, where we have read them. */
+  competitorPrices: PublishedPrices | null;
   stayTitle: string;
   stayReasons: string[];
   switchTitle: string;
@@ -457,7 +463,7 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
       : zh
         ? `寻找 ${name} 替代方案？在 aivd.ai 一站用 Veo 3.1、Seedance 2.5、Kling 4.0 与 Wan 3.0，US$${pack.priceUsd} 积分包起无需订阅，失败退积分。`
         : `Looking for a ${name} alternative? Run Veo 3.1, Seedance 2.5, Kling 4.0 & Wan 3.0 on one balance. Packs from US$${pack.priceUsd}, no subscription.`;
-  const h1 = zh ? `${name} 替代方案：为什么创作者选择 aivd.ai` : `${name} Alternative: Multi-Model AI Video on aivd.ai`;
+  const h1 = zh ? `${name} 平替：在 aivd.ai 一个余额用多款 AI 视频模型` : `${name} Alternative: Multi-Model AI Video on aivd.ai`;
 
   const answer = zh
     ? `如果你正在寻找 ${name}（${config.category.zh}）的替代方案，aivd.ai 提供了一种更灵活的多模型选择：在同一个积分余额下直接调用 ${liveVideos.length} 款在线 AI 视频模型（含 Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0、MiniMax H3、Grok Imagine），以及图片和配音工具。${gift ? `新账号注册即送 ${gift} 积分（${NEW_USER_GIFT.validDays} 天内有效）；` : ""}无需订阅即可购买 US$${pack.priceUsd} 起的一次性积分包（365 天有效）${plan ? `，按月付费的套餐 US$${plan.priceUsd}/月起` : ""}，每次生成前明码显示积分，失败自动退回。`
@@ -484,7 +490,7 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
       competitor: zh ? config.comparisonNotes.pricingClarity.zh : config.comparisonNotes.pricingClarity.en,
     },
     {
-      label: zh ? "原生同步声音" : "Native sound with video",
+      label: zh ? "音画同步" : "Native sound with video",
       aivd: zh ? "Veo 3.1、Seedance 2.5、Wan 3.0 等支持音画同步生成" : "Synced audio generated with the picture on Veo 3.1, Seedance 2.5, Wan 3.0 and more",
       competitor: zh ? config.comparisonNotes.sound.zh : config.comparisonNotes.sound.en,
     },
@@ -562,6 +568,8 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
     columns: [zh ? "对比维度" : "Dimension", "aivd.ai", name],
     rows,
     featuredModels,
+    facts: ["veo-3-1", "seedance-2-5", "kling-4-0"].map(modelFactsBySlug).filter((item): item is ModelFacts => item !== null),
+    competitorPrices: publishedPrices(slug, zh),
     stayTitle: zh ? `什么时候继续用 ${name}` : `When ${name} is still the better fit`,
     stayReasons: zh ? config.stayReasons.zh : config.stayReasons.en,
     switchTitle: zh ? "什么时候更适合换到 aivd.ai" : "When aivd.ai is the better fit",

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
 import { featureCopy, type FeatureCopy, type FeatureKind } from "@/lib/feature-pages";
 import { MAX_BYTES } from "@/lib/image-to-video";
 import { PRICING_UNITS } from "@/lib/pricing-units";
+import { googleGiftImageClip } from "@/lib/signup-gift";
 import { LIMITS, displayWidth } from "@/lib/site-check";
 
 const KINDS: FeatureKind[] = ["text-to-video", "image-to-video", "reference-to-video", "audio"];
@@ -82,7 +83,11 @@ describe.each(KINDS)("%s page copy", (kind) => {
 
   it("makes no promise the site cannot keep", () => {
     for (const copy of [en, zh]) {
-      const text = allText(copy);
+      // "Is there an unlimited free image to video AI?" is a question people
+      // search; it may be asked only to be answered no.
+      const asked = copy.faqs.filter((faq) => /unlimited|无限|不限/i.test(faq.q));
+      for (const faq of asked) expect(faq.a).toMatch(/^(Not on aivd\.ai|No\.|aivd\.ai 没有|没有。)/);
+      const text = allText({ ...copy, faqs: copy.faqs.filter((faq) => !asked.includes(faq)) });
       expect(text).not.toMatch(/no sign[- ]?up|without (login|sign)|unlimited|no watermark on free|Sora|免登录|无限/i);
     }
   });
@@ -95,6 +100,24 @@ describe.each(KINDS)("%s page copy", (kind) => {
     if (kind === "text-to-video" || kind === "image-to-video") expect(en.models.filter((model) => model.href).length).toBeGreaterThan(2);
     expect(en.faqs.length).toBeGreaterThanOrEqual(6);
     expect(zh.faqs.length).toBe(en.faqs.length);
+  });
+});
+
+describe("image to video page", () => {
+  it("covers the ways people search for it, and is truthful about what is free", () => {
+    const en = featureCopy("image-to-video", false);
+    const text = allText(en).toLowerCase();
+    for (const phrase of ["turn a photo into a video", "images into", "free image to video ai", "unlimited free image to video ai"]) expect(text).toContain(phrase);
+    const clip = googleGiftImageClip();
+    const free = en.faqs.find((faq) => faq.q === "Is there a free image to video AI?")?.a ?? "";
+    if (clip) {
+      expect(clip.credits).toBeLessThanOrEqual(GOOGLE_SIGNUP_GIFT_CREDITS);
+      expect(free).toContain(`${clip.name} clip`);
+      expect(en.title).toContain("Try Free");
+    } else {
+      expect(en.title).not.toMatch(/free/i);
+    }
+    expect(featureCopy("image-to-video", true).title).toContain("AI 图片生成视频");
   });
 });
 

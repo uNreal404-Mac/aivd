@@ -11,6 +11,7 @@ export const CLIENT_EVENTS = [
   "checkout_abandoned",
   "model_selected",
   "result_downloaded",
+  "creation_shared",
   "canvas_saved",
   "stayed_15s",
   "preview_opened",

@@ -97,6 +97,10 @@ export interface GalleryItem {
   hasStartImage: boolean;
   /** Only populated when the author allowed reuse. */
   startImageUrl: string | null;
+  /** "video" or "image"; older rows default to video. */
+  mediaType?: string;
+  /** An admin featured it: its /v/<uuid> page may be indexed. */
+  featured?: boolean;
   /** Aggregate community score; the rating rows and user identities stay private. */
   ratingAverage?: number;
   ratingCount?: number;
@@ -284,6 +288,8 @@ export function toGalleryItem(row: GallerySourceRow): GalleryItem {
     assetsReusable,
     hasStartImage: Boolean(startImageUrl),
     startImageUrl: assetsReusable ? startImageUrl : null,
+    mediaType: row.mediaType ?? "video",
+    featured: Boolean(row.featuredAt),
   };
 }
 

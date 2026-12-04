@@ -11,6 +11,16 @@ import { LANDING_MODELS } from "@/lib/model-landing";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
+/**
+ * The first sentence of the about page. AI assistants asked about "aivd.ai"
+ * confuse it with the AIVD, the Dutch intelligence service (aivd.nl), so the
+ * page says what the site is and that it is unrelated, before anything else.
+ */
+export const BRAND_LINE = {
+  en: "aivd.ai is an AI video and image generation platform, and it is not related to the AIVD, the Dutch General Intelligence and Security Service (aivd.nl).",
+  zh: "aivd.ai 是一个 AI 视频和图片生成平台，和荷兰情报安全总局 AIVD（aivd.nl）没有任何关系。",
+} as const;
+
 export type AboutContext = { email?: string; companyName: string };
 
 function list(items: string[], zh: boolean): string {
@@ -39,8 +49,8 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
   if (zh) {
     return {
       title: "关于 aivd.ai",
-      description: "aivd.ai 是一个多模型 AI 视频生成器：Veo 3.1、Kling 4.0、Seedance 2.5 等模型共用一个积分余额，生成前显示积分，失败自动退回。",
-      intro: `aivd.ai 是一个多模型 AI 视频生成器。你可以在一个地方用文字、图片或参考图生成视频，也能生成图片和配音，所有模型共用一个积分余额。${operator ? `网站由 ${operator} 运营。` : ""}`,
+      description: "aivd.ai 是一个 AI 视频和图片生成平台，与荷兰情报安全总局 AIVD 无关：Veo 3.1、Kling 4.0、Seedance 2.5 等模型共用一个积分余额。",
+      intro: `${BRAND_LINE.zh}你可以在一个地方用文字、图片或参考图生成视频，也能生成图片和配音，所有模型共用一个积分余额。${operator ? `网站由 ${operator} 运营。` : ""}`,
       sections: [
         {
           heading: "为什么做多模型",
@@ -77,8 +87,8 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
 
   return {
     title: "About aivd.ai",
-    description: "aivd.ai is a multi-model AI video generator: Veo 3.1, Kling 4.0, Seedance 2.5 and more on one credit balance, with the cost shown first.",
-    intro: `aivd.ai is a multi-model AI video generator. It makes videos from text, images or reference images, plus images and voiceovers, in one place, with every model drawing on one credit balance.${operator ? ` The site is operated by ${operator}.` : ""}`,
+    description: "aivd.ai is an AI video and image generation platform, unrelated to the Dutch intelligence agency AIVD: Veo 3.1, Kling 4.0, Seedance 2.5 and more.",
+    intro: `${BRAND_LINE.en} It makes videos from text, images or reference images, plus images and voiceovers, in one place, with every model drawing on one credit balance.${operator ? ` The site is operated by ${operator}.` : ""}`,
     sections: [
       {
         heading: "Why several models",
