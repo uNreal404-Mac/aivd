@@ -61,6 +61,8 @@ export function errorMessage(code: string | undefined, fallback: string, zh: boo
       return zh ? "积分不够，可以换个省积分的模型，或购买积分" : "Not enough credits. Switch to a lower-cost model or buy credits.";
     case "GENERATION_DISABLED":
       return zh ? "预览站暂未开放生成，没有扣除积分。" : "Generation is not open on this preview. No credits were used.";
+    case "CONTENT_SAFETY_UNAVAILABLE":
+      return zh ? "内容审核服务暂时不可用，请稍后重试。" : "Safety review is temporarily unavailable. Please try again later.";
     case "NETWORK":
       return zh ? "网络不稳定，没有提交成功，请再试一次。" : "The connection dropped before it went through. Please try again.";
     case "CONCURRENCY_LIMIT": {
