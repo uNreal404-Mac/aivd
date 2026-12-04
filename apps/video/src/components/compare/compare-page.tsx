@@ -1,7 +1,9 @@
 import Link from "next/link";
 
+import { FactTable } from "@/components/facts/fact-table";
 import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import type { ComparePage } from "@/lib/compare-pages";
+import { factsVerified } from "@/lib/model-facts";
 import { localizedHref } from "@/lib/locale-path";
 import { landingHref } from "@/lib/model-landing";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -19,6 +21,9 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
   const href = (path: string) => localizedHref(lang, path);
   const image = page.kind === "image";
   const audio = page.kind === "audio";
+  // Video pairs show the fact table and the day it was verified; image and
+  // audio pairs keep the models' last-updated date.
+  const verified = page.facts ? factsVerified(zh) : { iso: CONTENT_UPDATED.models, text: formatUpdated(CONTENT_UPDATED.models, zh) };
   return (
     <div className="help">
       <article className="help-inner cmp-inner">
@@ -29,13 +34,15 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
         </nav>
         <h1 className="help-title">{page.h1}</h1>
         <p className="help-updated">
-          {zh ? "最后更新：" : "Last updated: "}
-          <time dateTime={CONTENT_UPDATED.models}>{formatUpdated(CONTENT_UPDATED.models, zh)}</time>
+          {page.facts ? (zh ? "最后核对：" : "Last verified: ") : zh ? "最后更新：" : "Last updated: "}
+          <time dateTime={verified.iso}>{verified.text}</time>
         </p>
         <p className="help-answer">{page.answer}</p>
 
+        {page.facts ? <FactTable models={page.facts} lang={lang} title={zh ? `${page.a.name} 和 ${page.b.name} 关键数据` : `${page.a.name} vs ${page.b.name}: key facts`} /> : null}
+
         <section className="help-section" aria-labelledby="cmp-table">
-          <h2 id="cmp-table">{zh ? "参数和价格对比" : "Specs and price side by side"}</h2>
+          <h2 id="cmp-table">{zh ? "全部参数对比" : "All specs side by side"}</h2>
           <div className="cmp-scroll">
             <table className="cmp-table">
               <thead>

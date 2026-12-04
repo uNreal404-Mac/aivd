@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: page.title,
       description: page.description,
       url: alternates.canonical,
-      modifiedTime: platform ? PLATFORM_FACTS_CHECKED : CONTENT_UPDATED.models,
+      modifiedTime: platform ? PLATFORM_FACTS_CHECKED : "facts" in page && page.facts ? CONTENT_UPDATED.facts : CONTENT_UPDATED.models,
       ...openGraphLocale(locale),
       images: defaultShareImages(page.title),
     },
@@ -80,7 +80,8 @@ export default async function ComparePageRoute({ params }: Props) {
     description: page.description,
     locale: lang,
     faqs: page.faqs,
-    dateModified: CONTENT_UPDATED.models,
+    // Video pairs carry a fact table checked on CONTENT_UPDATED.facts.
+    dateModified: page.facts ? CONTENT_UPDATED.facts : CONTENT_UPDATED.models,
   });
   return (
     <>

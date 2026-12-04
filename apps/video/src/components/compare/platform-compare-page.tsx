@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { FactTable } from "@/components/facts/fact-table";
 import { localizedHref } from "@/lib/locale-path";
+import { type ModelFacts, modelFactsBySlug } from "@/lib/model-facts";
 import { PLATFORM_FACTS_CHECKED, type PlatformComparePage } from "@/lib/platform-compare";
 import "@/styles/legal-tokens.css";
 import "@/components/help/help.css";
@@ -14,6 +16,7 @@ import "./compare.css";
 export function PlatformComparePageView({ page, lang }: { page: PlatformComparePage; lang: string }) {
   const zh = lang === "zh";
   const href = (path: string) => localizedHref(lang, path);
+  const ours = ["veo-3-1", "seedance-2-5", "kling-4-0"].map(modelFactsBySlug).filter((item): item is ModelFacts => item !== null);
   return (
     <div className="help">
       <article className="help-inner cmp-inner">
@@ -63,6 +66,8 @@ export function PlatformComparePageView({ page, lang }: { page: PlatformCompareP
           </p>
         </section>
 
+        {ours.length ? <FactTable models={ours} lang={lang} id="cmp-facts" title={zh ? "在 aivd.ai 上用这些模型：关键数据" : "The same models on aivd.ai: key facts"} /> : null}
+
         <div className="cmp-picks">
           {page.picks.map((pick) => (
             <section key={pick.name} className="help-section cmp-pick">
@@ -93,7 +98,7 @@ export function PlatformComparePageView({ page, lang }: { page: PlatformCompareP
           <ul>
             {page.sources.map((source) => (
               <li key={source.href}>
-                <a href={source.href} rel="noopener nofollow" target="_blank">
+                <a href={source.href} rel="noreferrer noopener nofollow" target="_blank">
                   {source.label}
                 </a>
               </li>
