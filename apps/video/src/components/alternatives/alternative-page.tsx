@@ -17,6 +17,8 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
   const zh = lang === "zh";
   const href = (path: string) => localizedHref(lang, path);
   const topComparisons = compareSlugs().slice(0, 3);
+  const image = page.kind === "image";
+  const tool = image ? { path: "/image", cta: zh ? "打开在线图片生成器" : "Try the image generator", link: zh ? "AI 图片生成" : "AI image generator" } : { path: "/text-to-video", cta: zh ? "打开在线视频生成器" : "Try the video generator", link: zh ? "AI 文生视频" : "Text to video AI" };
 
   return (
     <div className="help">
@@ -82,20 +84,20 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <Link className="cmp-more" href={href("/text-to-video")}>
-              {zh ? "打开在线视频生成器" : "Try the video generator"}
+            <Link className="cmp-more" href={href(tool.path)}>
+              {tool.cta}
             </Link>
           </section>
         </div>
 
         <section className="help-section" aria-labelledby="alt-models">
-          <h2 id="alt-models">{zh ? "aivd.ai 热门在线视频模型起步积分" : "Flagship video models live on aivd.ai"}</h2>
+          <h2 id="alt-models">{image ? (zh ? "aivd.ai 在线图片模型起步积分" : "Image models live on aivd.ai") : zh ? "aivd.ai 热门在线视频模型起步积分" : "Flagship video models live on aivd.ai"}</h2>
           <div className="cmp-scroll">
             <table className="cmp-table">
               <thead>
                 <tr>
                   <th scope="col">{zh ? "模型" : "Model"}</th>
-                  <th scope="col">{zh ? "每条最低积分" : "Starting credits"}</th>
+                  <th scope="col">{zh ? (image ? "每张最低积分" : "每条最低积分") : "Starting credits"}</th>
                   <th scope="col">{zh ? "约合美元" : "Est. cost in US$"}</th>
                 </tr>
               </thead>
@@ -143,7 +145,7 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
               <Link href={href("/pricing")}>{zh ? "价格与积分包" : "Pricing & credit packs"}</Link>
             </li>
             <li>
-              <Link href={href("/text-to-video")}>{zh ? "AI 文生视频" : "Text to video AI"}</Link>
+              <Link href={href(tool.path)}>{tool.link}</Link>
             </li>
           </ul>
         </aside>
