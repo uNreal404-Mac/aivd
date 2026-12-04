@@ -387,7 +387,7 @@
     "or_continue_with": "或使用以下方式继续",
     "email_placeholder": "name@example.com",
     "terms_notice": "继续即表示您同意我们的服务条款和隐私政策。",
-    "gift": "新用户注册即送 {credits} 积分，可免费生成第一条视频",
+    "gift": "用 Google 注册送 {credits} 积分，够免费生成一条视频；邮箱注册送 {emailCredits} 积分",
     "terms_prefix": "继续即表示你同意",
     "terms": "服务条款",
     "and": "和",

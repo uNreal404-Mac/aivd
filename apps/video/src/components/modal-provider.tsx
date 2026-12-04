@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useLocale } from "next-intl";
+import { trackClientEvent } from "@/lib/analytics-client";
 
 // The two dialogs (and the auth client the sign-in one needs) are not part of
 // any page's first paint, so they stay out of the scripts every page has to
@@ -41,6 +42,12 @@ export const ModalProvider = ({
   useEffect(() => {
     if (upgradeOpen) setUpgradeUsed(true);
   }, [upgradeOpen]);
+
+  useEffect(() => {
+    if (signInModal.isOpen) {
+      trackClientEvent("auth_modal_opened", { path: window.location.pathname, reason: "auth_modal" });
+    }
+  }, [signInModal.isOpen]);
 
   useEffect(() => {
     const warm = () => {

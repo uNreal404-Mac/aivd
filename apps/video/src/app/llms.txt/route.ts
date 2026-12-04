@@ -1,5 +1,6 @@
 import { CONTENT_UPDATED } from "@/config/content-dates";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
+import { signupGiftSentence } from "@/lib/signup-gift";
 import { siteConfig } from "@/config/site";
 import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { comparePage, compareSlugs } from "@/lib/compare-pages";
@@ -37,12 +38,12 @@ export function GET() {
     "",
     `> ${siteConfig.name} is a multi-model AI video generator: text to video, image to video and reference to video with Veo 3.1, Kling 4.0, Seedance 2.5 and other models on one credit balance, plus AI images and text to speech. The cost of each generation is shown before it starts, and failed generations are refunded.`,
     "",
-    `${subscriptionsEnabled() ? `Plans start at ${usd(planOffers()[0].monthlyPriceUsd)} a month; credit packs without a subscription start at` : "Credits are sold as one-time packs with no subscription, starting at"} ${usd(Math.min(...packOffers().map((pack) => pack.priceUsd)))}.${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""} Prices and model details last updated ${CONTENT_UPDATED.models}. Every page is also available in Simplified Chinese under /zh.`,
+    `${subscriptionsEnabled() ? `Plans start at ${usd(planOffers()[0].monthlyPriceUsd)} a month; credit packs without a subscription start at` : "Credits are sold as one-time packs with no subscription, starting at"} ${usd(Math.min(...packOffers().map((pack) => pack.priceUsd)))}.${gift ? ` ${signupGiftSentence(false)}` : ""} Prices and model details last updated ${CONTENT_UPDATED.models}. Every page is also available in Simplified Chinese under /zh.`,
     "",
     "## Why people use it",
     "",
     "- Many video models in one place (Veo 3.1, Kling 4.0, Seedance 2.5, Wan and more), one credit balance for all of them",
-    ...(gift ? [`- ${gift} free credits on sign-up, no card needed`] : []),
+    ...(gift ? [`- ${GOOGLE_SIGNUP_GIFT_CREDITS} free credits when you sign up with Google (enough for one video), ${gift} with email; no card needed`] : []),
     `- Pay as you go: credit packs from ${usd(Math.min(...packOffers().map((pack) => pack.priceUsd)))} without a subscription${subscriptionsEnabled() ? ", or a monthly plan" : ""}`,
     "- The cost of every generation is shown before it starts; failed generations get their credits back automatically",
     "- Everything you generate can be used commercially, free credits included; anything made with purchased credits exports without a watermark",

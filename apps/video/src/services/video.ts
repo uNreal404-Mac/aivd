@@ -39,6 +39,7 @@ import { isSafetyApproved, moderateContent, safetyMessage } from "@/lib/content-
 import { isMeasuredVideoTool, VIDEO_MOTION_MODEL, type VideoToolOrientation } from "@/lib/video-tool";
 import { measuredVideoSource, ownedExtendUpload, validateCharacterImage } from "./video-tool-source";
 import { applyVideoPalette } from "@/lib/creative-space/video-palette-prompts";
+import { recordAnalyticsEvent } from "@/lib/analytics-events";
 
 export interface GenerateVideoParams {
   userId: string;
@@ -172,6 +173,20 @@ export type ReconcileAction = "synced" | "still_running" | "queued" | "failed_no
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function recordGenerationEvent(
+  name: "generation_started" | "generation_succeeded" | "generation_failed",
+  userId: string,
+  videoUuid: string,
+  properties: Record<string, string> = {},
+) {
+  return recordAnalyticsEvent({
+    name,
+    userId,
+    eventKey: `${name}:${videoUuid}`,
+    properties: { ...properties, source: "generation" },
+  }).catch(() => undefined);
 }
 
 export class VideoService {
@@ -543,6 +558,11 @@ export class VideoService {
       }
     }
 
+    await recordGenerationEvent("generation_started", params.userId, videoResult.uuid, {
+      model: params.model,
+      media_type: "video",
+    });
+
     let freezeResult: { success: boolean; holdId: number };
     try {
       freezeResult = freeInternal
@@ -561,6 +581,11 @@ export class VideoService {
           updatedAt: new Date(),
         })
         .where(eq(videos.uuid, videoResult.uuid));
+      await recordGenerationEvent("generation_failed", params.userId, videoResult.uuid, {
+        model: params.model,
+        media_type: "video",
+        reason: "credit_freeze_failed",
+      });
 
       const insufficientCreditsError = this.toInsufficientCreditsApiError(
         error,
@@ -581,6 +606,11 @@ export class VideoService {
           updatedAt: new Date(),
         })
         .where(eq(videos.uuid, videoResult.uuid));
+      await recordGenerationEvent("generation_failed", params.userId, videoResult.uuid, {
+        model: params.model,
+        media_type: "video",
+        reason: "insufficient_credits",
+      });
       throw new ApiError("Insufficient credits", 402, {
         code: "INSUFFICIENT_CREDITS",
         requiredCredits: creditsRequired,
@@ -633,6 +663,11 @@ export class VideoService {
             updatedAt: new Date(),
           })
           .where(eq(videos.uuid, videoResult.uuid));
+        await recordGenerationEvent("generation_failed", params.userId, videoResult.uuid, {
+          model: params.model,
+          media_type: "video",
+          reason: "provider_rejected",
+        });
         throw error;
       }
 
@@ -944,6 +979,11 @@ export class VideoService {
       throw new Error("Failed to create generation record");
     }
 
+    await recordGenerationEvent("generation_started", params.userId, uuid, {
+      model: model.id,
+      media_type: model.kind,
+    });
+
     const failedCharge = model.kind === "image" ? { creditsUsed: 0 } : {};
     let frozen: { success: boolean };
     try {
@@ -952,6 +992,7 @@ export class VideoService {
         : await creditService.freeze({ userId: params.userId, credits: creditsRequired, videoUuid: uuid });
     } catch (error) {
       await db.update(videos).set({ status: VideoStatus.FAILED, ...failedCharge, errorMessage: String(error), updatedAt: new Date() }).where(eq(videos.uuid, uuid));
+      await recordGenerationEvent("generation_failed", params.userId, uuid, { model: model.id, media_type: model.kind, reason: "credit_freeze_failed" });
       throw this.toInsufficientCreditsApiError(error, creditsRequired) ?? error;
     }
     if (!frozen.success) {
@@ -959,6 +1000,7 @@ export class VideoService {
         .update(videos)
         .set({ status: VideoStatus.FAILED, ...failedCharge, errorMessage: `Insufficient credits. Required: ${creditsRequired}`, updatedAt: new Date() })
         .where(eq(videos.uuid, uuid));
+      await recordGenerationEvent("generation_failed", params.userId, uuid, { model: model.id, media_type: model.kind, reason: "insufficient_credits" });
       throw new ApiError("Insufficient credits", 402, { code: "INSUFFICIENT_CREDITS", requiredCredits: creditsRequired });
     }
 
@@ -991,6 +1033,7 @@ export class VideoService {
         } else {
           if (!freeInternal) await creditService.release(uuid);
           await db.update(videos).set({ status: VideoStatus.FAILED, errorMessage: String(error), updatedAt: new Date() }).where(eq(videos.uuid, uuid));
+          await recordGenerationEvent("generation_failed", params.userId, uuid, { model: model.id, media_type: model.kind, reason: "provider_rejected" });
         }
         if (isMeasuredVideoTool(model.id)) {
           throw new ApiError(
@@ -1552,6 +1595,10 @@ export class VideoService {
       videoUrl: signedUrl ?? undefined,
       thumbnailUrl: result.thumbnailUrl || null,
     });
+    await recordGenerationEvent("generation_succeeded", completed.userId, videoUuid, {
+      model: completed.model,
+      media_type: completed.mediaType,
+    });
 
     return { status: VideoStatus.COMPLETED, videoUrl: signedUrl };
   }
@@ -1623,6 +1670,11 @@ export class VideoService {
       videoUuid,
       status: "FAILED",
       error: message,
+    });
+    await recordGenerationEvent("generation_failed", failed.userId, videoUuid, {
+      model: failed.model,
+      media_type: failed.mediaType,
+      reason: errorMessage || "generation_failed",
     });
     await this.refundFailedImage(failed);
     return { status: VideoStatus.FAILED, errorMessage: message };

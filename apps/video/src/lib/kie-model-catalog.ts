@@ -59,7 +59,7 @@ export const VIDEO_CATALOG: CatalogModel[] = ([
 export const VIDEO_FEATURED_IDS = [
   // Ready to generate, in menu order.
   "veo-3.1", "wan2.6",
-  "bytedance/seedance-2-5", "seedance-2-5-flash", "kling/v4-reference-to-video",
+  "bytedance/seedance-2-5", "seedance-2-5-flash", "magi-2", "kling/v4-reference-to-video",
   "kling/v4-flash-reference-to-video", "gemini-omni-flash-1-2", "minimax-h3/text-to-video",
   "wan/3-0-video", "grok-imagine/text-to-video", "grok-imagine-1-5", "happyhorse-1-1",
 ];
