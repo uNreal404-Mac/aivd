@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const zh = locale === "zh";
   const title = zh
     ? "AI 视频生成成本计算器：Veo 3.1 与可灵单条价格"
-    : "AI Video Cost Calculator — Veo 3.1, Kling & Seedance";
+    : "AI Video Cost Calculator: Veo, Kling & Seedance";
   const description = zh
     ? "免费在线测算 Veo 3.1、Kling 4.0、Seedance 2.5、Wan 2.6 与 Grok Imagine 每条视频真实美元花费，一键对比免订阅积分包与订阅套餐预算。"
     : "Free AI video cost calculator comparing live per-clip prices for Veo 3.1, Kling 4.0, Seedance 2.5, Wan 2.6, and Grok Imagine across packs and plans.";

@@ -41,6 +41,7 @@ function lastModifiedFor(path: string): string {
   if (
     path === "/models" ||
     path === "/compare" ||
+    path === "/guides" ||
     path === "/alternatives" ||
     path.startsWith("/models/") ||
     path.startsWith("/compare/") ||
