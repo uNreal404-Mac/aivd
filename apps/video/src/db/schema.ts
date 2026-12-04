@@ -268,6 +268,32 @@ export const stripeWebhookEvents = sqliteTable(
   (table) => [index("stripe_webhook_events_type_idx").on(table.type)]
 );
 
+/**
+ * Yearly plans are paid up front but their credits are released one month at
+ * a time. One row per paid yearly order (`order_no` is the order of the first
+ * month's credit package); the cron trigger grants the later months as they
+ * fall due, and a refund or dispute stops the rest.
+ */
+export const creditInstallments = sqliteTable(
+  "credit_installments",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    orderNo: text("order_no").notNull(),
+    userId: text("user_id").notNull(),
+    productId: text("product_id").notNull(),
+    creditsPerMonth: integer("credits_per_month").notNull(),
+    monthsTotal: integer("months_total").notNull(),
+    monthsGranted: integer("months_granted").notNull(),
+    startedAt: timestamp("started_at").notNull(),
+    cancelledAt: timestamp("cancelled_at"),
+    createdAt: timestamp("created_at").default(sql`(unixepoch())`).notNull(),
+  },
+  (table) => [
+    uniqueIndex("credit_installments_order_no_unique").on(table.orderNo),
+    index("credit_installments_open_idx").on(table.cancelledAt, table.monthsGranted),
+  ]
+);
+
 export const videos = sqliteTable(
   "videos",
   {

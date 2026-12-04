@@ -68,7 +68,8 @@ export type UsableStripeKey =
 
 /**
  * Resolve the configured Stripe key into a usable key, or a reason why it
- * cannot be used. Live keys are refused unless `STRIPE_LIVE_MODE` is `"true"`.
+ * cannot be used. Live keys are refused unless `STRIPE_LIVE_MODE` is `"true"`,
+ * and test keys are refused when it is.
  */
 export function getUsableStripeKey(
   env: Record<string, string | undefined> = process.env
@@ -85,6 +86,12 @@ export function getUsableStripeKey(
 
   if (mode === "live" && !isStripeLiveModeEnabled(env)) {
     return { ok: false, error: "live_mode_disabled" };
+  }
+
+  // A live site must never run on a test key: test-card "payments" would
+  // otherwise grant real credits in the production database.
+  if (mode === "test" && isStripeLiveModeEnabled(env)) {
+    return { ok: false, error: "invalid_key" };
   }
 
   return { ok: true, key, mode };
