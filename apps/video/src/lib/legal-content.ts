@@ -276,6 +276,7 @@ function privacyDoc(locale: LegalLocale, ctx: LegalContext): LegalDoc {
           heading: "二、我们为何使用这些信息",
           paragraphs: [
             "我们使用这些信息来提供服务、处理付款、执行并返回你的生成任务、保护账号安全、防止滥用和欺诈，以及了解服务的使用情况以便改进。",
+            "我们也会用你的邮箱给你发邮件。一类是和账号、付款有关的必要邮件，例如登录链接和收据。另一类是产品邮件，例如注册后发一封使用提示和优惠介绍。产品邮件每封底部都有退订链接，点一下即可停收，不影响账号和必要邮件。",
           ],
         },
         {
@@ -354,6 +355,7 @@ function privacyDoc(locale: LegalLocale, ctx: LegalContext): LegalDoc {
         heading: "2. Why we use it",
         paragraphs: [
           "We use this information to provide the service, process payments, run and return your generations, keep your account secure, prevent abuse and fraud, and understand how the service is used so we can improve it.",
+          "We also use your email address to write to you. Some emails are needed to run your account and payments, such as sign-in links and receipts. Others are product emails, such as a note after you sign up with tips and an offer. Every product email has an unsubscribe link at the bottom. One click stops them, and it does not affect your account or the emails we need to send.",
         ],
       },
       {

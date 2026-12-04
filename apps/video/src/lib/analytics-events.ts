@@ -17,7 +17,7 @@ export const CLIENT_EVENTS = [
   "admin_opened",
 ] as const;
 export type ClientEvent = typeof CLIENT_EVENTS[number];
-export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent";
+export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent" | "email_unsubscribed";
 const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device"] as const;
 
 declare global { var __D1_TEST_ANALYTICS_DB__: CloudflareEnv["DB"] | undefined; }

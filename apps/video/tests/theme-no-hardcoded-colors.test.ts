@@ -59,6 +59,7 @@ const LEGACY_ALLOWLIST: string[] = [
   "src/lib/emails/magic-link-email.tsx",
   "src/lib/emails/magic-link-html.ts",
   "src/lib/emails/reset-password-email.tsx",
+  "src/lib/emails/signup-followup-email.ts",
   "src/lib/emails/welcome-email.tsx",
   "src/lib/generate-pattern.ts",
   "src/registry/magicui/shine-border.tsx",

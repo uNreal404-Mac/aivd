@@ -37,6 +37,8 @@ export const LEGAL_CONFIG = {
   ),
   /** Date shown as "Last updated" / "最后更新" on every legal page. */
   lastUpdated: "2026-11-21",
+  /** The privacy policy changed later than the other pages (product emails). */
+  privacyLastUpdated: "2026-12-04",
 } as const;
 
 /**
