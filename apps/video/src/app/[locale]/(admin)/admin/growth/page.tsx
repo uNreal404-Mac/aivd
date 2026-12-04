@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getGrowthData } from "@/lib/admin/growth";
+import { getSearchConsoleData, type SearchRow } from "@/lib/admin/search-console";
 import { localizedHref } from "@/lib/locale-path";
 import { countryName } from "@/lib/visitor-country";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const ranges = [7, 14, 30, 90] as const;
 const sections = [
-  ["insights", "现在的问题"], ["users", "用户增长"], ["channels", "渠道来源"], ["dropoff", "流失在哪一步"], ["backlinks", "外链带来的人"], ["visitors", "最近访客"], ["geo", "曝光：爬虫和 AI 引流"], ["daily", "每日漏斗"], ["quality", "访客质量"], ["funnel", "访问阶段"],
+  ["insights", "现在的问题"], ["users", "用户增长"], ["channels", "渠道来源"], ["dropoff", "流失在哪一步"], ["backlinks", "外链带来的人"], ["visitors", "最近访客"], ["search", "Google 搜索表现"], ["geo", "曝光：爬虫和 AI 引流"], ["daily", "每日漏斗"], ["quality", "访客质量"], ["funnel", "访问阶段"],
   ["sources", "流量来源"], ["landing", "落地页"], ["pages", "页面浏览"],
   ["attribution", "注册与付费归因"], ["geography", "设备与国家"], ["journeys", "搜索与 AI 访客路径"],
 ] as const;
@@ -15,6 +16,9 @@ const sections = [
 function Table({ columns, rows, empty = "暂无记录" }: { columns: string[]; rows: Array<Array<string | number>>; empty?: string }) {
   return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-muted-foreground"><tr>{columns.map(column => <th key={column} className="whitespace-nowrap border-b border-border px-3 py-3 font-medium">{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index} className="border-b border-border/70">{row.map((cell, cellIndex) => <td key={cellIndex} className="max-w-[30rem] px-3 py-3 align-top break-words">{cell}</td>)}</tr>)}</tbody></table>{rows.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{empty}</p>}</div>;
 }
+
+const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
+const searchCells = (row: SearchRow): Array<string | number> => [row.key, row.impressions, row.clicks, pct(row.ctr), row.position];
 
 function Panel({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
   return <section id={id} className="scroll-mt-24 rounded-2xl border border-border bg-card p-5"><h2 className="text-lg font-semibold">{title}</h2>{note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}<div className="mt-4">{children}</div></section>;
@@ -24,7 +28,7 @@ export default async function AdminGrowthPage({ params, searchParams }: { params
   const { locale } = await params;
   const query = await searchParams;
   const days = ranges.find(value => String(value) === query.range) ?? 14;
-  const data = await getGrowthData(days);
+  const [data, search] = await Promise.all([getGrowthData(days), getSearchConsoleData(Math.max(days, 7))]);
   const cards = [
     ["访客日去重合计", data.totals.visitors], ["注册用户", data.totals.signups],
     ["主动预览", data.totals.previews], ["发起支付", data.totals.checkouts],
@@ -53,7 +57,8 @@ export default async function AdminGrowthPage({ params, searchParams }: { params
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([label,value]) => <div key={label} className="rounded-2xl border border-border bg-card p-5"><span className="text-sm text-muted-foreground">{label}</span><strong className="mt-3 block text-3xl">{value.toLocaleString()}</strong></div>)}</div>
     <p className="text-xs text-muted-foreground">访客按每天的匿名浏览器标识去重，跨天回访会在每天各计一次。团队浏览器在打开过管理后台后即被识别，它登录过的账号、这些账号用过的其他浏览器也一并剔除，历史记录同样生效；本次共剔除 {data.internalExcluded.browsers} 个浏览器、{data.internalExcluded.users} 个账号。新设备请先登录一次后台。浏览器阻止埋点时，访问数据可能偏低。</p>
     <Panel id="daily" title="每日增长漏斗" note="以下都是实际发生次数；访客为当天去重浏览器，付费订单按业务订单号去重。日期按北京时间划分，与「数据分析」页和飞书日报一致。"><Table columns={["日期（北京时间）","访客","浏览量","注册","主动预览","发起支付","确认付费订单","付费视频"]} rows={data.daily.map(row => [row.day,row.visitors,row.pageviews,row.signups,row.previews,row.checkouts,row.payments,row.paidVideos])} /></Panel>
-    <div id="geo" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="geo-bots" title="曝光：搜索和 AI 爬虫抓取" note="Google 搜索的展示和点击次数在 Search Console 里，这里还没有接入；下面是爬虫来抓了多少次，抓得多才有机会被展示。由 Cloudflare Worker 零延迟记录 Googlebot / Bingbot / GPTBot / OAI-SearchBot / ChatGPT-User / PerplexityBot / ClaudeBot 对页面与 llms.txt / sitemap.xml 的抓取。冒充爬虫的扫描请求（如 /.env、.php）和来源网络不符的 Googlebot / Bingbot 已剔除。"><Table columns={["爬虫","抓取次数","覆盖路径数","最近抓取（北京时间）"]} rows={data.botCrawls.map(row => [row.bot, row.hits, row.uniquePaths, new Date(row.lastSeen * 1000).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })])} empty="切正式域开放收录后将自动显示爬虫抓取记录" /></Panel><Panel id="geo-ai-referrals" title="AI 搜索引流（GEO）" note="自动归因来自 ChatGPT / Perplexity / Claude / Gemini / Copilot / Grok / DeepSeek / Kimi 的外部点击。"><Table columns={["AI 平台","独立访客","浏览量"]} rows={data.aiSources.map(row => [row.label, row.visitors, row.pageviews])} empty="暂无 AI 搜索引流记录" /></Panel></div>
+    <Panel id="search" title="Google 搜索表现（Search Console）" note="网站在 Google 搜索结果里被展示了多少次、被点了多少次、平均排在第几位。数据来自 Google Search Console，通常比实际晚 2 天左右；新站前几周数字很小是正常的。">{search.status === "not_configured" ? <p className="text-sm text-muted-foreground">还没有接入。需要一个只读的 Google 服务账号：把它加到 Search Console 的「用户和权限」里，再把它的密钥存成正式站的 GSC_SERVICE_ACCOUNT_JSON，这里就会自动显示。</p> : search.status === "error" ? <p className="text-sm text-destructive">读取失败：{search.message}</p> : <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-4">{[["展示次数", search.totals.impressions], ["点击次数", search.totals.clicks], ["点击率", pct(search.totals.ctr)], ["平均排名", search.totals.position || "暂无"]].map(([label, value]) => <div key={label} className="rounded-xl border border-border bg-background p-4"><p className="text-sm text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-semibold">{value}</p></div>)}</div><p className="text-xs text-muted-foreground">统计范围 {search.from} 到 {search.to}</p><div className="grid gap-5 xl:grid-cols-2"><div><p className="mb-2 text-sm font-medium">用户搜什么词看到我们</p><Table columns={["搜索词","展示","点击","点击率","平均排名"]} rows={search.queries.map(searchCells)} empty="Google 还没有给出搜索词（新站通常要等几天到几周）" /></div><div><p className="mb-2 text-sm font-medium">哪些页面被展示</p><Table columns={["页面","展示","点击","点击率","平均排名"]} rows={search.pages.map(row => searchCells({ ...row, key: row.key.replace(/^https?:\/\/[^/]+/, "") || "/" }))} empty="还没有页面被展示" /></div></div><div><p className="mb-2 text-sm font-medium">每天</p><Table columns={["日期","展示","点击","点击率","平均排名"]} rows={search.days.map(searchCells)} empty="这段时间还没有展示记录" /></div></div>}</Panel>
+    <div id="geo" className="scroll-mt-24 grid gap-5 xl:grid-cols-2"><Panel id="geo-bots" title="曝光：搜索和 AI 爬虫抓取" note="Google 搜索的展示和点击次数看上面的「Google 搜索表现」；下面是爬虫来抓了多少次，抓得多才有机会被展示。由 Cloudflare Worker 零延迟记录 Googlebot / Bingbot / GPTBot / OAI-SearchBot / ChatGPT-User / PerplexityBot / ClaudeBot 对页面与 llms.txt / sitemap.xml 的抓取。冒充爬虫的扫描请求（如 /.env、.php）和来源网络不符的 Googlebot / Bingbot 已剔除。"><Table columns={["爬虫","抓取次数","覆盖路径数","最近抓取（北京时间）"]} rows={data.botCrawls.map(row => [row.bot, row.hits, row.uniquePaths, new Date(row.lastSeen * 1000).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false })])} empty="切正式域开放收录后将自动显示爬虫抓取记录" /></Panel><Panel id="geo-ai-referrals" title="AI 搜索引流（GEO）" note="自动归因来自 ChatGPT / Perplexity / Claude / Gemini / Copilot / Grok / DeepSeek / Kimi 的外部点击。"><Table columns={["AI 平台","独立访客","浏览量"]} rows={data.aiSources.map(row => [row.label, row.visitors, row.pageviews])} empty="暂无 AI 搜索引流记录" /></Panel></div>
     <Panel id="quality" title="按首次来源查看访客质量" note="疑似突发访问指首次观测分钟内有至少 6 个新访客，并不等同于已确认机器人；15 秒停留和主动预览从本次埋点上线后起记录。"><Table columns={["首次来源","访客","疑似突发访问","浏览至少两页","停留至少15秒","进入生成器","看过登录页","到达创作区"]} rows={data.quality.map(row => [row.label,row.visitors,row.bursts,row.twoPages,row.stayed15s,row.enteredGenerator,row.sawLogin,row.reachedStudio])} /></Panel>
     <Panel id="funnel" title="访问阶段" note="各行分别统计到达该页面类型的独立访客，不要求按顺序经过前一阶段。"><Table columns={["页面类型","独立访客"]} rows={data.funnel.map(row => [row.label,row.count])} /></Panel>
     <div className="grid gap-5 xl:grid-cols-2"><Panel id="sources" title="流量来源" note="来源取首次访问时记录的 UTM 来源或站外引荐域名。"><Table columns={["来源","访客","浏览量"]} rows={sourceRows} /></Panel><Panel id="landing" title="落地页" note="取该浏览器首次记录的页面路径。"><Table columns={["路径","访客"]} rows={landingRows} /></Panel></div>
