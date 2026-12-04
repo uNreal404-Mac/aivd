@@ -42,11 +42,14 @@ import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useLocalePathname } from "@/i18n/navigation";
 import { PreviewBadge } from "@/components/layout/preview-badge";
 import { LocaleChange } from "@/components/locale-change";
-import { authClient } from "@/lib/auth/client";
 import { buildDropdowns, type DropItem } from "@/components/hf/nav-menus";
-import { NavSearch } from "@/components/hf/nav-search";
+import dynamic from "next/dynamic";
 import { useCreditsStore } from "@/stores/credits-store";
 import "./top-nav.css";
+
+// The search panel carries the whole template and case index. It is fetched
+// when search is opened, not with every page.
+const NavSearch = dynamic(() => import("@/components/hf/nav-search").then((mod) => mod.NavSearch), { ssr: false });
 
 interface HfTopNavProps {
   user?: {
@@ -423,7 +426,20 @@ export function HfTopNav({ user, lang }: HfTopNavProps) {
     };
   }, []);
 
+  // Fetch the search panel once the page is idle, so it opens at once.
+  useEffect(() => {
+    const warm = () => void import("@/components/hf/nav-search").catch(() => undefined);
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 6000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 3000);
+    return () => window.clearTimeout(id);
+  }, []);
+
   const signOut = async () => {
+    // Loaded on the click: signed-out visitors never need the auth client.
+    const { authClient } = await import("@/lib/auth/client");
     await authClient.signOut();
     router.push(localizedHref(lang, "/"));
     router.refresh();

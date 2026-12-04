@@ -12,7 +12,7 @@ import { NAMED_CRAWLERS } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { pickReferrerAttribution } from "@/lib/attribution";
 import { identifyCrawler, isTrackableCrawlRequest, recordCrawlerHit } from "@/lib/crawler-telemetry";
-import { isEdgeCacheableRequest, isEdgeCacheableResponse } from "@/lib/edge-cache";
+import { edgeCacheKey, prepareForEdgeCache, isEdgeCacheableRequest, isEdgeCacheableResponse, resetEdgeCacheBuildId } from "@/lib/edge-cache";
 import { alternativesHubDoc, compareHubDoc, modelsHubDoc } from "@/lib/hub-pages";
 import { MODEL_EDITORIAL } from "@/lib/model-editorial";
 import { getLandingModel, landingPromptTips } from "@/lib/model-landing";
@@ -279,9 +279,63 @@ describe("deep model editorial & topic cluster hubs", () => {
     expect(isEdgeCacheableRequest(new Request("https://aivd.ai/models/veo-3-1", { headers: { cookie: "better-auth.session_token=abc" } }))).toBe(false);
     expect(isEdgeCacheableRequest(new Request("https://aivd.ai/models/veo-3-1", { headers: { rsc: "1" } }))).toBe(false);
     expect(isEdgeCacheableRequest(new Request("https://aivd.ai/my-creations"))).toBe(false);
-    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/pricing"))).toBe(false);
+    // Home and pricing: cached for signed-out visitors, never for a signed-in one.
+    for (const path of ["/", "/zh", "/pricing", "/zh/pricing"]) {
+      expect(isEdgeCacheableRequest(new Request(`https://aivd.ai${path}`))).toBe(true);
+      expect(isEdgeCacheableRequest(new Request(`https://aivd.ai${path}?utm_source=x`))).toBe(false);
+      expect(isEdgeCacheableRequest(new Request(`https://aivd.ai${path}`, { headers: { cookie: "__Secure-better-auth.session_token=abc" } }))).toBe(false);
+      expect(isEdgeCacheableRequest(new Request(`https://aivd.ai${path}`, { headers: { cookie: "theme=dark; aivd.session_token=abc" } }))).toBe(false);
+      expect(isEdgeCacheableRequest(new Request(`https://aivd.ai${path}`, { headers: { "next-router-prefetch": "1" } }))).toBe(false);
+    }
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/pricing", { method: "POST" }))).toBe(false);
+    expect(isEdgeCacheableRequest(new Request("https://aivd.ai/credits"))).toBe(false);
     expect(isEdgeCacheableResponse(new Response("<html></html>", { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }))).toBe(true);
     expect(isEdgeCacheableResponse(new Response("<html></html>", { status: 200, headers: { "content-type": "text/html", "set-cookie": "a=1" } }))).toBe(false);
     expect(isEdgeCacheableResponse(new Response("{}", { status: 200, headers: { "content-type": "application/json" } }))).toBe(false);
+  });
+
+  it("caches a page whose only cookie is the language cookie, and stores it without the cookie", () => {
+    const html = (...cookies: string[]) => {
+      const headers = new Headers({ "content-type": "text/html; charset=utf-8" });
+      for (const cookie of cookies) headers.append("set-cookie", cookie);
+      return new Response("<html></html>", { status: 200, headers });
+    };
+    expect(isEdgeCacheableResponse(html("NEXT_LOCALE=en; Path=/; SameSite=lax"))).toBe(true);
+    expect(isEdgeCacheableResponse(html("NEXT_LOCALE=zh; Path=/; SameSite=lax"))).toBe(true);
+    // Anything else, alone or next to the language cookie, keeps the page out.
+    expect(isEdgeCacheableResponse(html("better-auth.session_token=abc; Path=/; HttpOnly"))).toBe(false);
+    expect(isEdgeCacheableResponse(html("NEXT_LOCALE=en; Path=/", "better-auth.session_token=abc; Path=/"))).toBe(false);
+    expect(isEdgeCacheableResponse(html("NEXT_LOCALE=en; Path=/, better-auth.session_token=abc; Path=/"))).toBe(false);
+    expect(isEdgeCacheableResponse(html("NEXT_LOCALE_X=en"))).toBe(false);
+
+    const stored = prepareForEdgeCache(html("NEXT_LOCALE=en; Path=/; SameSite=lax"));
+    expect(stored.headers.has("set-cookie")).toBe(false);
+    expect(stored.headers.get("cache-control")).toContain("s-maxage");
+  });
+
+  it("keys cached pages by build, and caches nothing when the build is unknown", async () => {
+    const assetsFor = (body: string, status = 200) => ({ fetch: vi.fn(async () => new Response(body, { status })) });
+    const page = new Request("https://aivd.ai/pricing");
+
+    resetEdgeCacheBuildId();
+    const first = assetsFor("buildAAA111\n");
+    expect((await edgeCacheKey(page, first))?.url).toBe("https://aivd.ai/pricing?__build=buildAAA111");
+    // Read once per isolate, not once per request.
+    await edgeCacheKey(new Request("https://aivd.ai/"), first);
+    expect(first.fetch).toHaveBeenCalledTimes(1);
+
+    // A new deploy is a new isolate with a new id: none of the old entries match.
+    resetEdgeCacheBuildId();
+    expect((await edgeCacheKey(page, assetsFor("buildBBB222")))?.url).toBe("https://aivd.ai/pricing?__build=buildBBB222");
+
+    // No binding, a missing file or a strange value: no key, so no caching.
+    resetEdgeCacheBuildId();
+    expect(await edgeCacheKey(page, undefined)).toBeNull();
+    expect(await edgeCacheKey(page, assetsFor("not found", 404))).toBeNull();
+    expect(await edgeCacheKey(page, assetsFor("<html>oops</html>"))).toBeNull();
+    expect(await edgeCacheKey(page, { fetch: async () => { throw new Error("down"); } })).toBeNull();
+    // A failure is not remembered.
+    expect((await edgeCacheKey(page, assetsFor("buildCCC333")))?.url).toContain("__build=buildCCC333");
+    resetEdgeCacheBuildId();
   });
 });

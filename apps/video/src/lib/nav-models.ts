@@ -2,8 +2,10 @@
 // reference site's menus (its own house models are left out). A model that is
 // in our KIE catalogue links with its catalogue id; the rest use a slug, open
 // the matching studio pre-selected, and show as coming soon there.
-import { IMAGE_CATALOG, VIDEO_CATALOG } from "@/lib/kie-model-catalog";
-import { isMarketModelAvailable } from "@/ai/kie-market";
+//
+// This file is loaded with the top nav on every page, so it must not import
+// the model catalogue (see nav-model-status.ts).
+import { NAV_HIDDEN_MODEL_IDS } from "@/lib/nav-model-status";
 
 export type NavModelKind = "image" | "video" | "audio";
 
@@ -69,9 +71,9 @@ export const ALL_NAV_AUDIO_MODELS: NavModel[] = [
 ];
 
 // The menus list only models that can be generated right now.
-export const NAV_VIDEO_MODELS = ALL_NAV_VIDEO_MODELS.filter((item) => isMarketModelAvailable(item.id));
-export const NAV_IMAGE_MODELS = ALL_NAV_IMAGE_MODELS.filter((item) => isMarketModelAvailable(item.id));
-export const NAV_AUDIO_MODELS = ALL_NAV_AUDIO_MODELS.filter((item) => isMarketModelAvailable(item.id));
+export const NAV_VIDEO_MODELS = ALL_NAV_VIDEO_MODELS.filter((item) => !NAV_HIDDEN_MODEL_IDS.has(item.id));
+export const NAV_IMAGE_MODELS = ALL_NAV_IMAGE_MODELS.filter((item) => !NAV_HIDDEN_MODEL_IDS.has(item.id));
+export const NAV_AUDIO_MODELS = ALL_NAV_AUDIO_MODELS.filter((item) => !NAV_HIDDEN_MODEL_IDS.has(item.id));
 
 const LISTS: Record<NavModelKind, NavModel[]> = {
   image: NAV_IMAGE_MODELS,
@@ -90,9 +92,4 @@ export function navModelHref(kind: NavModelKind, id: string): string {
 export function findNavModel(kind: NavModelKind, id: string | undefined | null): NavModel | undefined {
   if (!id) return undefined;
   return LISTS[kind].find((item) => item.id === id);
-}
-
-/** True when the id is in our KIE catalogue, so the studio picker knows it. */
-export function inCatalog(kind: "image" | "video", id: string): boolean {
-  return (kind === "video" ? VIDEO_CATALOG : IMAGE_CATALOG).some((item) => item.id === id);
 }

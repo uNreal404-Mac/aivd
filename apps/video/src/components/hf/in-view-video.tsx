@@ -70,7 +70,12 @@ export function InViewVideo({
     const manualOnly =
       deferAutoplay &&
       (window.matchMedia?.("(max-width: 767px)").matches || connection?.saveData === true || /(^|-)(2g|3g)$/.test(connection?.effectiveType ?? ""));
-    let ready = !deferAutoplay;
+    // No clip starts before the page has finished loading: a clip on the first
+    // screen would otherwise download megabytes alongside the page's own files
+    // and slow everything on a weak connection. Clips reached by scrolling are
+    // not affected, the page has loaded by then.
+    const pageLoaded = document.readyState === "complete";
+    let ready = !deferAutoplay && pageLoaded;
     const unbind = reduced && hoverPlay ? bindHoverPlay(scope, video, { delay: HOVER_INTENT_MS }) : undefined;
     let inView = typeof IntersectionObserver === "undefined";
     const sync = () => syncViewportPlayback(scope, video, inView && !document.hidden, !reduced && !manualOnly && ready);
@@ -79,7 +84,7 @@ export function InViewVideo({
       idleTimer = setTimeout(() => {
         ready = true;
         sync();
-      }, 1200);
+      }, deferAutoplay ? 1200 : 300);
     };
     if (!ready && !manualOnly) {
       if (document.readyState === "complete") startWhenLoaded();

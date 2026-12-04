@@ -19,6 +19,13 @@ const AI = /(?:^|\.)(?:chatgpt\.com|chat\.openai\.com|openai\.com|perplexity\.ai
 const SEARCH = /(?:^|\.)(?:google|bing|yahoo|duckduckgo|baidu|yandex|sogou|so|naver|ecosia|brave|startpage)\.[a-z.]+$|^(?:google|bing|yahoo|duckduckgo|baidu|yandex|sogou|naver)$/i;
 const SOCIAL = /(?:^|\.)(?:x\.com|twitter\.com|t\.co|facebook\.com|fb\.com|instagram\.com|threads\.net|reddit\.com|youtube\.com|youtu\.be|tiktok\.com|linkedin\.com|lnkd\.in|pinterest\.com|weibo\.com|xiaohongshu\.com|xhslink\.com|douyin\.com|bilibili\.com|zhihu\.com|discord\.com|discord\.gg|t\.me|telegram\.org|producthunt\.com|news\.ycombinator\.com|v2ex\.com|weixin\.qq\.com|mp\.weixin\.qq\.com)$|^(?:x|twitter|facebook|fb|instagram|threads|reddit|youtube|tiktok|linkedin|pinterest|weibo|xiaohongshu|xhs|douyin|bilibili|zhihu|discord|telegram|producthunt|hackernews|wechat|weixin)$/i;
 const PAID = /^(?:cpc|ppc|paid|paidsocial|paid_social|ads?|display|cpm)$/i;
+// utm_medium values the team's own links carry (see 拉流量 thread): they decide the channel
+// when the source alone would not (a directory or a WeChat group has no well-known host).
+const MEDIUM_SOCIAL = /^(?:social|community|moments|group|dm)$/i;
+/** Directory and listing sites that often strip utm parameters: shown as 目录站 by their host. */
+const DIRECTORY_HOSTS = /(?:^|\.)(?:alternativeto\.net|saashub\.com|futuretools\.io|theresanaiforthat\.com|toolify\.ai|openfuture\.ai|stackshare\.io|nxgntools\.com|aitools\.inc|peerpush\.com|findstack\.com|selecthub\.com|comparecamp\.com|oecd\.ai|crunchbase\.com|wellfound\.com|tracxn\.com|gust\.com|uneed\.best|betalist\.com|aixploria\.com|futurepedia\.io|topai\.tools)$/i;
+export const isDirectoryHost = (source) => DIRECTORY_HOSTS.test(String(source ?? "").trim());
+export const MEDIUM_LABELS = { directory: "目录站", social: "社媒", community: "论坛问答", content: "自发文章", referral: "其他外链", cpc: "广告", moments: "微信朋友圈", group: "微信群", dm: "微信私信", email: "邮件" };
 
 export function channelOf({ source, utmMedium } = {}) {
   const s = String(source ?? "").trim().toLowerCase();
@@ -29,6 +36,7 @@ export function channelOf({ source, utmMedium } = {}) {
   if (AI.test(s)) return "AI 引擎";
   if (SEARCH.test(s)) return "搜索";
   if (SOCIAL.test(s)) return "社媒";
+  if (utmMedium && MEDIUM_SOCIAL.test(String(utmMedium))) return "社媒";
   return "外链";
 }
 

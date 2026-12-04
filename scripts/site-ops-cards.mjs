@@ -12,6 +12,7 @@
 
 import { growthHighlights } from "./growth-stats.mjs";
 import { insightLines } from "./daily-insights.mjs";
+import { userGrowthLines } from "./user-growth.mjs";
 const HOUR = 3600;
 const BEIJING = 8 * HOUR;
 
@@ -287,11 +288,14 @@ function delta(now, before) {
  * 「后台数据日报」. `day` and `prev` are the outputs of collectDailyStats for
  * yesterday and the day before; `prev` may be undefined.
  */
-export function buildDailyCard({ date, day, prev, siteUrl, growth, prevGrowth, insights, siteLabel = "预览站" }) {
+export function buildDailyCard({ date, day, prev, siteUrl, growth, prevGrowth, insights, users, prevUsers, siteLabel = "预览站" }) {
   const p = prev ?? {};
   const sections = [];
 
   sections.push(`${date}（北京时间 00:00–24:00）`);
+
+  // What the team watches first: how many strangers signed up and what they did next.
+  if (users) sections.push([`**用户增长**`, ...userGrowthLines(users, { growth, prevUsers })].join("\n"));
 
   if (insights?.length) sections.push([`**诊断与建议**`, ...insightLines(insights)].join("\n"));
 
