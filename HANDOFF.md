@@ -10,9 +10,9 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 线上域名 | `https://aivd.ai`（`http://` 与 `www.` 均 301 跳转至根域） |
-| 当前线上版本 | **r12**（Cloudflare Workers 版本 `19baefaa`，2026-12-04 16:42 北京时间上线，已含 PR #66、#88 及全部 `/guides/*` 与画布更新） |
-| 线上回退点 | **r11**（Cloudflare Workers 版本 `1707088e`） |
-| 生产部署分支 | **`claude/project-thread-u7l654`**（PR #39，含真实 `wrangler.prod.jsonc` 与年付按月发积分 `0009_credit_installments`） |
+| 当前线上版本 | **r13**（Cloudflare Workers 版本 `d869a2e1`，2026-12-04 20:22 北京时间上线，含 PR #99 后台授权超级账号委派） |
+| 线上回退点 | **r12**（Cloudflare Workers 版本 `19baefaa`） |
+| 生产部署分支 | **`codex/admin-grant-prod-20261204`**（基于 `claude/project-thread-u7l654` 合入最新 `main`，保留年付按月发积分 `0009_credit_installments`） |
 | 主应用目录 | `apps/video/`（Next.js 16 + OpenNext on Cloudflare Workers + D1 + R2） |
 | Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
 | 上游模型供应商 | **SandBase**（主上游，余额约 $170+）；KIE 配置保留在代码中作备用参考 |
@@ -92,6 +92,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Codex · r13 后台权限）**：PR #99 合入 `main`，为生产后台账号增加独立的 `can_grant_super_account` 权限；生产 `ADMIN_DB` 已执行 `0002_super_account_grant_permission`，仅按负责人要求为指定账号开启此权限，账号本身仍为普通用户。已从含年付按月发积分的生产分支合入最新 `main` 并部署 **r13**（Cloudflare `d869a2e1`；回退点 `r12` / `19baefaa`），保留 15 项 Secret。CI 完整测试通过；线上健康接口和后台登录页 HTTP 200，未登录授权接口 HTTP 401。生产部署配置启用 `keep_vars`。
 - **2026-12-04（Claude · 计算器可下载价格表）**：新增 `/video-model-costs.csv`（由计费配置实时生成，和 `/video-cost-calculator` 的对比表同源，预览环境返回 404），计算器页口径说明后加「下载这张表（CSV）」链接，便于外部文章引用；`docs/video-model-costs.csv` 是手工快照，以站内这份为准。待合并后部署并用 IndexNow 推送该地址。
 
 - **2026-12-04（Antigravity / Gemini · 第五轮 · r12 上线 & 公开基准迁入主仓）**：排查发现 `CharlesHarry7` 账号被 GitHub 隐藏导致公网 404，已将 2026 AI 视频单条成本基准（`README.md`、`docs/ai-video-pricing-benchmark.md`、`docs/video-model-costs.csv`）直接迁入公网 200 可见的 `uNreal404-Mac/aivd` 主仓；合入 PR #66（防发版白屏自动恢复）与 PR #88（24 小时未付费新用户自动邮件召回，零迁移幂等防重）；发布正式站 **r12**（Cloudflare `19baefaa`，回退点 `r11` / `1707088e`，已完整包含 Codex 画布更新、Claude 12 个 `/guides/*` SEO 指南页、PR #66 与 PR #88）；向 IndexNow 推送全部 **94 条**正式站 URL（HTTP 200，含 `/guides/*` 与 `/video-cost-calculator`）；修复 `tests/motion-language.test.ts`（`video-cost-calculator.css` 切齐动效变量与字重，2/2 通过）。
