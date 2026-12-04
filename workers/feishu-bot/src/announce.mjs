@@ -1,6 +1,6 @@
 /**
  * Group announcements, posted by the Worker's 10-minute cron as Feishu cards. Two sources:
- *   - JSON files in `announce.dir` on the `announce.branch` branch
+ *   - JSON files in `announce.dir` on the `announce.branch` branch, listed in its index.json
  *     ({ "title", "template"?, "sections": [markdown, ...] } or { "title", "body" })
  *   - open GitHub issues carrying the announce label
  *
@@ -80,7 +80,7 @@ export async function listAnnouncementIssues({ token, fetchImpl = fetch, config 
   const { owner, repo, label } = config.announce;
   const url = `${config.github.apiBase}/repos/${owner}/${repo}/issues?state=open&labels=${encodeURIComponent(label)}&sort=created&direction=desc&per_page=30`;
   const response = await githubGet(url, { token, fetchImpl, config });
-  if (!response.ok) throw new Error(`GitHub issue list failed (${response.status})`);
+  if (!response.ok) throw new Error(`issue list HTTP ${response.status}`);
   const issues = await response.json();
   const authors = config.announce.authors.map((name) => name.toLowerCase());
   // Newest 30 are fetched (so already-posted issues that could not be closed never hide new
@@ -108,29 +108,29 @@ async function githubGet(url, { token, fetchImpl, config }) {
   return response;
 }
 
-/** Announcement files on the announce branch, as { name, sha } sorted by name. */
-export async function listAnnouncementFiles({ token, fetchImpl = fetch, config = botConfig } = {}) {
-  const { owner, repo, branch, dir } = config.announce;
-  if (!branch || !dir) return [];
-  const url = `${config.github.apiBase}/repos/${owner}/${repo}/contents/${dir}?ref=${encodeURIComponent(branch)}`;
-  const response = await githubGet(url, { token, fetchImpl, config });
-  if (response.status === 404) return [];
-  if (!response.ok) throw new Error(`GitHub announce folder failed (${response.status})`);
-  const entries = await response.json();
-  return (Array.isArray(entries) ? entries : [])
-    .filter((entry) => entry?.type === "file" && /^[\w.-]+\.json$/.test(String(entry.name)))
-    .map((entry) => ({ name: entry.name, sha: entry.sha }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+function rawUrl(name, config) {
+  const { owner, repo, branch, dir, rawBase } = config.announce;
+  return `${rawBase}/${owner}/${repo}/${encodeURIComponent(branch)}/${dir}/${encodeURIComponent(name)}`;
 }
 
-export async function readAnnouncementFile(name, { token, fetchImpl = fetch, config = botConfig } = {}) {
-  const { owner, repo, branch, dir } = config.announce;
-  const url = `${config.github.apiBase}/repos/${owner}/${repo}/contents/${dir}/${encodeURIComponent(name)}?ref=${encodeURIComponent(branch)}`;
-  const response = await githubGet(url, { token, fetchImpl, config });
-  if (!response.ok) throw new Error(`GitHub announce file failed (${response.status})`);
-  const entry = await response.json();
-  const bytes = Uint8Array.from(atob(String(entry.content ?? "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
-  const doc = JSON.parse(new TextDecoder().decode(bytes));
+/** Announcement file names from the branch's index.json, in the listed order. */
+export async function listAnnouncementFiles({ fetchImpl = fetch, config = botConfig } = {}) {
+  const { branch, dir, rawBase } = config.announce;
+  if (!branch || !dir || !rawBase) return [];
+  const response = await fetchImpl(rawUrl("index.json", config), { headers: { "User-Agent": config.github.userAgent } });
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error(`announce index HTTP ${response.status}`);
+  const index = await response.json();
+  return (Array.isArray(index?.files) ? index.files : [])
+    .map((name) => String(name))
+    .filter((name) => /^[\w.-]+\.json$/.test(name) && name !== "index.json")
+    .map((name) => ({ name }));
+}
+
+export async function readAnnouncementFile(name, { fetchImpl = fetch, config = botConfig } = {}) {
+  const response = await fetchImpl(rawUrl(name, config), { headers: { "User-Agent": config.github.userAgent } });
+  if (!response.ok) throw new Error(`announce file HTTP ${response.status}`);
+  const doc = await response.json();
   const body = Array.isArray(doc.sections) ? doc.sections.join("\n\n---\n\n") : String(doc.body ?? "");
   return { title: doc.title, body, template: doc.template };
 }
@@ -141,6 +141,8 @@ export async function postPendingAnnouncements({ kv, env = {}, fetchImpl = fetch
   if (!chatIds.length) return { skipped: "no announce chat configured", sent: [], failed: [] };
   const sent = [];
   const failed = [];
+  // Short reasons (HTTP status numbers only), so the cron log shows why something did not go out.
+  const errors = [];
   let feishuToken;
   const post = async (id, key, load, after) => {
     if (await kv.get(key)) return;
@@ -155,28 +157,27 @@ export async function postPendingAnnouncements({ kv, env = {}, fetchImpl = fetch
       await kv.put(key, String(now()));
       sent.push(id);
       if (after) await after(item).catch(() => false);
-    } catch {
+    } catch (error) {
       failed.push(id);
+      errors.push(`${id}: ${String(error?.message ?? error).slice(0, 80)}`);
     }
   };
 
   const source = { token: env.GITHUB_TOKEN, fetchImpl, config };
-  let listError = false;
   try {
     for (const file of await listAnnouncementFiles(source)) {
       await post(file.name, `${SENT_PREFIX}file:${file.name}`, () => readAnnouncementFile(file.name, source));
     }
-  } catch {
-    listError = true;
+  } catch (error) {
+    errors.push(String(error?.message ?? error).slice(0, 80));
   }
   try {
     for (const issue of await listAnnouncementIssues(source)) {
       // Closing is tidy-up only: the KV mark already stops a second send.
       await post(issue.number, `${SENT_PREFIX}${issue.number}`, async () => issue, () => closeIssue({ token: env.GITHUB_TOKEN, issue, fetchImpl, config }));
     }
-  } catch {
-    listError = true;
+  } catch (error) {
+    errors.push(String(error?.message ?? error).slice(0, 80));
   }
-  if (listError && !sent.length && !failed.length) throw new Error("GitHub announcement sources could not be read");
-  return { sent, failed };
+  return { sent, failed, errors };
 }

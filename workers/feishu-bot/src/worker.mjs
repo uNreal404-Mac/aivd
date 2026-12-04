@@ -581,6 +581,8 @@ export default {
           `[feishu-announce-cron] sent=${result.sent.length} failed=${result.failed.length}`
           + (result.skipped ? ` skipped=${result.skipped}` : ""),
         );
+        if (result.errors?.length) console.log(`[feishu-announce-cron] errors=${result.errors.join(" | ")}`
+        );
       } catch (error) {
         console.log(`[feishu-announce-cron] run failed error=${error?.message ?? error}`);
       }
