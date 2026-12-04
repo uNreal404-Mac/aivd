@@ -175,8 +175,9 @@ export function compareHubDoc(zh: boolean): HubDoc {
         heading: zh ? `全部在线模型对比（${pages.length} 组）` : `All live model comparisons (${pages.length})`,
         columns: zh ? ["对比组合", "每条最低积分对比", "声音与核心差异"] : ["Comparison", "Starting credits", "Key takeaway"],
         rows: pages.map((page) => {
-          const creditsRow = page.rows.find((row) => row.label === (zh ? "每条最低积分" : "Credits a clip, from"));
-          const soundRow = page.rows.find((row) => row.label === (zh ? "声音" : "Sound"));
+          const image = page.kind === "image";
+          const creditsRow = page.rows.find((row) => row.label === (image ? (zh ? "每张最低积分" : "Credits an image, from") : zh ? "每条最低积分" : "Credits a clip, from"));
+          const soundRow = page.rows.find((row) => row.label === (image ? (zh ? "分辨率" : "Resolution") : zh ? "声音" : "Sound"));
           return {
             label: page.h1,
             href: `/compare/${page.slug}`,
