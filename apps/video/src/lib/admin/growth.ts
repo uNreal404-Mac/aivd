@@ -11,7 +11,7 @@ type UserRow = { id: string; createdAt: number };
 type PaymentRow = { userId: string; orderNo: string; createdAt: number };
 type VideoRow = { userId: string; createdAt: number };
 type UserLink = { userId: string; anonymousId: string };
-type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string; product_id?: string; reason?: string };
+type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string; browser?: string; os?: string; lang?: string; product_id?: string; reason?: string };
 
 // Beijing days, the same as /admin/analytics and the Feishu reports, so the pages agree with each other.
 export const GROWTH_TIME_ZONE = "Asia/Shanghai";
@@ -96,7 +96,23 @@ type VisitorInput = {
   id: string; source: string; medium: string; campaign: string; landing: string; country: string; device: string;
   firstSeen: number; lastSeen: number; paths: string[]; stayed: boolean; openedGenerator: boolean; sawPricing: boolean;
   registered: boolean; generated: boolean; paid: boolean;
+  /** When each page in `paths` was opened, the events seen, and what the browser said about itself. Absent in older callers. */
+  pageTimes?: number[]; events?: string[]; browser?: string; os?: string; language?: string;
 };
+
+/** What a visitor did besides opening pages, in the order shown. */
+export const VISITOR_ACTIONS: Array<[event: string, label: string]> = [
+  ["generator_opened", "打开生成器"], ["model_selected", "选了模型"], ["preview_opened", "点了示例视频"], ["paywall_hit", "积分不足被拦"],
+  ["pricing_viewed", "看了定价"], ["pricing_plan_clicked", "点了套餐"], ["auth_modal_opened", "弹出登录框"],
+  ["checkout_abandoned", "支付中途返回"], ["checkout_error", "支付报错"], ["result_downloaded", "下载了结果"], ["canvas_saved", "保存了画布"],
+];
+const SESSION_GAP = 30 * 60;
+const SITE_LANGUAGES: Record<string, string> = { zh: "中文", en: "英文", ja: "日文", ko: "韩文", es: "西班牙文", fr: "法文", de: "德文", pt: "葡萄牙文", ru: "俄文" };
+/** Which language version of the site a path belongs to; paths without a language prefix are the default (English) pages. */
+export function siteLanguage(path: string) {
+  const prefix = /^\/([a-z]{2})(?:\/|$)/.exec(path)?.[1];
+  return prefix && SITE_LANGUAGES[prefix] ? SITE_LANGUAGES[prefix] : "英文";
+}
 
 /** The steps of the funnel, in order. A visitor's stage is the furthest one reached. */
 export const VISITOR_STAGES = ["只看了一页就走", "停留或多看了几页", "看了生成器或定价", "已注册", "已生成", "已付费"] as const;
@@ -106,9 +122,27 @@ export function summarizeVisitor(visitor: VisitorInput) {
   const stage = visitor.paid ? 5 : visitor.generated ? 4 : visitor.registered ? 3
     : visitor.openedGenerator || visitor.sawPricing ? 2 : visitor.stayed || visitor.paths.length > 1 ? 1 : 0;
   const channel = channelOf(visitor.source, visitor.medium);
-  return { ...visitor, channel, channelLabel: CHANNEL_LABELS[channel], pageViews: visitor.paths.length, distinctPaths: distinct, stage, stageLabel: VISITOR_STAGES[stage] };
+  const times = visitor.pageTimes ?? [];
+  // Time between pages opened in one sitting; the last page of a sitting has no end, so this is a lower bound.
+  let activeSeconds = 0;
+  for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] <= SESSION_GAP) activeSeconds += Math.max(0, times[i] - times[i - 1]);
+  if (visitor.stayed) activeSeconds = Math.max(activeSeconds, 15);
+  const visitDays = new Set(times.map(beijingDay)).size || 1;
+  const seen = new Set(visitor.events ?? []);
+  return {
+    ...visitor, channel, channelLabel: CHANNEL_LABELS[channel], pageViews: visitor.paths.length, distinctPaths: distinct, stage, stageLabel: VISITOR_STAGES[stage],
+    activeSeconds, visitDays,
+    // A returning visitor first came on an earlier Beijing day than the one they were last seen on.
+    returning: beijingDay(visitor.firstSeen) < beijingDay(visitor.lastSeen),
+    exitPage: visitor.paths.at(-1) ?? visitor.landing,
+    siteLanguage: siteLanguage(visitor.landing),
+    actions: VISITOR_ACTIONS.filter(([event]) => seen.has(event)).map(([, label]) => label),
+    browser: visitor.browser || "", os: visitor.os || "", language: visitor.language || "",
+  };
 }
-type VisitorRecord = ReturnType<typeof summarizeVisitor>;
+export type VisitorRecord = ReturnType<typeof summarizeVisitor>;
+/** How many visitors the admin list carries; the filters work within these. */
+export const RECENT_VISITOR_LIMIT = 300;
 
 /** One row per channel (the empty ones too) and a 合计 row: visitors and how many reached each step. */
 export function channelFunnel(visitors: VisitorRecord[]) {
@@ -166,7 +200,7 @@ export async function getGrowthData(days: number) {
     all<{ userId: string }>("SELECT DISTINCT user_id userId FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION')"),
   ]);
   const [events, firstRows, links, allUsers, allPayments, allPaidVideos, botPathRows] = await Promise.all([
-    all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? AND event_name<>'bot_crawl' ORDER BY occurred_at,id", since),
+    all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? AND event_name NOT IN ('bot_crawl','generation_diagnostic') ORDER BY occurred_at,id", since),
     all<FirstRow>(`WITH active AS (SELECT DISTINCT anonymous_id FROM analytics_events WHERE occurred_at>=? AND anonymous_id IS NOT NULL),
       ranked AS (SELECT e.anonymous_id anonymousId,e.properties,e.occurred_at occurredAt,
       row_number() OVER (PARTITION BY e.anonymous_id ORDER BY e.occurred_at,e.id) rank
@@ -203,7 +237,7 @@ export async function getGrowthData(days: number) {
   const userVisitor = new Map<string, string>();
   for (const row of links) if (!userVisitor.has(row.userId)) userVisitor.set(row.userId, row.anonymousId);
 
-  type Visit = { id: string; source: string; medium: string; campaign: string; landing: string; country: string; device: string; firstAt: number; originalAt: number; pages: Array<{ path: string; at: number }>; events: Set<string> };
+  type Visit = { id: string; source: string; medium: string; campaign: string; landing: string; country: string; device: string; firstAt: number; originalAt: number; pages: Array<{ path: string; at: number }>; events: Set<string>; browser: string; os: string; lang: string };
   const visits = new Map<string, Visit>();
   const publicEvents = events.filter(row => {
     const key = visitorKey(row);
@@ -221,9 +255,11 @@ export async function getGrowthData(days: number) {
         medium: touch?.utm_medium || "", campaign: touch?.utm_campaign || "",
         landing: touch?.path || (row.name === "page_view" ? p.path : undefined) || "路径未知",
         country: normalizeCountry(touch?.country) || (row.anonymousId && observedCountry.get(row.anonymousId)) || normalizeCountry(p.country) || "未知", device: touch?.device || p.device || "未知",
-        firstAt: row.occurredAt, originalAt: touch?.occurredAt || row.occurredAt, pages: [], events: new Set() };
+        firstAt: row.occurredAt, originalAt: touch?.occurredAt || row.occurredAt, pages: [], events: new Set(), browser: "", os: "", lang: "" };
       visits.set(key, visit);
     }
+    // Recorded on every event since this was added, so take the first one that has it.
+    visit.browser ||= p.browser || ""; visit.os ||= p.os || ""; visit.lang ||= p.lang || "";
     visit.events.add(row.name);
     if (row.name === "page_view") visit.pages.push({ path: p.path || "路径未知", at: row.occurredAt });
   }
@@ -341,7 +377,8 @@ export async function getGrowthData(days: number) {
     return summarizeVisitor({
       id: visit.id, source: visit.source, medium: visit.medium, campaign: visit.campaign, landing: visit.landing,
       country: visit.country, device: visit.device, firstSeen: visit.originalAt, lastSeen: visit.pages.at(-1)!.at,
-      paths: visit.pages.map(page => page.path), stayed: visit.events.has("stayed_15s"),
+      paths: visit.pages.map(page => page.path), pageTimes: visit.pages.map(page => page.at), events: [...visit.events],
+      browser: visit.browser, os: visit.os, language: visit.lang, stayed: visit.events.has("stayed_15s"),
       openedGenerator: visit.events.has("generator_opened") || visit.pages.some(page => isStudio(page.path)),
       sawPricing: visit.events.has("pricing_viewed") || visit.pages.some(page => isPricing(page.path)),
       registered: Boolean(userId), generated: Boolean(userId && generatedIds.has(userId)), paid: Boolean(userId && payerIdsEver.has(userId)),
@@ -389,7 +426,7 @@ export async function getGrowthData(days: number) {
     days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
     pricingFunnel, pricingClicksByProduct,
     channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
-    recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
+    recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, RECENT_VISITOR_LIMIT), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
       payments: orderKeys.size, paidVideos: paidVideos.length },

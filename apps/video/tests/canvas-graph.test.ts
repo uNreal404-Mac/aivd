@@ -253,6 +253,12 @@ describe("posting a generation", () => {
     });
     const off = json(503, { success: false, error: { message: "off", details: { code: "GENERATION_DISABLED" } } });
     expect((await postGeneration("/api/v1/video/generate", {}, "k", vi.fn().mockResolvedValue(off))).kind).toBe("rejected");
+    const safety = json(503, { success: false, error: { message: "unavailable", details: { code: "CONTENT_SAFETY_UNAVAILABLE" } } });
+    expect(await postGeneration("/api/v1/media/generate", {}, "k", vi.fn().mockResolvedValue(safety))).toEqual({
+      kind: "rejected",
+      code: "CONTENT_SAFETY_UNAVAILABLE",
+      message: "unavailable",
+    });
     expect((await postGeneration("/api/v1/video/generate", {}, "k", vi.fn().mockResolvedValue(new Response("", { status: 401 })))).kind).toBe("unauthorized");
   });
 });

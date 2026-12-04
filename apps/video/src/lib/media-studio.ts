@@ -6,6 +6,7 @@ import type { VoiceSettings } from "@/lib/audio-voice-settings";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toMillis } from "@/lib/ai-video-studio";
 import type { GenerationParameters } from "@/lib/generation-details";
+import { flushGenerationFailures, reportGenerationFailure } from "@/lib/generation-diagnostic-client";
 
 export type MediaKind = "image" | "audio";
 export type MediaJobStatus = "submitting" | "queued" | "generating" | "completed" | "failed";
@@ -61,6 +62,8 @@ export function errorMessage(code: string | undefined, fallback: string, zh: boo
       return zh ? "积分不够，可以换个省积分的模型，或购买积分" : "Not enough credits. Switch to a lower-cost model or buy credits.";
     case "GENERATION_DISABLED":
       return zh ? "预览站暂未开放生成，没有扣除积分。" : "Generation is not open on this preview. No credits were used.";
+    case "CONTENT_SAFETY_UNAVAILABLE":
+      return zh ? "内容审核服务暂时不可用，请稍后重试。" : "Safety review is temporarily unavailable. Please try again later.";
     case "NETWORK":
       return zh ? "网络不稳定，没有提交成功，请再试一次。" : "The connection dropped before it went through. Please try again.";
     case "CONCURRENCY_LIMIT": {
@@ -211,6 +214,7 @@ export async function submitMedia(
     return { ok: false, message: networkError };
   }
   if (!accountId) return { ok: false, message: errorMessage("UNAUTHORIZED", "", zh), needsLogin: true };
+  void flushGenerationFailures();
   if (expectedAccount && accountId !== expectedAccount) {
     return { ok: false, code: "ACCOUNT_CHANGED", message: errorMessage("ACCOUNT_CHANGED", "", zh) };
   }
@@ -219,6 +223,10 @@ export async function submitMedia(
   } catch {
     return { ok: false, code: "RETRY_KEY_UNAVAILABLE", message: zh ? "无法在当前标签页保存重试信息，本次未提交。" : "This tab could not save the retry key. No request was sent." };
   }
+  const report = (reason: string, code?: string, status?: number) => reportGenerationFailure({
+    accountId, route: endpoint.includes("/video/") ? "video" : "media", stage: "submission",
+    requestKey: retry.key, model: body.model, reason, code, status,
+  });
   try {
     const response = await fetch(endpoint, {
       method: "POST",
@@ -236,6 +244,7 @@ export async function submitMedia(
     const payload = await response.json().catch(() => null);
     const uuid = payload?.data?.videoUuid ?? payload?.error?.details?.videoUuid;
     if (response.ok && payload?.success && payload?.data?.status === "FAILED") {
+      report("generation_failed", "GENERATION_FAILED", response.status);
       retry.forget();
       const rawError = typeof payload?.data?.errorMessage === "string" ? payload.data.errorMessage : "";
       const creditMatch = /\bInsufficient credits\.\s*Required:\s*(\d+)/i.exec(rawError);
@@ -266,10 +275,14 @@ export async function submitMedia(
     if (firstRefusal && response.status !== 408 && code !== "ACCOUNT_CHANGED" && code !== "CONTENT_BLOCKED") {
       retry.forget();
     }
-    if (!payload) return { ok: false, message: networkError };
+    if (!payload) {
+      report("invalid_response", undefined, response.status);
+      return { ok: false, message: networkError };
+    }
     // Errors look like { success: false, error: { message, details: { code } } }.
     const message = payload?.error?.message ?? "";
     const requiredCredits = payload?.error?.details?.requiredCredits;
+    report("rejected", typeof code === "string" ? code : undefined, response.status);
     return {
       ok: false,
       message: errorMessage(code, typeof message === "string" ? message : "", zh),
@@ -277,6 +290,7 @@ export async function submitMedia(
       requiredCredits: typeof requiredCredits === "number" ? requiredCredits : undefined,
     };
   } catch {
+    report("fetch_error");
     return { ok: false, message: networkError };
   }
 }

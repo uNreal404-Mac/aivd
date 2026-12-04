@@ -8,7 +8,7 @@ export type GenerationAnswer =
   /** A definite answer that nothing was started (or not by this request). */
   | { kind: "rejected"; code?: string; message: string; requiredCredits?: number }
   /** No usable answer: the job may exist. Retry under the same key. */
-  | { kind: "lost"; message?: string };
+  | { kind: "lost"; message?: string; reason: "fetch_error" | "invalid_response" | "server_error"; httpStatus?: number };
 
 type Payload = {
   success?: boolean;
@@ -30,14 +30,14 @@ export async function postGeneration(
       body: JSON.stringify(body),
     });
   } catch {
-    return { kind: "lost" };
+    return { kind: "lost", reason: "fetch_error" };
   }
   if (response.status === 401) return { kind: "unauthorized" };
   let payload: Payload | null = null;
   try {
     payload = (await response.json()) as Payload;
   } catch {
-    return { kind: "lost" };
+    return { kind: "lost", reason: "invalid_response", httpStatus: response.status };
   }
   const uuid = payload?.data?.videoUuid ?? (typeof payload?.error?.details?.videoUuid === "string" ? payload.error.details.videoUuid : null);
   if (payload?.success && payload?.data?.status === "FAILED") {
@@ -57,9 +57,9 @@ export async function postGeneration(
   if (response.status === 202 && uuid) return { kind: "ok", uuid };
   const code = typeof payload?.error?.details?.code === "string" ? payload.error.details.code : undefined;
   const message = typeof payload?.error?.message === "string" ? payload.error.message : "";
-  // A server error may come after the job was created; only a 4xx (or the
-  // preview's "generation off" answer) is a definite no.
-  if (response.status >= 500 && code !== "GENERATION_DISABLED") return { kind: "lost", message };
+  // A server error may come after the job was created. The two explicit
+  // exceptions are returned before generation begins.
+  if (response.status >= 500 && code !== "GENERATION_DISABLED" && code !== "CONTENT_SAFETY_UNAVAILABLE") return { kind: "lost", message, reason: "server_error", httpStatus: response.status };
   const requiredCredits = typeof payload?.error?.details?.requiredCredits === "number" ? payload.error.details.requiredCredits : undefined;
   return { kind: "rejected", message, ...(code ? { code } : {}), ...(requiredCredits !== undefined ? { requiredCredits } : {}) };
 }
