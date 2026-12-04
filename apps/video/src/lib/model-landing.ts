@@ -8,6 +8,7 @@ import { MEDIA, SAMPLE_PROMPTS, type Bi, type ShowMedia } from "@/lib/home-showc
 import { MODEL_EDITORIAL } from "@/lib/model-editorial";
 import { MODEL_SEO, type ModelSeoEntry } from "@/lib/model-seo";
 import { planCostRange } from "@/lib/pricing-offers";
+import { UPCOMING_MODELS, getUpcomingModel } from "@/lib/upcoming-models";
 import {
   ALL_NAV_AUDIO_MODELS,
   ALL_NAV_IMAGE_MODELS,
@@ -18,6 +19,14 @@ import {
 } from "@/lib/nav-models";
 
 export type LandingSpec = { label: Bi; value: Bi };
+
+/**
+ * live:     can generate here; normal model page, indexed.
+ * preindex: announced, cannot generate yet (see upcoming-models.ts); its own
+ *           page, indexed, with launch sign-up. Becomes "live" at the same URL.
+ * soon:     older or hidden pages kept for links in the wild; noindex.
+ */
+export type LandingState = "live" | "preindex" | "soon";
 
 export type LandingModel = {
   slug: string;
@@ -30,6 +39,7 @@ export type LandingModel = {
   tag?: string;
   /** Can generate on the site today. */
   live: boolean;
+  state: LandingState;
   /** Hand-written SEO copy, for the models that have it. */
   seo?: ModelSeoEntry;
 };
@@ -51,10 +61,16 @@ function isLive(kind: NavModelKind, id: string): boolean {
   return Boolean(getMarketModel(id));
 }
 
+function stateFor(slug: string, live: boolean): LandingState {
+  if (live) return "live";
+  return getUpcomingModel(slug) ? "preindex" : "soon";
+}
+
 const SEO_BY_SLUG = new Map(MODEL_SEO.map((entry) => [entry.slug, entry]));
 
 function fromNav(kind: NavModelKind, model: NavModel): LandingModel {
   const slug = landingSlug(model.name);
+  const live = isLive(kind, model.id);
   return {
     slug,
     id: model.id,
@@ -63,12 +79,13 @@ function fromNav(kind: NavModelKind, model: NavModel): LandingModel {
     desc: model.desc,
     badge: model.badge,
     tag: model.tag,
-    live: isLive(kind, model.id),
+    live,
+    state: stateFor(slug, live),
     seo: SEO_BY_SLUG.get(slug),
   };
 }
 
-export const LANDING_MODELS: LandingModel[] = [
+const BASE_LANDING_MODELS: LandingModel[] = [
   ...ALL_NAV_VIDEO_MODELS.map((model) => fromNav("video", model)),
   ...ALL_NAV_IMAGE_MODELS.map((model) => fromNav("image", model)),
   ...ALL_NAV_AUDIO_MODELS.map((model) => fromNav("audio", model)),
@@ -81,15 +98,42 @@ export const LANDING_MODELS: LandingModel[] = [
       name: entry.name,
       desc: { zh: entry.zh.intro, en: entry.intro },
       live: LIVE_VIDEO.has(entry.modelId),
+      state: stateFor(entry.slug, LIVE_VIDEO.has(entry.modelId)),
       seo: entry,
+    }),
+  ),
+];
+
+const BASE_SLUGS = new Set(BASE_LANDING_MODELS.map((model) => model.slug));
+
+export const LANDING_MODELS: LandingModel[] = [
+  ...BASE_LANDING_MODELS,
+  // Announced, not generating yet. Skipped once the same slug exists above, so
+  // the live page takes over at the same URL without touching upcoming-models.ts.
+  ...UPCOMING_MODELS.filter((entry) => !BASE_SLUGS.has(entry.slug)).map(
+    (entry): LandingModel => ({
+      slug: entry.slug,
+      id: `upcoming:${entry.slug}`,
+      kind: entry.kind,
+      name: entry.name,
+      desc: entry.summary,
+      live: false,
+      state: "preindex",
     }),
   ),
 ];
 
 export const LANDING_SLUGS: string[] = LANDING_MODELS.map((model) => model.slug);
 
-/** Pages offered to search engines: models that can generate today. */
-export const INDEXED_LANDING_SLUGS: string[] = LANDING_MODELS.filter((model) => model.live).map((model) => model.slug);
+/** Pages offered to search engines: models that generate today, plus announced ones with a pre-launch page. */
+export function isIndexableLanding(model: LandingModel): boolean {
+  return model.state === "live" || model.state === "preindex";
+}
+
+export const INDEXED_LANDING_SLUGS: string[] = LANDING_MODELS.filter(isIndexableLanding).map((model) => model.slug);
+
+/** Models with a pre-launch page, for internal links. */
+export const PREINDEX_LANDING_MODELS: LandingModel[] = LANDING_MODELS.filter((model) => model.state === "preindex");
 
 export function getLandingModel(slug: string): LandingModel | undefined {
   return LANDING_MODELS.find((model) => model.slug === slug);
@@ -292,6 +336,7 @@ export function landingMedia(model: LandingModel, count = 6): { hero: ShowMedia;
 /* -------------------------------------------------------------------------- */
 
 export function landingTitle(model: LandingModel, zh: boolean): string {
+  if (model.state === "preindex") return zh ? `${model.name} 上线信息与提醒` : `${model.name}: Release Info & Launch Alert`;
   const editorial = MODEL_EDITORIAL[model.slug];
   if (editorial) return zh ? editorial.title.zh : editorial.title.en;
   if (model.seo) return zh ? model.seo.zh.title : model.seo.title;
@@ -306,6 +351,7 @@ export function landingTitle(model: LandingModel, zh: boolean): string {
  * the site goes to search engines; once a page ranks, it stays as it is.
  */
 export function landingHeadingSuffix(model: LandingModel, zh: boolean): string {
+  if (model.state === "preindex") return zh ? "上线信息与提醒" : "Release Info & Launch Alert";
   const kind = kindLabel(model.kind);
   const alias = zh ? zhAlias(model.name) : undefined;
   return zh ? `${alias ? `${alias} ` : ""}AI ${kind.zh}生成器` : `AI ${kind.en} Generator`;
@@ -328,6 +374,8 @@ export function landingHeading(model: LandingModel, zh: boolean): string {
 }
 
 export function landingIntro(model: LandingModel, zh: boolean): string {
+  // Pre-launch pages never reuse live-page copy: it would say the model can generate.
+  if (model.state === "preindex") return zh ? model.desc.zh : model.desc.en;
   const editorial = MODEL_EDITORIAL[model.slug];
   if (editorial) return zh ? editorial.intro.zh : editorial.intro.en;
   if (model.seo) return zh ? model.seo.zh.intro : model.seo.intro;
@@ -335,6 +383,11 @@ export function landingIntro(model: LandingModel, zh: boolean): string {
 }
 
 export function landingDescription(model: LandingModel, zh: boolean): string {
+  if (model.state === "preindex") {
+    return zh
+      ? `${model.name} 已发布消息但还不能在 aivd.ai 生成。查看已公布的信息和来源，登记邮箱，上线时第一时间通知你。`
+      : `${model.name} is announced but cannot generate on aivd.ai yet. See what is publicly known, with sources, and get an email the day it goes live.`;
+  }
   const editorial = MODEL_EDITORIAL[model.slug];
   if (editorial) return zh ? editorial.description.zh : editorial.description.en;
   if (model.seo) return zh ? model.seo.zh.description : model.seo.description;
@@ -454,6 +507,25 @@ export function landingPriceAnswer(model: LandingModel, zh: boolean, giftCredits
   return `On aivd.ai, one ${model.name} ${unit} starts at ${first.credits} credits (${first.option.en}), about ${first.cost} at subscription credit prices.${covered ? ` The ${giftCredits} free credits new accounts get cover one ${unit}.` : ""} The generate button shows the exact cost first, and failed runs are refunded.`;
 }
 
+/** FAQ for a pre-launch page. Nothing here claims the model can generate. */
+export function preindexFaqs(model: LandingModel, zh: boolean): { q: string; a: string }[] {
+  return zh
+    ? [
+        { q: `现在能在 aivd.ai 用 ${model.name} 吗？`, a: `还不能。${model.name} 目前只有发布消息，没有在本站开放生成。页面上的“生成”入口会在上线后出现，网址不变。` },
+        { q: `${model.name} 上线时我怎么知道？`, a: "在上方留下邮箱即可。我们只在这个模型上线时发一封通知邮件，不会用来做别的事。" },
+        { q: `${model.name} 的价格是多少？`, a: "上线前我们不报价。上线后，每次生成要用的积分会先显示在生成按钮上，失败自动退回。" },
+        { q: "这里写的信息可靠吗？", a: "每一条都附了来源链接，只写厂商或可靠媒体已经公开的内容。有新消息时我们会更新这个页面。" },
+        { q: "等待期间可以先做什么？", a: "可以先用页面下方已经上线的同类模型创作，积分在所有模型之间通用，模型上线后可以直接用同一份余额。" },
+      ]
+    : [
+        { q: `Can I use ${model.name} on aivd.ai now?`, a: `Not yet. ${model.name} has been announced but is not open for generation on this site. The generate button will appear on this same URL once it launches.` },
+        { q: `How will I know when ${model.name} goes live?`, a: "Leave your email above. We send one email when this model launches and use the address for nothing else." },
+        { q: `How much will ${model.name} cost?`, a: "We do not quote a price before launch. Once it is live, the credits for each run show on the generate button before you start, and failed runs are refunded." },
+        { q: "Is the information on this page reliable?", a: "Every point links to its source, and we only list what the maker or a reputable outlet has published. We update the page when there is news." },
+        { q: "What can I do while I wait?", a: "Try one of the live models below. Credits work across every model, so the same balance is ready when this one launches." },
+      ];
+}
+
 /** The options each kind of model really has, for copy shared across models. */
 export const OPTION_WORDS: Record<NavModelKind, Bi> = {
   video: { zh: "时长、比例和画质", en: "length, ratio and quality" },
@@ -462,6 +534,7 @@ export const OPTION_WORDS: Record<NavModelKind, Bi> = {
 };
 
 export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: string }[] {
+  if (model.state === "preindex") return preindexFaqs(model, zh);
   const editorial = model.live ? MODEL_EDITORIAL[model.slug] : undefined;
   if (editorial) return zh ? editorial.faqs.zh : editorial.faqs.en;
   if (model.seo) return zh ? model.seo.zh.faqs : model.seo.faqs;

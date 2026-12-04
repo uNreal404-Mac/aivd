@@ -59,7 +59,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return [];
   }
 
-  // Only live models: pages for models that cannot generate yet are noindex.
+  // Live models and announced ones with a pre-launch page; other not-yet-open pages are noindex.
   const modelRoutes: PublicRoute[] = INDEXED_LANDING_SLUGS.map((slug) => ({
     path: `/models/${slug}`,
     changeFrequency: "weekly",

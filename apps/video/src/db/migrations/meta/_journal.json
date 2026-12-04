@@ -71,6 +71,13 @@
       "when": 1796401634797,
       "tag": "0010_featured_creations",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796402000000,
+      "tag": "0011_model_launch_signups",
+      "breakpoints": true
     }
   ]
 }
