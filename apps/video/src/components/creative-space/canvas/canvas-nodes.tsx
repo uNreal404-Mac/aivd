@@ -317,11 +317,17 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
     </Dialog>
     <Dialog open={browserDownloadOpen} onOpenChange={setBrowserDownloadOpen}>
       <DialogContent className="nodrag nopan nowheel">
-        <DialogTitle>{zh ? "选择下载位置" : "Choose a download location"}</DialogTitle>
-        <DialogDescription>{zh ? "当前浏览器不支持网站打开系统保存位置窗口。可在浏览器下载设置中开启“每次下载前询问保存位置”，然后继续下载。" : "This browser does not let websites open a save location dialog. You can turn on “Ask where to save each file” in your browser's download settings, then continue."}</DialogDescription>
+        <DialogTitle>{zh ? "选择保存方式" : "Choose how to save"}</DialogTitle>
+        <DialogDescription>{zh ? "当前浏览器没有提供网页内的保存位置选择接口。旧预览站会先打开素材：你可以选“打开后另存为”来指定路径；直接下载是否询问路径由浏览器设置决定。" : "This browser does not offer an in-page save picker. The old preview opened the media first: choose “Open to save as” to select a location, or use your browser's download settings for direct downloads."}</DialogDescription>
         <div className="flex justify-end gap-3">
           <button type="button" onClick={() => setBrowserDownloadOpen(false)}>{zh ? "取消" : "Cancel"}</button>
-          <button type="button" onClick={() => { setBrowserDownloadOpen(false); void downloadCanvasMedia(downloadUrl, downloadName); }}>{zh ? "继续下载" : "Continue download"}</button>
+          <button type="button" onClick={() => { setBrowserDownloadOpen(false); void downloadCanvasMedia(downloadUrl, downloadName); }}>{zh ? "直接下载" : "Download directly"}</button>
+          <button type="button" onClick={() => {
+            const previewUrl = new URL(downloadUrl, window.location.href);
+            if (previewUrl.pathname === "/api/v1/creative-space/asset") previewUrl.searchParams.delete("download");
+            window.open(previewUrl.href, "_blank", "noopener,noreferrer");
+            setBrowserDownloadOpen(false);
+          }}>{zh ? "打开后另存为" : "Open to save as"}</button>
         </div>
       </DialogContent>
     </Dialog>

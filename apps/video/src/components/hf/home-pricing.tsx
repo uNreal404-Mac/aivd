@@ -29,10 +29,12 @@ import {
   CREDIT_EXPIRATION,
   FIRST_MONTH_OFFER,
   LAUNCH_OFFER,
+  GOOGLE_SIGNUP_GIFT_CREDITS,
   NEW_USER_GIFT,
   REFUND_POLICY,
   isLaunchOfferActive,
 } from "@/config/pricing-user";
+import { googleGiftClip } from "@/lib/signup-gift";
 import { useFirstPurchase } from "@/hooks/use-first-purchase";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { localizedHref } from "@/lib/du-home";
@@ -45,8 +47,6 @@ import {
   type PlanOffer,
   creditPriceUsd,
   generationsFor,
-  giftImageCount,
-  giftVideoUnit,
   packOffers,
   planOffers,
   pricingUnit,
@@ -263,7 +263,6 @@ export function HomePricing({
   const seedanceUnit = pricingUnit(CARD_VIDEO_UNIT_IDS[0]);
   const klingUnit = pricingUnit(CARD_VIDEO_UNIT_IDS[1]);
   const freeVideo = pricingUnit(FREE_VIDEO_UNIT_ID);
-  const giftImages = giftImageCount(NEW_USER_GIFT.credits);
 
   // Estimator math
   const base = videos * unit(videoModel).credits + images * unit(imageModel).credits;
@@ -299,7 +298,7 @@ export function HomePricing({
         title: plansOn ? "AI 视频定价：积分包按需买，订阅更省" : "AI 视频积分包，按需购买",
         homeTitle: plansOn ? "选择适合你的 AI 视频套餐" : "AI 视频积分包，按需购买",
         sub: "一套积分畅用全部视频、图像与音频模型 · 成片无水印可商用 · 生成失败自动退积分",
-        homeNote: "想查看每个模型具体扣多少积分，或不订阅直接购买积分包？",
+        homeNote: "想查看每个模型具体扣多少积分？可以订阅，也可以买一次性积分包。",
         offer: (percent: number, date: string) =>
           `开业优惠：首次购买积分包或年付，额外赠送 ${percent}% 积分（年付按单月积分计），${date} 截止`,
         monthly: "月付订阅",
@@ -385,10 +384,10 @@ export function HomePricing({
           `首次购买 ${REFUND_POLICY.days} 天未用全额退`,
           "账户页随时一键取消",
           "生成失败 100% 自动退还积分",
-          `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分（够先试 ${giftImages} 张图片）`,
+          `用 Google 注册免绑卡送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分（够免费生成一条视频）；邮箱注册送 ${NEW_USER_GIFT.credits} 积分`,
         ],
-        freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试用`,
-        packsKicker: "PAY AS YOU GO · 无需订阅",
+        freeTryCta: `用 Google 注册领 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分先试用`,
+        packsKicker: "PAY AS YOU GO · 一次性积分包",
         packsTitle: "按次购买积分包",
         packsNote: (years: number, others: number) =>
           `一次性付款，不自动续费 · 积分 ${years} 年有效 · 其余 ${others} 个模型同样可用，按各自积分价扣`,
@@ -411,7 +410,7 @@ export function HomePricing({
         filters: { all: "全部", video: "视频", image: "图片", audio: "音频" } as Record<TableFilter, string>,
         model: "模型与规格",
         perUse: "积分/次",
-        free: `免费 (${NEW_USER_GIFT.credits})`,
+        free: `Google 注册免费 (${GOOGLE_SIGNUP_GIFT_CREDITS})`,
         showMore: "展开全部模型",
         showLess: "收起模型列表",
         kinds: { video: "视频模型", image: "图像模型", audio: "音频模型" } as Record<Kind, string>,
@@ -436,7 +435,7 @@ export function HomePricing({
         title: plansOn ? "AI Video Pricing: Pay as You Go or Save with a Plan" : "AI Video Pricing: Credit Packs",
         homeTitle: plansOn ? "AI Video Pricing & Plans" : "AI Video Pricing: Credit Packs",
         sub: "One credit balance for every video, image & audio model · No watermark · Commercial rights · Auto-refund on failures",
-        homeNote: "Want exact per-model credit rates or one-time credit packs without a subscription?",
+        homeNote: "Want exact per-model credit rates? Subscribe for recurring credits or buy one-time credit packs.",
         offer: (percent: number, date: string) =>
           `Launch offer: ${percent}% extra credits on your first credit pack or yearly plan (based on 1 month of credits), until ${date}.`,
         monthly: "Monthly",
@@ -522,10 +521,10 @@ export function HomePricing({
           `${REFUND_POLICY.days}-day refund if unused`,
           "One-click cancel in Account",
           "100% auto-refund on failed runs",
-          `${NEW_USER_GIFT.credits} free credits on signup (enough for ${giftImages} test image${giftImages === 1 ? "" : "s"})`,
+          `${GOOGLE_SIGNUP_GIFT_CREDITS} free credits when you sign up with Google (enough for one video); ${NEW_USER_GIFT.credits} with email`,
         ],
-        freeTryCta: `Try free with ${NEW_USER_GIFT.credits} credits`,
-        packsKicker: "PAY AS YOU GO · NO SUBSCRIPTION",
+        freeTryCta: `Sign up with Google for ${GOOGLE_SIGNUP_GIFT_CREDITS} free credits`,
+        packsKicker: "PAY AS YOU GO · ONE-TIME PACKS",
         packsTitle: "One-Time Credit Packs",
         packsNote: (years: number, others: number) =>
           `One-time payment, no renewal · Credits valid ${years} year${years === 1 ? "" : "s"} · Works with ${others} more models at their own credit price`,
@@ -549,7 +548,7 @@ export function HomePricing({
         filters: { all: "All", video: "Video", image: "Image", audio: "Audio" } as Record<TableFilter, string>,
         model: "Model & spec",
         perUse: "cr / run",
-        free: `Free (${NEW_USER_GIFT.credits})`,
+        free: `Free with Google (${GOOGLE_SIGNUP_GIFT_CREDITS})`,
         showMore: "Show all models",
         showLess: "Show fewer models",
         kinds: { video: "Video models", image: "Image models", audio: "Audio models" } as Record<Kind, string>,
@@ -584,7 +583,6 @@ export function HomePricing({
       const result = await startStripeCheckout(productId, { returnTo: params.get("returnTo") });
       if (!result.ok) {
         if (result.error === "unauthorized") {
-          trackClientEvent("auth_modal_opened", { path, product_id: productId, reason: "pricing_cta" });
           params.set("buy", productId);
           const nextSearch = params.toString();
           signIn.onOpenWithRedirect(`${window.location.pathname}${nextSearch ? `?${nextSearch}` : ""}`);
@@ -763,8 +761,8 @@ export function HomePricing({
         {asPage && NEW_USER_GIFT.enabled ? (
           <p className="hp-baseline">
             {zh
-              ? `每个新账号都先送 ${NEW_USER_GIFT.credits} 积分，不用绑卡。`
-              : `Every new account starts with ${NEW_USER_GIFT.credits} free credits, no card needed.`}
+              ? `用 Google 注册先送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分（邮箱注册送 ${NEW_USER_GIFT.credits}），不用绑卡。`
+              : `Sign up with Google for ${GOOGLE_SIGNUP_GIFT_CREDITS} free credits (${NEW_USER_GIFT.credits} with email), no card needed.`}
           </p>
         ) : null}
 
@@ -1010,8 +1008,8 @@ export function HomePricing({
                         </span>
                       </th>
                       <td className="hp-col-free">
-                        {generationsFor(NEW_USER_GIFT.credits, item.credits) > 0
-                          ? generationsFor(NEW_USER_GIFT.credits, item.credits)
+                        {generationsFor(GOOGLE_SIGNUP_GIFT_CREDITS, item.credits) > 0
+                          ? generationsFor(GOOGLE_SIGNUP_GIFT_CREDITS, item.credits)
                           : "—"}
                       </td>
                       {columns.map((column) => (
@@ -1210,7 +1208,7 @@ export function PricingClosingBanner({
   const plans = useMemo(() => planOffers(), []);
   const pro = plans.find((plan) => plan.popular) ?? plans[1];
   // Only name a clip the sign-up credits can really make.
-  const giftVideo = giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0);
+  const giftVideo = NEW_USER_GIFT.enabled ? googleGiftClip() : null;
   const href = (path: string) => localizedHref(lang, path);
 
   const plansOn = subscriptionsEnabled();
@@ -1237,8 +1235,8 @@ export function PricingClosingBanner({
           <p className="hp-h3">{giftVideo ? (zh ? "先免费生成你的第一条 AI 视频" : "Create your first AI video free") : zh ? "先用免费积分开始创作" : "Start creating with free credits"}</p>
           <p className="hp-sub-sm">
             {zh
-              ? `注册即送 ${NEW_USER_GIFT.credits} 积分，免绑卡${giftVideo ? `即可体验 ${giftVideo.name}` : "先试图片生成"}，满意再购买。`
-              : `Start with ${NEW_USER_GIFT.credits} free credits — no card needed${giftVideo ? ` to try ${giftVideo.name}` : " to try image generation"}. Buy credits when ready.`}
+              ? `用 Google 注册即送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分，免绑卡${giftVideo ? `即可用 ${giftVideo.name} 生成一条视频` : "先试图片生成"}（邮箱注册送 ${NEW_USER_GIFT.credits} 积分），满意再购买。`
+              : `Sign up with Google for ${GOOGLE_SIGNUP_GIFT_CREDITS} free credits — no card needed${giftVideo ? ` to make one ${giftVideo.name} video` : " to try image generation"} (email sign-ups get ${NEW_USER_GIFT.credits}). Buy credits when ready.`}
           </p>
         </div>
         <div className="hp-bottom-actions">

@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { FEATURE_SLIDES } from "@/lib/home-showcase";
-import { giftVideoUnit } from "@/lib/pricing-offers";
+import { googleGiftClip } from "@/lib/signup-gift";
 
-const covers = Boolean(giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0));
+// The headline gift is the Google one; it is sized for the cheapest clip.
+const covers = NEW_USER_GIFT.enabled && Boolean(googleGiftClip());
 
 describe("sign-up gift copy", () => {
   it("promises a free video only when the gift pays for one", () => {
@@ -17,7 +18,7 @@ describe("sign-up gift copy", () => {
 
   it("gates every 'first video free' line on the gift covering a clip", () => {
     for (const file of ["src/components/hf/home-showcase.tsx", "src/components/hf/top-nav.tsx", "src/components/model-landing/model-landing.tsx"]) {
-      expect(readFileSync(file, "utf8")).toContain("giftVideoUnit(");
+      expect(readFileSync(file, "utf8")).toContain("googleGiftClip(");
     }
   });
 

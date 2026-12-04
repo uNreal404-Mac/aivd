@@ -19,8 +19,8 @@ import {
 } from "lucide-react";
 
 import { GallerySection } from "@/components/gallery/gallery-section";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
-import { giftVideoUnit } from "@/lib/pricing-offers";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
+import { googleGiftClip } from "@/lib/signup-gift";
 import { CREATIVE_SKILLS } from "@/lib/creative-skills";
 import { localizedHref } from "@/lib/du-home";
 import {
@@ -267,10 +267,10 @@ export function HomeShowcase({ lang, onUseTemplate }: { lang: string; onUseTempl
           <div className="hs-suite-grid">
             <Link href={href("/pricing")} className="hs-welcome-card">
               <span className="hs-welcome-kicker">{zh ? "新用户礼遇" : "WELCOME GIFT"}</span>
-              <span className="hs-welcome-num">+{NEW_USER_GIFT.credits}</span>
-              <span className="hs-welcome-title">{zh ? `注册即送 ${NEW_USER_GIFT.credits} 积分` : `${NEW_USER_GIFT.credits} free credits`}</span>
-              <span className="hs-welcome-body">{giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
-                  ? zh ? "可免费体验第一条有声视频" : "Generate your first clip with sound free"
+              <span className="hs-welcome-num">+{GOOGLE_SIGNUP_GIFT_CREDITS}</span>
+              <span className="hs-welcome-title">{zh ? `用 Google 注册送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分` : `${GOOGLE_SIGNUP_GIFT_CREDITS} free credits with Google`}</span>
+              <span className="hs-welcome-body">{NEW_USER_GIFT.enabled && googleGiftClip()
+                  ? zh ? "可免费生成第一条视频" : "Generate your first video free"
                   : zh ? "先免费试试图片生成" : "Try image generation free"}</span>
               <span className="hs-welcome-cta">
                 {zh ? "免费开始" : "Start free"}
