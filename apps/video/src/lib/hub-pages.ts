@@ -10,7 +10,7 @@ import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/
 import { ALTERNATIVE_SLUGS, alternativePage } from "@/lib/alternative-pages";
 import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { PLATFORM_COMPARE_SLUGS, platformComparePage } from "@/lib/platform-compare";
-import { LANDING_MODELS, landingHref, landingPriceRows, landingSpecs } from "@/lib/model-landing";
+import { LANDING_MODELS, PREINDEX_LANDING_MODELS, landingHref, landingPriceRows, landingSpecs } from "@/lib/model-landing";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 function lowestPlanAndPack() {
@@ -148,6 +148,8 @@ export function modelsHubDoc(zh: boolean): HubDoc {
       { href: "/alternatives", label: zh ? "竞品替代方案" : "Platform alternatives" },
       { href: "/pricing", label: zh ? "价格与积分包" : "Pricing & credit packs" },
       { href: "/text-to-video", label: zh ? "AI 文生视频" : "Text to video AI" },
+      // Announced models with a pre-launch page, so those pages have internal links.
+      ...PREINDEX_LANDING_MODELS.map((model) => ({ href: landingHref(model.slug), label: zh ? `${model.name}（即将上线）` : `${model.name} (coming soon)` })),
     ],
   };
 }
