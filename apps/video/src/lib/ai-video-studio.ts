@@ -726,3 +726,36 @@ export function bestAffordableModel(options: ModelOption[], currentId: string, a
     .filter((option) => option.id !== currentId && option.credits <= available)
     .sort((a, b) => b.credits - a.credits)[0];
 }
+
+/** A shorter, lower-resolution clip the balance covers, with the settings to switch to. */
+export type StarterClip = ModelOption & { duration: number; resolution: string };
+
+/**
+ * When no model fits at the current length and quality (a new account's free
+ * credits against a 5 s 720p Seedance clip): the cheapest clip of at least
+ * `minSeconds` the balance does cover on any of these models, sound off,
+ * same ratio where offered. Lets a new account make its first video instead of
+ * only seeing "Buy credits". Undefined when nothing fits.
+ */
+export function cheapestAffordableClip(
+  settings: StudioSettings,
+  modelIds: string[],
+  available: number,
+  images = 0,
+  minSeconds = 3,
+): StarterClip | undefined {
+  let best: StarterClip | undefined;
+  for (const id of modelIds) {
+    const model = STUDIO_MODELS.find((item) => item.id === id && item.available);
+    if (!model) continue;
+    const base = selectModel(settings, id);
+    for (const duration of model.durations.filter((seconds) => seconds >= minSeconds)) {
+      for (const resolution of model.resolutions) {
+        const credits = estimateCredits({ ...base, duration, resolution }, { images, audio: false });
+        if (credits <= 0 || credits > available) continue;
+        if (!best || credits < best.credits) best = { id, name: model.name, credits, duration, resolution };
+      }
+    }
+  }
+  return best;
+}
