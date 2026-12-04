@@ -58,8 +58,8 @@ export function PlatformComparePageView({ page, lang }: { page: PlatformCompareP
           </div>
           <p className="cmp-note">
             {zh
-              ? `Higgsfield 和 Runway 的数字抄自它们的官方价格页（${page.checked}），以美元计，可能随时调整，下单前请以官方页面为准。aivd.ai 的数字直接读取本站计费配置。`
-              : `Higgsfield and Runway figures are from their own pricing pages on ${page.checked}, in US dollars, and can change at any time; check their pages before you buy. aivd.ai figures are read from our billing config.`}
+              ? `${page.columns[1]} 和 ${page.columns[2]} 的数字抄自它们的官方价格页（${page.checked}），以美元计，可能随时调整，下单前请以官方页面为准。aivd.ai 的数字直接读取本站计费配置。`
+              : `${page.columns[1]} and ${page.columns[2]} figures are from their own pricing pages on ${page.checked}, in US dollars, and can change at any time; check their pages before you buy. aivd.ai figures are read from our billing config.`}
           </p>
         </section>
 
@@ -93,17 +93,16 @@ export function PlatformComparePageView({ page, lang }: { page: PlatformCompareP
           <ul>
             {page.sources.map((source) => (
               <li key={source.href}>
-                <a href={source.href} rel="noopener nofollow" target="_blank">
+                <a href={source.href} rel="noreferrer noopener nofollow" target="_blank">
                   {source.label}
                 </a>
               </li>
             ))}
-            <li>
-              <Link href={href("/alternatives/higgsfield")}>{zh ? "Higgsfield 替代方案" : "Higgsfield alternative"}</Link>
-            </li>
-            <li>
-              <Link href={href("/alternatives/runway")}>{zh ? "Runway 替代方案" : "Runway alternative"}</Link>
-            </li>
+            {page.related.map((item) => (
+              <li key={item.path}>
+                <Link href={href(item.path)}>{item.label}</Link>
+              </li>
+            ))}
             <li>
               <Link href={href("/pricing")}>{zh ? "aivd.ai 价格" : "aivd.ai pricing"}</Link>
             </li>
