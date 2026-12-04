@@ -90,6 +90,6 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
-- **2026-12-04（Antigravity / Gemini）**：核对 Claude r6–r8 线上与仓库进度；建立跨模型交接体系（`HANDOFF.md`、`CLAUDE.md`、`AGENTS.md`）；跟进 PR #74 合并与 PR #67 清理、补齐飞书 GSC 同步与修复爬虫抓取浪费；完成 SandBase 成本毛利测算与转化分析报告。
+- **2026-12-04（Antigravity / Gemini）**：核对 Claude r6–r8 线上与仓库进度；合并 PR #76（建立跨模型交接台 `HANDOFF.md` / `CLAUDE.md` / `AGENTS.md`）、合并 PR #74（修飞书重名建表报错）、关闭过期 PR #67；新增飞书多维表格与 SEO/GEO 日报的 Google Search Console 同步（`scripts/gsc.mjs`），并在 `robots.txt` 封堵 `/ai/video?*` 与 `/ai/image?*` 爬虫参数浪费；产出 SandBase 成本毛利测算、全站埋点审计与增长分析报告。
 - **2026-12-04（Claude）**：上线正式站 r6/r7/r8（Cloudflare `19e328b2`），合并 PR #68–#73、#75（后台 Google 登录、GSC 接入增长看板、飞书多维表格新增用户增长/访客明细/渠道汇总/外链进度、首页与定价页边缘缓存提速）。
 - **2026-12-03（Antigravity / Gemini）**：合并 PR #63 / #64 / #65（解锁 `/image` 索引、压缩 WebP 省 864 KiB、新增 7 个 BoFu 对比/替代页、公共 SEO 路由边缘缓存、连接 SEO/GEO 日报至生产 D1），完成首轮全站 SEO/GEO 审计与 70 URL IndexNow 推送。
