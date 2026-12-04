@@ -19,6 +19,8 @@
  *              source, landing page, country, device, pages, how far they got (signed up / generated / paid)
  *   渠道汇总   one row per period (今天 / 昨天 / 近7天 / 近30天) × channel: visitors and how many of them
  *              stayed, opened the generator or pricing, signed up, generated, paid
+ *   外链进度   one row per site the team submits aivd.ai to (scripts/backlinks.mjs): type, status,
+ *              submit date, whether the link is live, visitors and sign-ups it sent (正式站 only)
  *   用户增长   one row per day: new and total users (team left out), last 7 days, visitor→sign-up,
  *              how many new users generated / paid, everyone who ever generated / came back / paid
  *   用户       one row per user (#short id only): balance, generations, payments
@@ -40,6 +42,7 @@ import { collectDailyStats, makeD1 } from "./site-ops-report.mjs";
 import { CHANNELS, collectGrowthStats, pctOf } from "./growth-stats.mjs";
 import { NO_AUDIENCE, loadInternalAudience } from "./internal-audience.mjs";
 import { collectUserGrowth } from "./user-growth.mjs";
+import { backlinkProgress, loadBacklinks } from "./backlinks.mjs";
 import { activeIn, channelLabel, channelSummary, collectVisitors, periods } from "./visitor-journeys.mjs";
 
 const HOUR = 3600;
@@ -306,6 +309,42 @@ export async function syncVisitors({ query, table, now, dryRun, site = "预览�
   console.log(`${spec.name}：${rows.length} 行；${channelSpec.name}：${summary.length} 行`);
 }
 
+export const BACKLINK_TABLE = {
+  name: "外链进度",
+  fields: [
+    ["站点", text], ["进度", text], ["状态说明", text], ["类型", text], ["分组", text], ["域名", text],
+    ["提交日期", text], ["已出链接", text], ["带来访客", number], ["带来注册", number], ["带来生成", number],
+    ["免费", text], ["要挂徽章", text], ["来源标记", text], ["备注", text], ["更新时间", datetime],
+  ],
+};
+
+const PROGRESS_ORDER = ["已收录", "已提交待审核", "等本人操作", "待提交", "被拒或失败", "不做"];
+
+export function backlinkRow(b, now) {
+  return clean({
+    站点: b.name, 进度: `${PROGRESS_ORDER.indexOf(b.progress) + 1} ${b.progress}`, 状态说明: b.status, 类型: b.type, 分组: b.group, 域名: b.domain,
+    提交日期: b.submitted || "未提交", 已出链接: b.live ? "是" : "否", 带来访客: b.visitors, 带来注册: b.signups, 带来生成: b.generated,
+    免费: b.free, 要挂徽章: b.badge, 来源标记: b.utmSource, 备注: b.note, 更新时间: now * 1000,
+  });
+}
+
+/** 外链进度: the backlink list with what each site sent in the last 30 days. Only the live site has backlinks. */
+export async function syncBacklinks({ query, table, now, dryRun, site = "预览站", audience = NO_AUDIENCE, env = process.env, fetchImpl = fetch }) {
+  if (site === "预览站") return;
+  const entries = await loadBacklinks(env, fetchImpl);
+  if (!entries.length) return console.log("外链进度：外链清单还没放到 backlinks-data 分支，跳过");
+  const todayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
+  const visitors = await collectVisitors(query, todayStart - 29 * DAY, now, audience);
+  const rows = backlinkProgress(entries, visitors).map((b) => backlinkRow(b, now));
+  const spec = forSite(BACKLINK_TABLE, site);
+  if (dryRun) return console.log(JSON.stringify({ [spec.name]: rows }, null, 2));
+  const id = await table.ensureTable({ ...spec, legacy: undefined });
+  const known = new Map((await table.allRecords(id, ["站点"])).map((r) => [r.fields.站点, r.recordId]));
+  await table.create(id, rows.filter((r) => !known.has(r.站点)));
+  await table.update(id, rows.filter((r) => known.has(r.站点)).map((r) => ({ recordId: known.get(r.站点), fields: r })));
+  console.log(`${spec.name}：${rows.length} 行`);
+}
+
 export const USER_GROWTH_TABLE = {
   name: "用户增长",
   fields: [
@@ -491,9 +530,9 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
   // The team's own browsers and accounts are left out of the daily and acquisition sheets.
   const audience = await loadInternalAudience(query, env);
   const failures = [];
-  for (const [name, sync] of [["访客明细和渠道汇总", syncVisitors], ["用户增长", syncUserGrowth], ["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
+  for (const [name, sync] of [["访客明细和渠道汇总", syncVisitors], ["外链进度", syncBacklinks], ["用户增长", syncUserGrowth], ["每日数据", syncDaily], ["获客数据", syncGrowth], ["用户", syncUsers], ["生成记录", syncGenerations]]) {
     try {
-      await sync({ query, table, now, dryRun, site, audience });
+      await sync({ query, table, now, dryRun, site, audience, env, fetchImpl });
     } catch (error) {
       const message = redactSecrets(String(error?.message || error), env);
       console.log(`::warning title=飞书数据表::${name} 同步失败：${message}`);

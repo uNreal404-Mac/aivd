@@ -1,0 +1,141 @@
+/**
+ * 外链进度: the sites the team submits aivd.ai to, joined with the visitors and sign-ups each
+ * one actually sent.
+ *
+ * The list lives outside main so updating it needs no merge and no deploy: the branch
+ * `backlinks-data` holds backlinks/backlinks.json, read over raw.githubusercontent.com by the
+ * Feishu sync (here) and by the admin dashboard (apps/video/src/lib/admin/backlinks.ts).
+ * The file is generated from the hand-kept library:
+ *
+ *   node scripts/backlinks.mjs path/to/library.md > backlinks/backlinks.json
+ *
+ * Entry: { name, domain, url, type, group, free, badge, status, submitted, live, utmSource, note }
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+export const BACKLINKS_URL = "https://raw.githubusercontent.com/uNreal404-Mac/aivd/backlinks-data/backlinks/backlinks.json";
+
+const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+const blank = (value) => !value || /^[—\-–]+$/.test(value);
+export const slug = (name) => String(name ?? "").toLowerCase().replace(/（.*?）|\(.*?\)/g, "").replace(/[^a-z0-9]/g, "");
+export function domainOf(value) {
+  const m = String(value ?? "").toLowerCase().match(/(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)/);
+  return m ? m[1] : "";
+}
+
+/** Status groups the sheet and the dashboard count by. */
+export function progressOf(status = "") {
+  if (/已收录|已出链接|已上线/.test(status)) return "已收录";
+  if (/已提交/.test(status)) return "已提交待审核";
+  if (/被拒|失败/.test(status)) return "被拒或失败";
+  if (/跳过|不做|排除|失效|不适合|暂不/.test(status)) return "不做";
+  if (/本人|验证|注册|账号/.test(status)) return "等本人操作";
+  return "待提交";
+}
+
+/** Reads every table of the library that has a 站点 column; the 提交记录 table overrides status and date. */
+export function parseLibrary(markdown) {
+  const entries = new Map();
+  const log = [];
+  let group = "";
+  let header = null;
+  for (const line of String(markdown).split("\n")) {
+    if (/^##\s/.test(line)) {
+      group = line.replace(/^##\s*/, "").replace(/[（(].*$/, "").trim();
+      header = null;
+      continue;
+    }
+    if (!line.trim().startsWith("|")) {
+      header = null;
+      continue;
+    }
+    const row = cells(line);
+    if (row.every((c) => /^:?-+:?$/.test(c))) continue;
+    if (!header) {
+      header = row;
+      continue;
+    }
+    const col = (pattern) => {
+      const index = header.findIndex((h) => pattern.test(h));
+      return index === -1 ? "" : row[index] ?? "";
+    };
+    const name = col(/^站点/);
+    if (!name || !header.some((h) => /^站点/.test(h))) continue;
+    if (header.some((h) => /^结果/.test(h))) {
+      log.push({ name, date: col(/^日期/), result: col(/^结果/), utm: col(/来源标记/), next: col(/下一步/) });
+      continue;
+    }
+    if (!header.some((h) => /^状态/.test(h))) continue;
+    const url = col(/^网址/);
+    const skipGroup = /不适合|已失效|收费|徽章/.test(group);
+    entries.set(slug(name), {
+      name,
+      domain: domainOf(url),
+      url: blank(url) ? "" : url,
+      type: col(/^类型/),
+      group,
+      free: col(/^免费/),
+      badge: col(/徽章/),
+      status: col(/^状态/) || (skipGroup ? "不做" : "待提交"),
+      submitted: blank(col(/^提交日期/)) ? null : col(/^提交日期/),
+      live: /^是|已出/.test(col(/已出链接/)),
+      utmSource: "",
+      note: col(/^备注/) || col(/说法|价值/),
+    });
+  }
+  // Oldest first, so the newest record of a site wins.
+  for (const record of log.sort((a, b) => a.date.localeCompare(b.date))) {
+    const key = [...entries.keys()].find((k) => k === slug(record.name) || (k.length > 3 && slug(record.name).startsWith(k)) || (slug(record.name).length > 3 && k.startsWith(slug(record.name))));
+    const entry = key ? entries.get(key) : { name: record.name, domain: "", url: "", type: "", group: "提交记录", free: "", badge: "", status: "", submitted: null, live: false, utmSource: "", note: "" };
+    entry.status = record.result;
+    if (/已提交/.test(record.result) && /^\d{4}-\d{2}-\d{2}$/.test(record.date)) entry.submitted = record.date;
+    const utm = record.utm.match(/utm_source=([a-z0-9_.-]+)/i);
+    if (utm) entry.utmSource = utm[1].toLowerCase();
+    if (!blank(record.next)) entry.note = `下一步：${record.next}`;
+    if (!key) entries.set(slug(record.name), entry);
+  }
+  // The data branch is public: no email addresses in it.
+  const scrub = (text) => String(text ?? "").replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "（邮箱见外链库）");
+  return [...entries.values()].map((e) => ({ ...e, status: scrub(e.status), note: scrub(e.note), utmSource: e.utmSource || slug(e.name), progress: progressOf(e.status) }));
+}
+
+/** The list from the data branch; [] when it is missing or unreadable (the caller just skips the sheet). */
+export async function loadBacklinks(env = process.env, fetchImpl = fetch) {
+  const url = env.BACKLINKS_URL?.trim() || BACKLINKS_URL;
+  try {
+    const response = await fetchImpl(url);
+    if (!response.ok) return [];
+    const data = await response.json();
+    return (Array.isArray(data) ? data : data.sites ?? []).filter((e) => e?.name);
+  } catch {
+    return [];
+  }
+}
+
+/** Did this visitor come from that site: its utm_source, or a referrer on its domain. */
+export function cameFrom(entry, visitor) {
+  const source = String(visitor.source ?? "").toLowerCase().replace(/^www\./, "");
+  if (!source || source === "直接访问") return false;
+  if (entry.utmSource && source === entry.utmSource) return true;
+  return Boolean(entry.domain) && entry.domain !== "github.com" && (source === entry.domain || source.endsWith(`.${entry.domain}`));
+}
+
+/** Each site with the visitors and sign-ups it sent (visitors from collectVisitors). */
+export function backlinkProgress(entries, visitors = []) {
+  return entries.map((entry) => {
+    const sent = visitors.filter((v) => cameFrom(entry, v));
+    return { ...entry, progress: entry.progress || progressOf(entry.status), visitors: sent.length, signups: sent.filter((v) => v.userId).length, generated: sent.filter((v) => v.generations > 0).length };
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  const file = process.argv[2];
+  if (!file) {
+    console.error("用法：node scripts/backlinks.mjs <library.md> > backlinks/backlinks.json");
+    process.exit(1);
+  }
+  const sites = parseLibrary(fs.readFileSync(file, "utf8"));
+  process.stdout.write(`${JSON.stringify({ updated: new Date().toISOString().slice(0, 10), sites }, null, 2)}\n`);
+}
