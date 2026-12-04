@@ -91,6 +91,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Claude · SEO 指南页）**：新增「不订阅怎么用某模型」指南页 `/guides/<模型>-without-subscription`（每个在线视频模型一页，共 12 页，中英文），内容全部由模型与定价配置生成（`src/lib/model-guides.ts`），不写第三方价格；已进站点地图、`llms.txt`，模型页底部有入口。合并后需部署并用 IndexNow 推送 `/guides/*`。注意：`main` 上 `tests/motion-language.test.ts` 有 2 个用例因 `video-cost-calculator.css`（PR #84）不过，与本次无关，待修。
 - **2026-12-04（Claude · SEO 对比页）**：按 Neon 关键词调研补 3 个模型对比页（`/compare/gemini-omni-flash-1-2-vs-veo-3-1`、`/compare/wan-3-0-vs-wan-2-6`、`/compare/gemini-omni-flash-1-2-vs-wan-3-0`），内容照旧由模型与定价配置生成；合并后需部署并用 IndexNow 推送这 3 个 URL。外链库在项目文件 `backlinks/library.csv`。
 - **2026-12-04（Antigravity / Gemini · 第四轮 · r10 流量上线）**：合并 PR #84 并发布正式站 **r10**（Cloudflare `2dcecff6`，回退点 `r9` / `785cc14b`），上线免费免登录引流工具页 `/video-cost-calculator`（中英双语 + 实时单条美元成本对比表 + `SoftwareApplication` / `FAQPage` JSON-LD + Cloudflare 边缘缓存 + 全站页脚与 12 个模型对比页内链）；向 IndexNow 推送全部 82 条正式站 URL（HTTP 200），发布 r10 飞书版本公告，并产出含专属 UTM 的高权重目录提交、Reddit/X/IndieHackers 实测帖、AI 博主积分置换与 GitHub 开源对比表获客执行包。
 - **2026-12-04（Antigravity / Gemini · 第三轮 · r9 上线）**：将 `main`（PR #76–#79）合入生产部署分支 `claude/project-thread-u7l654`（保留年付按月发积分 `0009_credit_installments`），部署正式站 **r9**（Cloudflare `785cc14b`，回退点 `r8` / `19e328b2`）；实测 13 个核心路由全 HTTP 200、`/robots.txt` 参数封堵与 `/pricing` 信任条生效；向 IndexNow 成功推送 78 条正式站 URL（HTTP 200），并在 `feishu-announce` 分支发布 r9 公告卡片。

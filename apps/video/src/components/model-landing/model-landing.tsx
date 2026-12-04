@@ -31,6 +31,7 @@ import {
 import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import { siteConfig } from "@/config/site";
 import { comparisonsFor } from "@/lib/compare-pages";
+import { guideFor } from "@/lib/model-guides";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { giftVideoUnit } from "@/lib/pricing-offers";
 import { getLocaleUrl } from "@/lib/seo";
@@ -61,6 +62,7 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
   const faqs = landingFaqs(model, zh);
   const related = relatedModels(model);
   const comparisons = comparisonsFor(model.slug);
+  const guide = guideFor(model.slug);
   const alternative = model.live ? undefined : liveAlternative(model);
   const target = model.live ? model : alternative;
   const title = landingTitle(model, zh);
@@ -382,6 +384,13 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             </h2>
           </div>
           <div className="ml-related">
+            {guide ? (
+              <Link href={href(`/guides/${guide}`)} className="ml-rel">
+                <span className="ml-rel-name">{zh ? `不订阅怎么用 ${model.name}` : `Use ${model.name} without a subscription`}</span>
+                <span className="ml-rel-desc">{zh ? "每条多少钱，每个积分包能生成多少条" : "What a clip costs and how many each credit pack makes"}</span>
+                <ArrowRight className="ml-rel-go" aria-hidden="true" />
+              </Link>
+            ) : null}
             {comparisons.map((item) => (
               <Link key={item.slug} href={href(`/compare/${item.slug}`)} className="ml-rel">
                 <span className="ml-rel-name">{zh ? `${model.name} 和 ${item.other.name} 对比` : `${model.name} vs ${item.other.name}`}</span>

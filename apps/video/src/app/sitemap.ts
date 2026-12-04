@@ -6,6 +6,7 @@ import { i18n, localeConfig } from "@/config/i18n-config";
 import { PUBLIC_ROUTES, SITEMAP_LOCALES, type PublicRoute } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
+import { guideSlugs } from "@/lib/model-guides";
 import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { liveHelpSlugs } from "@/lib/help-articles";
 import { isNoIndexEnvironment } from "@/lib/indexing";
@@ -43,7 +44,8 @@ function lastModifiedFor(path: string): string {
     path === "/alternatives" ||
     path.startsWith("/models/") ||
     path.startsWith("/compare/") ||
-    path.startsWith("/alternatives/")
+    path.startsWith("/alternatives/") ||
+    path.startsWith("/guides/")
   ) {
     return CONTENT_UPDATED.models;
   }
@@ -78,7 +80,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes, ...alternativeRoutes].flatMap((route) => {
+  // "Use <model> without a subscription" guides, one per live video model.
+  const guideRoutes: PublicRoute[] = guideSlugs().map((slug) => ({ path: `/guides/${slug}`, changeFrequency: "weekly", priority: 0.6 }));
+
+  return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes, ...alternativeRoutes, ...guideRoutes].flatMap((route) => {
     const languages = languageAlternates(route.path);
     const lastModified = lastModifiedFor(route.path);
     return SITEMAP_LOCALES.map((locale) => ({
