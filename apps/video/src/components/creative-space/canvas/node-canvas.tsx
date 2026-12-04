@@ -96,7 +96,7 @@ import {
   worldPosition,
   toStoredGraph,
 } from "@/lib/creative-space/canvas-graph";
-import { jobStatus, postGeneration, resolveMedia } from "@/lib/creative-space/canvas-submit";
+import { findGenerationByKey, jobStatus, postGeneration, resolveMedia } from "@/lib/creative-space/canvas-submit";
 import { flushGenerationFailures, reportGenerationFailure } from "@/lib/generation-diagnostic-client";
 import { buildCanvasAgentForm } from "@/lib/creative-space/agent-form";
 import { nextCanvasName } from "@/lib/creative-space/canvas-name";
@@ -1428,7 +1428,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         }
         if (lifetime.current.signal.aborted) return;
         stage = "submission";
-        const answer = await postGeneration(request.endpoint, request.body, key, canvasFetch);
+        const answer = await postGeneration(request.endpoint, request.body, key, canvasFetch, lifetime.current.signal);
         if (lifetime.current.signal.aborted) return;
         if (answer.kind === "ok" && isGenerationUuid(answer.uuid)) {
           patch(id, acceptGeneration(data, answer.uuid, Date.now()));
@@ -1443,7 +1443,17 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         }
         if (answer.kind === "lost" || answer.kind === "ok") {
           report(answer.kind === "lost" ? answer.reason : "invalid_uuid", undefined, answer.kind === "lost" ? answer.httpStatus : undefined);
-          fail(L("网络中断，不确定是否已提交。再点一次生成会沿用同一个请求，不会重复扣积分。", "The connection dropped. Generating again reuses this request and cannot charge twice."));
+          const recoveredUuid = await findGenerationByKey(key, canvasFetch);
+          if (lifetime.current.signal.aborted) return;
+          if (recoveredUuid && isGenerationUuid(recoveredUuid)) {
+            patch(id, acceptGeneration(data, recoveredUuid, Date.now()));
+            void saveRemote();
+            void refreshBalance();
+            return;
+          }
+          fail(answer.kind === "lost" && answer.reason === "timeout"
+            ? L("提交超时，暂时无法确认是否生成。再点一次生成会沿用同一个请求，不会重复扣积分。", "Submission timed out. Generating again reuses this request and cannot charge twice.")
+            : L("网络中断，不确定是否已提交。再点一次生成会沿用同一个请求，不会重复扣积分。", "The connection dropped. Generating again reuses this request and cannot charge twice."));
           return;
         }
         const message = errorMessage(answer.code, answer.message, zh);
@@ -1862,7 +1872,11 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
           URL.revokeObjectURL(url);
         }
         if (!frame) throw new Error();
-        await addFiles([new File([frame], `${(node.data.title || "frame").slice(0, 40)}-frame.png`, { type: "image/png" })], besideOf(id), undefined, true);
+        const source = absolute(node);
+        await addFiles([new File([frame], `${(node.data.title || "frame").slice(0, 40)}-frame.png`, { type: "image/png" })], {
+          x: source.x + (node.width ?? 280) + 24,
+          y: source.y + (node.height ?? 280) + 24,
+        }, undefined, true);
       } catch {
         say(L("截帧失败，请等视频加载完成后再试", "Could not capture a frame; wait for the video to load"), true);
       }
@@ -1990,9 +2004,11 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
   const copyVideoOutput = useCallback((id: string, uuid: string, index: number, url: string) => {
     const source = nodesRef.current.find((node) => node.id === id);
     if (!source || source.data.kind !== "video" || !url) return;
-    const title = source.data.title || L("视频", "Video");
-    const media = makeNode({ kind: "media", media: "video", title, mime: "video/mp4", resultUuid: uuid, resultIndex: index, url }, absolute(source));
-    clipboard.current = { nodes: [media], edges: [] };
+    const data = source.data;
+    const title = data.title || L("视频", "Video");
+    const urls = Array.from({ length: index + 1 }, (_, position) => position === index ? url : data.urls?.[position] ?? url);
+    const video = makeNode({ ...copyGenerationSettings(data, "duplicate"), title, resultUuid: uuid, resultIndex: index, urls, status: "done", inheritedResult: true }, absolute(source));
+    clipboard.current = { nodes: [video], edges: [] };
     clipboardText.current = title;
     void navigator.clipboard?.writeText(title).catch(() => { clipboardText.current = null; });
     say(L("视频已复制，可在画布中粘贴", "Video copied; paste it on the canvas"));

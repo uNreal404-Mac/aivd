@@ -8,7 +8,10 @@ export type GenerationAnswer =
   /** A definite answer that nothing was started (or not by this request). */
   | { kind: "rejected"; code?: string; message: string; requiredCredits?: number }
   /** No usable answer: the job may exist. Retry under the same key. */
-  | { kind: "lost"; message?: string; reason: "fetch_error" | "invalid_response" | "server_error"; httpStatus?: number };
+  | { kind: "lost"; message?: string; reason: "fetch_error" | "invalid_response" | "server_error" | "timeout"; httpStatus?: number };
+
+const SUBMIT_TIMEOUT_MS = 90_000;
+const REPLAY_TIMEOUT_MS = 10_000;
 
 type Payload = {
   success?: boolean;
@@ -21,47 +24,98 @@ export async function postGeneration(
   body: Record<string, unknown>,
   key: string,
   fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<GenerationAnswer> {
-  let response: Response;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal?.addEventListener("abort", cancel, { once: true });
+  if (signal?.aborted) controller.abort();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<GenerationAnswer>((resolve) => {
+    timeout = setTimeout(() => {
+      resolve({ kind: "lost", reason: "timeout" });
+      controller.abort();
+    }, SUBMIT_TIMEOUT_MS);
+  });
   try {
-    response = await fetchImpl(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": key },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    return { kind: "lost", reason: "fetch_error" };
+    return await Promise.race([submit(), deadline]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+    signal?.removeEventListener("abort", cancel);
   }
-  if (response.status === 401) return { kind: "unauthorized" };
-  let payload: Payload | null = null;
-  try {
-    payload = (await response.json()) as Payload;
-  } catch {
-    return { kind: "lost", reason: "invalid_response", httpStatus: response.status };
-  }
-  const uuid = payload?.data?.videoUuid ?? (typeof payload?.error?.details?.videoUuid === "string" ? payload.error.details.videoUuid : null);
-  if (payload?.success && payload?.data?.status === "FAILED") {
-    const rawError = typeof payload.data.errorMessage === "string" ? payload.data.errorMessage : "";
-    const creditMatch = /\bInsufficient credits\.\s*Required:\s*(\d+)/i.exec(rawError);
-    if (creditMatch || /insufficient credits/i.test(rawError)) {
-      return {
-        kind: "rejected",
-        code: "INSUFFICIENT_CREDITS",
-        message: rawError || "Insufficient credits",
-        ...(creditMatch ? { requiredCredits: Number(creditMatch[1]) } : {}),
-      };
+
+  async function submit(): Promise<GenerationAnswer> {
+    let response: Response;
+    try {
+      response = await fetchImpl(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+    } catch {
+      return { kind: "lost", reason: "fetch_error" };
     }
-    return { kind: "rejected", code: "GENERATION_FAILED", message: rawError || "Generation failed" };
+    if (response.status === 401) return { kind: "unauthorized" };
+    let payload: Payload | null = null;
+    try {
+      payload = (await response.json()) as Payload;
+    } catch {
+      return { kind: "lost", reason: "invalid_response", httpStatus: response.status };
+    }
+    const uuid = payload?.data?.videoUuid ?? (typeof payload?.error?.details?.videoUuid === "string" ? payload.error.details.videoUuid : null);
+    if (payload?.success && payload?.data?.status === "FAILED") {
+      const rawError = typeof payload.data.errorMessage === "string" ? payload.data.errorMessage : "";
+      const creditMatch = /\bInsufficient credits\.\s*Required:\s*(\d+)/i.exec(rawError);
+      if (creditMatch || /insufficient credits/i.test(rawError)) {
+        return {
+          kind: "rejected",
+          code: "INSUFFICIENT_CREDITS",
+          message: rawError || "Insufficient credits",
+          ...(creditMatch ? { requiredCredits: Number(creditMatch[1]) } : {}),
+        };
+      }
+      return { kind: "rejected", code: "GENERATION_FAILED", message: rawError || "Generation failed" };
+    }
+    if (payload?.success && uuid) return { kind: "ok", uuid };
+    if (response.status === 202 && uuid) return { kind: "ok", uuid };
+    const code = typeof payload?.error?.details?.code === "string" ? payload.error.details.code : undefined;
+    const message = typeof payload?.error?.message === "string" ? payload.error.message : "";
+    // A server error may come after the job was created. The two explicit
+    // exceptions are returned before generation begins.
+    if (response.status >= 500 && code !== "GENERATION_DISABLED" && code !== "CONTENT_SAFETY_UNAVAILABLE") return { kind: "lost", message, reason: "server_error", httpStatus: response.status };
+    const requiredCredits = typeof payload?.error?.details?.requiredCredits === "number" ? payload.error.details.requiredCredits : undefined;
+    return { kind: "rejected", message, ...(code ? { code } : {}), ...(requiredCredits !== undefined ? { requiredCredits } : {}) };
   }
-  if (payload?.success && uuid) return { kind: "ok", uuid };
-  if (response.status === 202 && uuid) return { kind: "ok", uuid };
-  const code = typeof payload?.error?.details?.code === "string" ? payload.error.details.code : undefined;
-  const message = typeof payload?.error?.message === "string" ? payload.error.message : "";
-  // A server error may come after the job was created. The two explicit
-  // exceptions are returned before generation begins.
-  if (response.status >= 500 && code !== "GENERATION_DISABLED" && code !== "CONTENT_SAFETY_UNAVAILABLE") return { kind: "lost", message, reason: "server_error", httpStatus: response.status };
-  const requiredCredits = typeof payload?.error?.details?.requiredCredits === "number" ? payload.error.details.requiredCredits : undefined;
-  return { kind: "rejected", message, ...(code ? { code } : {}), ...(requiredCredits !== undefined ? { requiredCredits } : {}) };
+}
+
+/** Check whether a timed-out submission already created an owned job. */
+export async function findGenerationByKey(key: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+  const controller = new AbortController();
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timeout = setTimeout(() => {
+      resolve(null);
+      controller.abort();
+    }, REPLAY_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([
+      (async () => {
+        try {
+          const response = await fetchImpl(`/api/v1/generation/replay?key=${encodeURIComponent(key)}`, { cache: "no-store", signal: controller.signal });
+          if (!response.ok) return null;
+          const payload = await response.json();
+          return typeof payload?.data?.videoUuid === "string" ? payload.data.videoUuid : null;
+        } catch {
+          return null;
+        }
+      })(),
+      deadline,
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
 }
 
 export type ResolvedResult = { status: string; urls: string[]; mediaType?: string; thumbnailUrl?: string; generationSeconds?: number; error?: string };
