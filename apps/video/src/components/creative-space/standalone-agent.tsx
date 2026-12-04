@@ -1,17 +1,16 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowUp, Bot, Check, ChevronLeft, Copy, Menu, MessageSquare, Plus, Sparkles, Square, Trash2, WandSparkles, X } from "lucide-react";
+import { ArrowUp, Bot, Check, Copy, Menu, MessageSquare, Plus, Sparkles, Square, Trash2, WandSparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useSession } from "@/lib/auth/client";
 import { scrollMotion } from "@/lib/reduced-motion";
 import { localizedHref } from "@/lib/du-home";
-import { AGENT_CANVAS_HANDOFF, AGENT_CANVAS_LINKS, agentCanvasTitle } from "@/lib/creative-space/agent-canvas-handoff";
+import { promptStudioPath, resolvePromptKind, type PromptKind } from "@/lib/creative-space/prompt-target";
 import "./standalone-agent.css";
 
-type Message = { id: string; role: "user" | "agent"; text: string; prompt?: string };
+type Message = { id: string; role: "user" | "agent"; text: string; prompt?: string; promptKind?: PromptKind };
 type Conversation = { id: string; title: string; messages: Message[]; updatedAt: number };
 
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -28,7 +27,7 @@ function readConversations(key: string): Conversation[] {
         if (!message || typeof message !== "object" || !("role" in message) || !("text" in message)) return [];
         if ((message.role !== "user" && message.role !== "agent") || typeof message.text !== "string") return [];
         const saved = message as Record<string, unknown>;
-        return [{ id: typeof saved.id === "string" ? saved.id : newId(), role: message.role, text: message.text.slice(0, 5000), prompt: typeof saved.prompt === "string" ? saved.prompt.slice(0, 5000) : undefined }];
+        return [{ id: typeof saved.id === "string" ? saved.id : newId(), role: message.role, text: message.text.slice(0, 5000), prompt: typeof saved.prompt === "string" ? saved.prompt.slice(0, 5000) : undefined, promptKind: saved.promptKind === "image" || saved.promptKind === "video" ? saved.promptKind : undefined }];
       });
       return [{ id: item.id, title: typeof item.title === "string" ? item.title.slice(0, 80) : "AGENT", messages, updatedAt: typeof item.updatedAt === "number" ? item.updatedAt : Date.now() }];
     });
@@ -153,10 +152,10 @@ export function StandaloneAgent({ lang }: { lang: string }) {
         if (response.status === 401) signIn.onOpenWithRedirect(`${window.location.pathname}${window.location.search}`);
         throw new Error(errorMessage(payload, zh ? "AGENT 暂时不可用，请稍后重试。" : "AGENT is unavailable. Please try again."));
       }
-      const result = payload.data as { reply?: unknown; generationPrompt?: unknown };
+      const result = payload.data as { reply?: unknown; generationPrompt?: unknown; promptKind?: unknown };
       if (typeof result.reply !== "string" || !result.reply.trim()) throw new Error(zh ? "AGENT 没有返回内容，请重试。" : "AGENT returned no message. Please try again.");
       if (controller.signal.aborted) return;
-      const agentMessage: Message = { id: newId(), role: "agent", text: result.reply, prompt: typeof result.generationPrompt === "string" ? result.generationPrompt : undefined };
+      const agentMessage: Message = { id: newId(), role: "agent", text: result.reply, prompt: typeof result.generationPrompt === "string" ? result.generationPrompt : undefined, promptKind: resolvePromptKind(result.promptKind, question) };
       setConversations((current) => current.map((item) => item.id === threadId ? { ...item, messages: [...item.messages, agentMessage], updatedAt: Date.now() } : item));
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -182,29 +181,11 @@ export function StandaloneAgent({ lang }: { lang: string }) {
     } catch { /* Clipboard may be blocked by the browser. */ }
   };
 
-  const continueOnCanvas = (prompt: string) => {
-    const path = localizedHref(lang, "/creative-space/canvas");
-    if (active?.id) {
-      try {
-        const links = JSON.parse(localStorage.getItem(`${AGENT_CANVAS_LINKS}${owner}`) || "{}") as Record<string, string>;
-        const linkedId = links[active.id];
-        if (linkedId) { window.location.assign(`${path}?id=${encodeURIComponent(linkedId)}`); return; }
-      } catch { /* Fall through to a new handoff. */ }
-    }
-    const token = newId();
-    const history = messages.map(({ role, text, prompt: suggestion }) => ({ role, text, ...(suggestion ? { prompt: suggestion } : {}) }));
-    try {
-      sessionStorage.setItem(`${AGENT_CANVAS_HANDOFF}${token}`, JSON.stringify({
-        ownerId: owner,
-        conversationId: active?.id,
-        title: agentCanvasTitle(history, active?.title ?? (zh ? "创意画布" : "Creative canvas")),
-        prompt,
-        messages: history,
-      }));
-      window.location.assign(`${path}?agentHandoff=${encodeURIComponent(token)}`);
-    } catch {
-      window.location.assign(`${path}?prompt=${encodeURIComponent(prompt)}`);
-    }
+  const continueInStudio = (message: Message) => {
+    if (!message.prompt) return;
+    const prior = messages.slice(0, messages.findIndex((item) => item.id === message.id)).reverse().find((item) => item.role === "user");
+    const kind = resolvePromptKind(message.promptKind, prior?.text ?? "");
+    window.location.assign(`${localizedHref(lang, promptStudioPath(kind))}?prompt=${encodeURIComponent(message.prompt)}`);
   };
 
   const suggestions = zh
@@ -231,7 +212,6 @@ export function StandaloneAgent({ lang }: { lang: string }) {
       <section className="agent-main" aria-label={zh ? "AGENT 对话" : "AGENT chat"}>
         <header className="agent-toolbar">
           <div className="agent-toolbar-title"><button type="button" className="agent-mobile-menu" onClick={() => setSidebarOpen(true)} aria-label={zh ? "打开历史记录" : "Open history"}><Menu size={21} /></button><span className="agent-toolbar-icon"><Bot size={18} /></span><strong>AGENT</strong></div>
-          <Link href={localizedHref(lang, "/creative-space/canvas")} className="agent-canvas-link">{zh ? "前往画布" : "Open canvas"}<ChevronLeft size={14} /></Link>
         </header>
 
         <div className="agent-scroll" role="log" aria-live="polite">
@@ -244,7 +224,7 @@ export function StandaloneAgent({ lang }: { lang: string }) {
           </div> : <div className="agent-messages">{messages.map((message) => <article key={message.id} className={`agent-message is-${message.role}`}>
             <div className="agent-message-avatar">{message.role === "agent" ? <Bot size={17} /> : (session?.user?.name?.slice(0, 1) || "U").toUpperCase()}</div>
             <div className="agent-message-body"><div className="agent-message-name">{message.role === "agent" ? "AGENT" : zh ? "你" : "You"}</div><p>{message.text}</p>
-              {message.role === "agent" && <div className="agent-message-actions"><button type="button" onClick={() => void copyText(message)}>{copiedId === message.id ? <Check size={14} /> : <Copy size={14} />}{copiedId === message.id ? (zh ? "已复制" : "Copied") : (zh ? "复制" : "Copy")}</button>{message.prompt && <button type="button" onClick={() => continueOnCanvas(message.prompt!)}>{zh ? "在画布中继续" : "Continue on canvas"}<ArrowUp size={13} /></button>}</div>}
+              {message.role === "agent" && <div className="agent-message-actions"><button type="button" onClick={() => void copyText(message)}>{copiedId === message.id ? <Check size={14} /> : <Copy size={14} />}{copiedId === message.id ? (zh ? "已复制" : "Copied") : (zh ? "复制" : "Copy")}</button>{message.prompt && <button type="button" onClick={() => continueInStudio(message)}>{resolvePromptKind(message.promptKind, messages.slice(0, messages.findIndex((item) => item.id === message.id)).reverse().find((item) => item.role === "user")?.text ?? "") === "image" ? (zh ? "前往图片生成" : "Open image studio") : (zh ? "前往视频生成" : "Open video studio")}<ArrowUp size={13} /></button>}</div>}
             </div>
           </article>)}
           {busy && <div className="agent-thinking"><span className="agent-thinking-dots"><i /><i /><i /></span>{zh ? "AGENT 正在思考" : "AGENT is thinking"}</div>}
