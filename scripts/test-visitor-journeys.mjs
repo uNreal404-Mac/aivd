@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { channelOf } from "./growth-stats.mjs";
+import { channelOf, isDirectoryHost } from "./growth-stats.mjs";
 import { loadInternalAudience } from "./internal-audience.mjs";
 import { channelRows, visitorName, visitorRow } from "./feishu-table-sync.mjs";
 import { channelSummary, collectVisitors, stageOf } from "./visitor-journeys.mjs";
@@ -43,6 +43,8 @@ test("utm_medium decides the channel when the source is not a known host", () =>
   assert.equal(channelOf({ source: "google", utmMedium: "cpc" }), "广告");
   assert.equal(channelOf({ source: "google" }), "搜索");
   assert.equal(channelOf({ source: "perplexity" }), "AI 引擎");
+  assert.equal(channelOf({ source: "www.futurepedia.io" }), "外链");
+  assert.ok(isDirectoryHost("www.futurepedia.io") && isDirectoryHost("alternativeto.net") && !isDirectoryHost("producthunt.com"));
 });
 
 test("one record per visitor with source, journey and how far they got; team left out", async () => {

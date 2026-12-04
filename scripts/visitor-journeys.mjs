@@ -6,7 +6,7 @@
  * Feeds the 访客明细 and 渠道汇总 sheets (scripts/feishu-table-sync.mjs).
  */
 import { NO_AUDIENCE, PUBLIC_EVENT, audienceParams } from "./internal-audience.mjs";
-import { CHANNELS, MEDIUM_LABELS, channelOf, countryOf, landingOf, languageOf } from "./growth-stats.mjs";
+import { CHANNELS, MEDIUM_LABELS, channelOf, isDirectoryHost, countryOf, landingOf, languageOf } from "./growth-stats.mjs";
 
 const DAY = 24 * 3600;
 const BEIJING = 8 * 3600;
@@ -106,7 +106,7 @@ export async function collectVisitors(query, from, to, audience = NO_AUDIENCE) {
       lastSeen: Number(r.lastAt),
       channel: channelOf({ source: f.source || f.utmSource, utmMedium: f.utmMedium }),
       source,
-      medium: f.utmMedium ? MEDIUM_LABELS[String(f.utmMedium).toLowerCase()] ?? String(f.utmMedium) : "",
+      medium: isDirectoryHost(f.source) ? "目录站" : f.utmMedium ? MEDIUM_LABELS[String(f.utmMedium).toLowerCase()] ?? String(f.utmMedium) : "",
       campaign: f.utmCampaign || "",
       landing: landingOf(f.path),
       language: languageOf(f.path),

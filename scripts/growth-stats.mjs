@@ -22,6 +22,9 @@ const PAID = /^(?:cpc|ppc|paid|paidsocial|paid_social|ads?|display|cpm)$/i;
 // utm_medium values the team's own links carry (see 拉流量 thread): they decide the channel
 // when the source alone would not (a directory or a WeChat group has no well-known host).
 const MEDIUM_SOCIAL = /^(?:social|community|moments|group|dm)$/i;
+/** Directory and listing sites that often strip utm parameters: shown as 目录站 by their host. */
+const DIRECTORY_HOSTS = /(?:^|\.)(?:alternativeto\.net|saashub\.com|futuretools\.io|theresanaiforthat\.com|toolify\.ai|openfuture\.ai|stackshare\.io|nxgntools\.com|aitools\.inc|peerpush\.com|findstack\.com|selecthub\.com|comparecamp\.com|oecd\.ai|crunchbase\.com|wellfound\.com|tracxn\.com|gust\.com|uneed\.best|betalist\.com|aixploria\.com|futurepedia\.io|topai\.tools)$/i;
+export const isDirectoryHost = (source) => DIRECTORY_HOSTS.test(String(source ?? "").trim());
 export const MEDIUM_LABELS = { directory: "目录站", social: "社媒", community: "论坛问答", content: "自发文章", referral: "其他外链", cpc: "广告", moments: "微信朋友圈", group: "微信群", dm: "微信私信", email: "邮件" };
 
 export function channelOf({ source, utmMedium } = {}) {
