@@ -10,9 +10,9 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 线上域名 | `https://aivd.ai`（`http://` 与 `www.` 均 301 跳转至根域） |
-| 当前线上版本 | **r13**（Cloudflare Workers 版本 `d869a2e1`，2026-12-04 20:22 北京时间上线，含 PR #99 后台授权超级账号委派） |
-| 线上回退点 | **r12**（Cloudflare Workers 版本 `19baefaa`） |
-| 生产部署分支 | **`codex/admin-grant-prod-20261204`**（基于 `claude/project-thread-u7l654` 合入最新 `main`，保留年付按月发积分 `0009_credit_installments`） |
+| 当前线上版本 | **r14**（Cloudflare Workers 版本 `ac996358`，2026-12-04 20:47 北京时间上线，含 PR #101 Featured on 页脚框架） |
+| 线上回退点 | **r13**（Cloudflare Workers 版本 `d869a2e1`；`macv-001` 分支与 `macv-001-r13` 标签也保留此版源码） |
+| 生产部署分支 | **`codex/featured-prod-20261204`**（基于上一生产分支合入最新 `main`，保留年付按月发积分 `0009_credit_installments`） |
 | 主应用目录 | `apps/video/`（Next.js 16 + OpenNext on Cloudflare Workers + D1 + R2） |
 | Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
 | 上游模型供应商 | **SandBase**（主上游，余额约 $170+）；KIE 配置保留在代码中作备用参考 |
@@ -92,6 +92,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Codex · r14 Featured on 框架）**：PR #101 合入 `main`，页脚加入配置驱动的「Featured on」徽章条，统一 54px 高度、横向滚动、图片懒加载，链接默认不加 `nofollow`。徽章配置位于 `apps/video/src/config/featured-on.ts`；当前列表为空，按负责人要求待合伙人提供正式图片和链接后再填入，线上不会显示空区块。已从生产分支合入最新 `main` 并部署 **r14**（Cloudflare `ac996358`；回退点 `r13` / `d869a2e1`），保留 15 项 Secret；首页中英文及健康接口均 HTTP 200。
 - **2026-12-04（Codex · r13 后台权限）**：PR #99 合入 `main`，为生产后台账号增加独立的 `can_grant_super_account` 权限；生产 `ADMIN_DB` 已执行 `0002_super_account_grant_permission`，仅按负责人要求为指定账号开启此权限，账号本身仍为普通用户。已从含年付按月发积分的生产分支合入最新 `main` 并部署 **r13**（Cloudflare `d869a2e1`；回退点 `r12` / `19baefaa`），保留 15 项 Secret。CI 完整测试通过；线上健康接口和后台登录页 HTTP 200，未登录授权接口 HTTP 401。生产部署配置启用 `keep_vars`。
 - **2026-12-04（Claude · 计算器可下载价格表）**：新增 `/video-model-costs.csv`（由计费配置实时生成，和 `/video-cost-calculator` 的对比表同源，预览环境返回 404），计算器页口径说明后加「下载这张表（CSV）」链接，便于外部文章引用；`docs/video-model-costs.csv` 是手工快照，以站内这份为准。待合并后部署并用 IndexNow 推送该地址。
 
