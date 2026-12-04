@@ -1592,3 +1592,238 @@
     scroll-behavior: smooth;
   }
 }
+
+/* ===== Pricing page upgrade (2026-12): picker hint, guarantees, pack-or-plan, phone buy bar ===== */
+
+.hp-mode-hint {
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  letter-spacing: 0.01em;
+}
+
+.hp-stage {
+  scroll-margin-top: 96px;
+}
+
+.hp-guarantee {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: -12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hp-guarantee li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--ds-r-xl);
+  background: var(--du-bg-elev);
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+}
+
+.hp-guarantee svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--du-save-text);
+}
+
+.hp-guarantee-title {
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.hp-guarantee-body {
+  margin-top: 4px;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  line-height: 1.55;
+}
+
+.hp-choose-head {
+  max-width: 640px;
+}
+
+.hp-choose-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.hp-choose-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  border-radius: var(--ds-r-2xl, 20px);
+  background: var(--du-bg-elev);
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+}
+
+.hp-choose-card[data-on] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--du-accent) 70%, transparent);
+}
+
+.hp-choose-name {
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-md);
+  font-weight: 700;
+}
+
+.hp-choose-fit {
+  margin-top: 4px;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-sm);
+}
+
+.hp-choose-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.hp-choose-card li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  line-height: 1.5;
+}
+
+.hp-choose-card li svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--du-accent-text);
+}
+
+.hp-toggle button {
+  white-space: nowrap;
+}
+
+.hp-choose-cta {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.hp-sticky {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .hp-guarantee {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .hp-toggle button {
+    padding: 0 11px;
+  }
+
+  .hp-guarantee,
+  .hp-choose-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hp-guarantee {
+    margin-top: -8px;
+  }
+
+  .hp-sticky {
+    position: fixed;
+    z-index: 40;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--du-bg) 92%, transparent);
+    box-shadow: 0 -1px 0 var(--ds-line-2);
+    backdrop-filter: blur(12px);
+    transform: translateY(110%);
+    transition: transform var(--m-fast, 180ms) var(--m-ease-out, ease-out);
+  }
+
+  .hp-sticky[data-show] {
+    transform: translateY(0);
+  }
+
+  .hp-sticky-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+  }
+
+  .hp-sticky-name {
+    overflow: hidden;
+    color: var(--ds-text-3);
+    font-size: var(--ds-fs-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hp-sticky-price {
+    color: var(--ds-text-1);
+    font-size: var(--ds-fs-md);
+  }
+
+  .hp-sticky .hp-sticky-btn {
+    width: auto;
+    flex: none;
+    min-width: 108px;
+    height: 44px;
+  }
+}
+
+.hp-paybar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 16px;
+  margin-top: -16px;
+}
+
+.hp-paybar-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+}
+
+.hp-paybar-title svg {
+  color: var(--du-save-text);
+}
+
+.hp-paybar-methods {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hp-paybar-methods li {
+  padding: 4px 10px;
+  border-radius: var(--ds-r-md, 8px);
+  background: var(--ds-text-1);
+  color: var(--du-bg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
