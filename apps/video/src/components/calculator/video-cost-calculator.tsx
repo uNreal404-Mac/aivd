@@ -7,6 +7,7 @@ import { ArrowRight, Calculator, Sparkles } from "lucide-react";
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { localizedHref } from "@/lib/du-home";
 import {
+  BENCHMARK_CSV_PATH,
   CALCULATOR_PRESETS,
   type BenchmarkRow,
   calculatorFaqs,
@@ -271,7 +272,10 @@ export function VideoCostCalculator({
         <p className="vcc-methodology">
           {zh
             ? `统计口径：由本站实时计费配置自动生成，最近核对日期 ${CONTENT_UPDATED.models}；成片无水印可商用，技术失败自动 100% 退积分，无联盟推广佣金。`
-            : `Methodology: Generated automatically from live aivd.ai billing tables (verified ${CONTENT_UPDATED.models}). Commercial rights included, failed runs auto-refunded 100%, zero affiliate links.`}
+            : `Methodology: Generated automatically from live aivd.ai billing tables (verified ${CONTENT_UPDATED.models}). Commercial rights included, failed runs auto-refunded 100%, zero affiliate links.`}{" "}
+          <a href={BENCHMARK_CSV_PATH} download>
+            {zh ? "下载这张表（CSV）" : "Download this table (CSV)"}
+          </a>
         </p>
       </section>
 

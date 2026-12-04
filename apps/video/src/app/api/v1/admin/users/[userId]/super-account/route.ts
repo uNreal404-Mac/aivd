@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { assertAdminOrigin, getAdminPrincipal, recordAdminEvent } from "@/lib/admin/session";
+import { assertAdminOrigin, canGrantSuperAccount, getAdminPrincipal, recordAdminEvent } from "@/lib/admin/session";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -10,7 +10,7 @@ const schema = z.object({ enabled: z.boolean() }).strict();
 export async function PATCH(request: Request, { params }: { params: Promise<{ userId: string }> }) {
   const admin = await getAdminPrincipal(request.headers);
   if (!admin) return NextResponse.json({ error: "未登录管理员账号" }, { status: 401 });
-  if (admin.username !== "admin001") return NextResponse.json({ error: "没有权限" }, { status: 403 });
+  if (!(await canGrantSuperAccount(admin.username))) return NextResponse.json({ error: "没有权限" }, { status: 403 });
   if (!assertAdminOrigin(request)) return NextResponse.json({ error: "请求来源无效" }, { status: 403 });
   const body = schema.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "请求参数无效" }, { status: 400 });

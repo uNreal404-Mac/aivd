@@ -125,6 +125,44 @@ export function benchmarkTableRows(): BenchmarkRow[] {
   }));
 }
 
+/** Path of the downloadable copy of the benchmark table. */
+export const BENCHMARK_CSV_PATH = "/video-model-costs.csv";
+
+/**
+ * The benchmark table as CSV: one row per video model, prices in USD per
+ * clip. `verified` is the date the figures were last checked by hand.
+ */
+export function benchmarkCsv(siteUrl: string, verified: string): string {
+  const cell = (value: string) => (/[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value);
+  const header = [
+    "model",
+    "spec",
+    "credits_per_clip",
+    "pack_cost_low_usd",
+    "pack_cost_high_usd",
+    "pro_monthly_usd",
+    "pro_yearly_usd",
+    "verified_date",
+    "model_url",
+  ];
+  const rows = benchmarkTableRows().map((row) =>
+    [
+      row.name,
+      row.spec.en,
+      String(row.credits),
+      row.packLowUsd.toFixed(2),
+      row.packHighUsd.toFixed(2),
+      row.monthlyUsd.toFixed(2),
+      row.yearlyUsd.toFixed(2),
+      verified,
+      row.modelHref ? `${siteUrl}${row.modelHref}` : "",
+    ]
+      .map(cell)
+      .join(","),
+  );
+  return `${[header.join(","), ...rows].join("\n")}\n`;
+}
+
 export function estimateProductionCost({
   modelId,
   clips,

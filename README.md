@@ -1,4 +1,29 @@
-# DreamUtopia Clone｜AI 图像与视频生成复刻项目
+# aivd.ai — AI Video Studio & 2026 Cost-Per-Clip Benchmark
+
+**Live Production Site:** [https://aivd.ai](https://aivd.ai/?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) · **Free Cost Calculator (No Login):** [https://aivd.ai/video-cost-calculator](https://aivd.ai/video-cost-calculator?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo)
+
+Generate AI videos, images, and audio across **60+ live models** — including **Veo 3.1 (with audio)**, **Kling 4.0**, **Seedance 2.5**, **Wan 2.6**, **Grok Imagine**, **FLUX 3**, **Nano Banana**, and **ElevenLabs** — under one shared credit balance. Pay-as-you-go credit packs start at **$4.9 (375 credits, valid 1 year, no subscription)** alongside monthly and yearly creator plans.
+
+### 2026 Live Cost-Per-Clip Benchmark (720p Standard Clips)
+
+| Model | Spec | Credits / Clip | Pay-as-you-go Pack ($/clip) | Pro Monthly ($/clip) | Pro Yearly ($/clip) | Model Guide |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| **Grok Imagine** | 6s · 720p | 75 | $0.83 – $0.98 | $0.68 | $0.57 | [Grok Imagine](https://aivd.ai/models/grok-imagine?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) |
+| **Kling 4.0 Flash** | 5s · 720p | 110 | $1.22 – $1.44 | $1.00 | $0.83 | [Kling 4.0](https://aivd.ai/models/kling-4-0?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) |
+| **Wan 2.6** | 5s · 720p | 115 | $1.28 – $1.50 | $1.04 | $0.87 | [Wan 2.6](https://aivd.ai/models/wan-2-6?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) |
+| **Kling 4.0** | 5s · 720p | 170 | $1.89 – $2.22 | $1.54 | $1.28 | [Kling 4.0](https://aivd.ai/models/kling-4-0?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) |
+| **Veo 3.1 Fast** | 8s · 720p + audio | 175 | $1.94 – $2.29 | $1.59 | $1.32 | [Veo 3.1](https://aivd.ai/models/veo-3-1?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) |
+| **Seedance 2.5 Flash** | 5s · 720p | 250 | $2.78 – $3.27 | $2.27 | $1.89 | [Seedance 2.5](https://aivd.ai/models/seedance-2-5?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) |
+| **Seedance 2.5** | 5s · 720p | 370 | $4.11 – $4.83 | $3.35 | $2.79 | [Seedance 2.5](https://aivd.ai/models/seedance-2-5?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) |
+
+- Full benchmark & CSV dataset: [`docs/ai-video-pricing-benchmark.md`](./docs/ai-video-pricing-benchmark.md) · [`docs/video-model-costs.csv`](./docs/video-model-costs.csv)
+- Model comparisons: [Veo 3.1 vs Kling 4.0](https://aivd.ai/compare/veo-3-1-vs-kling-4-0?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) · [Seedance 2.5 vs Wan 3.0](https://aivd.ai/compare/seedance-2-5-vs-wan-3-0?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) · [Higgsfield vs Runway](https://aivd.ai/compare/higgsfield-vs-runway?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo)
+- No-subscription guides: [All Model Guides](https://aivd.ai/models?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo) · [Pricing](https://aivd.ai/pricing?utm_source=github&utm_medium=referral&utm_campaign=aivd_repo)
+- Active engineering handoff: [`HANDOFF.md`](./HANDOFF.md) (main Next.js 16 + Cloudflare Workers app lives in [`apps/video/`](./apps/video/))
+
+---
+
+## 早期静态原型与飞书运维说明（Legacy Prototype & Ops Reference）
 
 基于 Cloudflare Pages、D1、KV 和 R2 的生成工具站。前端使用 HTML、CSS 与原生 JavaScript，后端通过 Pages Functions 调用 KIE API，提供图生视频、文生视频、首尾帧生成及图片生成流程。
 
