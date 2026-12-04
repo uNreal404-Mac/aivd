@@ -152,7 +152,7 @@ export const SUBSCRIPTION_PRODUCTS = [
     features: ["hd_videos", "fast_generation", "commercial_use"],
   },
 
-  // ===== 年付订阅（三档都省 20%；积分一次发全年） =====
+  // ===== 年付订阅（约付 10 个月用 12 个月，省 17%–20%；积分一次发全年） =====
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z10", // 从 Creem 后台复制 Basic Yearly Product ID
     name: "Basic Plan (Yearly)",
