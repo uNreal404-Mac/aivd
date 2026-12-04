@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthUser } from "@/lib/api/auth";
-import { CLIENT_EVENTS, recordAnalyticsEvent } from "@/lib/analytics-events";
+import { CLIENT_EVENTS, describeClient, recordAnalyticsEvent } from "@/lib/analytics-events";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { getAdminPrincipal } from "@/lib/admin/session";
 import { requestCountry } from "@/lib/visitor-country";
@@ -27,8 +27,8 @@ export async function POST(request: Request) {
   const country = requestCountry(request);
   const agent = request.headers.get("user-agent") || "";
   const device = /iPad|Tablet/i.test(agent) ? "平板" : /Mobi|Android|iPhone/i.test(agent) ? "手机" : "桌面";
-  const clientProperties = Object.fromEntries(Object.entries(parsed.data.properties ?? {}).filter(([key]) => key !== "country" && key !== "device"));
+  const clientProperties = Object.fromEntries(Object.entries(parsed.data.properties ?? {}).filter(([key]) => !["country", "device", "browser", "os", "lang"].includes(key)));
   await recordAnalyticsEvent({ name: parsed.data.name, userId: user?.id, anonymousId: parsed.data.anonymousId,
-    eventKey: parsed.data.eventKey, properties: { ...clientProperties, ...(country ? { country } : {}), device } });
+    eventKey: parsed.data.eventKey, properties: { ...clientProperties, ...(country ? { country } : {}), device, ...describeClient(agent, request.headers.get("accept-language")) } });
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
 }
