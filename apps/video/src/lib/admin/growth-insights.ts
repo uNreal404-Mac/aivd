@@ -17,11 +17,23 @@ const DROP_ADVICE: Record<string, string> = {
   付费: "生成过但没付费：看赠送积分用完时的提示和首档价格。",
 };
 
-export function growthInsights({ channelFunnel, dropOff, days, userGrowth }: {
+export type PricingFunnelStats = {
+  paywallHits: number;
+  pricingViewed: number;
+  planClicks: number;
+  authGates: number;
+  checkoutStarted: number;
+  checkoutAbandoned: number;
+  checkoutErrors: number;
+  paid: number;
+};
+
+export function growthInsights({ channelFunnel, dropOff, days, userGrowth, pricingFunnel }: {
   channelFunnel: FunnelRow[];
   dropOff: DropStep[];
   days: number;
   userGrowth?: { today: number; last7: number; previous7: number; total: number };
+  pricingFunnel?: PricingFunnelStats;
 }): Insight[] {
   const out: Insight[] = [];
   const add = (level: Insight["level"], text: string, basis: string, action: string) => out.push({ level, text, basis, action });
@@ -63,6 +75,25 @@ export function growthInsights({ channelFunnel, dropOff, days, userGrowth }: {
       add("yellow", "新增用户比上一周少了一半以上", `近 7 天新增 ${userGrowth.last7} 人，前 7 天 ${userGrowth.previous7} 人`, "看「渠道来源」里哪个渠道的访客掉了。");
     } else if (userGrowth.last7 > userGrowth.previous7 && userGrowth.previous7 > 0) {
       add("green", "新增用户比上一周多", `近 7 天新增 ${userGrowth.last7} 人，前 7 天 ${userGrowth.previous7} 人`, "看是哪个渠道带来的，继续加码。");
+    }
+  }
+
+  if (pricingFunnel) {
+    if (pricingFunnel.checkoutErrors > 0) {
+      add("red", "有用户点击购买但结账报错", `${period}发生 ${pricingFunnel.checkoutErrors} 次 checkout_error`,
+        "立刻排查 Stripe 密钥、商品 ID 与 /api/payments/checkout 服务端日志，用真实卡跑通 1 笔测试。");
+    }
+    if (pricingFunnel.pricingViewed >= 3 && pricingFunnel.planClicks === 0) {
+      add("yellow", "有人看了定价页但没人点购买按钮", `${period} ${pricingFunnel.pricingViewed} 人看过定价页，点击套餐 0 人`,
+        "检查首屏价格锚点、每档积分可生成条数说明以及 $4.9 体验包是否够生成主力模型。");
+    }
+    if (pricingFunnel.authGates >= 2 && pricingFunnel.checkoutStarted < pricingFunnel.authGates) {
+      add("yellow", "用户在点击购买后的登录弹窗流失", `${period} ${pricingFunnel.authGates} 人点购买被要求登录，仅 ${pricingFunnel.checkoutStarted} 人进入结账`,
+        "确保 Google 一键登录顺畅，且登录后自动拉起刚才选中的套餐结账。");
+    }
+    if (pricingFunnel.checkoutAbandoned >= 2 && pricingFunnel.paid === 0) {
+      add("yellow", "有用户进入 Stripe 付款页后取消返回", `${period}发起结账 ${pricingFunnel.checkoutStarted} 人、取消 ${pricingFunnel.checkoutAbandoned} 人、成交 0 单`,
+        "核对 Stripe 收银台显示的币种、支付方式（开启 Apple Pay / Google Pay）及退款保障文案。");
     }
   }
 

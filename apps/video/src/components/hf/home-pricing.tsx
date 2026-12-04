@@ -50,6 +50,7 @@ import {
   usd,
 } from "@/lib/pricing-offers";
 import { PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
+import { trackClientEvent } from "@/lib/analytics-client";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "./home-pricing.css";
@@ -334,16 +335,21 @@ export function HomePricing({
     if (!checkout?.enabled || pendingId) return;
     setCheckoutError(null);
     setPendingId(productId);
+    const path = typeof window === "undefined" ? "/pricing" : window.location.pathname;
+    trackClientEvent("pricing_plan_clicked", { path, product_id: productId });
     try {
       const result = await startStripeCheckout(productId, { returnTo: new URLSearchParams(window.location.search).get("returnTo") });
       if (!result.ok) {
         if (result.error === "unauthorized") {
+          trackClientEvent("auth_modal_opened", { path, product_id: productId, reason: "pricing_cta" });
           signIn.onOpenWithRedirect(`${window.location.pathname}${window.location.search}`);
         } else {
+          trackClientEvent("checkout_error", { path, product_id: productId, reason: result.error });
           setCheckoutError(copy.checkoutError);
         }
       }
     } catch {
+      trackClientEvent("checkout_error", { path, product_id: productId, reason: "network_error" });
       setCheckoutError(copy.checkoutError);
     }
     setPendingId(null);
