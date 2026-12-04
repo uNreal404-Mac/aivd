@@ -143,3 +143,10 @@ describe("checkout success CTA", () => {
     expect(source).not.toContain("/text-to-video");
   });
 });
+
+describe("toCheckoutStatus with a recorded purchase value", () => {
+  it("passes the charged value and currency through for the GA4 purchase event", () => {
+    expect(toCheckoutStatus({ initialCredits: 375 }, { value: 4.9, currency: "USD" })).toEqual({ status: "paid", credits: 375, value: 4.9, currency: "USD" });
+    expect(toCheckoutStatus(undefined, { value: 4.9, currency: "USD" })).toEqual({ status: "pending" });
+  });
+});

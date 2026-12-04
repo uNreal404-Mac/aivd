@@ -6,6 +6,7 @@
 import { CONTENT_UPDATED } from "@/config/content-dates";
 import { i18n, localeConfig } from "@/config/i18n-config";
 import { NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
+import { signupGiftSentence } from "@/lib/signup-gift";
 import { SUPPORT_EMAIL, siteConfig } from "@/config/site";
 import { packOffers } from "@/lib/pricing-offers";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -91,6 +92,26 @@ export function breadcrumbList(items: { name: string; path: string }[], locale: 
   };
 }
 
+/** A sample clip shown on a model landing page. */
+export function videoObject(input: {
+  name: string;
+  description: string;
+  contentUrl: string;
+  thumbnailUrl?: string;
+  uploadDate?: string;
+  pageUrl?: string;
+}): Json {
+  return {
+    "@type": "VideoObject",
+    name: input.name,
+    description: input.description,
+    contentUrl: input.contentUrl,
+    ...(input.thumbnailUrl ? { thumbnailUrl: input.thumbnailUrl } : {}),
+    uploadDate: input.uploadDate ?? CONTENT_UPDATED.models,
+    ...(input.pageUrl ? { mainEntityOfPage: input.pageUrl } : {}),
+  };
+}
+
 function planLabel(name: string): string {
   return name.replace(/\s*\((?:yearly|annual|year)\)\s*$/i, "").replace(/\s*plan$/i, "").trim();
 }
@@ -109,9 +130,7 @@ export function pricingOffers(locale: string): Json[] {
     offers.push({
       "@type": "Offer",
       name: zh ? "免费试用" : "Free trial",
-      description: zh
-        ? `注册即送 ${NEW_USER_GIFT.credits} 积分，${NEW_USER_GIFT.validDays} 天内有效，无需绑卡。`
-        : `${NEW_USER_GIFT.credits} free credits on sign-up, valid for ${NEW_USER_GIFT.validDays} days. No card needed.`,
+      description: signupGiftSentence(zh),
       price: "0",
       priceCurrency: "USD",
       availability: "https://schema.org/InStock",

@@ -14,6 +14,7 @@ import {
   shouldKeepPolling,
   type CheckoutStatus,
 } from "@/lib/checkout-status";
+import { sendGa4EventOnceWhenReady } from "@/lib/ga4";
 import "./checkout.css";
 
 export type CheckoutSuccessProps = {
@@ -107,7 +108,9 @@ function parseStatus(body: unknown): CheckoutStatus | null {
     return { status: "pending" };
   }
   if (payload.status === "paid" && typeof payload.credits === "number") {
-    return { status: "paid", credits: payload.credits };
+    return typeof payload.value === "number"
+      ? { status: "paid", credits: payload.credits, value: payload.value, currency: typeof payload.currency === "string" ? payload.currency : "USD" }
+      : { status: "paid", credits: payload.credits };
   }
   return null;
 }
@@ -168,6 +171,15 @@ export default function CheckoutSuccess({
           return;
         }
         if (status.status === "paid") {
+          // Test-mode checkouts are not real revenue; the session id keeps a reload from sending it twice.
+          if (!isTestModeSession(id)) {
+            sendGa4EventOnceWhenReady("purchase_completed", `purchase_completed:${id}`, {
+              transaction_id: id,
+              value: status.value,
+              currency: (status.currency ?? "USD").toUpperCase(),
+              credits: status.credits,
+            });
+          }
           setView({ kind: "paid", credits: status.credits });
           return;
         }

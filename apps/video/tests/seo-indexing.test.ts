@@ -1,5 +1,5 @@
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
-import { guideSlugs } from "@/lib/model-guides";
+import { guideSlugs, guidesHubDoc } from "@/lib/model-guides";
 import { compareSlugs } from "@/lib/compare-pages";
 import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { packOffers } from "@/lib/pricing-offers";
@@ -21,7 +21,7 @@ import { SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { HELP_SLUGS } from "@/lib/help-articles";
 import { INDEXED_LANDING_SLUGS, LANDING_SLUGS } from "@/lib/model-landing";
 import { buildAlternates } from "@/lib/seo";
-import { breadcrumbList, jsonLd, pricingOffers, sameAsLinks, siteGraph } from "@/lib/structured-data";
+import { breadcrumbList, jsonLd, pricingOffers, sameAsLinks, siteGraph, videoObject } from "@/lib/structured-data";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { legacyRedirects } from "../redirects.mjs";
@@ -108,6 +108,7 @@ describe("sitemap", () => {
     expect(pricing?.alternates?.languages).toMatchObject({ "x-default": `${BASE}/pricing` });
     expect(Object.values(pricing?.alternates?.languages ?? {})).toContain(`${BASE}/zh/pricing`);
     expect(entries.every((entry) => entry.alternates !== undefined)).toBe(true);
+    expect(entries.some((entry) => entry.url === `${BASE}/guides`)).toBe(true);
   });
 
   it("keeps hreflang to both languages on the pages themselves", () => {
@@ -127,6 +128,35 @@ describe("sitemap", () => {
       expect(redirected.has(path), path).toBe(false);
       expect(path.startsWith("/en"), path).toBe(false);
     }
+  });
+});
+
+describe("guides hub", () => {
+  it("lists all published guides in both languages", () => {
+    for (const zh of [false, true]) {
+      const doc = guidesHubDoc(zh);
+      expect(doc.path).toBe("/guides");
+      expect(doc.tables[0].rows).toHaveLength(guideSlugs().length);
+      expect(doc.tables[0].rows.map((row) => row.href)).toEqual(guideSlugs().map((slug) => `/guides/${slug}`));
+      expect(doc.faqs.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("describes sample model videos with VideoObject data", () => {
+    const graph = videoObject({
+      name: "Veo 3.1 example video",
+      description: "A sample clip",
+      contentUrl: `${BASE}/home/example.mp4`,
+      thumbnailUrl: `${BASE}/home/example.webp`,
+      pageUrl: `${BASE}/models/veo-3-1`,
+    });
+    expect(graph).toMatchObject({
+      "@type": "VideoObject",
+      contentUrl: `${BASE}/home/example.mp4`,
+      thumbnailUrl: `${BASE}/home/example.webp`,
+      mainEntityOfPage: `${BASE}/models/veo-3-1`,
+    });
+    expect(graph.uploadDate).toBeTruthy();
   });
 });
 
