@@ -40,12 +40,67 @@ async function all<T>(query: string, ...bindings: Array<string | number>): Promi
   return (await analyticsDb().prepare(query).bind(...bindings).all()).results as T[];
 }
 
+const DAY_SECONDS = 86400;
+const BEIJING_OFFSET = 8 * 3600;
+const beijingDay = (unixSeconds: number) => Math.floor((unixSeconds + BEIJING_OFFSET) / DAY_SECONDS);
+const beijingDayLabel = (dayNumber: number) => new Date(dayNumber * DAY_SECONDS * 1000).toISOString().slice(0, 10);
+
+/**
+ * 用户增长: new and total sign-ups per Beijing day, and how many of them generated,
+ * came back on a later day, or paid. `users` / `generations` / `payers` already have the
+ * team's own accounts removed.
+ */
+export function summarizeUserGrowth({ users, generations, payers, visitorsByDay, now, days }: {
+  users: Array<{ id: string; createdAt: number }>;
+  generations: Array<{ userId: string; firstAt: number; lastAt: number }>;
+  payers: string[];
+  visitorsByDay: Map<string, number>;
+  now: number;
+  days: number;
+}) {
+  const today = beijingDay(now);
+  const signupDay = new Map(users.map(user => [user.id, beijingDay(Number(user.createdAt))]));
+  const generated = new Map(generations.filter(row => signupDay.has(row.userId)).map(row => [row.userId, row]));
+  const paid = new Set(payers.filter(id => signupDay.has(id)));
+  const newOn = (from: number, to: number) => users.filter(user => { const d = signupDay.get(user.id)!; return d >= from && d <= to; });
+  const daily = Array.from({ length: days }, (_, index) => {
+    const day = today - index;
+    const fresh = newOn(day, day);
+    const label = beijingDayLabel(day);
+    const visitors = visitorsByDay.get(label) ?? 0;
+    return {
+      day: label,
+      newUsers: fresh.length,
+      totalUsers: users.filter(user => signupDay.get(user.id)! <= day).length,
+      visitors,
+      generated: fresh.filter(user => generated.has(user.id)).length,
+      paid: fresh.filter(user => paid.has(user.id)).length,
+    };
+  });
+  return {
+    today: newOn(today, today).length,
+    yesterday: newOn(today - 1, today - 1).length,
+    last7: newOn(today - 6, today).length,
+    previous7: newOn(today - 13, today - 7).length,
+    total: users.length,
+    everGenerated: generated.size,
+    returned: [...generated.values()].filter(row => beijingDay(Number(row.lastAt)) > signupDay.get(row.userId)!).length,
+    everPaid: paid.size,
+    daily,
+  };
+}
+
 export async function getGrowthData(days: number) {
   // Whole Beijing days ending today, so the first row of the table is never a partial day.
   const now = Math.floor(Date.now() / 1000);
   const since = Math.floor((now + 8 * 3600) / 86400) * 86400 - 8 * 3600 - (days - 1) * 86400;
   const internal = await getInternalAudience();
   const internalUsers = new Set(internal.users);
+  const [everyUser, firstGenerations, everyPayer] = await Promise.all([
+    all<UserRow>("SELECT id,createdAt FROM user"),
+    all<{ userId: string; firstAt: number; lastAt: number }>("SELECT user_id userId,min(created_at) firstAt,max(created_at) lastAt FROM videos GROUP BY user_id"),
+    all<{ userId: string }>("SELECT DISTINCT user_id userId FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION')"),
+  ]);
   const [events, firstRows, links, allUsers, allPayments, allPaidVideos, botPathRows] = await Promise.all([
     all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? ORDER BY occurred_at,id", since),
     all<FirstRow>(`WITH active AS (SELECT DISTINCT anonymous_id FROM analytics_events WHERE occurred_at>=? AND anonymous_id IS NOT NULL),
@@ -202,9 +257,16 @@ export async function getGrowthData(days: number) {
     botMap.set(row.bot, item);
   }
   const botCrawls = [...botMap.values()].map(row => ({ bot: row.bot, hits: row.hits, uniquePaths: row.paths.size, lastSeen: row.lastSeen })).sort((a,b) => b.hits-a.hits);
+  const userGrowth = summarizeUserGrowth({
+    users: everyUser.filter(row => !internalUsers.has(row.id)),
+    generations: firstGenerations.filter(row => !internalUsers.has(row.userId)),
+    payers: everyPayer.filter(row => !internalUsers.has(row.userId)).map(row => row.userId),
+    visitorsByDay: new Map([...daily.values()].map(row => [row.day, row.visitors.size])),
+    now, days,
+  });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
   return {
-    days, since, daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
+    days, since, userGrowth, daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
       payments: orderKeys.size, paidVideos: paidVideos.length },

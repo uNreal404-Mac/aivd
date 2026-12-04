@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const ranges = [7, 14, 30, 90] as const;
 const sections = [
-  ["daily", "每日漏斗"], ["geo", "SEO / GEO 爬虫"], ["quality", "访客质量"], ["funnel", "访问阶段"],
+  ["users", "用户增长"], ["daily", "每日漏斗"], ["geo", "SEO / GEO 爬虫"], ["quality", "访客质量"], ["funnel", "访问阶段"],
   ["sources", "流量来源"], ["landing", "落地页"], ["pages", "页面浏览"],
   ["attribution", "注册与付费归因"], ["geography", "设备与国家"], ["journeys", "搜索与 AI 访客路径"],
 ] as const;
@@ -30,11 +30,21 @@ export default async function AdminGrowthPage({ params, searchParams }: { params
     ["主动预览", data.totals.previews], ["发起支付", data.totals.checkouts],
     ["确认付费订单", data.totals.payments], ["付费视频", data.totals.paidVideos],
   ] as const;
+  const ug = data.userGrowth;
+  const share = (part: number, whole: number) => whole ? `${Math.round((part / whole) * 1000) / 10}%（${part}/${whole}）` : "—";
+  const userCards = [
+    ["今天新增用户", ug.today.toLocaleString(), `昨天 ${ug.yesterday}`],
+    ["近 7 天新增", ug.last7.toLocaleString(), `前 7 天 ${ug.previous7}`],
+    ["累计用户", ug.total.toLocaleString(), "不含团队自己的账号"],
+    ["生成过的用户", share(ug.everGenerated, ug.total), `隔天回来再生成 ${ug.returned} 人`],
+    ["付过费的用户", share(ug.everPaid, ug.total), "按确认到账的订单"],
+  ] as const;
   const sourceRows = data.trafficSources.map(row => [row.label, row.visitors, row.pageviews]);
   const landingRows = data.landingPages.map(row => [row.label, row.visitors]);
   return <div className="space-y-7">
     <div className="flex flex-wrap items-start justify-between gap-4"><div><h1 className="text-3xl font-bold">增长看板</h1><p className="mt-2 text-sm text-muted-foreground">独立展示访客来源、页面路径和转化行为；所有数字来自本站数据库的实际记录，已剔除团队自己的浏览器和账号。</p></div><nav className="flex flex-wrap gap-2" aria-label="时间范围">{ranges.map(value => <Link key={value} href={localizedHref(locale, `/admin/growth?range=${value}`)} className={`rounded-lg px-3 py-2 text-sm ${days === value ? "bg-primary text-primary-foreground" : "border border-border bg-card"}`}>近 {value} 天</Link>)}</nav></div>
     <nav className="sticky top-0 z-10 rounded-2xl border border-border bg-background/95 p-4 backdrop-blur" aria-label="区块预览"><p className="mb-3 text-sm font-medium">区块预览 · 点击名称跳转</p><div className="flex flex-wrap gap-2">{sections.map(([id,label]) => <a key={id} href={`#${id}`} className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground hover:border-primary hover:text-primary">{label}</a>)}</div></nav>
+    <Panel id="users" title="用户增长" note="陌生人注册了多少、注册后有没有生成和付费。日期按北京时间；团队自己的账号不计入。「已生成」「已付费」指当天注册的用户到现在为止是否做过，不限当天。"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{userCards.map(([label,value,hint]) => <div key={label} className="rounded-2xl border border-border bg-background p-4"><span className="text-sm text-muted-foreground">{label}</span><strong className="mt-2 block text-2xl">{value}</strong><span className="mt-1 block text-xs text-muted-foreground">{hint}</span></div>)}</div><div className="mt-5"><Table columns={["日期（北京时间）","新增用户","累计用户","访客","访客→注册","新用户已生成","新用户已付费"]} rows={ug.daily.map(row => [row.day,row.newUsers,row.totalUsers,row.visitors,share(row.newUsers,row.visitors),share(row.generated,row.newUsers),share(row.paid,row.newUsers)])} /></div></Panel>
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{cards.map(([label,value]) => <div key={label} className="rounded-2xl border border-border bg-card p-5"><span className="text-sm text-muted-foreground">{label}</span><strong className="mt-3 block text-3xl">{value.toLocaleString()}</strong></div>)}</div>
     <p className="text-xs text-muted-foreground">访客按每天的匿名浏览器标识去重，跨天回访会在每天各计一次。团队浏览器在打开过管理后台后即被识别，它登录过的账号、这些账号用过的其他浏览器也一并剔除，历史记录同样生效；本次共剔除 {data.internalExcluded.browsers} 个浏览器、{data.internalExcluded.users} 个账号。新设备请先登录一次后台。浏览器阻止埋点时，访问数据可能偏低。</p>
     <Panel id="daily" title="每日增长漏斗" note="以下都是实际发生次数；访客为当天去重浏览器，付费订单按业务订单号去重。日期按北京时间划分，与「数据分析」页和飞书日报一致。"><Table columns={["日期（北京时间）","访客","浏览量","注册","主动预览","发起支付","确认付费订单","付费视频"]} rows={data.daily.map(row => [row.day,row.visitors,row.pageviews,row.signups,row.previews,row.checkouts,row.payments,row.paidVideos])} /></Panel>
