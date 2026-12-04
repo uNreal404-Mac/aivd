@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { LocaleLink, useLocalePathname } from "@/i18n/navigation";
 import { localizedHref } from "@/lib/locale-path";
+import { FEATURED_ON_BADGES } from "@/config/featured-on";
 import "./footer.css";
 
 export function LandingFooter() {
@@ -164,6 +165,18 @@ export function LandingFooter() {
           </div>
         ))}
       </div>
+      {FEATURED_ON_BADGES.length > 0 && (
+        <div className="ft-featured" aria-labelledby="ft-featured-title">
+          <p id="ft-featured-title" className="ft-featured-title">Featured on</p>
+          <div className="ft-featured-list">
+            {FEATURED_ON_BADGES.map((badge) => (
+              <a key={badge.href} className="ft-featured-link" href={badge.href}>
+                <img src={badge.imageSrc} alt={badge.alt} loading="lazy" decoding="async" fetchPriority="low" />
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="ft-bottom">
         <p>{t("copyright", { year: currentYear })}</p>
         <div className="ft-bottom-links">
