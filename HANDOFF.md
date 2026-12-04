@@ -59,16 +59,13 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 - [ ] **配置 GitHub Secret `GSC_SERVICE_ACCOUNT_JSON`**（可选，用于飞书直接显示 GSC 数据）：把已配在 Cloudflare Worker 的同一份服务账号 JSON 写入仓库 Secret：`gh secret set GSC_SERVICE_ACCOUNT_JSON < gsc-key.json`。
 
 ### 🔵 待审 / 挂起 PR
-- **PR #50**（`design/pricing-refresh`）：定价页重做（订阅三档 + 积分包卡片、按 SandBase 成本重算、用户价与上游解耦）——待定价与交互方案定稿后决定是否合入或基于其迭代。
 - **PR #66**（`claude/project-thread-8ysdhu`）：静态资源 chunk 加载失败自动恢复 + 记录前端报错。
 - **PR #59**（`claude/project-thread-wvcc41`）：带标签 Issue 自动发飞书群公告。
 
 ### 🚀 下一步高优队列
-1. **定价与转化埋点升级**（待老板确认分析方案后开工）：
-   - 补齐 `/pricing` 流失归因埋点（`pricing_plan_clicked`、`paywall_hit`、`auth_modal_opened`、`checkout_abandoned`）。
-   - 修复 Trial Pack（`330 → 375+` 积分，覆盖 1 条 Seedance 2.5）与定价页 UI / 转化文案。
-2. **正式站重新部署（r9）**：合入最新 `main` 改动（含爬虫抓取浪费修复、埋点增强等）后部署并验证。
-3. **持续获客与外链**：推进目录站、对比评测站、Reddit/X/Product Hunt 等高权重引流渠道，拿到第一笔真实 Stripe 付费订单。
+1. **正式站重新部署（r9）**：把最新 `main`（含爬虫参数封堵 PR #77、5 个转化归因埋点 PR #78、新版定价页与 375/800/2600/9000 积分包 + 登录后自动续接结账 + 信任条修复）部署到 `aivd-prod`，并用真实银行卡走通 1 笔 \$4.9 闭环测试。
+2. **新客防刷升级（可选二期）**：若后续要把新客免费积分从 20 提升到 70（够免费试 1 条快视频），需先加 Google 账号校验 + 同 IP 限领防刷，守住 \$170 上游余额。
+3. **持续获客与外链**：推进目录站、Product Hunt、Reddit/X 实测对比与中腰部 AI 博主积分置换，拿到第一笔真实 Stripe 付费订单。
 
 ---
 
@@ -90,6 +87,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
-- **2026-12-04（Antigravity / Gemini）**：核对 Claude r6–r8 线上与仓库进度；合并 PR #76（建立跨模型交接台 `HANDOFF.md` / `CLAUDE.md` / `AGENTS.md`）、合并 PR #74（修飞书重名建表报错）、关闭过期 PR #67；新增飞书多维表格与 SEO/GEO 日报的 Google Search Console 同步（`scripts/gsc.mjs`），并在 `robots.txt` 封堵 `/ai/video?*` 与 `/ai/image?*` 爬虫参数浪费；产出 SandBase 成本毛利测算、全站埋点审计与增长分析报告。
+- **2026-12-04（Antigravity / Gemini · 第二轮）**：合并 PR #78（补齐 5 个转化归因埋点 `paywall_hit` / `pricing_plan_clicked` / `auth_modal_opened` / `checkout_error` / `checkout_abandoned`，接入 `/admin/growth` 面板与飞书自动诊断）；整合 PR #50 与转化增强升级定价体系（积分包升级 `375 / 800 / 2,600 / 9,000`，年付重算保底毛利 ≥25%，用户价与上游解耦 + `pnpm pricing:check` 守底线，修复纯积分包模式隐藏 Stripe/退款信任条的 bug，新增未登录点击购买后自动续接结账 `?buy=`，明确 20 免费积分可试 3–4 张高清图）。
+- **2026-12-04（Antigravity / Gemini · 第一轮）**：核对 Claude r6–r8 线上与仓库进度；合并 PR #76（建立跨模型交接台 `HANDOFF.md` / `CLAUDE.md` / `AGENTS.md`）、合并 PR #74（修飞书重名建表报错）、关闭过期 PR #67；新增飞书多维表格与 SEO/GEO 日报的 Google Search Console 同步（`scripts/gsc.mjs`），并在 `robots.txt` 封堵 `/ai/video?*` 与 `/ai/image?*` 爬虫参数浪费；产出 SandBase 成本毛利测算、全站埋点审计与增长分析报告。
 - **2026-12-04（Claude）**：上线正式站 r6/r7/r8（Cloudflare `19e328b2`），合并 PR #68–#73、#75（后台 Google 登录、GSC 接入增长看板、飞书多维表格新增用户增长/访客明细/渠道汇总/外链进度、首页与定价页边缘缓存提速）。
 - **2026-12-03（Antigravity / Gemini）**：合并 PR #63 / #64 / #65（解锁 `/image` 索引、压缩 WebP 省 864 KiB、新增 7 个 BoFu 对比/替代页、公共 SEO 路由边缘缓存、连接 SEO/GEO 日报至生产 D1），完成首轮全站 SEO/GEO 审计与 70 URL IndexNow 推送。

@@ -8,6 +8,7 @@ import { elevenDialogueInput, elevenSpeechInput, type VoiceSettings } from "@/li
 import { ProviderRejectedError } from "./types";
 import { isDefiniteRejection } from "./providers/kie";
 import { audioCreditsFromCost, imageCreditsFromCost, videoCreditsFromCost } from "@/config/kie-pricing";
+import { type Upstream, upstreamFor } from "@/config/upstreams";
 import { VIDEO_EDIT_MODEL, VIDEO_MOTION_MODEL, type VideoToolOrientation } from "@/lib/video-tool";
 import { secondsBetween } from "@/lib/video-durations";
 import { imageOutputCount } from "@/lib/image-output-count";
@@ -85,8 +86,16 @@ export interface MarketModel {
   kind: MarketKind;
   name: string;
   options: MarketOptions;
-  /** KIE list cost in USD for this request. */
+  /** What the upstream that runs this model lists for this request, in USD. */
   costUsd: (req: MarketRequest) => number;
+  /**
+   * What the user's credit price is worked out from. It is kept apart from
+   * costUsd so that moving a model to another upstream, or an upstream
+   * changing its price, leaves what users pay untouched. Unset means costUsd.
+   */
+  priceBasisUsd?: (req: MarketRequest) => number;
+  /** The list cost on each upstream that can run this model, for the margin check. */
+  upstreamCosts?: Partial<Record<Upstream, (req: MarketRequest) => number>>;
   /** Builds the KIE createTask body (without callBackUrl). */
   buildTask: (req: MarketRequest) => { model: string; input: Record<string, unknown> };
   /**
@@ -1520,6 +1529,8 @@ export const SANDBASE_UNAVAILABLE_IDS = new Set<string>([
 
 type SandbaseRoute = {
   costUsd: MarketModel["costUsd"];
+  /** Set when SandBase's price has moved since the user price was fixed: the old cost. */
+  priceBasisUsd?: MarketModel["costUsd"];
   buildTask: MarketModel["buildTask"];
   /** Option changes where SandBase offers a narrower or different choice. */
   options?: Partial<MarketOptions>;
@@ -2007,20 +2018,39 @@ const SANDBASE_ROUTES: Record<string, SandbaseRoute> = {
   },
 };
 
-function routeThroughSandbase(model: MarketModel): MarketModel {
-  if (model.provider === "sandbase") return model;
+/**
+ * Puts each model on its upstream (src/config/upstreams.ts) and fixes its
+ * price basis.
+ *
+ * The price basis is SandBase's list price as read on 2026-12-02 (the KIE
+ * list price for a model SandBase has no route for): the prices users have
+ * seen since that day. It stays there whichever upstream runs the model. When
+ * an upstream changes a price, change that upstream's cost function and give
+ * the route a `priceBasisUsd` holding the old one; tests/price-book.test.ts
+ * fails if a user price moves without that.
+ */
+function routeToUpstream(model: MarketModel): MarketModel {
   const route = SANDBASE_ROUTES[model.id];
-  if (!route) return model;
+  const nativeSandbase = model.provider === "sandbase";
+  const upstreamCosts: MarketModel["upstreamCosts"] = nativeSandbase
+    ? { sandbase: model.costUsd }
+    : { kie: model.costUsd, ...(route ? { sandbase: route.costUsd } : {}) };
+  const priceBasisUsd = route?.priceBasisUsd ?? route?.costUsd ?? model.priceBasisUsd ?? model.costUsd;
+  if (nativeSandbase || !route || upstreamFor(model.id) !== "sandbase") {
+    return { ...model, priceBasisUsd, upstreamCosts };
+  }
   return {
     ...model,
     provider: "sandbase",
     options: route.options ? { ...model.options, ...route.options } : model.options,
     costUsd: route.costUsd,
     buildTask: route.buildTask,
+    priceBasisUsd,
+    upstreamCosts,
   };
 }
 
-export const MARKET_MODELS: MarketModel[] = [...VIDEO_MODELS, ...IMAGE_MODELS, ...AUDIO_MODELS, ...TOOL_MODELS].map(routeThroughSandbase);
+export const MARKET_MODELS: MarketModel[] = [...VIDEO_MODELS, ...IMAGE_MODELS, ...AUDIO_MODELS, ...TOOL_MODELS].map(routeToUpstream);
 
 /** False for a model SandBase does not offer: it is hidden and cannot be run. */
 export function isMarketModelAvailable(id: string): boolean {
@@ -2038,9 +2068,9 @@ export function imageResolution(model: MarketModel, selected?: string): string |
   return selected && resolutions?.includes(selected) ? selected : defaultResolution ?? resolutions?.[0];
 }
 
-/** Credits charged for one request, from the model's KIE list cost. */
+/** Credits charged for one request, from the model's price basis (not from today's upstream cost). */
 export function marketCredits(model: MarketModel, req: MarketRequest): number {
-  const cost = model.costUsd(model.kind === "image" ? { ...req, resolution: imageResolution(model, req.resolution) } : req);
+  const cost = (model.priceBasisUsd ?? model.costUsd)(model.kind === "image" ? { ...req, resolution: imageResolution(model, req.resolution) } : req);
   if (!(cost > 0)) return 0;
   if (model.kind === "video") return videoCreditsFromCost(cost);
   if (model.kind === "image") return imageCreditsFromCost(cost);
