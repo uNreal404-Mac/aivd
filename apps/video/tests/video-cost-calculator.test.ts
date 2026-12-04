@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PUBLIC_ROUTES } from "@/config/indexing-paths";
 import { isEdgeCacheablePath } from "@/lib/edge-cache";
 import {
+  benchmarkCsv,
   benchmarkTableRows,
   calculatorFaqs,
   estimateProductionCost,
@@ -43,5 +44,19 @@ describe("video cost calculator", () => {
     expect(PUBLIC_ROUTES.some((r) => r.path === "/video-cost-calculator")).toBe(true);
     expect(isEdgeCacheablePath("/video-cost-calculator")).toBe(true);
     expect(isEdgeCacheablePath("/zh/video-cost-calculator")).toBe(true);
+  });
+
+  it("exports the benchmark table as CSV with one row per model", () => {
+    const csv = benchmarkCsv("https://aivd.ai", "2026-12-02");
+    const lines = csv.trimEnd().split("\n");
+    const rows = benchmarkTableRows();
+    expect(lines[0]).toBe(
+      "model,spec,credits_per_clip,pack_cost_low_usd,pack_cost_high_usd,pro_monthly_usd,pro_yearly_usd,verified_date,model_url",
+    );
+    expect(lines).toHaveLength(rows.length + 1);
+    expect(lines[1]).toContain(String(rows[0].credits));
+    expect(lines[1]).toContain(rows[0].packLowUsd.toFixed(2));
+    expect(lines[1]).toContain("2026-12-02");
+    expect(csv).not.toContain("undefined");
   });
 });
