@@ -43,7 +43,7 @@ describe("admin user growth", () => {
   });
 });
 
-import { channelFunnel, dropOffFunnel, summarizeVisitor } from "@/lib/admin/growth";
+import { channelFunnel, dropOffFunnel, referralSources, summarizeVisitor } from "@/lib/admin/growth";
 import { channelOf } from "@/lib/admin/channels";
 
 describe("admin channel and drop-off funnels", () => {
@@ -75,5 +75,11 @@ describe("admin channel and drop-off funnels", () => {
 
   it("shows how many were lost at each step", () => {
     expect(dropOffFunnel(visitors).map(s => [s.count, s.lost])).toEqual([[4, 0], [3, 1], [2, 1], [1, 1], [1, 0], [1, 0]]);
+  });
+
+  it("lists outside sources with what they sent, direct visits left out", () => {
+    expect(referralSources(visitors).map(r => [r.source, r.channel, r.visitors, r.registered])).toEqual([
+      ["chatgpt.com", "AI 搜索（GEO）", 1, 0], ["futuretools", "外链和导航站", 1, 1], ["www.google.com", "搜索（SEO）", 1, 0],
+    ]);
   });
 });

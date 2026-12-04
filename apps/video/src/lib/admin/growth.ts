@@ -124,6 +124,19 @@ export function channelFunnel(visitors: VisitorRecord[]) {
   return [...CHANNELS.map(channel => row(CHANNEL_LABELS[channel], visitors.filter(v => v.channel === channel))), row("合计", visitors)];
 }
 
+/** Every outside source (anything but a direct visit): what the backlinks, posts and search results actually sent. */
+export function referralSources(visitors: VisitorRecord[]) {
+  const map = new Map<string, { source: string; channel: string; campaign: string; visitors: number; registered: number; generated: number; paid: number; lastSeen: number }>();
+  for (const visitor of visitors) {
+    if (visitor.channel === "直接访问") continue;
+    const item = map.get(visitor.source) || { source: visitor.source, channel: visitor.channelLabel, campaign: visitor.campaign, visitors: 0, registered: 0, generated: 0, paid: 0, lastSeen: 0 };
+    item.visitors++; if (visitor.registered) item.registered++; if (visitor.generated) item.generated++; if (visitor.paid) item.paid++;
+    item.lastSeen = Math.max(item.lastSeen, visitor.lastSeen);
+    map.set(visitor.source, item);
+  }
+  return [...map.values()].sort((a, b) => b.visitors - a.visitors || a.source.localeCompare(b.source));
+}
+
 /** 访客 → 停留 → 看了生成器或定价 → 注册 → 生成 → 付费, each step with how many were lost since the one before. */
 export function dropOffFunnel(visitors: VisitorRecord[]) {
   const steps = [
@@ -335,7 +348,7 @@ export async function getGrowthData(days: number) {
   });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
   return {
-    days, since, userGrowth, channelFunnel: channelFunnel(visitorRecords), dropOff: dropOffFunnel(visitorRecords),
+    days, since, userGrowth, channelFunnel: channelFunnel(visitorRecords), dropOff: dropOffFunnel(visitorRecords), referrals: referralSources(visitorRecords),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
