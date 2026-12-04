@@ -105,6 +105,15 @@ export function giftVideoUnit(giftCredits: number) {
   return PRICING_UNITS.find((unit) => unit.kind === "video" && unit.credits > 0 && unit.credits <= giftCredits) ?? null;
 }
 
+/**
+ * How many images the free sign-up credits make on the cheapest image model,
+ * so copy about the free credits never promises more than they buy.
+ */
+export function giftImageCount(giftCredits: number): number {
+  const cheapest = Math.min(...PRICING_UNITS.filter((unit) => unit.kind === "image" && unit.credits > 0).map((unit) => unit.credits));
+  return Number.isFinite(cheapest) ? Math.floor(giftCredits / cheapest) : 0;
+}
+
 /** "US$9.9", "US$0.65", "US$24": as many decimals as the amount needs, at most two. */
 export function usd(value: number, decimals?: number): string {
   const cents = Math.round(value * 100);

@@ -48,6 +48,8 @@
   --du-tier-pro-to: var(--du-accent);
   --du-tier-pro-glow: transparent;
   --du-tier-ultimate: #f5b841;
+  /* Second accent: the recommended pricing tier's ring and band. */
+  --du-violet: #8b5cf6;
   --du-save-bg: rgba(16, 185, 129, 0.16);
   --du-save-text: #34d399;
   --du-badge-hot: #f43f5e;
