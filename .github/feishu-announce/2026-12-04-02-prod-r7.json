@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r7 · 12-04 13:23",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r7（Cloudflare 版本 8ae5b6ed），北京时间 12-04 13:23 上线。操作人 CharlesHarry7。",
+    "**新增**\n后台增长看板重新排版：最上面是「现在的问题和建议」，下面依次是用户增长、渠道来源、流失在哪一步、外链和站外来源、最近访客、Google 搜索表现（Search Console 凭证还没配，暂时显示接入说明）。统计里剔除了团队自己人的访问。\n飞书多维表格新增「访客明细」和「渠道汇总」两张表。",
+    "**更新**\n新增 7 个对比页，图片页开放搜索引擎收录，公共页面加了边缘缓存，打开更快（上游 [PR 63](https://github.com/uNreal404-Mac/aivd/pull/63)、[PR 64](https://github.com/uNreal404-Mac/aivd/pull/64)、[PR 65](https://github.com/uNreal404-Mac/aivd/pull/65)）。",
+    "**说明**\n数据库、价格、订阅都没动。回退点是 r6（Cloudflare 版本 561fd7da）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd"
+}
