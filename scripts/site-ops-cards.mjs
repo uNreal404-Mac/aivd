@@ -283,6 +283,7 @@ function delta(now, before) {
   return `<font color="grey">（前一天 ${fmtNum(before)}，${arrow}）</font>`;
 }
 
+const CHANNEL_ORDER = ["搜索", "AI 引擎", "社媒", "广告", "外链", "直接访问"];
 const MARK = { red: "🔴", yellow: "🟡", green: "🟢", info: "ℹ️" };
 const verdict = (now, before, good = "变好") => (before == null ? "" : now > before ? good : now < before ? (good === "变好" ? "变差" : "变好") : "持平");
 const compare = (label, now, before) => `${label} **${fmtNum(now)}**${before == null ? "" : `（前一天 ${fmtNum(before)}，${verdict(now, before)}）`}`;
@@ -306,7 +307,7 @@ export function funnelSteps(visitors) {
  * short; the detail lives in the data table. `day` and `prev` are collectDailyStats outputs,
  * `visitors` the last 7 days from collectVisitors and `dayNumber` the Beijing day reported on.
  */
-export function buildDailyCard({ date, day, prev, siteUrl, growth, insights, users, prevUsers, visitors, dayNumber, siteLabel = "预览站" }) {
+export function buildDailyCard({ date, day, prev, siteUrl, growth, insights, users, prevUsers, visitors, backlinks, dayNumber, siteLabel = "预览站" }) {
   const p = prev ?? {};
   const sections = [];
   const signups = users ? users.newUsers : day.signups;
@@ -334,22 +335,65 @@ export function buildDailyCard({ date, day, prev, siteUrl, growth, insights, use
   }
 
   if (visitors) {
-    const channels = (list) => {
-      const byChannel = new Map();
-      for (const v of list) byChannel.set(channelLabel(v.channel), (byChannel.get(channelLabel(v.channel)) ?? 0) + 1);
-      return [...byChannel].sort((x, y) => y[1] - x[1]).map(([label, total]) => `${mdSafe(label)} ${fmtNum(total)}`).join("、") || "没有访客";
+    const on = (n) => visitors.filter((v) => v.days?.includes(n));
+    const thatDay = dayNumber == null ? visitors : on(dayNumber);
+    const dayBefore = dayNumber == null ? null : on(dayNumber - 1);
+    const tally = (list, key) => {
+      const map = new Map();
+      for (const v of list) { const k = key(v); if (k) map.set(k, (map.get(k) ?? 0) + 1); }
+      return map;
     };
-    const thatDay = dayNumber == null ? null : visitors.filter((v) => v.days?.includes(dayNumber));
-    const bySource = new Map();
-    for (const v of visitors) if (v.channel !== "直接访问" && v.source) bySource.set(v.source, (bySource.get(v.source) ?? 0) + 1);
-    const sources = [...bySource].sort((x, y) => y[1] - x[1]).slice(0, 5).map(([label, total]) => `${mdSafe(label)} ${fmtNum(total)}`).join("、");
-    sections.push([
-      `**访客从哪来**`,
-      thatDay ? `这一天：${channels(thatDay)}` : "",
-      `近 7 天：${channels(visitors)}`,
-      sources ? `具体来源：${sources}` : "近 7 天没有任何站外来源（搜索、AI、社媒、外链）带来访客。",
-    ].filter(Boolean).join("\n"));
+    const ranked = (map, max) => [...map].sort((x, y) => y[1] - x[1]).slice(0, max);
+    const change = (now, before) => (before == null ? "" : now > before ? `，比前一天多 ${fmtNum(now - before)}` : now < before ? `，比前一天少 ${fmtNum(before - now)}` : "，和前一天一样");
 
+    // 访客从哪来: every channel, with the day before and the 7-day total, then what each one sent.
+    const dayChannels = tally(thatDay, (v) => v.channel);
+    const prevChannels = dayBefore ? tally(dayBefore, (v) => v.channel) : null;
+    const weekChannels = tally(visitors, (v) => v.channel);
+    const lines = [`**访客从哪来**（这一天 ${fmtNum(thatDay.length)} 人${dayBefore ? change(thatDay.length, dayBefore.length) : ""}）`];
+    for (const channel of CHANNEL_ORDER) {
+      const now = dayChannels.get(channel) ?? 0;
+      const week = weekChannels.get(channel) ?? 0;
+      if (!now && !week && !(prevChannels?.get(channel))) continue;
+      const list = thatDay.filter((v) => v.channel === channel);
+      const signed = list.filter((v) => v.userId).length;
+      const from = channel === "直接访问" ? "" : ranked(tally(list, (v) => v.source), 4).map(([label, total]) => `${mdSafe(label)} ${fmtNum(total)}`).join("、");
+      lines.push(`- ${channelLabel(channel)}：**${fmtNum(now)}** 人${prevChannels ? change(now, prevChannels.get(channel) ?? 0) : ""}；近 7 天 ${fmtNum(week)} 人${signed ? `；其中注册 ${fmtNum(signed)} 人` : ""}${from ? `（${from}）` : ""}`);
+    }
+    const silent = CHANNEL_ORDER.filter((c) => !(weekChannels.get(c))).map(channelLabel);
+    if (silent.length) lines.push(`近 7 天一个人都没带来的渠道：${silent.join("、")}`);
+    sections.push(lines.join("\n"));
+
+    // 访客看了什么: where they landed, where they are, what they opened.
+    const detail = [`**访客看了什么**（这一天）`];
+    const landings = ranked(tally(thatDay, (v) => v.landing), 5);
+    if (landings.length) detail.push(`最先打开的页面：${landings.map(([label, total]) => `${mdSafe(label)} ${fmtNum(total)} 人`).join("、")}`);
+    const countries = ranked(tally(thatDay, (v) => v.country), 5);
+    if (countries.length) detail.push(`国家或地区：${countries.map(([label, total]) => `${mdSafe(label)} ${fmtNum(total)}`).join("、")}`);
+    const devices = ranked(tally(thatDay, (v) => v.device), 3);
+    if (devices.length) detail.push(`设备：${devices.map(([label, total]) => `${mdSafe(label)} ${fmtNum(total)}`).join("、")}`);
+    if (thatDay.length) {
+      const one = thatDay.filter((v) => !(v.stayed || v.pageViews > 1 || v.openedGenerator || v.sawPricing || v.userId)).length;
+      detail.push(`只看一页就走 ${fmtNum(one)} 人（${pct(one, thatDay.length)}） · 打开生成器 ${fmtNum(thatDay.filter((v) => v.openedGenerator).length)} 人 · 看了定价 ${fmtNum(thatDay.filter((v) => v.sawPricing).length)} 人`);
+      sections.push(detail.join("\n"));
+    }
+
+    // 外链: what is live, what is waiting, and which ones actually sent people.
+    if (backlinks?.length) {
+      const count = (progress) => backlinks.filter((b) => b.progress === progress).length;
+      const sent = backlinks.filter((b) => b.visitors > 0).sort((x, y) => y.visitors - x.visitors);
+      const liveSilent = backlinks.filter((b) => b.live && !b.visitors);
+      sections.push([
+        `**外链**（共 ${fmtNum(backlinks.length)} 个站）`,
+        `已收录 ${fmtNum(count("已收录"))} · 已提交待审核 ${fmtNum(count("已提交待审核"))} · 等本人操作 ${fmtNum(count("等本人操作"))} · 待提交 ${fmtNum(count("待提交"))} · 被拒或失败 ${fmtNum(count("被拒或失败"))}`,
+        sent.length
+          ? `近 7 天带来访客的外链：${sent.slice(0, 8).map((b) => `${mdSafe(b.name)} ${fmtNum(b.visitors)} 人${b.signups ? `（注册 ${fmtNum(b.signups)}）` : ""}`).join("、")}`
+          : "近 7 天还没有任何外链带来访客。",
+        liveSilent.length ? `已经上线但没人点的：${liveSilent.slice(0, 6).map((b) => mdSafe(b.name)).join("、")}${liveSilent.length > 6 ? ` 等 ${fmtNum(liveSilent.length)} 个` : ""}` : "",
+      ].filter(Boolean).join("\n"));
+    }
+
+    // 卡在哪一步: each step with how many of the step before made it.
     const steps = funnelSteps(visitors);
     let worst = null;
     for (let i = 1; i < steps.length; i += 1) {
@@ -358,8 +402,8 @@ export function buildDailyCard({ date, day, prev, siteUrl, growth, insights, use
       if (before >= 3 && lost > 0 && (!worst || lost / before > worst.lost / worst.before)) worst = { from: steps[i - 1][0], to: steps[i][0], before, lost, left: steps[i][1] };
     }
     sections.push([
-      `**卡在哪一步**（近 7 天）`,
-      steps.map(([label, total]) => `${label} ${fmtNum(total)}`).join(" ＞ "),
+      `**卡在哪一步**（近 7 天 ${fmtNum(visitors.length)} 个访客）`,
+      ...steps.map(([label, total], i) => (i ? `${i}. ${label} **${fmtNum(total)}** 人，上一步的 ${pct(total, steps[i - 1][1])} 走到这里，流失 ${fmtNum(steps[i - 1][1] - total)} 人` : `0. ${label} **${fmtNum(total)}** 人`)),
       worst ? `掉得最多：「${worst.from}」到「${worst.to}」，${fmtNum(worst.before)} 人只剩 ${fmtNum(worst.left)} 人。` : "人数还太少，看不出卡在哪一步。",
     ].join("\n"));
   } else if (day.trafficAvailable && day.sources?.length) {
