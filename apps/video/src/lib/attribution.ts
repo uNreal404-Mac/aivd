@@ -1,4 +1,6 @@
-export const ATTRIBUTION_COOKIE = "du_attr";
+// v2: cookies written before sign-in returns were excluded could say "google / organic"
+// for a visitor who only signed in with Google; the old name is left to expire unread.
+export const ATTRIBUTION_COOKIE = "du_attr_v2";
 
 export const ATTRIBUTION_PARAMS = [
   "utm_source",
@@ -104,6 +106,46 @@ export function readAttributionCookie(): Record<string, string> | null {
   return result;
 }
 
+/**
+ * Hosts a visitor passes through while signing in or paying. Coming back from
+ * one of them is the same visit continuing, never a new source: without this,
+ * "Sign in with Google" returned from accounts.google.com and was counted as
+ * Google organic search.
+ */
+const PASS_THROUGH_REFERRERS: readonly RegExp[] = [
+  /^accounts\.google\.[a-z.]+$/i,
+  /^accounts\.youtube\.com$/i,
+  /^(appleid|idmsa)\.apple\.com$/i,
+  /^login\.(microsoftonline|live)\.com$/i,
+  /(^|\.)stripe\.com$/i,
+  /(^|\.)creem\.io$/i,
+  /(^|\.)paypal\.com$/i,
+];
+
+export function isPassThroughReferrer(hostname: string): boolean {
+  const host = hostname.trim().toLowerCase();
+  return PASS_THROUGH_REFERRERS.some((pattern) => pattern.test(host));
+}
+
+/** Hostname of an external referrer, or null for none, same-site, or a sign-in / payment hop. */
+export function externalReferrerHost(referrer: string, currentHost?: string): string | null {
+  const trimmed = referrer.trim();
+  if (!trimmed) return null;
+  let hostname: string;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    hostname = parsed.hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  const normalizedCurrent = currentHost?.trim().toLowerCase().replace(/^www\./, "");
+  const normalizedRef = hostname.replace(/^www\./, "");
+  if (!normalizedRef || (normalizedCurrent && normalizedRef === normalizedCurrent)) return null;
+  if (isPassThroughReferrer(hostname)) return null;
+  return hostname;
+}
+
 const AI_REFERRERS: readonly [RegExp, string][] = [
   [/(^|\.)(chatgpt\.com|chat\.openai\.com)$/i, "chatgpt"],
   [/(^|\.)perplexity\.ai$/i, "perplexity"],
@@ -116,7 +158,8 @@ const AI_REFERRERS: readonly [RegExp, string][] = [
 ];
 
 const ORGANIC_REFERRERS: readonly [RegExp, string][] = [
-  [/(^|\.)google\.[a-z.]+$/i, "google"],
+  // Search result pages only: mail., docs., accounts. and other Google properties are not search.
+  [/^(www\.)?google\.[a-z.]+$/i, "google"],
   [/(^|\.)bing\.com$/i, "bing"],
   [/(^|\.)duckduckgo\.com$/i, "duckduckgo"],
   [/(^|\.)search\.yahoo\.com$/i, "yahoo"],
@@ -143,23 +186,9 @@ export function pickReferrerAttribution(
   referrer: string,
   currentHost?: string,
 ): Record<string, string> | null {
-  const trimmed = referrer.trim();
-  if (!trimmed) return null;
-
-  let hostname: string;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
-    hostname = parsed.hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-
-  const normalizedCurrent = currentHost?.trim().toLowerCase().replace(/^www\./, "");
+  const hostname = externalReferrerHost(referrer, currentHost);
+  if (!hostname) return null;
   const normalizedRef = hostname.replace(/^www\./, "");
-  if (!normalizedRef || (normalizedCurrent && normalizedRef === normalizedCurrent)) {
-    return null;
-  }
 
   for (const [pattern, source] of AI_REFERRERS) {
     if (pattern.test(hostname)) {

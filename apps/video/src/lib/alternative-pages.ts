@@ -8,6 +8,7 @@
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
+import { LIMITS, displayWidth } from "@/lib/site-check";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 type CompetitorConfig = {
@@ -230,6 +231,159 @@ const COMPETITORS: readonly CompetitorConfig[] = [
       },
     },
   },
+  {
+    slug: "hailuo-ai",
+    name: "Hailuo AI",
+    category: { en: "MiniMax first-party AI video platform", zh: "MiniMax 官方单系 AI 视频平台" },
+    stayReasons: {
+      en: [
+        "You only ever generate with MiniMax Hailuo models and want first-party experiments the day they drop.",
+        "You already hold an active Hailuo subscription and do not need Veo 3.1, Seedance 2.5 or Kling 4.0.",
+      ],
+      zh: [
+        "你只使用 MiniMax 海螺单一模型，且需要第一时间体验官方实验功能。",
+        "你已经开通了 Hailuo 会员，暂时不需要跨模型对比 Veo 3.1、Seedance 2.5 或 Kling 4.0。",
+      ],
+    },
+    switchReasons: {
+      en: [
+        "You still get MiniMax H3 (up to 2K, 9 references) and MiniMax H3 Image on aivd.ai — PLUS Veo 3.1, Seedance 2.5, Kling 4.0 and Wan 3.0 in the exact same wallet.",
+        "You want synchronized native audio (dialogue, foley, ambience) on Veo 3.1, Seedance 2.5 or Wan 3.0 without buying a second subscription.",
+        "You prefer 365-day one-time pay-as-you-go credit packs from US$4.9 instead of losing unused monthly credits.",
+        "You want upfront per-clip credit pricing and automatic refunds whenever an upstream generation fails.",
+      ],
+      zh: [
+        "在 aivd.ai 你既可以继续用 MiniMax H3（最高 2K、支持多图参考）和 MiniMax H3 Image，还能同余额调用 Veo 3.1、Seedance 2.5、Kling 4.0 与 Wan 3.0。",
+        "需要原生同步声音（台词、环境声、音效）时，直接切到 Veo 3.1、Seedance 2.5 或 Wan 3.0，无需再开第二份会员。",
+        "项目制创作不想每月白交月费，改用 US$4.9 起、365 天有效的一次性积分包更省心。",
+        "生成前按钮明码显示积分，上游失败自动全额退回余额。",
+      ],
+    },
+    comparisonNotes: {
+      models: {
+        en: "MiniMax Hailuo model family only",
+        zh: "仅提供 MiniMax 海螺系列模型",
+      },
+      billing: {
+        en: "Hailuo-specific subscriptions and credit top-ups",
+        zh: "Hailuo 专属订阅与积分充值",
+      },
+      pricingClarity: {
+        en: "Hailuo credit schedule by mode and resolution",
+        zh: "按 Hailuo 模式与清晰度扣积分",
+      },
+      sound: {
+        en: "Model-dependent audio options",
+        zh: "取决于具体模型版本的音频能力",
+      },
+      references: {
+        en: "Subject reference and start-frame controls",
+        zh: "支持主体参考与首帧控制",
+      },
+    },
+  },
+  {
+    slug: "pika",
+    name: "Pika",
+    category: { en: "stylized AI video effects and clips platform", zh: "风格化特效与短视频 AI 平台" },
+    stayReasons: {
+      en: [
+        "Your main workflow relies on Pika's signature Pikaffects and playful social transformation filters.",
+        "You already subscribe to Pika and only need short stylized clips rather than multi-model realistic video.",
+      ],
+      zh: [
+        "你的主要创作依赖 Pika 标志性的趣味特效滤镜与风格化变形玩法。",
+        "你已习惯 Pika 订阅体系，暂时不需要多款写实旗舰模型横向对比。",
+      ],
+    },
+    switchReasons: {
+      en: [
+        "You want photorealistic flagship engines (Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0, MiniMax H3) plus stylized HappyHorse 1.1 on one credit balance.",
+        "You need synchronized sound generated natively with the picture — not silent clips that require separate audio editing.",
+        "You need up to 10 reference images (Kling 4.0) to hold a product or character steady across multi-shot ads.",
+        "You want pay-as-you-go credit packs valid for 365 days instead of monthly credits that reset every billing cycle.",
+      ],
+      zh: [
+        "你需要写实旗舰模型（Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0、MiniMax H3）同时保留风格化短片模型（HappyHorse 1.1），全部共用一份积分。",
+        "你需要原生音画同步视频（台词、环境声与音效一次出片），省去后期逐条配音。",
+        "你需要最多 10 张参考图（Kling 4.0）在多镜头商业广告里牢牢锁住同一主角或商品外观。",
+        "你希望按需购买 365 天有效的一次性积分包，而不是每月清零的订阅制。",
+      ],
+    },
+    comparisonNotes: {
+      models: {
+        en: "Pika proprietary models and effects",
+        zh: "Pika 自研模型与趣味特效",
+      },
+      billing: {
+        en: "Monthly / annual Pika subscription tiers",
+        zh: "按月/按年 Pika 订阅套餐",
+      },
+      pricingClarity: {
+        en: "Per-generation Pika credit rules by version",
+        zh: "按 Pika 版本与模式扣积分",
+      },
+      sound: {
+        en: "Separate sound effects / lip-sync tools",
+        zh: "独立音效与口型功能",
+      },
+      references: {
+        en: "Ingredients & keyframe controls",
+        zh: "支持元素参考与关键帧控制",
+      },
+    },
+  },
+  {
+    slug: "luma-dream-machine",
+    name: "Luma Dream Machine",
+    category: { en: "cinematic single-vendor AI video studio", zh: "电影感单厂商 AI 视频平台" },
+    stayReasons: {
+      en: [
+        "You are specifically building around Luma's Ray model aesthetic and camera keyframe board.",
+        "You already pay for a Luma membership and do not need third-party models like Seedance 2.5 or Kling 4.0.",
+      ],
+      zh: [
+        "你高度依赖 Luma Ray 模型的特定电影质感与关键帧面板工作流。",
+        "你已开通 Luma 会员且不需要在一个余额里调用 Seedance 2.5、Veo 3.1 或 Kling 4.0。",
+      ],
+    },
+    switchReasons: {
+      en: [
+        "You want to compare Veo 3.1, Seedance 2.5, Kling 4.0, Wan 3.0 and MiniMax H3 on the exact same prompt before committing budget.",
+        "You need native synchronized audio with video (Veo 3.1, Seedance 2.5, Wan 3.0) plus ElevenLabs and Gemini TTS voiceovers in one wallet.",
+        "You want multi-image character and product reference consistency (up to 10 references on Kling 4.0) alongside 11 live AI image models.",
+        "You prefer 365-day one-time credit packs from US$4.9 with upfront per-clip costs and automatic failure refunds.",
+      ],
+      zh: [
+        "你想在同一个积分钱包里用同一句提示词直接横评 Veo 3.1、Seedance 2.5、Kling 4.0、Wan 3.0 与 MiniMax H3。",
+        "你需要画面与声音同步生成（Veo 3.1、Seedance 2.5、Wan 3.0），并可同账号补配 ElevenLabs 与 Gemini 语音旁白。",
+        "你需要多图参考锁定人物与商品（Kling 4.0 最多 10 张参考图），外加 11 款在线 AI 图像模型无缝出起始帧。",
+        "你更青睐 US$4.9 起、365 天有效的一次性积分包，生成前明码标价，失败自动退积分。",
+      ],
+    },
+    comparisonNotes: {
+      models: {
+        en: "Luma Ray video & Photon image family",
+        zh: "Luma Ray 视频与 Photon 图像系列",
+      },
+      billing: {
+        en: "Monthly / annual Luma subscription plans",
+        zh: "按月/按年 Luma 订阅方案",
+      },
+      pricingClarity: {
+        en: "Luma credit pricing by resolution & length",
+        zh: "按 Luma 分辨率与时长计费",
+      },
+      sound: {
+        en: "Audio workflow varies by plan and version",
+        zh: "音频能力视版本与套餐而定",
+      },
+      references: {
+        en: "Start/end keyframes and character reference",
+        zh: "支持首尾关键帧与角色参考",
+      },
+    },
+  },
 ];
 
 export const ALTERNATIVE_SLUGS: string[] = COMPETITORS.map((item) => item.slug);
@@ -284,12 +438,25 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
     .filter((row): row is NonNullable<typeof row> => Boolean(row));
 
   const name = config.name;
-  const title = zh
+  const suffix = " | aivd.ai";
+  const rawTitle = zh
     ? `${name} 替代方案：按量付费的多模型 AI 视频站`
     : `${name} Alternative: Multi-Model AI Video`;
-  const description = zh
+  const title =
+    displayWidth(rawTitle + suffix) <= LIMITS.title[1]
+      ? rawTitle
+      : zh
+        ? `${name} 替代方案：按量付费 AI 视频`
+        : `${name} Alternative: AI Video Studio`;
+  const rawDesc = zh
     ? `寻找 ${name} 替代工具？在 aivd.ai 用同一积分余额运行 Veo 3.1、Seedance 2.5、Kling 4.0 与 Wan 3.0，积分包 US$${pack.priceUsd} 起无需订阅，失败自动退积分。`
     : `Looking for a ${name} alternative? Run Veo 3.1, Seedance 2.5, Kling 4.0 & Wan 3.0 on one credit balance. Packs from US$${pack.priceUsd}, no subscription needed.`;
+  const description =
+    displayWidth(rawDesc) <= LIMITS.description[1]
+      ? rawDesc
+      : zh
+        ? `寻找 ${name} 替代方案？在 aivd.ai 一站用 Veo 3.1、Seedance 2.5、Kling 4.0 与 Wan 3.0，US$${pack.priceUsd} 积分包起无需订阅，失败退积分。`
+        : `Looking for a ${name} alternative? Run Veo 3.1, Seedance 2.5, Kling 4.0 & Wan 3.0 on one balance. Packs from US$${pack.priceUsd}, no subscription.`;
   const h1 = zh ? `${name} 替代方案：为什么创作者选择 aivd.ai` : `${name} Alternative: Multi-Model AI Video on aivd.ai`;
 
   const answer = zh

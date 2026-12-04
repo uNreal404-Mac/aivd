@@ -30,7 +30,11 @@ export async function generateMetadata({
   // The title is fixed for search: it does not change when plans go on sale or
   // a price moves (the description carries the figures). Credits are sold in
   // both states, so the title stays true either way.
-  const title = isZh ? `AI 视频生成器价格：按量购买积分 | ${siteConfig.name}` : `AI Video Generator Pricing: Pay-as-You-Go Credits | ${siteConfig.name}`;
+  const title = isZh
+    ? plansOn
+      ? `AI 视频套餐：按量购买积分 | ${siteConfig.name}`
+      : `AI 视频积分包：按需购买 | ${siteConfig.name}`
+    : `AI Video Generator Pricing: Pay-as-You-Go Credits | ${siteConfig.name}`;
   const description = !plansOn
     ? isZh
       ? `积分包 ${packFrom} 起，一次付款、不自动续费，一站调用 Veo 3.1、Kling 4.0、Seedance 2.5 等模型。成片无水印、可商用，生成失败自动退积分。`

@@ -11,6 +11,7 @@ import { getMarketModel } from "@/ai/kie-market";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { STUDIO_MODELS } from "@/lib/ai-video-studio";
 import { type LandingModel, getLandingModel, landingPriceRows, landingSpecs } from "@/lib/model-landing";
+import { LIMITS, displayWidth } from "@/lib/site-check";
 
 /** The comparisons, by URL slug; both sides must be live video models. */
 const PAIRS = [
@@ -22,6 +23,10 @@ const PAIRS = [
   { slug: "kling-4-0-vs-wan-3-0", a: "kling-4-0", b: "wan-3-0" },
   { slug: "seedance-2-5-vs-minimax-h3", a: "seedance-2-5", b: "minimax-h3" },
   { slug: "grok-imagine-vs-veo-3-1", a: "grok-imagine", b: "veo-3-1" },
+  { slug: "kling-4-0-vs-minimax-h3", a: "kling-4-0", b: "minimax-h3" },
+  { slug: "veo-3-1-vs-minimax-h3", a: "veo-3-1", b: "minimax-h3" },
+  { slug: "wan-3-0-vs-minimax-h3", a: "wan-3-0", b: "minimax-h3" },
+  { slug: "seedance-2-5-vs-grok-imagine", a: "seedance-2-5", b: "grok-imagine" },
 ] as const;
 
 type Side = {
@@ -205,13 +210,15 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
       ];
 
   const enTitleLong = `${A} vs ${B}: Price, Length and Sound`;
-  const enTitle = enTitleLong.length + " | aivd.ai".length <= 60 ? enTitleLong : `${A} vs ${B}: Price & Sound`;
+  const enTitle = enTitleLong.length + " | aivd.ai".length <= LIMITS.title[1] ? enTitleLong : `${A} vs ${B}: Price & Sound`;
+  const zhTitleLong = `${A} 和 ${B} 对比：价格、时长和声音`;
+  const zhTitle = displayWidth(zhTitleLong + " | aivd.ai") <= LIMITS.title[1] ? zhTitleLong : `${A} 和 ${B} 对比：价格与声音`;
 
   return {
     slug,
     a: a.model,
     b: b.model,
-    title: zh ? `${A} 和 ${B} 对比：价格、时长和声音` : enTitle,
+    title: zh ? zhTitle : enTitle,
     description: zh
       ? `${A} 还是 ${B}？对比每条价格、时长、分辨率和声音：${A} 最低 ${a.credits} 积分，${B} 最低 ${b.credits} 积分，同一个积分余额都能用。`
       : `${A} or ${B}? Compare price, length, resolution and sound: from ${a.credits} and ${b.credits} credits a clip on aivd.ai, both on one credit balance.`,

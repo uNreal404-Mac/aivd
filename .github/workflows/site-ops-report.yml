@@ -63,6 +63,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Team accounts left out of the numbers (comma-separated emails); optional.
+          ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
           # Reads the preview Worker's deployments, so each error says which version it happened on.
           CF_WORKERS_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           KIE_D1_DATABASE_ID: ${{ secrets.KIE_D1_DATABASE_ID }}
@@ -85,6 +87,8 @@ jobs:
           SITE_D1_DATABASE_ID: ${{ secrets.PROD_D1_DATABASE_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.PROD_D1_API_TOKEN || secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Team accounts left out of the numbers (comma-separated emails); optional.
+          ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
           FEISHU_OPS_WEBHOOK_URL: ${{ secrets.FEISHU_OPS_WEBHOOK_URL }}
           FEISHU_WEBHOOK_URL: ${{ secrets.FEISHU_WEBHOOK_URL }}
           FEISHU_WEBHOOK_SECRET: ${{ secrets.FEISHU_WEBHOOK_SECRET }}
@@ -105,6 +109,8 @@ jobs:
           FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Team accounts left out of the numbers (comma-separated emails); optional.
+          ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
           KIE_D1_DATABASE_ID: ${{ secrets.KIE_D1_DATABASE_ID }}
         run: node scripts/feishu-table-sync.mjs
 
@@ -118,6 +124,8 @@ jobs:
           FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.PROD_D1_API_TOKEN || secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Team accounts left out of the numbers (comma-separated emails); optional.
+          ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
         run: node scripts/feishu-table-sync.mjs
 
       - name: Remember last run
