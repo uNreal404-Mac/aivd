@@ -8,7 +8,7 @@ import Link from "next/link";
 
 import { LocaleLink, useLocalePathname } from "@/i18n/navigation";
 import { localizedHref } from "@/lib/locale-path";
-import { FEATURED_ON_BADGES } from "@/config/featured-on";
+import { featuredBadgesFor } from "@/config/featured-on";
 import "./footer.css";
 
 export function LandingFooter() {
@@ -17,6 +17,7 @@ export function LandingFooter() {
   const zh = locale === "zh";
   const currentYear = new Date().getFullYear();
   const pathname = useLocalePathname();
+  const featuredBadges = featuredBadgesFor(pathname);
 
   // A site directory, laid out after the reference site's footer: every page a
   // visitor or a crawler should reach, grouped the same way as the nav.
@@ -165,11 +166,11 @@ export function LandingFooter() {
           </div>
         ))}
       </div>
-      {FEATURED_ON_BADGES.length > 0 && (
+      {featuredBadges.length > 0 && (
         <div className="ft-featured" aria-labelledby="ft-featured-title">
           <p id="ft-featured-title" className="ft-featured-title">Featured on</p>
           <div className="ft-featured-list">
-            {FEATURED_ON_BADGES.map((badge) => (
+            {featuredBadges.map((badge) => (
               <a key={badge.href} className="ft-featured-link" href={badge.href}>
                 <img src={badge.imageSrc} alt={badge.alt} loading="lazy" decoding="async" fetchPriority="low" />
               </a>
