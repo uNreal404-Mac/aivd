@@ -98,6 +98,7 @@ export function LandingFooter() {
           links: [
             { title: zh ? "社区画廊" : "Community gallery", href: "/gallery" },
             { title: zh ? "定价" : "Pricing", href: "/pricing" },
+            { title: zh ? "AI 视频成本计算器" : "AI Video Cost Calculator", href: "/video-cost-calculator" },
             { title: zh ? "帮助中心" : "Help center", href: "/help" },
           ],
         },
