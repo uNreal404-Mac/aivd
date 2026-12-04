@@ -62,6 +62,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Team accounts left out of the numbers (comma-separated emails); optional.
           ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
-          # 外链库的 CSV 全文（可选）。更新：gh variable set BACKLINKS_CSV < library.csv
-          BACKLINKS_CSV: ${{ vars.BACKLINKS_CSV }}
+          # 外链库的 CSV 全文（可选）。更新：gh secret set BACKLINKS_CSV < library.csv（用密钥而不是变量：公开仓库的运行日志会打印变量的值）
+          BACKLINKS_CSV: ${{ secrets.BACKLINKS_CSV }}
         run: node scripts/feishu-table-sync.mjs

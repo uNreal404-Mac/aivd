@@ -3,8 +3,9 @@
  * one actually sent.
  *
  * The list is the team's working file, not something to publish, so it is not in the repository:
- * the Feishu sync reads it from the repository variable BACKLINKS_CSV (the whole CSV as text;
- * update with `gh variable set BACKLINKS_CSV < backlinks/library.csv`, no merge needed), or from
+ * the Feishu sync reads it from the repository secret BACKLINKS_CSV (the whole CSV as text; a
+ * secret because a public repository prints variables in its run logs; update with
+ * `gh secret set BACKLINKS_CSV < backlinks/library.csv`, no merge needed), or from
  * BACKLINKS_URL when that points at a private copy.
  * CSV columns (fixed order, first row is the header):
  *   站名, 域名, 类型, 是否免费, 是否要徽章, 提交状态, 提交日期, 是否已出链接, 落地链接, 来源, 备注

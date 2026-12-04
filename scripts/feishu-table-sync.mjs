@@ -332,7 +332,7 @@ export function backlinkRow(b, now) {
 export async function syncBacklinks({ query, table, now, dryRun, site = "预览站", audience = NO_AUDIENCE, env = process.env, fetchImpl = fetch }) {
   if (site === "预览站") return;
   const entries = await loadBacklinks(env, fetchImpl);
-  if (!entries.length) return console.log("外链进度：没有配置外链清单（仓库变量 BACKLINKS_CSV），跳过");
+  if (!entries.length) return console.log("外链进度：没有配置外链清单（仓库密钥 BACKLINKS_CSV），跳过");
   const todayStart = Math.floor((now + BEIJING) / DAY) * DAY - BEIJING;
   const visitors = await collectVisitors(query, todayStart - 29 * DAY, now, audience);
   const rows = backlinkProgress(entries, visitors).map((b) => backlinkRow(b, now));
