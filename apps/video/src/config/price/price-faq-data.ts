@@ -39,7 +39,7 @@ export const priceFaqDataMap: Record<string, FAQItem[]> = {
       id: "item-5",
       question: "订阅和一次性购买有什么区别？",
       answer:
-        "订阅每月自动为您充值积分，月付积分有效期为 30 天。一次性购买积分包只需支付一次，积分有效期为 1 年。订阅用户享受更优惠的单价，年付订阅可省 20%。",
+        "订阅每月自动为您充值积分，月付积分有效期为 30 天。一次性购买积分包只需支付一次，积分有效期为 1 年。订阅用户享受更优惠的单价，年付订阅最多可省 20%。",
     },
     {
       id: "item-6",
@@ -77,7 +77,7 @@ export const priceFaqDataMap: Record<string, FAQItem[]> = {
       id: "item-5",
       question: "What's the difference between subscription and one-time purchase?",
       answer:
-        "Subscriptions automatically recharge your credits monthly. Monthly subscription credits are valid for 30 days. One-time credit packages require a single payment and credits are valid for 1 year. Subscribers enjoy better per-credit rates, and yearly plans save 20%.",
+        "Subscriptions automatically recharge your credits monthly. Monthly subscription credits are valid for 30 days. One-time credit packages require a single payment and credits are valid for 1 year. Subscribers enjoy better per-credit rates, and yearly plans save up to 20%.",
     },
     {
       id: "item-6",
@@ -115,7 +115,7 @@ export const priceFaqDataMap: Record<string, FAQItem[]> = {
       id: "item-5",
       question: "サブスクリプションと一回限りの購入の違いは何ですか？",
       answer:
-        "サブスクリプションは毎月自動的にクレジットをチャージします。月額サブスクリプションのクレジットは 30 日間有効です。一回限りのクレジットパッケージは一度の支払いで、クレジットは 1 年間有効です。サブスクライバーはよりお得なレートを享受でき、年額プランは 20% 節約できます。",
+        "サブスクリプションは毎月自動的にクレジットをチャージします。月額サブスクリプションのクレジットは 30 日間有効です。一回限りのクレジットパッケージは一度の支払いで、クレジットは 1 年間有効です。サブスクライバーはよりお得なレートを享受でき、年額プランは最大 20% 節約できます。",
     },
     {
       id: "item-6",
@@ -153,7 +153,7 @@ export const priceFaqDataMap: Record<string, FAQItem[]> = {
       id: "item-5",
       question: "구독과 일회성 구매의 차이점은 무엇인가요?",
       answer:
-        "구독은 매월 자동으로 크레딧을 충전합니다. 월간 구독 크레딧은 30일 동안 유효합니다. 일회성 크레딧 패키지는 한 번의 결제로 되며 크레딧은 1년 동안 유효합니다. 구독자는 더 저렴한 크레딧 단가를 누릴 수 있으며 연간 플랜은 20% 절약됩니다.",
+        "구독은 매월 자동으로 크레딧을 충전합니다. 월간 구독 크레딧은 30일 동안 유효합니다. 일회성 크레딧 패키지는 한 번의 결제로 되며 크레딧은 1년 동안 유효합니다. 구독자는 더 저렴한 크레딧 단가를 누릴 수 있으며 연간 플랜은 최대 20% 절약됩니다.",
     },
     {
       id: "item-6",
