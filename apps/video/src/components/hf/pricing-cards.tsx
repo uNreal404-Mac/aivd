@@ -8,6 +8,7 @@ import {
   FREE_VIDEO_UNIT_ID,
   type PaidTier,
   type PlanOffer,
+  creditPriceUsd,
   generationsFor,
   type packOffers,
   pricingUnit,
@@ -21,13 +22,16 @@ type Action = (options: { productId: string; label: string; className: string })
 const count = (value: number) => value.toLocaleString("en-US");
 
 /** What a credit balance makes: the default video model, the dearest one, and images. */
-function MakesList({ credits, zh }: { credits: number; zh: boolean }) {
+function MakesList({ credits, zh, perCreditUsd }: { credits: number; zh: boolean; perCreditUsd?: number }) {
   const rows = [FREE_VIDEO_UNIT_ID, CARD_VIDEO_UNIT_IDS[0], CARD_IMAGE_UNIT_ID].map((id) => pricingUnit(id));
   return (
     <ul className="pc-makes">
       {rows.map((unit, index) => {
         const made = generationsFor(credits, unit.credits);
         const name = unit.kind === "image" ? (zh ? "图片" : "images") : unit.name;
+        // What one clip or image costs at this card's credit price, so a buyer can
+        // compare per clip instead of per credit.
+        const each = perCreditUsd ? usd(unit.credits * perCreditUsd, 2) : null;
         return (
           <li key={unit.id}>
             <span>
@@ -36,6 +40,11 @@ function MakesList({ credits, zh }: { credits: number; zh: boolean }) {
             </span>
             <strong>
               {count(made)} {unit.kind === "image" ? (zh ? "张" : "") : zh ? "条" : made === 1 ? "clip" : "clips"}
+              {each ? (
+                <small className="pc-each">
+                  {zh ? `约 ${each}/${unit.kind === "image" ? "张" : "条"}` : `~${each} each`}
+                </small>
+              ) : null}
             </strong>
           </li>
         );
@@ -121,7 +130,7 @@ export function PlanCards({
             </p>
             <p className="pc-note">{grant}</p>
 
-            <MakesList credits={plan.creditsPerMonth} zh={zh} />
+            <MakesList credits={plan.creditsPerMonth} zh={zh} perCreditUsd={creditPriceUsd(plan, period)} />
 
             <ul className="pc-perks">
               <li>
@@ -146,11 +155,11 @@ export function PlanCards({
   );
 }
 
-const PACK_NAMES: Record<string, { zh: string; en: string }> = {
-  "Trial Pack": { zh: "体验包", en: "Trial" },
-  "Starter Pack": { zh: "入门包", en: "Starter" },
-  "Standard Pack": { zh: "标准包", en: "Standard" },
-  "Pro Pack": { zh: "大额包", en: "Pro" },
+const PACK_NAMES: Record<string, { zh: string; en: string; forZh: string; forEn: string }> = {
+  "Trial Pack": { zh: "体验包", en: "Trial", forZh: "先做两条看看效果", forEn: "Try a couple of clips first" },
+  "Starter Pack": { zh: "入门包", en: "Starter", forZh: "做完一支短视频的量", forEn: "Enough for one short video" },
+  "Standard Pack": { zh: "标准包", en: "Standard", forZh: "每周都在出片", forEn: "For creators posting weekly" },
+  "Pro Pack": { zh: "大额包", en: "Pro", forZh: "团队、接单和批量出片", forEn: "For teams and client work" },
 };
 
 /** The one-time credit packs, in the same card language as the plans. */
@@ -164,16 +173,26 @@ export function PackCards({ zh, packs, action }: { zh: boolean; packs: Pack[]; a
           <article key={pack.id} className="pc-card pc-card-pack" data-popular={pack.popular || undefined}>
             <header className="pc-head">
               <h3 className="pc-name">{name ? (zh ? name.zh : name.en) : pack.name}</h3>
-              {bonus > 0 ? <span className="pc-bonus">{zh ? `多送 ${bonus}%` : `+${bonus}% credits`}</span> : null}
+              {pack.popular ? (
+                <span className="pc-flag">{zh ? "最多人选" : "Most picked"}</span>
+              ) : bonus > 0 ? (
+                <span className="pc-bonus">{zh ? `多送 ${bonus}%` : `+${bonus}% credits`}</span>
+              ) : null}
             </header>
+            {name ? <p className="pc-blurb">{zh ? name.forZh : name.forEn}</p> : null}
 
             <p className="pc-credits pc-credits-lead">
               <strong>{count(pack.credits)}</strong>
               <span>{zh ? "积分" : "credits"}</span>
             </p>
             <p className="pc-pack-price">{usd(pack.priceUsd)}</p>
+            <p className="pc-note">
+              {zh
+                ? `一次付款，不续费${bonus > 0 && pack.popular ? ` · 多送 ${bonus}%` : ""}`
+                : `Paid once, no renewal${bonus > 0 && pack.popular ? ` · +${bonus}% credits` : ""}`}
+            </p>
 
-            <MakesList credits={pack.credits} zh={zh} />
+            <MakesList credits={pack.credits} zh={zh} perCreditUsd={pack.priceUsd / pack.credits} />
 
             {action({
               productId: pack.id,

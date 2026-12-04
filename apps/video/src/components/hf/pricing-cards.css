@@ -165,6 +165,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pc-each {
+  display: block;
+  margin-top: 2px;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 500;
+  text-align: right;
+}
+
 .pc-perks {
   display: flex;
   flex-direction: column;

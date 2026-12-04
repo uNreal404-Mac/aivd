@@ -93,6 +93,13 @@ const clipPrice = (credits: number, offer: PlanOffer) => usd(credits * creditPri
 const n = (value: number) => value.toLocaleString("en-US");
 const packs = packOffers();
 const smallestPack = packs[0];
+// Price of 100 credits, cheapest to dearest, for packs and for plans.
+const per100Range = (values: number[]) =>
+  `${usd(Math.min(...values) * 100, 2)}–${usd(Math.max(...values) * 100, 2)}`;
+const packPer100 = per100Range(packs.map((pack) => pack.priceUsd / pack.credits));
+const planPer100 = per100Range(
+  offers.flatMap((offer) => [creditPriceUsd(offer, "month"), creditPriceUsd(offer, "year")]),
+);
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
@@ -120,6 +127,11 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "packs",
     question: "Can I buy credits without subscribing?",
     answer: `Yes. Credit packs are one-time purchases that anyone can buy, starting at ${usd(smallestPack.priceUsd)} for ${n(smallestPack.credits)} credits. Pack credits cost more each than plan credits and last a year. They are also the way to top up when a plan runs low.`,
+  },
+  {
+    id: "choose",
+    question: "Credit pack or plan: which should I pick?",
+    answer: `Start with a pack if you are trying aivd.ai out or make videos now and then: you pay once, nothing renews and the credits last a year. Move to a plan once you make videos every week: plan credits cost ${planPer100} per 100 against ${packPer100} for packs, and Pro and Ultimate run ${proOffer.concurrency} to ${ultimateOffer.concurrency} videos at once. Pack and plan credits share one balance and work with every model; the credits closest to expiry are used first.`,
   },
   {
     id: "refunds",
@@ -166,6 +178,11 @@ export const FAQ_ITEMS_ZH: FaqItem[] = [
     id: "packs",
     question: "不订阅能买积分吗？",
     answer: `能。积分包是一次性购买，所有人都可以买，最小的一档是 ${usd(smallestPack.priceUsd)} 买 ${n(smallestPack.credits)} 积分。积分包的单价比订阅贵，1 年内有效。订阅积分不够用时也可以用它加购。`,
+  },
+  {
+    id: "choose",
+    question: "积分包和订阅怎么选？",
+    answer: `第一次用、或者偶尔做几条，先买积分包：一次付款、不续费，积分 1 年内有效。每周都在出片再换订阅：订阅每 100 积分 ${planPer100}，积分包是 ${packPer100}；Pro 和 Ultimate 还能同时生成 ${proOffer.concurrency}–${ultimateOffer.concurrency} 个视频。积分包和订阅的积分在同一个余额里，全部模型通用，先扣快到期的。`,
   },
   {
     id: "refunds",
