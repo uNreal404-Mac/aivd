@@ -43,7 +43,8 @@ describe("admin user growth", () => {
   });
 });
 
-import { channelFunnel, dropOffFunnel, referralSources, summarizeVisitor } from "@/lib/admin/growth";
+import { channelFunnel, dropOffFunnel, referralSources, siteLanguage, summarizeVisitor } from "@/lib/admin/growth";
+import { describeClient } from "@/lib/analytics-events";
 import { channelOf } from "@/lib/admin/channels";
 
 describe("admin channel and drop-off funnels", () => {
@@ -109,5 +110,28 @@ describe("admin growth insights", () => {
     const out = growthInsights({ days: 7, dropOff: [], channelFunnel: [row("外链和导航站", 20, 3), row("直接访问", 20), row("合计", 40, 3)] });
     expect(out.some(i => i.level === "green" && i.text.includes("外链和导航站"))).toBe(true);
     expect(out.some(i => i.level === "red")).toBe(false);
+  });
+});
+
+describe("visitor list fields", () => {
+  const base = { id: "v", source: "www.google.com", medium: "", campaign: "", landing: "/zh/video", country: "CN", device: "桌面", stayed: false, openedGenerator: true, sawPricing: false, registered: false, generated: false, paid: false };
+  const day = 86400;
+  it("works out time on site, return visits, exit page and what they did", () => {
+    const start = 1_800_000_000;
+    const v = summarizeVisitor({ ...base, firstSeen: start, lastSeen: start + 2 * day, paths: ["/zh/video", "/zh/pricing", "/zh"],
+      pageTimes: [start, start + 90, start + 2 * day], events: ["page_view", "generator_opened", "pricing_viewed", "paywall_hit"], browser: "Chrome", os: "macOS", language: "zh-CN" });
+    expect(v).toMatchObject({ activeSeconds: 90, visitDays: 2, returning: true, exitPage: "/zh", siteLanguage: "中文", browser: "Chrome", language: "zh-CN" });
+    expect(v.actions).toEqual(["打开生成器", "积分不足被拦", "看了定价"]);
+  });
+  it("treats a one-day visitor without times as new, at least 15 seconds when they stayed", () => {
+    const v = summarizeVisitor({ ...base, firstSeen: 100, lastSeen: 120, paths: ["/"], stayed: true });
+    expect(v).toMatchObject({ returning: false, visitDays: 1, activeSeconds: 15, browser: "", actions: [] });
+    expect(siteLanguage("/")).toBe("英文");
+    expect(siteLanguage("/ja/pricing")).toBe("日文");
+  });
+  it("records coarse browser, system and language, never the raw agent", () => {
+    expect(describeClient("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1", "zh-CN,zh;q=0.9"))
+      .toEqual({ browser: "Safari", os: "iOS", lang: "zh-CN" });
+    expect(describeClient("Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36 Edg/130.0", null)).toEqual({ browser: "Edge", os: "Windows" });
   });
 });

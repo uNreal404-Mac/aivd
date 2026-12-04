@@ -10,9 +10,9 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 线上域名 | `https://aivd.ai`（`http://` 与 `www.` 均 301 跳转至根域） |
-| 当前线上版本 | **r12**（Cloudflare Workers 版本 `19baefaa`，2026-12-04 16:42 北京时间上线，已含 PR #66、#88 及全部 `/guides/*` 与画布更新） |
-| 线上回退点 | **r11**（Cloudflare Workers 版本 `1707088e`） |
-| 生产部署分支 | **`claude/project-thread-u7l654`**（PR #39，含真实 `wrangler.prod.jsonc` 与年付按月发积分 `0009_credit_installments`） |
+| 当前线上版本 | **r17**（Cloudflare Workers 版本 `8633ec7b`，含 PR #109 生成故障诊断） |
+| 线上回退点 | **r16**（Cloudflare Workers 版本 `a6a7c791`；r15 为 `7856c576`，`macv-001` 分支与 `macv-001-r13` 标签仍保留 r13 源码） |
+| 生产部署分支 | **`codex/featured-prod-20261204`**（保留年付按月发积分 `0009_credit_installments`；r17 发布后合入的 PR #110 尚未部署） |
 | 主应用目录 | `apps/video/`（Next.js 16 + OpenNext on Cloudflare Workers + D1 + R2） |
 | Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
 | 上游模型供应商 | **SandBase**（主上游，余额约 $170+）；KIE 配置保留在代码中作备用参考 |
@@ -36,7 +36,7 @@ git checkout codex/prod-deploy-20261204 && git merge origin/main
 # 构建前从当前 aivd-prod Worker 绑定恢复本地生产配置，并启用 keep_vars；不要提交真实配置或覆盖线上 Secret。
 SKIP_ENV_VALIDATION=1 pnpm --dir apps/video cf:deploy:prod
 
-# 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 2dcecff6）
+# 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 a6a7c791）
 # 方式 B：CLI（需已登录 wrangler）
 npx --prefix apps/video wrangler rollback --name aivd-prod
 ```
@@ -92,6 +92,12 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-05（Codex · 画布提交等待上限）**：核对用户 00:01 的图片任务实际于 00:02:22 成功，画布于 00:02:24 保存为完成，诊断代码没有屏蔽错误。画布提交请求新增 90 秒等待上限；超时或 5xx 后先按相同请求标识查询已有任务，查到则继续轮询，查不到则显示提交异常并允许沿用原请求重试，避免重复扣积分。待 PR 合入并发布正式站。
+- **2026-12-04（Codex · r17 生成故障诊断）**：PR #109 已合入 `main` 并发布 **r17**（Cloudflare `8633ec7b`；回退点 r16 / `a6a7c791`）。图片/视频生成接口 5xx、画布与工作室提交失败写入生产 D1 `analytics_events`（`event_name='generation_diagnostic'`），按 `user_id`、时间和请求 UUID 查询；只记阶段、状态码、错误码、模型、Cloudflare Ray、客户端发生时间，不保存提示词或素材。浏览器断网时暂存报告，联网或再次生成时补发；增长漏斗排除该事件。PR CI、生产分支类型检查通过；线上健康和首页 HTTP 200，诊断接口未登录 HTTP 401，D1 可查询（上线时 0 条）。用户重试后核对事件与 `videos.idempotency_key`。PR #110 在本次发布后进入 `main`，不在 r17 内。
+- **2026-12-04（Codex · r16 匿名请求鉴权短路）**：r15 上线验收时发现未登录生成、余额接口偶发 500，健康接口稳定。PR #106 已合入 `main` 并发布 **r16**（Cloudflare `a6a7c791`；回退点 r15 / `7856c576`）。`getAuthUser` 无凭证时直接返回未登录，保留 Cookie 和 Authorization 的会话校验。CI 与定向测试、类型检查通过；上线后健康接口 5/5、首页 3/3 为 HTTP 200，未登录余额和生成接口各 20/20 返回预期的 HTTP 401。
+- **2026-12-04（Codex · r15 画布内容审核异常分类）**：PR #105 已合入 `main` 并从保留年付按月发积分的生产分支部署 **r15**（Cloudflare `7856c576`；回退点 r14 / `ac996358`），15 项 Secret 保留，首页中英文与健康接口 HTTP 200。审查确认内容审核发生在任务入库前；画布不再把审核服务 503 误报为“网络中断”，审核服务返回格式异常也不再误报用户参数错误。完整测试 135 文件 / 1434 项、类型检查和生产分支定向测试通过。
+- **2026-12-04（Codex · r14 Featured on 框架）**：PR #101 合入 `main`，页脚加入配置驱动的「Featured on」徽章条，统一 54px 高度、横向滚动、图片懒加载，链接默认不加 `nofollow`。徽章配置位于 `apps/video/src/config/featured-on.ts`；当前列表为空，按负责人要求待合伙人提供正式图片和链接后再填入，线上不会显示空区块。已从生产分支合入最新 `main` 并部署 **r14**（Cloudflare `ac996358`；回退点 `r13` / `d869a2e1`），保留 15 项 Secret；首页中英文及健康接口均 HTTP 200。
+- **2026-12-04（Codex · r13 后台权限）**：PR #99 合入 `main`，为生产后台账号增加独立的 `can_grant_super_account` 权限；生产 `ADMIN_DB` 已执行 `0002_super_account_grant_permission`，仅按负责人要求为指定账号开启此权限，账号本身仍为普通用户。已从含年付按月发积分的生产分支合入最新 `main` 并部署 **r13**（Cloudflare `d869a2e1`；回退点 `r12` / `19baefaa`），保留 15 项 Secret。CI 完整测试通过；线上健康接口和后台登录页 HTTP 200，未登录授权接口 HTTP 401。生产部署配置启用 `keep_vars`。
 - **2026-12-04（Claude · 计算器可下载价格表）**：新增 `/video-model-costs.csv`（由计费配置实时生成，和 `/video-cost-calculator` 的对比表同源，预览环境返回 404），计算器页口径说明后加「下载这张表（CSV）」链接，便于外部文章引用；`docs/video-model-costs.csv` 是手工快照，以站内这份为准。待合并后部署并用 IndexNow 推送该地址。
 
 - **2026-12-04（Antigravity / Gemini · 第五轮 · r12 上线 & 公开基准迁入主仓）**：排查发现 `CharlesHarry7` 账号被 GitHub 隐藏导致公网 404，已将 2026 AI 视频单条成本基准（`README.md`、`docs/ai-video-pricing-benchmark.md`、`docs/video-model-costs.csv`）直接迁入公网 200 可见的 `uNreal404-Mac/aivd` 主仓；合入 PR #66（防发版白屏自动恢复）与 PR #88（24 小时未付费新用户自动邮件召回，零迁移幂等防重）；发布正式站 **r12**（Cloudflare `19baefaa`，回退点 `r11` / `1707088e`，已完整包含 Codex 画布更新、Claude 12 个 `/guides/*` SEO 指南页、PR #66 与 PR #88）；向 IndexNow 推送全部 **94 条**正式站 URL（HTTP 200，含 `/guides/*` 与 `/video-cost-calculator`）；修复 `tests/motion-language.test.ts`（`video-cost-calculator.css` 切齐动效变量与字重，2/2 通过）。

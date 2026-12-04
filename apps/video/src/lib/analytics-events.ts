@@ -19,7 +19,7 @@ export const CLIENT_EVENTS = [
 ] as const;
 export type ClientEvent = typeof CLIENT_EVENTS[number];
 export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent" | "sign_up" | "generation_started" | "generation_succeeded" | "generation_failed" | "purchase_completed";
-const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "provider", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device"] as const;
+const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "provider", "credits", "value", "currency", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device", "browser", "os", "lang"] as const;
 
 declare global { var __D1_TEST_ANALYTICS_DB__: CloudflareEnv["DB"] | undefined; }
 
@@ -37,6 +37,18 @@ export function sanitizeAnalyticsProperties(input: unknown): Record<string, stri
     if (typeof value === "string" && value.length > 0) result[key] = value.slice(0, 100);
   }
   return result;
+}
+
+/** Browser, system and preferred language from request headers. Coarse names only, never the full user agent. */
+export function describeClient(userAgent: string, acceptLanguage: string | null) {
+  const ua = userAgent;
+  const browser = /MicroMessenger/i.test(ua) ? "微信" : /Edg(?:e|A|iOS)?\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera"
+    : /SamsungBrowser/.test(ua) ? "Samsung" : /Firefox\/|FxiOS/.test(ua) ? "Firefox" : /Chrome\/|CriOS/.test(ua) ? "Chrome"
+    : /Safari\//.test(ua) ? "Safari" : "其他";
+  const os = /iPhone|iPad|iPod/.test(ua) ? "iOS" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows"
+    : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "其他";
+  const lang = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?/.exec((acceptLanguage ?? "").trim())?.[0] ?? "";
+  return { browser, os, ...(lang ? { lang } : {}) };
 }
 
 export async function recordAnalyticsEvent(input: {

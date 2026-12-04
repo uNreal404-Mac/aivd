@@ -243,6 +243,17 @@ describe("posting a generation", () => {
     expect((await postGeneration("/api/v1/video/generate", {}, "k", vi.fn().mockResolvedValue(json(500, { success: false, error: { message: "boom" } })))).kind).toBe("lost");
   });
 
+  it("stops waiting when the submission never answers", async () => {
+    vi.useFakeTimers();
+    try {
+      const pending = postGeneration("/api/v1/media/generate", {}, "k", vi.fn().mockImplementation(() => new Promise(() => {})));
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(await pending).toEqual({ kind: "lost", reason: "timeout" });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reports definite refusals with their code", async () => {
     const shortfall = json(402, { success: false, error: { message: "no", details: { code: "INSUFFICIENT_CREDITS", requiredCredits: 30 } } });
     expect(await postGeneration("/api/v1/video/generate", {}, "k", vi.fn().mockResolvedValue(shortfall))).toEqual({
@@ -253,6 +264,12 @@ describe("posting a generation", () => {
     });
     const off = json(503, { success: false, error: { message: "off", details: { code: "GENERATION_DISABLED" } } });
     expect((await postGeneration("/api/v1/video/generate", {}, "k", vi.fn().mockResolvedValue(off))).kind).toBe("rejected");
+    const safety = json(503, { success: false, error: { message: "unavailable", details: { code: "CONTENT_SAFETY_UNAVAILABLE" } } });
+    expect(await postGeneration("/api/v1/media/generate", {}, "k", vi.fn().mockResolvedValue(safety))).toEqual({
+      kind: "rejected",
+      code: "CONTENT_SAFETY_UNAVAILABLE",
+      message: "unavailable",
+    });
     expect((await postGeneration("/api/v1/video/generate", {}, "k", vi.fn().mockResolvedValue(new Response("", { status: 401 })))).kind).toBe("unauthorized");
   });
 });

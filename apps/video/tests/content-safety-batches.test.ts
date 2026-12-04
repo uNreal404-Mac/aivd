@@ -44,4 +44,12 @@ describe("content safety covers every reference image", () => {
     await moderateContent({ text: "a portrait" });
     expect(calls.length).toBe(1);
   });
+
+  it("treats a malformed classifier decision as a service failure", async () => {
+    answers = ["invalid"];
+    await expect(moderateContent({ text: "a portrait" })).rejects.toMatchObject({
+      status: 503,
+      details: { code: "CONTENT_SAFETY_UNAVAILABLE" },
+    });
+  });
 });

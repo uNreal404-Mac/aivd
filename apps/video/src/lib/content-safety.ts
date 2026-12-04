@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ApiError } from "@/lib/api/error";
 import {
   callDeepSeekJson,
   type DeepSeekContentPart,
@@ -149,8 +150,14 @@ When uncertain between allow and review, choose review. Keep the reason concise 
     maxTokens: 500,
   });
 
-  const parsed = safetySchema.parse(raw);
-  return { ...parsed, source: "deepseek" };
+  const parsed = safetySchema.safeParse(raw);
+  if (!parsed.success) {
+    console.error("Content safety service returned an invalid decision", parsed.error.issues.map(({ path, code }) => ({ path, code })));
+    throw new ApiError("Safety review is temporarily unavailable. Please try again later.", 503, {
+      code: "CONTENT_SAFETY_UNAVAILABLE",
+    });
+  }
+  return { ...parsed.data, source: "deepseek" };
 }
 
 export function isSafetyApproved(result: SafetyResult): boolean {
