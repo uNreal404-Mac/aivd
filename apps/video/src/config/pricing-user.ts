@@ -132,7 +132,7 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_jsRIeZmqn3L9NN2fiFIn6", // 从 Creem 后台复制 Basic Monthly Product ID
     name: "Basic Plan",
-    priceUsd: 9.9,
+    priceUsd: 12.9, // 2026-12-05 用户定：9.9→12.9，拉开和 Pro、Ultimate 的单价差
     credits: 1000,
     period: "month" as const,
     popular: false,
@@ -164,7 +164,7 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z10", // 从 Creem 后台复制 Basic Yearly Product ID
     name: "Basic Plan (Yearly)",
-    priceUsd: 94.9, // 折合 US$7.9/月，省 20%；最贵模型满载毛利约 31%
+    priceUsd: 125.9, // 折合 US$10.5/月，省 19%（12.9×12×0.8 取不到 .9 结尾且整月价对得上的数）
     credits: 12000, // 1000 × 12
     period: "year" as const,
     popular: false,
