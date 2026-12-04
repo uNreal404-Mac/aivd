@@ -91,6 +91,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Claude · SEO 对比页）**：按 Neon 关键词调研补 3 个模型对比页（`/compare/gemini-omni-flash-1-2-vs-veo-3-1`、`/compare/wan-3-0-vs-wan-2-6`、`/compare/gemini-omni-flash-1-2-vs-wan-3-0`），内容照旧由模型与定价配置生成；合并后需部署并用 IndexNow 推送这 3 个 URL。外链库在项目文件 `backlinks/library.csv`。
 - **2026-12-04（Antigravity / Gemini · 第三轮 · r9 上线）**：将 `main`（PR #76–#79）合入生产部署分支 `claude/project-thread-u7l654`（保留年付按月发积分 `0009_credit_installments`），部署正式站 **r9**（Cloudflare `785cc14b`，回退点 `r8` / `19e328b2`）；实测 13 个核心路由全 HTTP 200、`/robots.txt` 参数封堵与 `/pricing` 信任条生效；向 IndexNow 成功推送 78 条正式站 URL（HTTP 200），并在 `feishu-announce` 分支发布 r9 公告卡片。
 - **2026-12-04（Antigravity / Gemini · 第二轮）**：合并 PR #78（补齐 5 个转化归因埋点 `paywall_hit` / `pricing_plan_clicked` / `auth_modal_opened` / `checkout_error` / `checkout_abandoned`，接入 `/admin/growth` 面板与飞书自动诊断）；整合 PR #50 与转化增强升级定价体系（积分包升级 `375 / 800 / 2,600 / 9,000`，年付重算保底毛利 ≥25%，用户价与上游解耦 + `pnpm pricing:check` 守底线，修复纯积分包模式隐藏 Stripe/退款信任条的 bug，新增未登录点击购买后自动续接结账 `?buy=`，明确 20 免费积分可试 3–4 张高清图）。
 - **2026-12-04（Antigravity / Gemini · 第一轮）**：核对 Claude r6–r8 线上与仓库进度；合并 PR #76（建立跨模型交接台 `HANDOFF.md` / `CLAUDE.md` / `AGENTS.md`）、合并 PR #74（修飞书重名建表报错）、关闭过期 PR #67；新增飞书多维表格与 SEO/GEO 日报的 Google Search Console 同步（`scripts/gsc.mjs`），并在 `robots.txt` 封堵 `/ai/video?*` 与 `/ai/image?*` 爬虫参数浪费；产出 SandBase 成本毛利测算、全站埋点审计与增长分析报告。
