@@ -14,6 +14,10 @@ import { subscriptionsEnabled } from "@/lib/subscriptions";
 type CompetitorConfig = {
   slug: string;
   name: string;
+  /** What people come to the competitor for; an image page compares image models. */
+  kind?: "image";
+  /** Our model that is the competitor's own, where we carry it. */
+  ownModelSlug?: string;
   category: { en: string; zh: string };
   stayReasons: { en: string[]; zh: string[] };
   switchReasons: { en: string[]; zh: string[] };
@@ -384,12 +388,48 @@ const COMPETITORS: readonly CompetitorConfig[] = [
       },
     },
   },
+  {
+    slug: "midjourney",
+    name: "Midjourney",
+    kind: "image",
+    ownModelSlug: "midjourney-v8-1",
+    category: { en: "subscription AI image platform", zh: "订阅制 AI 图片平台" },
+    stayReasons: {
+      en: [
+        "You use Midjourney every day and want its own editor, style and personalization tools, and its community feed.",
+        "You only ever want the Midjourney look and already hold a plan that fits your volume.",
+      ],
+      zh: ["你每天都用 Midjourney，需要它自己的编辑器、风格和个性化工具，以及社区作品流。", "你只要 Midjourney 的画风，并且已经有一档够用的套餐。"],
+    },
+    switchReasons: {
+      en: [
+        "You want Midjourney images now and then without keeping a subscription running: Midjourney V8.1 is one of the image models here, paid per image from a credit pack.",
+        "You want to try the same prompt on other image models, such as Nano Banana Pro, Seedream 5.5, GPT Image 2.6 and FLUX 3, from the same balance.",
+        "You need text inside the image or exact edits, where another model may suit the job better than the Midjourney look.",
+        "You want to turn a finished image into video with Veo 3.1, Kling 4.0 or Seedance 2.5 without moving to another site.",
+      ],
+      zh: [
+        "你只是偶尔要出几张 Midjourney 风格的图，不想一直挂着订阅：这里的图片模型里就有 Midjourney V8.1，用积分包按张付费。",
+        "你想把同一句提示词拿到别的图片模型上试，比如 Nano Banana Pro、Seedream 5.5、GPT Image 2.6 和 FLUX 3，用的是同一个余额。",
+        "你要在图里放文字或做精确修改，这类活别的模型可能比 Midjourney 的画风更合适。",
+        "你想把做好的图直接用 Veo 3.1、Kling 4.0 或 Seedance 2.5 变成视频，不用换网站。",
+      ],
+    },
+    comparisonNotes: {
+      models: { en: "Midjourney's own image and video models", zh: "只有 Midjourney 自家的图片和视频模型" },
+      billing: { en: "Midjourney subscription plans", zh: "Midjourney 订阅套餐" },
+      pricingClarity: { en: "Generation time counted against the plan", zh: "按套餐里的生成时长计算" },
+      sound: { en: "Its own editor and variation tools", zh: "自带编辑器和变体工具" },
+      references: { en: "Style, character and image references on its own models", zh: "在自家模型上支持风格、角色和图片参考" },
+    },
+  },
 ];
 
 export const ALTERNATIVE_SLUGS: string[] = COMPETITORS.map((item) => item.slug);
 
 export type AlternativePage = {
   slug: string;
+  kind: "video" | "image";
   competitor: string;
   title: string;
   description: string;
@@ -408,6 +448,7 @@ export type AlternativePage = {
 export function alternativePage(slug: string, zh: boolean): AlternativePage | null {
   const config = COMPETITORS.find((item) => item.slug === slug);
   if (!config) return null;
+  if (config.kind === "image") return imageAlternativePage(config, zh);
 
   const liveVideos = LANDING_MODELS.filter((model) => model.live && model.kind === "video");
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
@@ -554,11 +595,114 @@ export function alternativePage(slug: string, zh: boolean): AlternativePage | nu
 
   return {
     slug,
+    kind: "video",
     competitor: name,
     title,
     description,
     h1,
     answer,
+    columns: [zh ? "对比维度" : "Dimension", "aivd.ai", name],
+    rows,
+    featuredModels,
+    stayTitle: zh ? `什么时候继续用 ${name}` : `When ${name} is still the better fit`,
+    stayReasons: zh ? config.stayReasons.zh : config.stayReasons.en,
+    switchTitle: zh ? "什么时候更适合换到 aivd.ai" : "When aivd.ai is the better fit",
+    switchReasons: zh ? config.switchReasons.zh : config.switchReasons.en,
+    faqs,
+  };
+}
+
+/** The same page for a platform people use for images: every figure is an image model's. */
+function imageAlternativePage(config: CompetitorConfig, zh: boolean): AlternativePage | null {
+  const liveImages = LANDING_MODELS.filter((model) => model.live && model.kind === "image");
+  const priced = liveImages.flatMap((model) => {
+    const cheapest = landingPriceRows(model)[0];
+    return cheapest ? [{ slug: model.slug, name: model.name, href: landingHref(model.slug), credits: cheapest.credits, option: zh ? cheapest.option.zh : cheapest.option.en, cost: cheapest.cost }] : [];
+  });
+  const pack = CREDIT_PACKAGES.filter((item) => item.enabled !== false).sort((a, b) => a.priceUsd - b.priceUsd)[0];
+  const own = priced.find((model) => model.slug === config.ownModelSlug);
+  if (!pack || !own || priced.length < 4) return null;
+
+  // Their own model first, then the rest from the cheapest up.
+  const featuredModels = [own, ...priced.filter((model) => model !== own).sort((a, b) => a.credits - b.credits)].slice(0, 6);
+  const others = featuredModels.slice(1, 4).map((model) => model.name);
+  const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
+  const refundDays = LEGAL_CONFIG.refundWindowDays;
+  const name = config.name;
+  const count = liveImages.length;
+  const perPack = Math.floor(pack.credits / own.credits);
+  const price = `US$${pack.priceUsd}`;
+  const packCredits = pack.credits.toLocaleString("en-US");
+  const joined = zh ? others.join("、") : `${others.slice(0, -1).join(", ")} and ${others[others.length - 1]}`;
+  const t = (value: { en: string; zh: string }) => (zh ? value.zh : value.en);
+
+  const rows = [
+    {
+      label: zh ? "可选图片模型" : "Image models",
+      aivd: zh ? `${count} 款图片模型共用一个余额，包括 ${own.name}、${joined}` : `${count} image models on one balance, including ${own.name}, ${joined}`,
+      competitor: t(config.comparisonNotes.models),
+    },
+    {
+      label: zh ? "付费方式" : "Billing flexibility",
+      aivd: zh ? `一次性积分包 ${price} 起（365 天有效，不用订阅）` : `Pay-as-you-go packs from ${price} (365-day validity, no subscription)`,
+      competitor: t(config.comparisonNotes.billing),
+    },
+    {
+      label: zh ? "价格透明度" : "Upfront cost clarity",
+      aivd: zh ? "点击生成前按钮直接显示本次消耗积分，失败自动退回余额" : "Exact credit cost shown on the generate button before starting; failed runs auto-refund",
+      competitor: t(config.comparisonNotes.pricingClarity),
+    },
+    {
+      label: zh ? `${own.name} 每张` : `${own.name} per image`,
+      aivd: zh ? `${own.credits} 积分起（约合 ${own.cost}）` : `From ${own.credits} credits (about ${own.cost})`,
+      competitor: zh ? "含在订阅里，不单张计价" : "Included in the subscription, not priced per image",
+    },
+    {
+      label: zh ? "编辑与参考" : "Editing and references",
+      aivd: zh ? "按模型而定：部分模型支持参考图和改图，模型页上写明" : "Depends on the model: several take reference images and edits, as each model page states",
+      competitor: `${t(config.comparisonNotes.sound)}${zh ? "；" : "; "}${t(config.comparisonNotes.references)}`,
+    },
+    {
+      label: zh ? "免费试用与商用权" : "Trial & commercial rights",
+      aivd: zh ? `${gift ? `注册送 ${gift} 积分（无需绑卡），` : ""}全站作品均可商用；用购买的积分导出无水印` : `${gift ? `${gift} sign-up credits (no card needed); ` : ""}all outputs cleared for commercial use; purchased credits export watermark-free`,
+      competitor: zh ? "依平台各自条款与会员等级而定" : "Governed by platform-specific tier terms",
+    },
+  ];
+
+  const faqs = zh
+    ? [
+        { q: `不订阅 ${name} 也能用 ${own.name} 吗？`, a: `可以。aivd.ai 的图片模型里有 ${own.name}，每张 ${own.credits} 积分起。最小的积分包 ${price}，含 ${packCredits} 积分，大约够 ${perPack} 张，365 天有效，不会自动续费。` },
+        { q: `aivd.ai 和 ${name} 是一回事吗？`, a: `不是。aivd.ai 不是 ${name}，没有它的编辑器、个性化和社区功能。这里提供的是 ${own.name} 这个模型，以及另外 ${count - 1} 款图片模型，共用一个积分余额。` },
+        { q: "除了它还有哪些图片模型？", a: `目前在线的图片模型有 ${count} 款，包括 ${joined}。每个模型的积分写在它的介绍页上，生成前按钮上也会显示。` },
+        {
+          q: "可以先试再决定吗？",
+          a: gift ? `可以。新账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效，无需绑卡，够生成几张图片。` : `可以先买 ${price} 的入门积分包，没用过积分的首次购买支持 ${refundDays} 天内退款。`,
+        },
+        { q: "生成失败会扣积分吗？图片能商用吗？", a: `失败不扣：上游模型报错或超时，冻结的积分会自动退回。作品可以商用，用购买的积分生成的图片没有水印。首次购买在没用过积分的情况下支持 ${refundDays} 天内退款。` },
+      ]
+    : [
+        { q: `Can I use ${own.name} without a ${name} subscription?`, a: `Yes. ${own.name} is one of the image models on aivd.ai, from ${own.credits} credits an image. The smallest credit pack is ${price} for ${packCredits} credits, about ${perPack} images, valid for 365 days with no renewal.` },
+        { q: `Is aivd.ai the same as ${name}?`, a: `No. aivd.ai is not ${name} and does not have its editor, personalization or community features. It offers the ${own.name} model next to ${count - 1} other image models on one credit balance.` },
+        { q: "Which other image models are there?", a: `${count} image models are live, including ${joined}. Each model page lists its credits, and the generate button shows the cost before every run.` },
+        {
+          q: "Can I try it before paying?",
+          a: gift ? `Yes. New accounts receive ${gift} credits valid for ${NEW_USER_GIFT.validDays} days with no card required, enough for a few images.` : `You can start with the ${price} pack; unused first purchases can be refunded within ${refundDays} days.`,
+        },
+        { q: "What if a generation fails, and can I use the images commercially?", a: `Failed runs cost nothing: held credits return to your balance automatically. Images can be used commercially, and anything made with purchased credits has no watermark. Unused first purchases can be refunded within ${refundDays} days.` },
+      ];
+
+  return {
+    slug: config.slug,
+    kind: "image",
+    competitor: name,
+    title: zh ? `${name} 替代方案：不订阅按张付费` : `${name} Alternative: Pay Per Image`,
+    description: zh
+      ? `寻找 ${name} 替代方案？在 aivd.ai 用积分包按张付费使用 ${own.name} 和另外 ${count - 1} 款图片模型，${price} 起，不用订阅，失败退积分。`
+      : `Looking for a ${name} alternative? Use ${own.name} and ${count - 1} other image models per image on aivd.ai. Packs from ${price}, no subscription.`,
+    h1: zh ? `${name} 替代方案：不订阅，按张付费` : `${name} Alternative: Pay Per Image, No Subscription`,
+    answer: zh
+      ? `如果你想要 ${name} 的画面但不想一直订阅，aivd.ai 是一个按量付费的选择：${own.name} 就在这里的 ${count} 款图片模型里，每张 ${own.credits} 积分起（约合 ${own.cost}）。最小的积分包 ${price}，含 ${packCredits} 积分，365 天有效，不会自动续费。同一个余额还能用 ${joined}，也能把图片接着做成视频。aivd.ai 不是 ${name}，没有 ${name} 的编辑器和社区功能。`
+      : `If you want ${name} images without keeping a subscription, aivd.ai is a pay-as-you-go option: ${own.name} is one of ${count} image models here, from ${own.credits} credits an image (about ${own.cost}). The smallest credit pack is ${price} for ${packCredits} credits, valid for 365 days with no renewal. The same balance runs ${joined}, and can turn an image into video. aivd.ai is not ${name} and does not have the ${name} editor or community features.`,
     columns: [zh ? "对比维度" : "Dimension", "aivd.ai", name],
     rows,
     featuredModels,

@@ -181,6 +181,7 @@ describe("competitor alternative pages", () => {
       "hailuo-ai",
       "pika",
       "luma-dream-machine",
+      "midjourney",
     ]);
     const llmsText = await llms().text();
     for (const slug of ALTERNATIVE_SLUGS) {
