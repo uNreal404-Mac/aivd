@@ -1,6 +1,8 @@
 /**
- * Group announcements: an open GitHub issue carrying the announce label becomes one
- * Feishu card in the announce group(s). The Worker's 10-minute cron posts them.
+ * Group announcements, posted by the Worker's 10-minute cron as Feishu cards. Two sources:
+ *   - JSON files in `announce.dir` on the `announce.branch` branch
+ *     ({ "title", "template"?, "sections": [markdown, ...] } or { "title", "body" })
+ *   - open GitHub issues carrying the announce label
  *
  * Writing an announcement needs only "create an issue with the label", so it works from
  * anywhere without the group webhook address and without GitHub Actions.
@@ -69,7 +71,7 @@ export function buildAnnouncementCard(issue, config = botConfig) {
   elements.push({ tag: "note", elements: [{ tag: "plain_text", content: config.announce.footer }] });
   return {
     config: { wide_screen_mode: true },
-    header: { template: cardTemplate(issue), title: { tag: "plain_text", content: title.slice(0, 120) } },
+    header: { template: issue?.template || cardTemplate(issue), title: { tag: "plain_text", content: title.slice(0, 120) } },
     elements,
   };
 }
@@ -77,9 +79,7 @@ export function buildAnnouncementCard(issue, config = botConfig) {
 export async function listAnnouncementIssues({ token, fetchImpl = fetch, config = botConfig } = {}) {
   const { owner, repo, label } = config.announce;
   const url = `${config.github.apiBase}/repos/${owner}/${repo}/issues?state=open&labels=${encodeURIComponent(label)}&sort=created&direction=desc&per_page=30`;
-  let response = await fetchImpl(url, { headers: githubHeaders(token, config) });
-  // The repo is public: an expired or revoked token must not stop announcements, so read without it.
-  if (response.status === 401 && token) response = await fetchImpl(url, { headers: githubHeaders("", config) });
+  const response = await githubGet(url, { token, fetchImpl, config });
   if (!response.ok) throw new Error(`GitHub issue list failed (${response.status})`);
   const issues = await response.json();
   const authors = config.announce.authors.map((name) => name.toLowerCase());
@@ -101,31 +101,82 @@ async function closeIssue({ token, issue, fetchImpl, config }) {
   return response.ok;
 }
 
-/** Posts every not-yet-sent announcement issue. Returns what happened, never throws for one bad issue. */
+async function githubGet(url, { token, fetchImpl, config }) {
+  let response = await fetchImpl(url, { headers: githubHeaders(token, config) });
+  // The repo is public: an expired or revoked token must not stop announcements.
+  if (response.status === 401 && token) response = await fetchImpl(url, { headers: githubHeaders("", config) });
+  return response;
+}
+
+/** Announcement files on the announce branch, as { name, sha } sorted by name. */
+export async function listAnnouncementFiles({ token, fetchImpl = fetch, config = botConfig } = {}) {
+  const { owner, repo, branch, dir } = config.announce;
+  if (!branch || !dir) return [];
+  const url = `${config.github.apiBase}/repos/${owner}/${repo}/contents/${dir}?ref=${encodeURIComponent(branch)}`;
+  const response = await githubGet(url, { token, fetchImpl, config });
+  if (response.status === 404) return [];
+  if (!response.ok) throw new Error(`GitHub announce folder failed (${response.status})`);
+  const entries = await response.json();
+  return (Array.isArray(entries) ? entries : [])
+    .filter((entry) => entry?.type === "file" && /^[\w.-]+\.json$/.test(String(entry.name)))
+    .map((entry) => ({ name: entry.name, sha: entry.sha }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function readAnnouncementFile(name, { token, fetchImpl = fetch, config = botConfig } = {}) {
+  const { owner, repo, branch, dir } = config.announce;
+  const url = `${config.github.apiBase}/repos/${owner}/${repo}/contents/${dir}/${encodeURIComponent(name)}?ref=${encodeURIComponent(branch)}`;
+  const response = await githubGet(url, { token, fetchImpl, config });
+  if (!response.ok) throw new Error(`GitHub announce file failed (${response.status})`);
+  const entry = await response.json();
+  const bytes = Uint8Array.from(atob(String(entry.content ?? "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const doc = JSON.parse(new TextDecoder().decode(bytes));
+  const body = Array.isArray(doc.sections) ? doc.sections.join("\n\n---\n\n") : String(doc.body ?? "");
+  return { title: doc.title, body, template: doc.template };
+}
+
+/** Posts every not-yet-sent announcement (files first, then issues). Returns what happened, never throws for one bad issue. */
 export async function postPendingAnnouncements({ kv, env = {}, fetchImpl = fetch, now = Date.now, config = botConfig } = {}) {
   const chatIds = resolveAnnounceChatIds({ config, env });
   if (!chatIds.length) return { skipped: "no announce chat configured", sent: [], failed: [] };
-  const issues = await listAnnouncementIssues({ token: env.GITHUB_TOKEN, fetchImpl, config });
   const sent = [];
   const failed = [];
   let feishuToken;
-  for (const issue of issues) {
-    const key = `${SENT_PREFIX}${issue.number}`;
-    if (await kv.get(key)) continue;
+  const post = async (id, key, load, after) => {
+    if (await kv.get(key)) return;
     try {
+      const item = await load();
       feishuToken ??= await getTenantAccessToken({ kv, appId: env.FEISHU_APP_ID, appSecret: env.FEISHU_APP_SECRET, fetchImpl, now });
-      const card = buildAnnouncementCard(issue, config);
+      const card = buildAnnouncementCard(item, config);
       for (const chatId of chatIds) {
-        // The uuid makes Feishu drop a repeat of the same issue to the same chat within an hour.
-        await sendCardToChat({ token: feishuToken, chatId, card, fetchImpl, uuid: `announce-${issue.number}-${chatId}`.slice(0, 50) });
+        // The uuid makes Feishu drop a repeat of the same announcement to the same chat within an hour.
+        await sendCardToChat({ token: feishuToken, chatId, card, fetchImpl, uuid: `announce-${id}-${chatId}`.slice(-50) });
       }
       await kv.put(key, String(now()));
-      sent.push(issue.number);
-      // Closing is tidy-up only: the KV mark already stops a second send.
-      await closeIssue({ token: env.GITHUB_TOKEN, issue, fetchImpl, config }).catch(() => false);
+      sent.push(id);
+      if (after) await after(item).catch(() => false);
     } catch {
-      failed.push(issue.number);
+      failed.push(id);
     }
+  };
+
+  const source = { token: env.GITHUB_TOKEN, fetchImpl, config };
+  let listError = false;
+  try {
+    for (const file of await listAnnouncementFiles(source)) {
+      await post(file.name, `${SENT_PREFIX}file:${file.name}`, () => readAnnouncementFile(file.name, source));
+    }
+  } catch {
+    listError = true;
   }
+  try {
+    for (const issue of await listAnnouncementIssues(source)) {
+      // Closing is tidy-up only: the KV mark already stops a second send.
+      await post(issue.number, `${SENT_PREFIX}${issue.number}`, async () => issue, () => closeIssue({ token: env.GITHUB_TOKEN, issue, fetchImpl, config }));
+    }
+  } catch {
+    listError = true;
+  }
+  if (listError && !sent.length && !failed.length) throw new Error("GitHub announcement sources could not be read");
   return { sent, failed };
 }

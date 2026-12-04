@@ -12,6 +12,7 @@ function fakeFetch(issues, calls) {
     calls.push({ url: String(url), init });
     const json = (body, status = 200) => ({ ok: status < 300, status, json: async () => body });
     if (String(url).includes("/issues?")) return json(issues);
+    if (String(url).includes("/contents/")) return json({}, 404);
     if (String(url).includes("tenant_access_token")) return json({ code: 0, tenant_access_token: "t", expire: 7200 });
     if (String(url).includes("/im/v1/messages")) return json({ code: 0 });
     if (init.method === "PATCH") return json({});
@@ -68,4 +69,30 @@ test("an expired GitHub token falls back to reading the public repo without it",
   const env = { ANNOUNCE_CHAT_IDS: "oc_a", FEISHU_APP_ID: "id", FEISHU_APP_SECRET: "s", GITHUB_TOKEN: "expired" };
   const result = await postPendingAnnouncements({ kv: memoryKv(), env, fetchImpl });
   assert.deepEqual(result.sent, [7]);
+});
+
+test("posts announcement files from the announce branch once", async () => {
+  const kv = memoryKv();
+  const calls = [];
+  const doc = { title: "上线记录", template: "green", sections: ["第一段", "第二段"] };
+  const content = Buffer.from(JSON.stringify(doc), "utf8").toString("base64");
+  const base = fakeFetch([], calls);
+  const fetchImpl = async (url, init = {}) => {
+    const u = String(url);
+    const json = (body) => ({ ok: true, status: 200, json: async () => body });
+    if (u.includes("/contents/.github/feishu-announce?ref=feishu-announce")) {
+      return json([{ type: "file", name: "2026-12-04-a.json", sha: "1" }, { type: "file", name: "README.md", sha: "2" }]);
+    }
+    if (u.includes("/contents/.github/feishu-announce/2026-12-04-a.json")) return json({ content });
+    return base(url, init);
+  };
+  const env = { ANNOUNCE_CHAT_IDS: "oc_a", FEISHU_APP_ID: "id", FEISHU_APP_SECRET: "s" };
+  const first = await postPendingAnnouncements({ kv, env, fetchImpl });
+  assert.deepEqual(first.sent, ["2026-12-04-a.json"]);
+  const sentCard = JSON.parse(JSON.parse(calls.find((c) => c.url.includes("/im/v1/messages")).init.body).content);
+  assert.equal(sentCard.header.title.content, "上线记录");
+  assert.equal(sentCard.header.template, "green");
+  assert.deepEqual(sentCard.elements.map((e) => e.tag), ["div", "hr", "div", "note"]);
+  const second = await postPendingAnnouncements({ kv, env, fetchImpl });
+  assert.deepEqual(second.sent, []);
 });

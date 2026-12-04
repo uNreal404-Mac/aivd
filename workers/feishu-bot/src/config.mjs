@@ -29,6 +29,10 @@ export const botConfig = {
     label: "feishu-announce",
     authors: ["CharlesHarry7", "uNreal404-Mac"],
     footer: "aivd.ai 项目同步 · 机器人自动发送",
+    // Announcement files: JSON files in this folder of this branch. Git content stays readable
+    // to everyone even when the committing account's issues are hidden.
+    branch: "feishu-announce",
+    dir: ".github/feishu-announce",
   },
   progress: {
     commentLimit: 5,
