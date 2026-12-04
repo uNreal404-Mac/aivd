@@ -10,19 +10,23 @@ import { getSafeCallbackURL } from "@/lib/auth/redirect";
 import * as Icons from "@/components/ui/icons";
 import { cn } from "@/components/ui";
 import { siteConfig } from "@/config/site";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
 import "./sign-in-modal.css";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { toast } from "sonner";
 import { Gift } from "lucide-react";
+import { trackClientEvent } from "@/lib/analytics-client";
 
 interface SignInModalContentProps {
   lang: string;
   /** Where to land after signing in. The modal defaults to the page it opened on. */
   callbackURL?: string;
+  /** Server-rendered capability for the auth page. The modal discovers it from the capability endpoint. */
+  magicLinkEnabled?: boolean;
+  authFailedReason?: string | null;
 }
 
-export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalContentProps) => {
+export const SignInModalContent = ({ lang, callbackURL: landing, magicLinkEnabled, authFailedReason }: SignInModalContentProps) => {
   const t = useTranslations("SignInModal");
   const signInModal = useSigninModal();
   const pathname = usePathname();
@@ -38,7 +42,20 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [resent, setResent] = useState(false);
+  const [emailLoginEnabled, setEmailLoginEnabled] = useState(magicLinkEnabled ?? false);
   const zh = lang.startsWith("zh");
+  useEffect(() => {
+    if (authFailedReason) trackClientEvent("auth_failed", { provider: "unknown", reason: authFailedReason });
+  }, [authFailedReason]);
+  useEffect(() => {
+    if (magicLinkEnabled !== undefined) return;
+    let active = true;
+    void fetch("/api/auth/providers", { cache: "no-store" })
+      .then((response) => response.ok ? response.json() as Promise<{ magicLink?: boolean }> : null)
+      .then((providers) => { if (active && providers) setEmailLoginEnabled(Boolean(providers.magicLink)); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [magicLinkEnabled]);
   useEffect(() => {
     if (resendIn <= 0) return;
     const timer = setTimeout(() => setResendIn((value) => value - 1), 1000);
@@ -58,11 +75,13 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
       });
 
       if (error) {
+        trackClientEvent("auth_failed", { provider, reason: String(error.code ?? error.message ?? "sign_in_failed") });
         console.error(`${provider} signIn error:`, error);
         setSignInClicked(null);
         toast.error(t("login_failed"), { description: t("login_failed_desc") });
       }
     } catch (error) {
+      trackClientEvent("auth_failed", { provider, reason: error instanceof Error ? error.message : "sign_in_failed" });
       console.error(`${provider} signIn error:`, error);
       setSignInClicked(null);
       toast.error(t("login_failed"), { description: t("login_failed_desc") });
@@ -91,6 +110,7 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
       });
 
       if (error) {
+        trackClientEvent("auth_failed", { provider: "email", reason: String(error.code ?? error.message ?? "magic_link_failed") });
         console.error("Magic link signIn error:", error);
         toast.error(t("request_failed"), { description: t("request_failed_desc") });
         return;
@@ -100,6 +120,7 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
       setResent(again);
       setResendIn(60);
     } catch (error) {
+      trackClientEvent("auth_failed", { provider: "email", reason: error instanceof Error ? error.message : "magic_link_failed" });
       console.error("Magic link signIn error:", error);
       toast.error(t("request_failed"), { description: t("request_failed_desc") });
     } finally {
@@ -120,11 +141,13 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
         password: internalPassword,
       });
       if (error) {
+        trackClientEvent("auth_failed", { provider: "password", reason: String(error.code ?? error.message ?? "sign_in_failed") });
         toast.error(lang.startsWith("zh") ? "账号或密码不正确" : "Incorrect account or password");
         return;
       }
       window.location.assign(callbackURL);
-    } catch {
+    } catch (error) {
+      trackClientEvent("auth_failed", { provider: "password", reason: error instanceof Error ? error.message : "sign_in_failed" });
       toast.error(lang.startsWith("zh") ? "登录失败，请重试" : "Sign in failed. Please try again.");
     } finally {
       setSignInClicked(null);
@@ -145,7 +168,7 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
         <p className="si-sub">{t("signin_subtitle")}</p>
         <p className="si-gift">
           <Gift className="h-3.5 w-3.5" aria-hidden="true" />
-          {t("gift", { credits: NEW_USER_GIFT.credits })}
+          {t("gift", { credits: GOOGLE_SIGNUP_GIFT_CREDITS, emailCredits: NEW_USER_GIFT.credits })}
         </p>
       </div>
 
@@ -190,7 +213,7 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
           </button>
         )}
 
-        {!sentTo && siteConfig.auth.enableMagicLinkLogin && (
+        {!sentTo && emailLoginEnabled && (
           <>
             {siteConfig.auth.enableGoogleLogin && (
               <div className="si-or">

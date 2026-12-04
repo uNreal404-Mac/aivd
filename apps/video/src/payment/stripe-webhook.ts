@@ -17,6 +17,9 @@ export type GrantCreditsOnce = (args: {
   orderNo: string;
   userId: string;
   productId: string;
+  /** What the checkout charged, in the smallest currency unit (Stripe `amount_total`). */
+  amountTotal?: number | null;
+  currency?: string | null;
 }) => Promise<"granted" | "duplicate" | "unknown_product">;
 
 /**
@@ -119,6 +122,8 @@ async function grantForCheckoutSession(
     orderNo: `stripe_${session.id}`,
     userId,
     productId,
+    amountTotal: session.amount_total,
+    currency: session.currency,
   });
 
   // A subscription checkout links the account to its Stripe customer. The

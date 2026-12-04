@@ -182,13 +182,18 @@ describe("faqItemsFor", () => {
 });
 
 describe("faqItemsFor while only credit packs are sold", () => {
-  const banned = /Basic|Ultimate|subscri(be|ption) plan|monthly plan|套餐|月付|首月/;
-  it("never quotes a plan in either language", () => {
+  const banned = /Basic|Ultimate|subscri(be|ption) plan|monthly plan|套餐方案|月付方案|首月/;
+  it("does not quote unavailable plan tiers in either language", () => {
     for (const locale of ["en", "zh"]) {
       for (const item of faqItemsFor(locale, false)) {
         expect(`${item.question} ${item.answer}`).not.toMatch(banned);
       }
     }
+  });
+
+  it("explains both subscription and one-time pack options", () => {
+    expect(faqItemsFor("en", false).find((item) => item.id === "packs")?.answer).toContain("one-time credit packs");
+    expect(faqItemsFor("zh", false).find((item) => item.id === "packs")?.answer).toContain("一次性积分包");
   });
 
   it("has the same ids in Chinese as in English", () => {

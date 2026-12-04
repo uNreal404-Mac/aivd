@@ -1,5 +1,6 @@
 import type { CreditPackageConfig } from "@/config/credits";
 import { FIRST_MONTH_OFFER, LAUNCH_OFFER, NEW_USER_GIFT, REFUND_POLICY } from "@/config/pricing-user";
+import { signupGiftSentence } from "@/lib/signup-gift";
 import { SUPPORT_EMAIL } from "@/config/site";
 import { CARD_VIDEO_UNIT_IDS, FREE_VIDEO_UNIT_ID, type PlanOffer, creditPriceUsd, packOffers, planOffers, pricingUnit, usd } from "@/lib/pricing-offers";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -330,12 +331,10 @@ const packCredit = (credits: number) => {
   return low === `US$${high}` ? low : `${low}–${high}`;
 };
 const biggestPack = packs[packs.length - 1];
-const giftLine = (zh: boolean) =>
-  NEW_USER_GIFT.enabled
-    ? zh
-      ? `新用户赠送的 ${NEW_USER_GIFT.credits} 积分 ${NEW_USER_GIFT.validDays} 天内有效。`
-      : ` Welcome credits (${NEW_USER_GIFT.credits}) last ${NEW_USER_GIFT.validDays} days.`
-    : "";
+const giftLine = (zh: boolean) => {
+  const sentence = signupGiftSentence(zh);
+  return sentence ? (zh ? sentence : ` ${sentence}`) : "";
+};
 
 export const FAQ_ITEMS_PACKS: FaqItem[] = [
   {
@@ -345,8 +344,8 @@ export const FAQ_ITEMS_PACKS: FaqItem[] = [
   },
   {
     id: "packs",
-    question: "Do I need a subscription?",
-    answer: `No. aivd.ai sells one-time credit packs only: no subscription and no auto-renewal. Packs start at ${usd(smallestPack.priceUsd)} for ${n(smallestPack.credits)} credits; the largest is ${usd(biggestPack.priceUsd)} for ${n(biggestPack.credits)} credits. Every pack works with every model, exports without a watermark and includes commercial use.`,
+    question: "How can I pay?",
+    answer: `Choose a monthly or yearly subscription for recurring credits, or buy one-time credit packs with no auto-renewal. Packs start at ${usd(smallestPack.priceUsd)} for ${n(smallestPack.credits)} credits; the largest is ${usd(biggestPack.priceUsd)} for ${n(biggestPack.credits)} credits. Every pack works with every model, exports without a watermark and includes commercial use.`,
   },
   ...(LAUNCH_OFFER.endsAt
     ? [
@@ -383,8 +382,8 @@ export const FAQ_ITEMS_PACKS_ZH: FaqItem[] = [
   },
   {
     id: "packs",
-    question: "需要订阅吗？",
-    answer: `不需要。aivd.ai 只卖一次性积分包，不订阅、不自动续费。最小一档 ${usd(smallestPack.priceUsd)} 买 ${n(smallestPack.credits)} 积分，最大一档 ${usd(biggestPack.priceUsd)} 买 ${n(biggestPack.credits)} 积分。所有积分包都能用全部模型，成片无水印、可商用。`,
+    question: "可以怎么付费？",
+    answer: `可以选择按月或按年订阅，持续获得积分；也可以买一次性积分包，不自动续费。积分包最小一档 ${usd(smallestPack.priceUsd)} 买 ${n(smallestPack.credits)} 积分，最大一档 ${usd(biggestPack.priceUsd)} 买 ${n(biggestPack.credits)} 积分。所有积分包都能用全部模型，成片无水印、可商用。`,
   },
   ...(LAUNCH_OFFER.endsAt
     ? [

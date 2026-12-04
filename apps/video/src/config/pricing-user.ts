@@ -82,11 +82,19 @@ export interface CreditPackageConfig {
 export const NEW_USER_GIFT = {
   /** 是否启用赠送 */
   enabled: true,
-  /** 赠送积分数量 */
-  credits: 20, // 上线初期防批量注册：只够生成几张图片，不够一条视频；按 IP 限领做好后再调回
+  /** 邮箱（魔法链接）注册赠送的积分：防批量注册，只够生成几张图片，不够一条视频 */
+  credits: 20,
   /** 积分有效期（天）*/
   validDays: 7,
 };
+
+/**
+ * Google 注册赠送的积分：正好够用最便宜的视频模型和设置生成一条视频
+ * （Gemini Omni Flash 1.2 · 3 秒 · 360p，30 积分）。Google 账号难以批量注册，
+ * 所以比邮箱注册多送；邮箱注册仍是 NEW_USER_GIFT.credits。
+ * tests/signup-gift.test.ts 会核对它等于当前最便宜视频的真实价格，价格变了测试会提醒改这里。
+ */
+export const GOOGLE_SIGNUP_GIFT_CREDITS = 30;
 
 /**
  * 积分过期设置

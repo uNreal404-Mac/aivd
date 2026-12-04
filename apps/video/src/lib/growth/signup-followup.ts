@@ -1,5 +1,3 @@
-import { NEW_USER_GIFT } from "@/config/pricing-user";
-import { giftImageCount } from "@/lib/pricing-offers";
 import { recordAnalyticsEvent } from "@/lib/analytics-events";
 
 const HOUR = 3600;
@@ -44,12 +42,12 @@ export function buildSignupFollowupEmail({
   const studioUrl = `${base}/image?${utm}`;
   const greeting = name?.trim() ? `Hi ${name.trim()},` : "Hi there,";
 
-  const subject = `3 quick prompts for aivd.ai (+ your ${NEW_USER_GIFT.credits} free credits)`;
+  const subject = "3 quick prompts for aivd.ai (+ your free credits)";
 
   const text = [
     greeting,
     "",
-    `Your ${NEW_USER_GIFT.credits} free credits on aivd.ai are still waiting (enough to test 3-4 HD AI images with Nano Banana, GPT Image 2.6, or FLUX 3).`,
+    "Your free sign-up credits on aivd.ai are still waiting: try HD AI images with Nano Banana, GPT Image 2.6, or FLUX 3 (Google sign-ups have enough for a first video too).",
     "",
     "Here are 3 prompts creators are getting great results with right now:",
     "1. Product ad frame: 'Minimalist glass perfume bottle on wet black basalt stone, golden rim lighting, crisp studio macro, 85mm lens'",
@@ -71,7 +69,7 @@ export function buildSignupFollowupEmail({
   <div style="max-width:560px;margin:0 auto;background:#131722;border:1px solid #242b3d;border-radius:16px;padding:28px;">
     <p style="margin:0 0 12px;font-size:15px;">${escapeHtml(greeting)}</p>
     <p style="margin:0 0 16px;color:#cbd5e1;font-size:15px;">
-      Your <strong>${NEW_USER_GIFT.credits} free credits</strong> on <strong>aivd.ai</strong> are ready — enough to try ${giftImageCount(NEW_USER_GIFT.credits)} AI images for free before spending a cent.
+      Your <strong>free sign-up credits</strong> on <strong>aivd.ai</strong> are ready — try HD AI images (or, if you signed up with Google, a first video) before spending a cent.
     </p>
     <div style="background:#0f131d;border:1px solid #242b3d;border-radius:12px;padding:16px;margin:0 0 20px;">
       <p style="margin:0 0 8px;font-size:13px;font-weight:700;color:#93c5fd;text-transform:uppercase;letter-spacing:0.04em;">3 High-Hit Prompts to Try</p>

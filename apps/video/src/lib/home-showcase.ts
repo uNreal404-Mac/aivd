@@ -1,8 +1,8 @@
 // Content for the homepage sections below the generator. Media are the site's
 // own samples; swap them for real generations as the gallery grows.
-import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
+import { googleGiftClip } from "@/lib/signup-gift";
 import { navModelHref } from "@/lib/nav-models";
-import { giftVideoUnit } from "@/lib/pricing-offers";
 import featurePrompts from "@/lib/home-feature-prompts.json";
 
 export type Bi = { zh: string; en: string };
@@ -54,13 +54,13 @@ export const FEATURE_SLIDES: {
 }[] = [
   {
     media: MEDIA.japan,
-    cover: { main: `+${NEW_USER_GIFT.credits}`, sub: { zh: "免费积分", en: "FREE CREDITS" } },
+    cover: { main: `+${GOOGLE_SIGNUP_GIFT_CREDITS}`, sub: { zh: "免费积分", en: "FREE CREDITS" } },
     title: {
-      zh: `新用户注册即送 ${NEW_USER_GIFT.credits} 积分`,
-      en: `${NEW_USER_GIFT.credits} free credits for new accounts`,
+      zh: `用 Google 注册即送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分`,
+      en: `${GOOGLE_SIGNUP_GIFT_CREDITS} free credits when you sign up with Google`,
     },
     // Only promise a free video when the gift pays for one.
-    body: giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+    body: NEW_USER_GIFT.enabled && googleGiftClip()
       ? { zh: "免费生成你的第一条视频", en: "Make your first video free" }
       : { zh: "先免费试试图片生成", en: "Try image generation free" },
     href: "/pricing",

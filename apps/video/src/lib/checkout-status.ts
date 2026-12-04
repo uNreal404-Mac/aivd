@@ -32,7 +32,7 @@ export function orderNoForSession(sessionId: string): string {
 }
 
 export type CheckoutStatus =
-  | { status: "paid"; credits: number }
+  | { status: "paid"; credits: number; value?: number; currency?: string }
   | { status: "pending" };
 
 /**
@@ -40,10 +40,13 @@ export type CheckoutStatus =
  * A missing row simply means the webhook has not (yet) granted credits.
  */
 export function toCheckoutStatus(
-  row: { initialCredits: number } | undefined | null
+  row: { initialCredits: number } | undefined | null,
+  purchase?: { value: number; currency: string } | null
 ): CheckoutStatus {
   if (row && typeof row.initialCredits === "number") {
-    return { status: "paid", credits: row.initialCredits };
+    return purchase && Number.isFinite(purchase.value)
+      ? { status: "paid", credits: row.initialCredits, value: purchase.value, currency: purchase.currency }
+      : { status: "paid", credits: row.initialCredits };
   }
   return { status: "pending" };
 }
