@@ -100,10 +100,10 @@ export function HomePricing({
   // Annual by default: matches 8/8 top-converting AI video & model-keyword sites,
   // surfacing discounted monthly-equivalent prices and upfront savings on first view.
   const [period, setPeriod] = useState<Period>("year");
-  // On /pricing the one-time packs come first: a first purchase from a new
-  // visitor is far likelier to be a small pack than a plan. The homepage
-  // keeps leading with the yearly plans.
-  const [showPacks, setShowPacks] = useState(asPage);
+  // Yearly plans first, as on most AI video pricing pages: plans are the way
+  // we want people to pay, and packs (dearer per credit) are one tap away for
+  // people who make a clip now and then.
+  const [showPacks, setShowPacks] = useState(false);
   const periodRef = useSegmentIndicator<HTMLFieldSetElement>(showPacks ? "packs" : period);
   const stageRef = useRef<HTMLDivElement>(null);
   const [pastStage, setPastStage] = useState(false);
@@ -672,6 +672,20 @@ export function HomePricing({
             );
           })}
         </ul>
+      ) : null}
+
+      {asPage ? (
+        <div className="hp-paybar">
+          <p className="hp-paybar-title">
+            <Lock className="h-4 w-4" aria-hidden="true" />
+            <span>{zh ? "安全支付，由 Stripe 处理" : "Pay safely and securely with Stripe"}</span>
+          </p>
+          <ul className="hp-paybar-methods" aria-label={zh ? "支持的支付方式" : "Accepted payment methods"}>
+            {["Visa", "Mastercard", "American Express", "Apple Pay", "Google Pay"].map((method) => (
+              <li key={method}>{method}</li>
+            ))}
+          </ul>
+        </div>
       ) : (
       <ul className="hp-trust">
         {copy.trust.filter((_, index) => plansOn || index !== 2).map((item) => (
