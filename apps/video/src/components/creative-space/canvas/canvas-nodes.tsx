@@ -33,7 +33,7 @@ import type {
   TextData,
 } from "@/lib/creative-space/canvas-graph";
 import { inputTypes, outputType } from "@/lib/creative-space/canvas-graph";
-import { generatedDownloadUrl } from "@/lib/generated-download";
+import { downloadCanvasMedia, generatedDownloadUrl, loadSaveLocation } from "@/lib/generated-download";
 import type { CanvasEditAction } from "../canvas-inpaint-modal";
 import { CanvasPrompt, type CanvasReference } from "./canvas-prompt";
 import { CanvasGenerationInspector } from "./canvas-generation-inspector";
@@ -231,14 +231,11 @@ function Shell({
   );
 }
 
-function MediaPreview({ media, url, id, alt, generated = false }: { media: "image" | "video" | "audio"; url?: string; id: string; alt: string; generated?: boolean }) {
+function MediaPreview({ media, url, id, alt }: { media: "image" | "video" | "audio"; url?: string; id: string; alt: string }) {
   const { videoHoverPlay, previewCanvasAssets, zh } = useActions();
   if (!url) return null;
   if (!previewCanvasAssets && media !== "audio") return <div className="nc-media nc-preview-disabled">{zh ? "素材预览已关闭" : "Asset preview is off"}</div>;
-  if (media === "video" && generated) return <CanvasVideoPreview key={url} url={url} zh={zh}/>;
-  if (media === "video") return <video className="nc-media" src={url} controls muted playsInline preload="metadata" draggable={false} data-node-id={id}
-    onMouseEnter={(event) => { if (videoHoverPlay) void event.currentTarget.play().catch(() => {}); }}
-    onMouseLeave={(event) => { if (videoHoverPlay) event.currentTarget.pause(); }} />;
+  if (media === "video") return <CanvasVideoPreview key={url} url={url} zh={zh} hoverPlay={videoHoverPlay} />;
   if (media === "audio") return <audio className="nc-audio nodrag" src={url} controls preload="none" />;
   return <img key={url} className="nc-media" src={url} alt={alt} draggable={false} />;
 }
@@ -257,9 +254,12 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
   const { zh } = actions;
   const [previewOpen, setPreviewOpen] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copying" | "copied" | "failed">("idle");
+  const [downloadFailed, setDownloadFailed] = useState(false);
+  useEffect(loadSaveLocation, []);
   useEffect(() => setCopyState("idle"), [url]);
   if (!url) return null;
   const downloadUrl = resultUuid ? generatedDownloadUrl(resultUuid, resultIndex) : assetKey ? `/api/v1/creative-space/asset?key=${encodeURIComponent(assetKey)}&download=1` : url;
+  const downloadName = `aivd-${(resultUuid ?? id).replace(/[^a-zA-Z0-9_-]/g, "")}-${resultIndex}.${media === "video" ? "mp4" : media === "audio" ? "mp3" : "png"}`;
   const copyMedia = async () => {
     if (copyState === "copying") return;
     setCopyState("copying");
@@ -298,9 +298,14 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
       ) : null}
       <ToolButton label={zh ? "放大预览" : "Enlarge preview"} onClick={() => setPreviewOpen(true)}><Maximize2 className="h-4 w-4" /></ToolButton>
       {(media === "image" || !generated) ? <ToolButton label={copyState === "copied" ? (zh ? "已复制" : "Copied") : copyState === "failed" ? (zh ? "复制失败，请重试" : "Copy failed; retry") : media === "image" ? (zh ? "复制图片" : "Copy image") : (zh ? "复制链接" : "Copy link")} onClick={() => void copyMedia()} disabled={copyState === "copying"}>{copyState === "copied" ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}</ToolButton> : null}
-      <a className="nc-tool" href={downloadUrl} download title={zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"}>
+      <button type="button" className="nc-tool" title={downloadFailed ? zh ? "下载失败，请重试" : "Download failed; retry" : zh ? "下载" : "Download"} aria-label={zh ? "下载" : "Download"} onClick={() => {
+        setDownloadFailed(false);
+        void downloadCanvasMedia(downloadUrl, downloadName).catch((error) => {
+          if (!(error instanceof DOMException && error.name === "AbortError")) setDownloadFailed(true);
+        });
+      }}>
         <Download className="h-4 w-4" />
-      </a>
+      </button>
     </NodeToolbar>
     <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
       <DialogContent className="nc-output-preview nodrag nopan nowheel" aria-describedby={undefined}>
@@ -475,7 +480,7 @@ export const GenerateNode = memo(function GenerateNode({ id, data, selected }: N
         <div className={`nc-preview nc-preview-${data.kind}`} style={data.kind === "audio" ? undefined : { width: frameWidth(data.aspect), minHeight: frameHeight(data.aspect) }}>
           {data.kind !== "audio" && (data.history?.length ?? 0) > 0 && <button type="button" className="nc-run-history-trigger nodrag nowheel" onClick={() => actions.openRunHistory(id)}
             aria-label={`${zh ? "查看历史记录" : "View generation history"} ${historyCount}`} title={zh ? "查看历史结果" : "View past results"}>{historyCount}<span aria-hidden="true">›</span></button>}
-          {url ? <MediaPreview media={data.kind} url={url} id={id} alt={data.prompt || data.title} generated /> : null}
+          {url ? <MediaPreview media={data.kind} url={url} id={id} alt={data.prompt || data.title} /> : null}
           {!url ? (
             <span className={`nc-empty${data.status === "failed" ? " is-error" : ""}`} role={data.status === "failed" ? "alert" : undefined}>
               {data.status === "submitting" || data.status === "running" ? (

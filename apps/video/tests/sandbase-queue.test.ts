@@ -2,6 +2,7 @@ import { nanoid } from "nanoid";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getMarketModel, marketCredits } from "@/ai/kie-market";
+import { getSandbaseBalance, getSandbaseSpend, getSandbaseTaskCost } from "@/ai/providers/sandbase";
 import { db, videos, VideoStatus } from "@/db";
 import { QUEUE_MAX_WAIT_MS, QUEUE_RETRY_MS, RECONCILE_QUIET_MS, videoService } from "@/services/video";
 import { countHoldsForUser, getBalance, getVideoRow, giveCredits, uniqueUserId } from "./helpers";
@@ -127,5 +128,38 @@ describe("SandBase concurrency limit queue", () => {
     const result = await videoService.refreshStatus(uuid, userId);
     expect(result.status).toBe(VideoStatus.FAILED);
     expect((await getBalance(userId)).availableCredits).toBe(startingCredits);
+  });
+});
+
+
+describe("SandBase account money", () => {
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the balance and a task's cost, estimate until settled", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/v1/account/balance")
+      ? json({ org_id: "o", balance: "170.250000", credit_limit: null, alert_threshold: "10" })
+      : url.includes("/a/cost") ? json({ id: "a", settled: true, cost: "0.420000", estimated_cost: "0.420000" })
+      : json({ id: "b", settled: false, cost: "0.000000", estimated_cost: "0.300000" })));
+    expect(await getSandbaseBalance("k")).toEqual({ balance: 170.25, creditLimit: null, alertThreshold: 10 });
+    expect(await getSandbaseTaskCost("a", "k")).toEqual({ cost: 0.42, settled: true });
+    expect(await getSandbaseTaskCost("b", "k")).toEqual({ cost: 0.3, settled: false });
+  });
+
+  it("adds up spend across history pages and says when it stopped early", async () => {
+    const items = (n: number, each: string) => Array.from({ length: n }, () => ({ user_cost: each }));
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => json(url.includes("page=1&") ? { items: items(100, "0.010000"), total: 130 } : { items: items(30, "0.100000"), total: 130 })));
+    const spend = await getSandbaseSpend("k", "7d");
+    expect(spend?.runs).toBe(130);
+    expect(spend?.complete).toBe(true);
+    expect(spend?.total).toBeCloseTo(4, 6);
+    expect((await getSandbaseSpend("k", "7d", 1))?.complete).toBe(false);
+  });
+
+  it("returns null instead of throwing when SandBase is unreachable", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("down"); }));
+    expect(await getSandbaseBalance("k")).toBeNull();
+    expect(await getSandbaseTaskCost("x", "k")).toBeNull();
+    expect(await getSandbaseSpend("k", "24h")).toBeNull();
   });
 });

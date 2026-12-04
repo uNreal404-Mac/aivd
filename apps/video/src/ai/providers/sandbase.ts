@@ -125,3 +125,59 @@ export class SandbaseProvider implements AIVideoProvider {
     return mapSandbaseRun(payload?.data && typeof payload.data === "object" ? payload.data : payload);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Account money, for the admin: balance, spend and per-task cost. All amounts
+// are USD. Every call returns null instead of throwing, so the admin page
+// still renders when SandBase is slow or the key is missing.
+// ---------------------------------------------------------------------------
+
+const usd = (value: unknown): number | null => {
+  const amount = typeof value === "string" || typeof value === "number" ? Number(value) : Number.NaN;
+  return Number.isFinite(amount) ? amount : null;
+};
+
+async function sandbaseGet(path: string, apiKey: string): Promise<any> {
+  try {
+    const response = await fetch(`${SANDBASE_BASE_URL}${path}`, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(8_000),
+    });
+    return response.ok ? await readJson(response) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** GET /v1/account/balance: what is left on the account. */
+export async function getSandbaseBalance(apiKey: string): Promise<{ balance: number; creditLimit: number | null; alertThreshold: number | null } | null> {
+  const body = await sandbaseGet("/v1/account/balance", apiKey);
+  const balance = usd(body?.balance);
+  if (balance === null) return null;
+  return { balance, creditLimit: usd(body?.credit_limit), alertThreshold: usd(body?.alert_threshold) };
+}
+
+/** GET /v1/tasks/{id}/cost: what one generation cost; `settled` false means the amount is still an estimate. */
+export async function getSandbaseTaskCost(taskId: string, apiKey: string): Promise<{ cost: number; settled: boolean } | null> {
+  const body = await sandbaseGet(`/v1/tasks/${encodeURIComponent(taskId)}/cost`, apiKey);
+  const cost = usd(body?.settled ? body?.cost : body?.estimated_cost ?? body?.cost);
+  return cost === null ? null : { cost, settled: Boolean(body?.settled) };
+}
+
+export type SandbaseSpendRange = "24h" | "7d" | "30d";
+
+/** Sum of user_cost over GET /v1/account/history for a rolling range; `complete` is false when paging stopped early. */
+export async function getSandbaseSpend(apiKey: string, range: SandbaseSpendRange, maxPages = 30): Promise<{ total: number; runs: number; complete: boolean } | null> {
+  let total = 0;
+  let runs = 0;
+  for (let page = 1; page <= maxPages; page++) {
+    const body = await sandbaseGet(`/v1/account/history?range=${range}&page=${page}&page_size=100`, apiKey);
+    if (!body || !Array.isArray(body.items)) return page === 1 ? null : { total, runs, complete: false };
+    for (const item of body.items) {
+      total += usd(item?.user_cost) ?? 0;
+      runs++;
+    }
+    if (body.items.length < 100 || runs >= Number(body.total ?? 0)) return { total, runs, complete: true };
+  }
+  return { total, runs, complete: false };
+}

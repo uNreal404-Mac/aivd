@@ -11,10 +11,13 @@
 .ncrh-card-head small { min-width: 0; overflow: hidden; color: var(--ds-text-3); text-overflow: ellipsis; white-space: nowrap; }
 .ncrh-preview { display: grid; min-height: 190px; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; background: var(--du-bg); color: var(--ds-text-3); font-size: var(--ds-fs-xs); }
 .ncrh-preview img, .ncrh-preview video { width: 100%; height: 100%; object-fit: contain; }
+.ncrh-preview video { pointer-events: none; }
 .ncrh-preview:has(img), .ncrh-preview:has(video) { cursor: pointer; }
 .ncrh-preview > svg { width: 25px; height: 25px; }
 .ncrh-card-foot > span { display: inline-flex; align-items: center; gap: 5px; color: var(--du-accent-text); }
 .ncrh-card-foot > button { padding: 5px 9px; border-radius: var(--ds-r-sm); background: var(--ds-fill-2); }
+.ncrh-card-foot > .ncrh-download { margin-left: auto; }
+.ncrh-error { margin: 0 0 12px; color: var(--du-danger); font-size: var(--ds-fs-xs); }
 .ncrh-card-foot button:disabled { opacity: .45; cursor: not-allowed; }
 .ncrh-variants { display: flex; gap: 4px; overflow-x: auto; }
 .ncrh-variants button { min-width: 25px; height: 25px; border-radius: var(--ds-r-sm); background: var(--ds-fill-2); }
