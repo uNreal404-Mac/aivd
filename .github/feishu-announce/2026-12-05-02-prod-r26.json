@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r26 · 12-05 02:06",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r26（Cloudflare 版本 24e1ae41），北京时间 12-05 02:06 上线。",
+    "**新增**\n徽章页 https://aivd.ai/featured （中文 /zh/featured）上线：不进导航和站点地图，供目录站提交时填回链地址和验证徽章；首页页脚的徽章栏同一份配置。带上了 main 最新的画布节点和语言图标调整。",
+    "**修复**\nr25（01:46 从 main 直接部署）又缺了年付积分按月发放，r26 已补回。期间没有任何付款。正式站请只从部署分支 codex/featured-prod-20261204 发版。",
+    "**说明**\n无数据库变更。回退点是 r24（Cloudflare 版本 633d9c13），不要回退到 r25。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · PR #114 · 部署分支 codex/featured-prod-20261204 · 提交 07931f5d · 部署 CharlesHarry7"
+}
