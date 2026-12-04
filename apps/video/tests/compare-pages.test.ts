@@ -16,14 +16,18 @@ describe("comparison pages", () => {
 
   it("are the planned pairs, all between live video models", () => {
     expect(slugs).toEqual([
-      "veo-3-1-vs-kling-4",
-      "seedance-2-5-vs-kling-4",
+      "veo-3-1-vs-kling-4-0",
+      "seedance-2-5-vs-kling-4-0",
       "seedance-2-5-vs-veo-3-1",
       "seedance-2-5-vs-wan-3-0",
       "veo-3-1-vs-wan-3-0",
       "kling-4-0-vs-wan-3-0",
       "seedance-2-5-vs-minimax-h3",
       "grok-imagine-vs-veo-3-1",
+      "kling-4-0-vs-minimax-h3",
+      "veo-3-1-vs-minimax-h3",
+      "wan-3-0-vs-minimax-h3",
+      "seedance-2-5-vs-grok-imagine",
     ]);
     for (const slug of slugs) {
       const page = comparePage(slug, false);
@@ -57,7 +61,7 @@ describe("comparison pages", () => {
       expect(page.answer).toContain(cheapest.cost);
     }
     const labels = page.rows.map((row) => row.label);
-    expect(labels).toEqual(["Length", "Resolution", "Aspect ratio", "Sound", "Input", "Credits a clip, from", "Cost on a plan"]);
+    expect(labels).toEqual(["Length", "Resolution", "Aspect ratio", "Sound", "Input", "Credits a clip, from", "Cost in US$"]);
     expect(page.faqs.length).toBeGreaterThanOrEqual(4);
     expect(page.faqs.length).toBeLessThanOrEqual(5);
   });
@@ -70,7 +74,7 @@ describe("comparison pages", () => {
   });
 
   it("says a model is silent only when its config has no sound", () => {
-    const page = comparePage("veo-3-1-vs-kling-4", false);
+    const page = comparePage("veo-3-1-vs-kling-4-0", false);
     const sound = page?.rows.find((row) => row.label === "Sound");
     expect(sound?.a).toBe("Generated with the picture");
     expect(sound?.b).toBe("Silent");
@@ -88,12 +92,13 @@ describe("comparison pages", () => {
 
   it("are linked from both models' pages", () => {
     expect(comparisonsFor("veo-3-1").map((item) => item.slug)).toEqual([
-      "veo-3-1-vs-kling-4",
+      "veo-3-1-vs-kling-4-0",
       "seedance-2-5-vs-veo-3-1",
       "veo-3-1-vs-wan-3-0",
       "grok-imagine-vs-veo-3-1",
+      "veo-3-1-vs-minimax-h3",
     ]);
-    expect(comparisonsFor("kling-4-0").map((item) => item.other.slug)).toEqual(["veo-3-1", "seedance-2-5", "wan-3-0"]);
+    expect(comparisonsFor("kling-4-0").map((item) => item.other.slug)).toEqual(["veo-3-1", "seedance-2-5", "wan-3-0", "minimax-h3"]);
     expect(comparisonsFor("wan-2-6")).toEqual([]);
     expect(read("src/components/model-landing/model-landing.tsx")).toContain("comparisonsFor(model.slug)");
     expect(getLandingModel("kling-4-0")?.live).toBe(true);
@@ -103,5 +108,25 @@ describe("comparison pages", () => {
 describe("production config", () => {
   it("needs a real support email before it builds", () => {
     expect(read("wrangler.prod.jsonc")).toMatch(/"NEXT_PUBLIC_SUPPORT_EMAIL":\s*"REPLACE_support_email"|"NEXT_PUBLIC_SUPPORT_EMAIL":\s*"[^"@\s]+@[^"\s]+"/);
+  });
+});
+
+describe("comparison addresses", () => {
+  it("use the model pages' slugs, and the old kling-4 addresses answer 301", async () => {
+    const { LANDING_SLUGS } = await import("@/lib/model-landing");
+    const { legacyRedirects } = await import("../redirects.mjs");
+    const { compareSlugs: slugs } = await import("@/lib/compare-pages");
+    for (const slug of slugs()) {
+      const [a, b] = slug.split("-vs-");
+      expect(LANDING_SLUGS, slug).toContain(a);
+      expect(LANDING_SLUGS, slug).toContain(b);
+    }
+    const rules = legacyRedirects();
+    for (const [from, to] of [
+      ["/compare/veo-3-1-vs-kling-4", "/compare/veo-3-1-vs-kling-4-0"],
+      ["/zh/compare/seedance-2-5-vs-kling-4", "/zh/compare/seedance-2-5-vs-kling-4-0"],
+    ]) {
+      expect(rules.find((rule) => rule.source === from)).toMatchObject({ destination: to, statusCode: 301 });
+    }
   });
 });

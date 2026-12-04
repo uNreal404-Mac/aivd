@@ -137,9 +137,9 @@ export const SignInModalContent = ({ lang, callbackURL: landing }: SignInModalCo
     <div className="si">
       <div className="si-head">
         <div className="si-art" aria-hidden="true">
-          <img src="/home/samples/rain-couple.webp" alt="" />
-          <img src="/home/samples/red-carpet.webp" alt="" />
-          <img src="/home/samples/autumn-walk.webp" alt="" />
+          <img src="/home/samples/rain-couple.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/home/samples/red-carpet.webp" alt="" loading="lazy" decoding="async" />
+          <img src="/home/samples/autumn-walk.webp" alt="" loading="lazy" decoding="async" />
         </div>
         <h3 className="si-title">{t("signin_title")}</h3>
         <p className="si-sub">{t("signin_subtitle")}</p>

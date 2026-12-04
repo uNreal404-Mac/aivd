@@ -9,6 +9,7 @@ import { siteConfig } from "@/config/site";
 import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import { buildAlternates, openGraphLocale, resolveOgImage } from "@/lib/seo";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export async function generateMetadata({
   params,
@@ -25,12 +26,22 @@ export async function generateMetadata({
   const short = (value: number) => usd(value).replace(/^US\$/, "$");
   const from = short(planOffers()[0].monthlyPriceUsd);
   const packFrom = short(Math.min(...packOffers().map((pack) => pack.priceUsd)));
+  const plansOn = subscriptionsEnabled();
+  // The title is fixed for search: it does not change when plans go on sale or
+  // a price moves (the description carries the figures). Credits are sold in
+  // both states, so the title stays true either way.
   const title = isZh
-    ? `AI 视频套餐与价格：月付 ${from} 起 | ${siteConfig.name}`
-    : `AI Video Generator Pricing: Plans from ${from}/mo | ${siteConfig.name}`;
-  const description = isZh
-    ? `月付 ${from} 起，一站调用 Veo 3.1、Kling 4.0、Seedance 2.5、Wan 2.6 等全部模型。成片无水印、可商用，生成失败自动退积分；不想订阅可买 ${packFrom} 起的积分包。`
-    : `Plans from ${from}/mo for Veo 3.1, Kling 4.0, Seedance 2.5 and more, with credits back on failed generations. Or skip the plan: credit packs from ${packFrom}.`;
+    ? plansOn
+      ? `AI 视频套餐：按量购买积分 | ${siteConfig.name}`
+      : `AI 视频积分包：按需购买 | ${siteConfig.name}`
+    : `AI Video Generator Pricing: Pay-as-You-Go Credits | ${siteConfig.name}`;
+  const description = !plansOn
+    ? isZh
+      ? `积分包 ${packFrom} 起，一次付款、不自动续费，一站调用 Veo 3.1、Kling 4.0、Seedance 2.5 等模型。成片无水印、可商用，生成失败自动退积分。`
+      : `Credit packs from ${packFrom}, no subscription: one balance for Veo 3.1, Kling 4.0, Seedance 2.5 and more. No watermark, credits back on failed runs.`
+    : isZh
+      ? `月付 ${from} 起，一站调用 Veo 3.1、Kling 4.0、Seedance 2.5、Wan 2.6 等全部模型。成片无水印、可商用，生成失败自动退积分；不想订阅可买 ${packFrom} 起的积分包。`
+      : `Plans from ${from}/mo for Veo 3.1, Kling 4.0, Seedance 2.5 and more, with credits back on failed generations. Or skip the plan: credit packs from ${packFrom}.`;
   const ogImage = resolveOgImage();
 
   return {

@@ -25,6 +25,8 @@ export function InViewVideo({
   hoverPlay = true,
   playback = "viewport",
   documentGallery = false,
+  label,
+  deferAutoplay = false,
 }: {
   src: string;
   poster?: string;
@@ -36,6 +38,15 @@ export function InViewVideo({
   playback?: "viewport" | "hover";
   /** These cards scroll in the document, with no inner clipping container. */
   documentGallery?: boolean;
+  /** What the clip shows, read out by screen readers and indexed with the page. */
+  label?: string;
+  /**
+   * For a clip on the first screen: show the poster first and start the clip
+   * only after the page has loaded, so the video does not compete with the
+   * page for bandwidth. On phones and data-saver connections it does not start
+   * by itself at all; the visitor plays it from the play button.
+   */
+  deferAutoplay?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   // Only here to re-run the effect when the visitor switches the system
@@ -55,9 +66,30 @@ export function InViewVideo({
       return bindHoverPlay(scope, video, { delay: reduced ? HOVER_INTENT_MS : 0 });
     }
     if (reduced) video.pause();
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const manualOnly =
+      deferAutoplay &&
+      (window.matchMedia?.("(max-width: 767px)").matches || connection?.saveData === true || /(^|-)(2g|3g)$/.test(connection?.effectiveType ?? ""));
+    // No clip starts before the page has finished loading: a clip on the first
+    // screen would otherwise download megabytes alongside the page's own files
+    // and slow everything on a weak connection. Clips reached by scrolling are
+    // not affected, the page has loaded by then.
+    const pageLoaded = document.readyState === "complete";
+    let ready = !deferAutoplay && pageLoaded;
     const unbind = reduced && hoverPlay ? bindHoverPlay(scope, video, { delay: HOVER_INTENT_MS }) : undefined;
     let inView = typeof IntersectionObserver === "undefined";
-    const sync = () => syncViewportPlayback(scope, video, inView && !document.hidden, !reduced);
+    const sync = () => syncViewportPlayback(scope, video, inView && !document.hidden, !reduced && !manualOnly && ready);
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    const startWhenLoaded = () => {
+      idleTimer = setTimeout(() => {
+        ready = true;
+        sync();
+      }, deferAutoplay ? 1200 : 300);
+    };
+    if (!ready && !manualOnly) {
+      if (document.readyState === "complete") startWhenLoaded();
+      else window.addEventListener("load", startWhenLoaded, { once: true });
+    }
     const checkPosition = () => {
       const r = video.getBoundingClientRect();
       const width = Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left));
@@ -79,14 +111,18 @@ export function InViewVideo({
       document.removeEventListener("visibilitychange", sync);
       unwatch?.();
       unbind?.();
+      window.removeEventListener("load", startWhenLoaded);
+      clearTimeout(idleTimer);
       video.pause();
     };
-  }, [threshold, hoverPlay, reducedMotion, playback, src, documentGallery]);
+  }, [threshold, hoverPlay, reducedMotion, playback, src, documentGallery, deferAutoplay]);
 
   return (
     <video
       ref={ref}
       className={className}
+      aria-label={label}
+      title={label}
       src={poster || playback === "hover" ? src : `${src}#t=0.1`}
       poster={poster}
       muted

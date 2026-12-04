@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { homeFaqs } from "@/lib/home-faq";
+import { LANDING_MODELS } from "@/lib/model-landing";
 import { PRICING_UNITS, cheapestUnit } from "@/lib/pricing-units";
 
 const en = homeFaqs(false);
@@ -80,6 +81,18 @@ describe("homepage questions", () => {
     for (const unit of PRICING_UNITS) expect(models).toContain(unit.name);
     // The starter template's answers named a model that cannot generate here.
     for (const faq of [...en, ...zh]) expect(faq.a).not.toContain("Sora");
+  });
+
+  it("lists the same models as the live /models pages, and no hidden ones", () => {
+    const models = answer(en, /which ai video models/i);
+    const modelsZh = answer(zh, /哪些 AI 视频模型/);
+    for (const model of LANDING_MODELS.filter((item) => item.live)) {
+      expect(models).toContain(model.name);
+      expect(modelsZh).toContain(model.name);
+    }
+    for (const model of LANDING_MODELS.filter((item) => !item.live)) {
+      expect(models).not.toMatch(new RegExp(`(^|[ ,:])${model.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([,. ]|$)`));
+    }
   });
 
   it("gives the refund window from the legal config", () => {

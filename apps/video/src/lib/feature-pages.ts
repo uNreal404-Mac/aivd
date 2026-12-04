@@ -120,8 +120,8 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
     tryable: kind !== "audio",
     creditsLabel: kind === "audio" ? (zh ? "积分" : "credits") : zh ? "积分 / 条" : "credits a clip",
     columns: (zh
-      ? ["模型", kind === "audio" ? "计价" : "时长和画质", "积分", "套餐内约合"]
-      : ["Model", kind === "audio" ? "Charged" : "Length and quality", "Credits", "Cost on a plan"]) as [string, string, string, string],
+      ? ["模型", kind === "audio" ? "计价" : "时长和画质", "积分", "约合美元"]
+      : ["Model", kind === "audio" ? "Charged" : "Length and quality", "Credits", "Cost in US$"]) as [string, string, string, string],
     tryLabel: zh ? "用这条提示词生成" : "Use this prompt",
     relatedTitle: zh ? "继续了解" : "Keep exploring",
   };
@@ -132,7 +132,7 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
           q: "生成的视频有声音吗？",
           a: "Veo 3.1 和 Seedance 2.5 可以把声音和画面一起生成：生成前在设置里打开声音，并在提示词里写清楚想听到什么，比如雨声、脚步声或一句台词。其他模型生成的是无声视频。",
         },
-        { q: "生成的视频可以商用吗？", a: "可以，包括用免费积分生成的视频。付费套餐的成片没有水印。" },
+        { q: "生成的视频可以商用吗？", a: "可以，包括用免费积分生成的视频。用购买的积分生成的成片没有水印。" },
         { q: "生成失败了怎么办？", a: "失败的那次所用的积分会自动退回到你的账号，不需要申请。" },
       ]
     : [
@@ -140,7 +140,7 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
           q: `Can ${kind === "text-to-video" ? "text" : kind === "reference-to-video" ? "reference" : "image"} to video AI add sound?`,
           a: "Yes, on Veo 3.1 and Seedance 2.5: turn sound on in the settings before you generate and say in the prompt what we should hear, such as rain on pavement, footsteps or a line of dialogue. The other models make silent clips.",
         },
-        { q: "Can I use the videos commercially?", a: "Yes, including videos made with the free credits. Paid plans export without a watermark." },
+        { q: "Can I use the videos commercially?", a: "Yes, including videos made with the free credits. Anything made with purchased credits exports without a watermark." },
         { q: "What happens if a generation fails?", a: "The credits it used go back to your account automatically; there is nothing to claim." },
       ];
 
@@ -266,12 +266,12 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
     return zh
       ? {
           ...shared,
-          title: "AI 文字转语音：配音、音乐和音效生成",
-          description: "把一段文字变成自然的配音，或者用一句话生成歌曲和音效。ElevenLabs、Gemini、Suno 等模型一站可用，生成前显示积分。",
+          title: "AI 文字转语音：ElevenLabs 与 Gemini 在线配音",
+          description: "把一段文字变成自然的真人感配音与多语言旁白。Eleven v3、Multilingual v2、Turbo 2.5 与 Gemini 3.8 Flash TTS 一站可用，生成前显示积分。",
           h1: "AI 文字转语音",
           intro: [
-            "AI 文字转语音，就是把一段文字变成听起来像真人的配音：选一个音色，贴上脚本，几秒钟后就能拿到可以下载的音频。在 aivd.ai，除了配音，你还可以用一句话描述生成一首歌或一段音效，给你的视频配上声音。",
-            `页面上方就是生成工具：选择配音、音乐或音效，选模型和音色，写下脚本或描述，生成按钮上会显示要花多少积分。${gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效。` : ""}`,
+            "AI 文字转语音，就是把一段文字变成听起来像真人的配音：选一个音色，贴上脚本，几秒钟后就能拿到可以下载的音频。在 aivd.ai，你可以在同一个积分钱包里切换 Eleven v3、Eleven Multilingual v2、Eleven Turbo 2.5 与 Gemini 3.8 Flash TTS，直接为你的 AI 视频配好中英文及多语种旁白。",
+            `页面上方就是生成工具：选择配音模型和音色，写下脚本文本与语气要求，生成按钮上会显示要花多少积分。${gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效。` : ""}`,
           ],
           stepsTitle: "怎么用 AI 把文字变成语音",
           steps: [
@@ -285,32 +285,32 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
             { title: "数字和缩写写成要读的样子", body: "“2026”可能被读成“二零二六”或“两千零二十六”，按你想听到的写出来，结果更可控。" },
             { title: "一段只要一种情绪", body: "长脚本分段生成，每段描述一种语气，比一次读完更容易控制情绪变化。" },
             { title: "先用短句试音色", body: "挑音色时先用一两句话试，满意了再贴完整脚本，省积分也省时间。" },
-            { title: "音乐写风格和情绪", body: "用 Suno 生成音乐时，写清楚风格、情绪、乐器和用途，比如“轻快的钢琴和吉他，适合旅行 vlog 的片头”。" },
+            { title: "按视频节奏调语速", body: "短视频开场钩子可以稍快更有张力，品牌介绍或纪录片旁白适当放慢语速，听感更稳重。" },
           ],
-          useCasesTitle: "AI 配音和音乐可以用来做什么",
+          useCasesTitle: "AI 配音可以用来做什么",
           useCases: [
-            { title: "视频配音和旁白", body: "给短视频、讲解视频和纪录片风格的内容配上旁白。" },
+            { title: "视频配音和旁白", body: "给短视频、讲解视频和纪录片风格的内容配上自然人声旁白。" },
             { title: "广告和产品介绍", body: "为产品视频、广告和落地页生成清楚、有感染力的配音。" },
-            { title: "背景音乐", body: "用一句话描述生成一首适合视频的背景音乐。" },
-            { title: "音效", body: "生成脚步声、雨声、转场“嗖”声这类音效，补齐视频里的声音细节。" },
+            { title: "多语言出海本地化", body: "同一条产品视频快速生成中文、英文、日文、西班牙文等不同语种配音版本。" },
+            { title: "有声教程与播客片段", body: "把文章、课程讲义或产品更新说明直接转成清晰易听的语音内容。" },
           ],
-          examplesTitle: "配音和音乐的描述示例",
-          examplesIntro: "可以直接参考这些写法来描述音色和音乐。",
+          examplesTitle: "配音语气描述示例",
+          examplesIntro: "可以直接参考这些写法来描述想要的音色、语速和播讲情绪。",
           examples: [
             { title: "纪录片旁白", prompt: "温暖、沉稳的男声，语速不急，带一点沙哑，像深夜自然纪录片的旁白。" },
             { title: "产品介绍", prompt: "清楚、自信的女声，语速中等，语气友好但专业，适合一分钟的产品介绍视频。" },
-            { title: "旅行 vlog 背景音乐", prompt: "轻快的原声吉他和钢琴，明亮温暖，节奏适中，适合旅行 vlog 的开场。" },
-            { title: "转场音效", prompt: "短促的“嗖”一声风声，从左到右划过，适合视频转场。" },
+            { title: "短视频开场钩子", prompt: "轻快有活力的年轻声线，节奏紧凑、重点词微微上扬，适合 15 秒电商短视频前 3 秒。" },
+            { title: "双语知识讲解", prompt: "咬字清晰、节奏平和的中英文双语播音腔，中英文混读切换自然，适合科技教程。" },
           ],
           modelsTitle: "可以用的音频模型",
-          modelsIntro: "配音按字数计积分，音乐按首计积分。下面是典型价格，实际以生成按钮上显示的为准。",
+          modelsIntro: "配音按字数计积分。下面是当前在线模型的典型价格，实际以生成按钮上显示的为准。",
           models,
           faqTitle: "AI 文字转语音常见问题",
           faqs: [
-            { q: "AI 文字转语音免费吗？", a: gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效，可以用来生成配音、音乐和音效；用完后需要订阅套餐或购买积分包。` : "目前没有免费额度，需要订阅套餐或购买积分包。" },
+            { q: "AI 文字转语音免费吗？", a: gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效，可以用来生成配音和语音旁白；用完后可按需购买 US$4.9 起积分包或订阅套餐。` : "目前没有免费额度，需要订阅套餐或购买积分包。" },
             { q: "一次最多能转多少字？", a: `单次最多 ${num(maxScript)} 个字符。更长的脚本可以分段生成，再在剪辑软件里接起来。` },
             { q: "有哪些音色可以选？", a: `ElevenLabs 提供 ${voices} 个预设音色，Gemini 3.8 Flash TTS 也有自己的一组音色。还可以用一句话描述想要的语气和风格。` },
-            { q: "可以生成音乐吗？", a: "可以。用 Suno V6 写一句话描述风格和情绪，就能生成一首歌；Suno Sounds 可以生成音效。" },
+            { q: "配音可以和视频模型共用积分吗？", a: "可以。ElevenLabs 和 Gemini 语音模型与站内全部 AI 视频、图片模型共用同一个积分钱包，不需要单独开会员。" },
             ...audioFaqs,
           ],
           related: [
@@ -322,12 +322,12 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
         }
       : {
           ...shared,
-          title: "AI Text to Speech: Voiceover, Music and Sound",
-          description: "Turn a script into a natural voiceover, or make a song or a sound effect from one line. ElevenLabs, Gemini and Suno in one place, with the cost shown first.",
+          title: "AI Text to Speech: ElevenLabs & Gemini Voiceover",
+          description: "Turn a script into natural AI voiceovers with Eleven v3, Multilingual v2, Turbo 2.5 and Gemini 3.8 Flash TTS on one credit balance. Cost shown first.",
           h1: "AI Text to Speech",
           intro: [
-            "AI text to speech turns written words into a voice that sounds like a person: pick a voice, paste the script, and a few seconds later you have audio to download. On aivd.ai you can also describe a song or a sound effect in one line and generate it, so your videos get their sound in the same place.",
-            `The generator above is the whole tool: choose voice, music or sound effects, pick the model and the voice, write the script or the description, and the button shows the credits it will cost.${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""}`,
+            "AI text to speech turns written words into a voice that sounds like a person: pick a voice, paste the script, and a few seconds later you have audio to download. On aivd.ai, Eleven v3, Eleven Multilingual v2, Eleven Turbo 2.5 and Gemini 3.8 Flash TTS all run on the same credit balance as your video models.",
+            `The generator above is the whole tool: pick a voiceover model and voice, paste your script with an optional delivery note, and the button shows the exact credits before you start.${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""}`,
           ],
           stepsTitle: "How to turn text into speech with AI",
           steps: [
@@ -341,32 +341,32 @@ export function featureCopy(kind: FeatureKind, zh: boolean): FeatureCopy {
             { title: "Write numbers and acronyms as they are said", body: "“2026” can come out as “twenty twenty-six” or “two thousand twenty-six”. Spell it the way you want it heard." },
             { title: "One mood per passage", body: "Split a long script and give each part its own delivery note; that controls changes of mood better than one long read." },
             { title: "Audition voices on a short line", body: "Try a voice on a sentence or two before pasting the whole script. It saves credits and time." },
-            { title: "Describe music by style and use", body: "For Suno, name the style, mood, instruments and what it is for, such as “light piano and acoustic guitar for a travel vlog intro”." },
+            { title: "Match pacing to the cut", body: "Keep social video hooks crisp and energetic, and slow the pace slightly for explainers or documentary narration so viewers stay locked in." },
           ],
-          useCasesTitle: "What people make with AI voice and music",
+          useCasesTitle: "What people make with AI voiceovers",
           useCases: [
-            { title: "Voiceover and narration", body: "Narration for short videos, explainers and documentary-style content." },
+            { title: "Voiceover and narration", body: "Natural narration for short videos, explainers and documentary-style content." },
             { title: "Ads and product videos", body: "Clear, persuasive voiceovers for product videos, ads and landing pages." },
-            { title: "Background music", body: "A track that fits the video, from a one-line description." },
-            { title: "Sound effects", body: "Footsteps, rain, a whoosh for a transition: the small sounds that finish a video." },
+            { title: "Multilingual localization", body: "Localize one video into English, Chinese, Spanish, Japanese and more from a single script." },
+            { title: "Tutorials and audio guides", body: "Turn product docs, lessons and updates into clean spoken audio in minutes." },
           ],
-          examplesTitle: "Voice and music prompt examples",
-          examplesIntro: "Use these as a starting point for describing a voice or a track.",
+          examplesTitle: "Voice delivery prompt examples",
+          examplesIntro: "Use these as a starting point for describing tone, pace and vocal style.",
           examples: [
             { title: "Documentary narrator", prompt: "Warm, calm male voice, unhurried pace, a little gravel, like a late-night nature documentary narrator." },
             { title: "Product explainer", prompt: "Clear, confident female voice at a medium pace, friendly but professional, for a one-minute product video." },
-            { title: "Travel vlog music", prompt: "Light acoustic guitar and piano, bright and warm, mid tempo, for the opening of a travel vlog." },
-            { title: "Transition whoosh", prompt: "A short whoosh of wind sweeping from left to right, for a video transition." },
+            { title: "Short-form ad hook", prompt: "Upbeat, energetic young narrator with crisp articulation and punchy pacing for a 15-second vertical product video." },
+            { title: "Tech tutorial guide", prompt: "Steady, articulate voice at a comfortable pace with natural pauses between steps for a software walkthrough." },
           ],
           modelsTitle: "Audio models you can use",
-          modelsIntro: "Voice is charged by length and music by the song. These are typical prices; the generate button shows the exact cost.",
+          modelsIntro: "Voiceovers are charged by script length. These are typical prices for live models; the generate button shows the exact cost.",
           models,
           faqTitle: "AI text to speech FAQ",
           faqs: [
-            { q: "Is AI text to speech free?", a: gift ? `New accounts get ${gift} free credits, valid for ${NEW_USER_GIFT.validDays} days, for voice, music and sound effects. After that, a plan or a credit pack.` : "There are no free credits at the moment; voice and music need a plan or a credit pack." },
+            { q: "Is AI text to speech free?", a: gift ? `New accounts get ${gift} free credits, valid for ${NEW_USER_GIFT.validDays} days, usable for voiceovers and video models. After that, choose a plan or a US$4.9+ one-time credit pack.` : "There are no free credits at the moment; voiceovers need a plan or a credit pack." },
             { q: "How much text can I convert at once?", a: `Up to ${num(maxScript)} characters per generation. For a longer script, generate it in parts and join them in your editor.` },
             { q: "Which voices can I choose?", a: `ElevenLabs offers ${voices} ready-made voices and Gemini 3.8 Flash TTS has its own set. You can also describe the tone and style you want in a line.` },
-            { q: "Can it make music too?", a: "Yes. Describe the style and mood in a line and Suno V6 writes a song; Suno Sounds makes sound effects." },
+            { q: "Do voiceovers share credits with AI video models?", a: "Yes. ElevenLabs and Gemini 3.8 Flash TTS draw from the exact same credit wallet as Veo 3.1, Seedance 2.5, Kling 4.0 and all image models." },
             ...audioFaqs,
           ],
           related: [

@@ -1,4 +1,4 @@
-import { ProviderRejectedError, type AIVideoProvider, type VideoGenerationParams, type VideoTaskResponse } from "../types";
+import { ProviderBusyError, ProviderRejectedError, type AIVideoProvider, type VideoGenerationParams, type VideoTaskResponse } from "../types";
 import { getProviderConfig, getProviderModelId, transformParamsForProvider } from "../model-mapping";
 
 /**
@@ -43,7 +43,10 @@ function errorText(body: any, status: number): string {
   return `SandBase API error: ${status}`;
 }
 
-/** Submit a run and return its id. Throws ProviderRejectedError when nothing was created. */
+/**
+ * Submit a run and return its id. Throws ProviderRejectedError when nothing was
+ * created, or its ProviderBusyError subclass when SandBase is at its limit.
+ */
 export async function createSandbaseRun(
   task: { model: string; input: Record<string, unknown> },
   webhookUrl: string | undefined,
@@ -61,6 +64,8 @@ export async function createSandbaseRun(
   const body = await readJson(response);
   if (!response.ok) {
     const message = errorText(body, response.status);
+    // 429 (rate or concurrency limit) creates nothing: the run can be retried.
+    if (response.status === 429) throw new ProviderBusyError(message);
     if (isDefiniteRejection(response.status)) throw new ProviderRejectedError(message, response.status);
     throw new Error(message);
   }

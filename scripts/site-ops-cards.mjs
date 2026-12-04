@@ -10,6 +10,9 @@
 // Privacy: users appear only as a short id (#3fa9c2). Emails, URLs and long
 // tokens are scrubbed out of error text before it reaches the group.
 
+import { growthHighlights } from "./growth-stats.mjs";
+import { insightLines } from "./daily-insights.mjs";
+import { userGrowthLines } from "./user-growth.mjs";
 const HOUR = 3600;
 const BEIJING = 8 * HOUR;
 
@@ -285,11 +288,16 @@ function delta(now, before) {
  * 「后台数据日报」. `day` and `prev` are the outputs of collectDailyStats for
  * yesterday and the day before; `prev` may be undefined.
  */
-export function buildDailyCard({ date, day, prev, siteUrl }) {
+export function buildDailyCard({ date, day, prev, siteUrl, growth, prevGrowth, insights, users, prevUsers, siteLabel = "预览站" }) {
   const p = prev ?? {};
   const sections = [];
 
   sections.push(`${date}（北京时间 00:00–24:00）`);
+
+  // What the team watches first: how many strangers signed up and what they did next.
+  if (users) sections.push([`**用户增长**`, ...userGrowthLines(users, { growth, prevUsers })].join("\n"));
+
+  if (insights?.length) sections.push([`**诊断与建议**`, ...insightLines(insights)].join("\n"));
 
   const traffic = day.trafficAvailable
     ? [
@@ -299,6 +307,8 @@ export function buildDailyCard({ date, day, prev, siteUrl }) {
       ]
     : ["访问数据：线上还没有埋点表（analytics_events），先跳过"];
   sections.push([`**访问**`, ...traffic].filter(Boolean).join("\n"));
+
+  if (growth) sections.push([`**获客**`, ...growthHighlights(growth, prevGrowth)].join("\n"));
 
   sections.push([
     `**用户**`,
@@ -328,9 +338,13 @@ export function buildDailyCard({ date, day, prev, siteUrl }) {
   }
   if (day.siteErrors) sections.push(`页面/接口报错 ${fmtNum(day.siteErrors)} 次`);
 
-  sections.push(`<font color="grey">数据来自预览站数据库，按北京时间切天；团队成员和超级账号的使用也算在内。${siteUrl ? `详见后台：${siteUrl}/zh/admin/analytics` : ""}</font>`);
+  const team = day.team;
+  const teamLine = team && (team.pageViews || team.signups || team.jobs)
+    ? `另有团队自己：浏览 ${fmtNum(team.pageViews)} 次 · 注册 ${fmtNum(team.signups)} 个 · 生成 ${fmtNum(team.jobs)} 次（失败 ${fmtNum(team.failed)}），不计入上面的数字。`
+    : "";
+  sections.push(`<font color="grey">数据来自${siteLabel}数据库，按北京时间切天；已剔除团队自己的 ${fmtNum(team?.browsers ?? 0)} 个浏览器和 ${fmtNum(team?.accounts ?? 0)} 个账号（打开过后台的浏览器及其登录过的账号），「失败原因」和卡住任务仍包含团队的。${teamLine}${siteUrl ? `详见后台：${siteUrl}/zh/admin/analytics` : ""}</font>`);
 
-  return card("后台数据日报", "blue", sections);
+  return card(siteLabel === "预览站" ? "后台数据日报" : `${siteLabel} · 后台数据日报`, "blue", sections);
 }
 
 /** Failure reasons of a day's failed generations, merged by reason. */

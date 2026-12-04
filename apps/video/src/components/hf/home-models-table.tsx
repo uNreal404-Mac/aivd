@@ -4,6 +4,7 @@ import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { LANDING_MODELS, landingHref, landingPriceRows, landingSpecs } from "@/lib/model-landing";
 import { homeAppGraph, jsonLd } from "@/lib/structured-data";
 import "./home-showcase.css";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 function localeHref(path: string, zh: boolean): string {
   if (!zh) return path;
@@ -42,15 +43,16 @@ export function HomeModelsTable({ lang }: { lang: string }) {
     .map((slug) => comparePage(slug, zh))
     .filter((page): page is NonNullable<typeof page> => Boolean(page));
 
-  const plan = SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort(
-    (a, b) => a.priceUsd - b.priceUsd,
-  )[0];
+  // Plans are only quoted while subscriptions are on sale (packs-only launch).
+  const plan = subscriptionsEnabled()
+    ? SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0]
+    : undefined;
   const pack = CREDIT_PACKAGES.filter((item) => item.enabled !== false).sort((a, b) => a.priceUsd - b.priceUsd)[0];
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
 
   const summary = zh
-    ? `aivd.ai 在同一个积分余额下聚合 ${liveVideoModels.length} 款在线 AI 视频模型。${gift ? `新账号送 ${gift} 积分；` : ""}${pack ? `无需订阅的积分包 US$${pack.priceUsd} 起，` : ""}${plan ? `月付套餐 US$${plan.priceUsd}/月起，` : ""}每次生成前显示实际积分，失败自动退回。`
-    : `aivd.ai puts ${liveVideoModels.length} live AI video models on one credit balance. ${gift ? `New accounts start with ${gift} free credits; ` : ""}${pack ? `one-time credit packs start at US$${pack.priceUsd} without a subscription, ` : ""}${plan ? `monthly plans start at US$${plan.priceUsd}/mo, ` : ""}exact credit cost shows before every run, and failed runs are refunded automatically.`;
+    ? `aivd.ai 在同一个积分余额下聚合 ${liveVideoModels.length} 款在线 AI 视频模型。${gift ? `新账号送 ${gift} 积分；` : ""}${pack ? `无需订阅的积分包 US$${pack.priceUsd} 起，` : ""}${plan ? `按月付费的套餐 US$${plan.priceUsd}/月起，` : ""}每次生成前显示实际积分，失败自动退回。`
+    : `aivd.ai puts ${liveVideoModels.length} live AI video models on one credit balance. ${gift ? `New accounts start with ${gift} free credits; ` : ""}${pack ? `one-time credit packs start at US$${pack.priceUsd} without a subscription, ` : ""}${plan ? `plans billed monthly start at US$${plan.priceUsd}/mo, ` : ""}exact credit cost shows before every run, and failed runs are refunded automatically.`;
 
   return (
     <div className="hs bg-[var(--du-bg)]">
@@ -77,7 +79,7 @@ export function HomeModelsTable({ lang }: { lang: string }) {
                 <th scope="col">{zh ? "时长" : "Length"}</th>
                 <th scope="col">{zh ? "分辨率" : "Resolution"}</th>
                 <th scope="col">{zh ? "每条最低积分" : "Starting credits"}</th>
-                <th scope="col">{zh ? "套餐内约合" : "Est. plan cost"}</th>
+                <th scope="col">{zh ? "约合美元" : "Est. cost in US$"}</th>
               </tr>
             </thead>
             <tbody>

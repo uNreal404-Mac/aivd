@@ -25,16 +25,17 @@ export function LandingFooter() {
         {
           title: zh ? "创作" : "Create",
           links: [
-            { title: zh ? "AI 视频" : "AI Video", href: "/ai/video" },
-            { title: zh ? "AI 视频生成器" : "AI Video Generator", href: "/video" },
+            // "AI video generator" is the homepage's term, so /video is linked by
+            // its own term. The studio (/ai/video) is left out: its canonical is
+            // /text-to-video, which is listed next.
+            { title: zh ? "AI 视频制作" : "AI Video Maker", href: "/video" },
             { title: zh ? "AI 文生视频" : "AI Text to Video", href: "/text-to-video" },
             { title: zh ? "AI 图生视频" : "AI Image to Video", href: "/image-to-video" },
             { title: zh ? "参考生视频" : "Reference to Video", href: "/reference-to-video" },
             { title: zh ? "AI 视频特效" : "AI Video Effects", href: "/effects" },
             { title: zh ? "AI 图像" : "AI Image", href: "/ai/image" },
             { title: zh ? "AI 图片生成器" : "AI Image Generator", href: "/image" },
-            { title: zh ? "AI 配音" : "AI Voiceover", href: "/audio?voiceMode=voiceover" },
-            { title: zh ? "AI 音乐与音效" : "AI Music & Sound", href: "/audio?voiceMode=music" },
+            { title: zh ? "AI 配音与语音" : "AI Text to Speech", href: "/audio" },
           ],
         },
       ],
@@ -76,15 +77,16 @@ export function LandingFooter() {
             { title: "AGENT", href: "/creative-space" },
             { title: zh ? "画布" : "Canvas", href: "/creative-space/canvas" },
             { title: zh ? "视频模板" : "Video templates", href: "/templates" },
-            { title: zh ? "我的作品" : "My creations", href: "/my-creations" },
+            { title: zh ? "创作指南" : "Creation guide", href: "/help/creation-guide" },
           ],
         },
         {
           title: zh ? "音频模型" : "Audio models",
           links: [
             { title: "Eleven v3", href: "/models/eleven-v3" },
+            { title: "Eleven Multilingual v2", href: "/models/eleven-multilingual-v2" },
+            { title: "Eleven Turbo 2.5", href: "/models/eleven-turbo-2-5" },
             { title: "Gemini 3.8 TTS", href: "/models/gemini-3-8-flash-tts" },
-            { title: "Suno V6", href: "/models/suno-v6" },
           ],
         },
       ],
@@ -103,14 +105,15 @@ export function LandingFooter() {
           title: zh ? "对比与替代" : "Compare",
           links: [
             { title: zh ? "模型对比中心" : "All model comparisons", href: "/compare" },
-            { title: "Veo 3.1 vs Kling 4.0", href: "/compare/veo-3-1-vs-kling-4" },
+            { title: "Veo 3.1 vs Kling 4.0", href: "/compare/veo-3-1-vs-kling-4-0" },
             { title: "Seedance 2.5 vs Wan 3.0", href: "/compare/seedance-2-5-vs-wan-3-0" },
-            { title: "Seedance 2.5 vs Veo 3.1", href: "/compare/seedance-2-5-vs-veo-3-1" },
+            { title: "Higgsfield vs Runway", href: "/compare/higgsfield-vs-runway" },
             { title: zh ? "替代方案总览" : "All alternatives", href: "/alternatives" },
             { title: zh ? "Higgsfield 替代" : "Higgsfield Alternative", href: "/alternatives/higgsfield" },
             { title: zh ? "Pollo AI 替代" : "Pollo AI Alternative", href: "/alternatives/pollo-ai" },
             { title: zh ? "Kling AI 替代" : "Kling AI Alternative", href: "/alternatives/kling-ai" },
             { title: zh ? "Runway 替代" : "Runway Alternative", href: "/alternatives/runway" },
+            { title: zh ? "Hailuo AI 替代" : "Hailuo AI Alternative", href: "/alternatives/hailuo-ai" },
           ],
         },
       ],
@@ -136,7 +139,7 @@ export function LandingFooter() {
       <div className="ft-main">
         <div className="ft-brand">
           <LocaleLink href="/" className="ft-logo">
-            <img src="/logo.svg" alt="" className="ft-logo-img" />
+            <img src="/logo.svg" alt="" className="ft-logo-img" loading="lazy" decoding="async" />
             aivd.ai
           </LocaleLink>
           <p className="ft-tagline">{zh ? <>AI 原生<br />创意工作室</> : <>An AI-native<br />creative studio</>}</p>

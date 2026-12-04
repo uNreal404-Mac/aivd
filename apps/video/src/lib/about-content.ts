@@ -9,6 +9,7 @@ import { NEW_USER_GIFT } from "@/config/pricing-user";
 import type { LegalDoc, LegalLocale } from "@/lib/legal-content";
 import { LANDING_MODELS } from "@/lib/model-landing";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export type AboutContext = { email?: string; companyName: string };
 
@@ -39,7 +40,7 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
     return {
       title: "关于 aivd.ai",
       description: "aivd.ai 是一个多模型 AI 视频生成器：Veo 3.1、Kling 4.0、Seedance 2.5 等模型共用一个积分余额，生成前显示积分，失败自动退回。",
-      intro: `aivd.ai 是一个多模型 AI 视频生成器。你可以在一个地方用文字、图片或参考图生成视频，也能生成图片和配音、音乐，所有模型共用一个积分余额。${operator ? `网站由 ${operator} 运营。` : ""}`,
+      intro: `aivd.ai 是一个多模型 AI 视频生成器。你可以在一个地方用文字、图片或参考图生成视频，也能生成图片和配音，所有模型共用一个积分余额。${operator ? `网站由 ${operator} 运营。` : ""}`,
       sections: [
         {
           heading: "为什么做多模型",
@@ -60,7 +61,7 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
           heading: "怎么收费",
           paragraphs: [
             `生成按积分计费，每个模型、每种时长和画质的积分不同，点击生成前按钮上会显示本次要用多少。提交时积分先冻结，生成成功才扣除，失败自动退回。`,
-            `订阅套餐每月 ${from} 起；不想订阅，也可以买 ${packFrom} 起的积分包。${gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效。` : ""}`,
+            `${subscriptionsEnabled() ? `订阅套餐每月 ${from} 起；不想订阅，也可以买 ${packFrom} 起的积分包。` : `积分以积分包出售，${packFrom} 起，一次付款、不自动续费。`}${gift ? `新注册的账号送 ${gift} 积分，${NEW_USER_GIFT.validDays} 天内有效。` : ""}`,
           ],
         },
         {
@@ -77,7 +78,7 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
   return {
     title: "About aivd.ai",
     description: "aivd.ai is a multi-model AI video generator: Veo 3.1, Kling 4.0, Seedance 2.5 and more on one credit balance, with the cost shown first.",
-    intro: `aivd.ai is a multi-model AI video generator. It makes videos from text, images or reference images, plus images, voiceovers and music, in one place, with every model drawing on one credit balance.${operator ? ` The site is operated by ${operator}.` : ""}`,
+    intro: `aivd.ai is a multi-model AI video generator. It makes videos from text, images or reference images, plus images and voiceovers, in one place, with every model drawing on one credit balance.${operator ? ` The site is operated by ${operator}.` : ""}`,
     sections: [
       {
         heading: "Why several models",
@@ -98,7 +99,7 @@ export function aboutDoc(locale: LegalLocale, ctx: AboutContext): LegalDoc {
         heading: "How pricing works",
         paragraphs: [
           "Generations are charged in credits, which vary by model, length and quality; the generate button shows the cost before you start. Credits are held when you submit, charged when the result is ready, and returned automatically if the generation fails.",
-          `Plans start at ${from} a month, and credit packs from ${packFrom} if you would rather not subscribe.${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""}`,
+          `${subscriptionsEnabled() ? `Plans start at ${from} a month, and credit packs from ${packFrom} if you would rather not subscribe.` : `Credits are sold as one-time packs from ${packFrom}, with no subscription or auto-renewal.`}${gift ? ` New accounts get ${gift} free credits for ${NEW_USER_GIFT.validDays} days.` : ""}`,
         ],
       },
       {

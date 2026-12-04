@@ -4,6 +4,7 @@ import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import type { ComparePage } from "@/lib/compare-pages";
 import { localizedHref } from "@/lib/locale-path";
 import { landingHref } from "@/lib/model-landing";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "@/styles/legal-tokens.css";
 import "@/components/help/help.css";
 import "./compare.css";
@@ -58,9 +59,16 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
             </table>
           </div>
           <p className="cmp-note">
+            {subscriptionsEnabled()
+              ? zh
+                ? "“约合美元”按各订阅套餐的积分单价换算，从最便宜的年付大套餐到最贵的月付入门套餐。实际积分以生成按钮上显示的为准。"
+                : "“Cost in US$” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. The generate button shows the exact cost."
+              : zh
+                ? "“约合美元”按各积分包的积分单价换算，从最大的积分包到最小的积分包。实际积分以生成按钮上显示的为准。"
+                : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. The generate button shows the exact cost."}{" "}
             {zh
-              ? "“套餐内约合”按各订阅套餐的积分单价换算，从最便宜的年付大套餐到最贵的月付入门套餐。实际积分以生成按钮上显示的为准。"
-              : "“Cost on a plan” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. The generate button shows the exact cost."}
+              ? "我们如何对比：参数与积分全部直读站内实时配置（核验日期见文首），不含任何第三方联盟推广链接。"
+              : "How we compare: every spec and credit figure reads live from our generator and billing config (verified on the date above), with zero affiliate links."}
           </p>
         </section>
 
@@ -100,6 +108,11 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
               {zh
                 ? "同一个积分余额按需切换，失败自动退回：无需为两个模型分别开通月付订阅，支持 US$4.9 起一次性积分包（365 天有效），任意一次上游失败都会自动退回所占积分。"
                 : "One shared wallet with automatic refunds: you do not need two separate subscriptions — pay-as-you-go packs start at US$4.9 (365-day validity) and any failed run refunds automatically."}
+            </li>
+            <li>
+              {zh
+                ? "从 3 个实战维度做最终取舍：重点看主体脸部与商品细节是否稳定、镜头运动是否顺滑自然，以及声音与画面节奏是否合拍；确认胜出模型后再批量生成商业交付版本，付费方案均支持无水印导出。"
+                : "Judge the two clips on three practical checks: subject stability, camera motion smoothness, and audio-visual timing — then scale up to full commercial watermark-free exports on the winning model."}
             </li>
           </ul>
         </section>

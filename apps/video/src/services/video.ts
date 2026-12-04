@@ -11,6 +11,7 @@ import {
 import { getModelConfig, calculateModelCredits } from "../config/credits";
 import {
   getProvider,
+  ProviderBusyError,
   ProviderRejectedError,
   type ProviderType,
   type VideoTaskResponse,
@@ -141,7 +142,33 @@ export const RECONCILE_NO_TASK_MS = 30 * 60 * 1000;
 /** No generation takes this long; one still open is failed and refunded. */
 export const RECONCILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-export type ReconcileAction = "synced" | "still_running" | "failed_no_task" | "failed_timeout" | "error";
+/**
+ * A run SandBase turned away because it was busy waits in our own queue and is
+ * submitted again by status polls (at most this often) or by reconciliation.
+ */
+export const QUEUE_RETRY_MS = 15 * 1000;
+/**
+ * Queued runs carry signed input URLs that last an hour, so a run still not
+ * accepted after this is failed and refunded instead.
+ */
+export const QUEUE_MAX_WAIT_MS = 45 * 60 * 1000;
+/** errorMessage prefix of a queued run; the row stays PENDING meanwhile. */
+export const QUEUED_PREFIX = "QUEUED: ";
+
+type QueuedRun = { model: string; input: Record<string, unknown> };
+
+function queuedRunOf(row: { status: string; externalTaskId: string | null; errorMessage: string | null; parameters: Record<string, unknown> | null }): QueuedRun | null {
+  if (row.status !== VideoStatus.PENDING || row.externalTaskId || !row.errorMessage?.startsWith(QUEUED_PREFIX)) return null;
+  const run = row.parameters?.queuedRun as Partial<QueuedRun> | undefined;
+  return run && typeof run.model === "string" && run.input && typeof run.input === "object" ? (run as QueuedRun) : null;
+}
+
+function withoutQueuedRun(parameters: Record<string, unknown> | null): Record<string, unknown> {
+  const { queuedRun: _dropped, ...rest } = parameters ?? {};
+  return rest;
+}
+
+export type ReconcileAction = "synced" | "still_running" | "queued" | "failed_no_task" | "failed_timeout" | "error";
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -936,11 +963,28 @@ export class VideoService {
     }
 
     let taskId: string;
+    // Built inside the try: buildTask refuses some inputs with ProviderRejectedError.
+    let sandbaseTask: ReturnType<typeof model.buildTask> | null = null;
     try {
-      taskId = marketProvider === "sandbase"
-        ? await createSandbaseRun(model.buildTask(providerRequest), callbackUrl, apiKey)
+      if (marketProvider === "sandbase") sandbaseTask = model.buildTask(providerRequest);
+      taskId = sandbaseTask
+        ? await createSandbaseRun(sandbaseTask, callbackUrl, apiKey)
         : await createMarketTask(model, providerRequest, callbackUrl, apiKey);
     } catch (error) {
+      if (error instanceof ProviderBusyError && sandbaseTask) {
+        // SandBase created nothing; keep the row PENDING and submit it again
+        // once a slot frees up (see submitQueuedRun).
+        const [queued] = await db
+          .update(videos)
+          .set({
+            errorMessage: `${QUEUED_PREFIX}${error.message}`,
+            parameters: sql`json_set(coalesce(${videos.parameters}, '{}'), '$.queuedRun', json(${JSON.stringify(sandbaseTask)}))`,
+            updatedAt: new Date(),
+          })
+          .where(and(eq(videos.uuid, uuid), eq(videos.status, VideoStatus.PENDING)))
+          .returning({ status: videos.status, creditsUsed: videos.creditsUsed });
+        if (queued) return { videoUuid: uuid, taskId: "", provider: marketProvider, ...queued };
+      }
       if (error instanceof ProviderRejectedError) {
         if (model.kind === "image") {
           await this.tryFailGeneration(uuid, String(error));
@@ -1144,6 +1188,11 @@ export class VideoService {
       };
     }
 
+    if (queuedRunOf(video)) {
+      const submitted = await this.submitQueuedRun(video);
+      return { status: submitted.status, ...(submitted.status === VideoStatus.FAILED ? { error: submitted.errorMessage ?? undefined } : {}) };
+    }
+
     if (video.externalTaskId && video.provider) {
       try {
         const provider = getProvider(video.provider as ProviderType);
@@ -1235,6 +1284,11 @@ export class VideoService {
           results.push({ uuid: video.uuid, action: "failed_timeout", status: failed.status });
           continue;
         }
+        if (queuedRunOf(video)) {
+          const submitted = await this.submitQueuedRun(video, now);
+          results.push({ uuid: video.uuid, action: submitted.status === VideoStatus.GENERATING ? "synced" : submitted.status === VideoStatus.FAILED ? "failed_timeout" : "queued", status: submitted.status });
+          continue;
+        }
         if (!video.externalTaskId) {
           if (age > RECONCILE_NO_TASK_MS) {
             const failed = await this.tryFailGeneration(video.uuid, "The provider did not confirm this task. Reserved credits were returned.");
@@ -1261,6 +1315,74 @@ export class VideoService {
       }
     }
     return results;
+  }
+
+  /**
+   * Submit a run that SandBase turned away while busy. Only one caller wins
+   * each attempt (the row's updatedAt is claimed first), so a run is never
+   * created twice. Returns the row's status afterwards.
+   */
+  async submitQueuedRun(
+    video: Video,
+    now: Date = new Date(),
+  ): Promise<{ status: string; errorMessage?: string | null }> {
+    const run = queuedRunOf(video);
+    if (!run) return { status: video.status, errorMessage: video.errorMessage };
+    if (now.getTime() - video.createdAt.getTime() > QUEUE_MAX_WAIT_MS) {
+      return this.tryFailGeneration(video.uuid, "SandBase stayed busy and the run never started. Reserved credits were returned; please try again.");
+    }
+    if (now.getTime() - video.updatedAt.getTime() < QUEUE_RETRY_MS) return { status: video.status };
+
+    const [claimed] = await db
+      .update(videos)
+      .set({ updatedAt: now })
+      .where(and(
+        eq(videos.uuid, video.uuid),
+        eq(videos.status, VideoStatus.PENDING),
+        isNull(videos.externalTaskId),
+        eq(videos.updatedAt, video.updatedAt),
+      ))
+      .returning({ uuid: videos.uuid });
+    if (!claimed) return { status: video.status };
+
+    const apiKey = getProviderApiKey("sandbase");
+    if (!apiKey) return { status: video.status };
+    const callbackUrl = this.callbackBaseUrl ? generateSignedCallbackUrl(`${this.callbackBaseUrl}/sandbase`, video.uuid) : undefined;
+
+    let taskId: string;
+    try {
+      taskId = await createSandbaseRun(run, callbackUrl, apiKey);
+    } catch (error) {
+      if (error instanceof ProviderBusyError) {
+        await db
+          .update(videos)
+          .set({ errorMessage: `${QUEUED_PREFIX}${error.message}` })
+          .where(and(eq(videos.uuid, video.uuid), eq(videos.status, VideoStatus.PENDING)));
+        return { status: VideoStatus.PENDING };
+      }
+      if (error instanceof ProviderRejectedError) return this.tryFailGeneration(video.uuid, String(error));
+      // Unknown outcome: hand the row to the ordinary SUBMIT_UNKNOWN handling.
+      const message = error instanceof Error ? error.message : String(error);
+      await db
+        .update(videos)
+        .set({ errorMessage: `SUBMIT_UNKNOWN: ${message}`, parameters: withoutQueuedRun(video.parameters), updatedAt: new Date() })
+        .where(and(eq(videos.uuid, video.uuid), eq(videos.status, VideoStatus.PENDING)));
+      return { status: VideoStatus.PENDING };
+    }
+
+    const [saved] = await db
+      .update(videos)
+      .set({
+        status: VideoStatus.GENERATING,
+        externalTaskId: taskId,
+        errorMessage: null,
+        parameters: withoutQueuedRun(video.parameters),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(videos.uuid, video.uuid), eq(videos.status, VideoStatus.PENDING)))
+      .returning({ status: videos.status });
+    if (!saved) console.error(`Queued run submitted but not saved; needs reconciliation. uuid=${video.uuid} taskId=${taskId}`);
+    return { status: saved?.status ?? VideoStatus.GENERATING };
   }
 
   async refreshStatusByTaskId(taskId: string, userId: string) {

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth/client";
 import { localizedHref } from "@/lib/locale-path";
 
 export function AdminLoginForm({ locale }: { locale: string }) {
@@ -34,7 +35,38 @@ export function AdminLoginForm({ locale }: { locale: string }) {
     }
   }
 
+  // Signs in with the site account (Google). The server decides whether that account may enter.
+  const siteLogin = useCallback(async (afterGoogle: boolean) => {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/v1/admin/session/site", { method: "POST" });
+      const body = await response.json().catch(() => ({})) as { error?: string; code?: string };
+      if (response.ok) {
+        router.replace(localizedHref(locale, "/admin"));
+        router.refresh();
+        return;
+      }
+      if (body.code === "sign_in_first" && !afterGoogle) {
+        await authClient.signIn.social({ provider: "google", callbackURL: `${localizedHref(locale, "/admin-login")}?site=1` });
+        return;
+      }
+      setError(body.error || "登录失败");
+    } catch {
+      setError("网络异常，请稍后重试");
+    } finally {
+      setBusy(false);
+    }
+  }, [locale, router]);
+
+  // Back from Google: finish the admin sign-in without another click.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("site") === "1") void siteLogin(true);
+  }, [siteLogin]);
+
   return <form onSubmit={submit} className="space-y-5">
+    <button className="w-full rounded-xl border border-border bg-background px-4 py-3 font-semibold disabled:opacity-50" type="button" disabled={busy} onClick={() => void siteLogin(false)}>用 Google 账号登录</button>
+    <p className="text-center text-xs text-muted-foreground">仅限已授权的邮箱；或使用管理员账号和密码：</p>
     <label className="block space-y-2 text-sm"><span>管理员账号</span><input className="w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" autoComplete="username" value={username} onChange={event => setUsername(event.target.value)} required /></label>
     <label className="block space-y-2 text-sm"><span>密码</span><input className="w-full rounded-xl border border-border bg-background px-4 py-3 outline-none focus:border-primary" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required /></label>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

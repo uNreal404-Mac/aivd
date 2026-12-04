@@ -469,7 +469,7 @@ function AiImageStudioForm({
         {!hasResults && showGuide ? (
           <div className="is-guide">
             <BookOpen aria-hidden="true" />
-            <a href={localizedHref(locale, "/help")}>{zh ? "查看创作指南" : "Explore the creation guides"}<ChevronRight aria-hidden="true" /></a>
+            <a href={localizedHref(locale, "/help/creation-guide")}>{zh ? "查看创作指南" : "Read the creation guide"}<ChevronRight aria-hidden="true" /></a>
             <button type="button" aria-label={zh ? "关闭指南提示" : "Dismiss guide"} onClick={() => {
               setShowGuide(false);
               try { localStorage.setItem("aivd:image-studio-guide-dismissed", "1"); } catch { /* Still dismissed for this visit. */ }

@@ -22,6 +22,7 @@ import { ModalProvider } from "@/components/modal-provider";
 import { TailwindIndicator } from "@/components/tailwind-indicator";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PlausibleAnalytics } from "@/components/plausible-provider";
+import { GoogleAnalytics } from "@/components/google-analytics";
 import { AttributionCapture } from "@/components/attribution-capture";
 import { AnalyticsTracker } from "@/components/analytics-tracker";
 import { RouteProgress } from "@/components/route-progress";
@@ -47,10 +48,13 @@ const fontDisplay = localFont({
   variable: "--font-display",
 });
 
-// Font files can be colocated inside of `pages`
+// Only a few older pages use this face (not the homepage or pricing), so it
+// is not preloaded: preloading made every page fetch 40 KB it never showed.
 const fontHeading = localFont({
   src: "../styles/fonts/CalSans-SemiBold.woff2",
   variable: "--font-heading",
+  display: "swap",
+  preload: false,
 });
 
 const defaultSiteTitle = getSiteTitle();
@@ -65,14 +69,8 @@ const baseMetadata = {
     template: `%s | ${defaultSiteTitle}`,
   },
   description: siteConfig.description,
-  keywords: [
-    "AI video generator",
-    "text to video",
-    "image to video",
-    "AI video",
-    "video generation",
-    "AI tools",
-  ],
+  // No site-wide meta keywords: search engines ignore them, and one English
+  // list on every Chinese page reads as a mismatch in SEO audits.
   authors: [
     {
       name: siteConfig.name,
@@ -140,8 +138,9 @@ export default async function RootLayout({
   const locale = await getLocale();
   const messages = await getMessages();
 
+  // zh-CN, the same code the hreflang links use.
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale === "zh" ? "zh-CN" : locale} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
@@ -168,6 +167,7 @@ export default async function RootLayout({
           <NextIntlClientProvider messages={messages}>
             <QueryProvider>
               <PlausibleAnalytics />
+              <GoogleAnalytics />
               <AttributionCapture />
               <AnalyticsTracker />
               <RouteProgress />

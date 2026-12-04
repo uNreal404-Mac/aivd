@@ -1,5 +1,6 @@
 import { TemplatesSectionPage } from "@/components/section/section-pages";
 import { SectionSeoFooter, type SectionSeoContent } from "@/components/section/section-seo-footer";
+import { NEW_USER_GIFT } from "@/config/pricing-user";
 import { buildAlternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -29,8 +30,8 @@ function templatesSeoContent(zh: boolean): SectionSeoContent {
             a: "可以。进入生成器后上传一张起始帧（图生视频）或多张参考图（Kling 4.0 参考生视频），再结合模板动作提示词即可。",
           },
           {
-            q: "新注册的免费积分够试几个模板？",
-            a: "新账号赠送 75 免费积分（7 天有效），足够在起步档位体验 Veo 3.1、Wan 3.0 或 Grok Imagine 的真实成片效果。",
+            q: "新注册的免费积分能用在模板上吗？",
+            a: `新账号赠送 ${NEW_USER_GIFT.credits} 免费积分（${NEW_USER_GIFT.validDays} 天有效），可以先用来生成图片；用模板生成视频需要购买积分包，每次生成前会显示要用多少积分。`,
           },
         ],
         links: [
@@ -63,8 +64,8 @@ function templatesSeoContent(zh: boolean): SectionSeoContent {
             a: "Yes. Upload a start frame for image-to-video or multiple reference images on Kling 4.0 to keep your subject consistent while keeping the template motion.",
           },
           {
-            q: "Can I try templates with the free sign-up credits?",
-            a: "Yes. New accounts get 75 free credits (valid 7 days, no card required), enough to test real clips on Veo 3.1, Wan 3.0 or Grok Imagine.",
+            q: "What do the free sign-up credits cover on templates?",
+            a: `New accounts get ${NEW_USER_GIFT.credits} free credits (valid ${NEW_USER_GIFT.validDays} days, no card required), which cover images. Video templates need a credit pack, and the cost shows before every run.`,
           },
         ],
         links: [

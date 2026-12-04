@@ -29,7 +29,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { MARKET_MODELS } from "@/ai/kie-market";
+import { NAV_SOON_MODEL_IDS } from "@/lib/nav-model-status";
 import { NAV_AUDIO_MODELS, NAV_IMAGE_MODELS, NAV_VIDEO_MODELS, navModelHref, type NavModelKind } from "@/lib/nav-models";
 
 /** One row in a dropdown: icon tile, title and a one-line description. */
@@ -56,9 +56,6 @@ export type Dropdown = {
   columns: DropColumn[];
 };
 
-// Models that can generate today; every other listed model is coming soon.
-export const LIVE_MODEL_IDS = ["veo-3.1", "wan2.6", ...MARKET_MODELS.map((model) => model.id)];
-
 export function modelIcon(name: string): LucideIcon {
   const n = name.toLowerCase();
   if (n.startsWith("seedance") || n.startsWith("minimax")) return Clapperboard;
@@ -80,7 +77,7 @@ export function buildDropdowns(zh: boolean): Dropdown[] {
       href: navModelHref(kind, model.id),
       badge: model.badge,
       tag: model.tag,
-      soon: !LIVE_MODEL_IDS.includes(model.id),
+      soon: NAV_SOON_MODEL_IDS.has(model.id),
     }));
 
   // Navigation and search expose only tools that can be used.
@@ -113,13 +110,14 @@ export function buildDropdowns(zh: boolean): Dropdown[] {
     {
       id: "video",
       label: zh ? "视频" : "Video",
-      path: "/ai/video",
+      // The indexable landing page with the same studio (/ai/video's canonical).
+      path: "/text-to-video",
       routes: ["/ai/video", "/video", "/text-to-video", "/image-to-video", "/reference-to-video"],
       columns: [
         {
           title: zh ? "功能" : "Features",
           items: [
-            { title: zh ? "创建视频" : "Create video", desc: zh ? "用文字和参考素材生成视频" : "Generate video from a prompt and references", icon: Film, href: "/ai/video" },
+            { title: zh ? "创建视频" : "Create video", desc: zh ? "用文字和参考素材生成视频" : "Generate video from a prompt and references", icon: Film, href: "/text-to-video" },
             { title: zh ? "编辑视频" : "Edit video", desc: zh ? "上传片段并描述要修改的内容" : "Upload a clip and describe your edit", icon: Wand2, href: "/ai/video?tool=edit" },
             { title: zh ? "延长视频" : "Extend video", desc: zh ? "为片段生成后续画面" : "Continue a clip with new footage", icon: FastForward, href: "/ai/video?tool=extend" },
             { title: zh ? "重构画幅" : "Reframe", desc: zh ? "调整尺寸与画面位置" : "Adapt a clip to another aspect ratio", icon: Expand },

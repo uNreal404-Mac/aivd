@@ -1,0 +1,70 @@
+# Keeps the Feishu 多维表格 「aivd 实时数据」 up to date, one set of sheets per site:
+# 「预览站·每日数据 / 获客数据 / 获客明细 / 用户 / 生成记录」 and the same 「正式站·…」 once
+# PROD_D1_DATABASE_ID (the production D1 database id) is set. The 动态流水 sheet is written
+# by every Feishu card as it posts.
+# Woken every 10 minutes by "Feishu heartbeat"; the cron is only a backstop.
+#
+# Secrets: FEISHU_APP_ID, FEISHU_APP_SECRET (Feishu self-built app with 多维表格 permission,
+# added to the table as a 文档应用), FEISHU_BITABLE_URL (the table's …/base/… link),
+# CLOUDFLARE_D1_API_TOKEN (or CLOUDFLARE_API_TOKEN) with D1 Read, CLOUDFLARE_ACCOUNT_ID.
+# Without them the job does nothing and succeeds.
+# Only reads D1; never deploys or changes the site.
+name: Feishu table sync
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: feishu-table-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync site data to the Feishu table
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync 预览站
+        env:
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Team accounts left out of the numbers (comma-separated emails); optional.
+          ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
+          KIE_D1_DATABASE_ID: ${{ secrets.KIE_D1_DATABASE_ID }}
+        run: node scripts/feishu-table-sync.mjs
+
+      - name: Sync 正式站
+        if: always()
+        env:
+          SITE_LABEL: 正式站
+          SITE_D1_DATABASE_ID: ${{ secrets.PROD_D1_DATABASE_ID }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_BITABLE_URL: ${{ secrets.FEISHU_BITABLE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PROD_D1_API_TOKEN || secrets.CLOUDFLARE_D1_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Team accounts left out of the numbers (comma-separated emails); optional.
+          ANALYTICS_INTERNAL_EMAILS: ${{ secrets.ANALYTICS_INTERNAL_EMAILS }}
+          # 外链库的 CSV 全文（可选）。更新：gh secret set BACKLINKS_CSV < library.csv（用密钥而不是变量：公开仓库的运行日志会打印变量的值）
+          BACKLINKS_CSV: ${{ secrets.BACKLINKS_CSV }}
+          # Google Search Console 只读服务账号 JSON（可选；配好后同步「正式站·Google搜索」表）
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+          GSC_SITE_URL: ${{ vars.GSC_SITE_URL }}
+        run: node scripts/feishu-table-sync.mjs

@@ -96,7 +96,7 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
                 <tr>
                   <th scope="col">{zh ? "模型" : "Model"}</th>
                   <th scope="col">{zh ? "每条最低积分" : "Starting credits"}</th>
-                  <th scope="col">{zh ? "套餐内约合" : "Est. cost on a plan"}</th>
+                  <th scope="col">{zh ? "约合美元" : "Est. cost in US$"}</th>
                 </tr>
               </thead>
               <tbody>
@@ -114,8 +114,8 @@ export function AlternativePageView({ page, lang }: { page: AlternativePage; lan
           </div>
           <p className="cmp-note">
             {zh
-              ? "上述数字直接读取自站内实时模型与定价配置；每次生成前按钮上都会标明准确积分，失败自动退回。"
-              : "Figures come directly from the live model and pricing config; exact credits show on the generate button before every run, and failed runs auto-refund."}
+              ? "我们如何对比：以上 aivd.ai 积分与能力直接读取自站内实时模型与计费配置（核验日期见文首），对第三方平台仅作结构化客观对比、不猜测第三方实时定价，且本页不包含任何联盟推广链接（No affiliate links）。"
+              : "How we compare: every aivd.ai figure comes directly from our live model and billing config (verified on the date above). Third-party tools are compared structurally without guessed pricing, and this page contains zero affiliate links."}
           </p>
         </section>
 

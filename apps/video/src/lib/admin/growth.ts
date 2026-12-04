@@ -1,5 +1,9 @@
 import { analyticsDb } from "@/lib/analytics-events";
+import { CHANNELS, CHANNEL_LABELS, channelOf } from "@/lib/admin/channels";
+import { growthInsights } from "@/lib/admin/growth-insights";
 import { normalizeCountry } from "@/lib/visitor-country";
+import { getInternalAudience } from "@/lib/admin/internal-audience";
+import { isProbePath } from "@/lib/crawler-telemetry";
 
 type EventRow = { id: number; name: string; anonymousId: string | null; userId: string | null; properties: string; occurredAt: number };
 type FirstRow = { anonymousId: string; properties: string; occurredAt: number };
@@ -7,11 +11,13 @@ type UserRow = { id: string; createdAt: number };
 type PaymentRow = { userId: string; orderNo: string; createdAt: number };
 type VideoRow = { userId: string; createdAt: number };
 type UserLink = { userId: string; anonymousId: string };
-type Properties = { path?: string; source?: string; utm_source?: string; country?: string; device?: string };
+type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string; product_id?: string; reason?: string };
 
-const losAngelesDay = new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", year: "numeric", month: "2-digit", day: "2-digit" });
+// Beijing days, the same as /admin/analytics and the Feishu reports, so the pages agree with each other.
+export const GROWTH_TIME_ZONE = "Asia/Shanghai";
+const localDay = new Intl.DateTimeFormat("en-US", { timeZone: GROWTH_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 const dayKey = (time: number) => {
-  const parts = Object.fromEntries(losAngelesDay.formatToParts(new Date(time * 1000)).map(part => [part.type, part.value]));
+  const parts = Object.fromEntries(localDay.formatToParts(new Date(time * 1000)).map(part => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 const visitorKey = (row: EventRow) => row.anonymousId || (row.userId ? `user:${row.userId}` : null);
@@ -24,7 +30,8 @@ const isAiSource = (source: string) =>
   /(?:^|\.)(?:chatgpt\.com|chat\.openai\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|grok\.com|deepseek\.com|kimi\.com|kimi\.moonshot\.cn)$/i.test(source);
 const isSearchSource = (source: string) =>
   /^(?:google|bing|yahoo|duckduckgo|baidu|yandex)$/i.test(source) ||
-  /(?:^|\.)(?:google|bing|yahoo|duckduckgo|baidu|yandex)\./i.test(source) ||
+  /^(?:www\.)?google\.[a-z.]+$/i.test(source) ||
+  /(?:^|\.)(?:bing|yahoo|duckduckgo|baidu|yandex)\./i.test(source) ||
   isAiSource(source);
 
 function props(value: string): Properties {
@@ -35,33 +42,158 @@ async function all<T>(query: string, ...bindings: Array<string | number>): Promi
   return (await analyticsDb().prepare(query).bind(...bindings).all()).results as T[];
 }
 
+const DAY_SECONDS = 86400;
+const BEIJING_OFFSET = 8 * 3600;
+const beijingDay = (unixSeconds: number) => Math.floor((unixSeconds + BEIJING_OFFSET) / DAY_SECONDS);
+const beijingDayLabel = (dayNumber: number) => new Date(dayNumber * DAY_SECONDS * 1000).toISOString().slice(0, 10);
+
+/**
+ * 用户增长: new and total sign-ups per Beijing day, and how many of them generated,
+ * came back on a later day, or paid. `users` / `generations` / `payers` already have the
+ * team's own accounts removed.
+ */
+export function summarizeUserGrowth({ users, generations, payers, visitorsByDay, now, days }: {
+  users: Array<{ id: string; createdAt: number }>;
+  generations: Array<{ userId: string; firstAt: number; lastAt: number }>;
+  payers: string[];
+  visitorsByDay: Map<string, number>;
+  now: number;
+  days: number;
+}) {
+  const today = beijingDay(now);
+  const signupDay = new Map(users.map(user => [user.id, beijingDay(Number(user.createdAt))]));
+  const generated = new Map(generations.filter(row => signupDay.has(row.userId)).map(row => [row.userId, row]));
+  const paid = new Set(payers.filter(id => signupDay.has(id)));
+  const newOn = (from: number, to: number) => users.filter(user => { const d = signupDay.get(user.id)!; return d >= from && d <= to; });
+  const daily = Array.from({ length: days }, (_, index) => {
+    const day = today - index;
+    const fresh = newOn(day, day);
+    const label = beijingDayLabel(day);
+    const visitors = visitorsByDay.get(label) ?? 0;
+    return {
+      day: label,
+      newUsers: fresh.length,
+      totalUsers: users.filter(user => signupDay.get(user.id)! <= day).length,
+      visitors,
+      generated: fresh.filter(user => generated.has(user.id)).length,
+      paid: fresh.filter(user => paid.has(user.id)).length,
+    };
+  });
+  return {
+    today: newOn(today, today).length,
+    yesterday: newOn(today - 1, today - 1).length,
+    last7: newOn(today - 6, today).length,
+    previous7: newOn(today - 13, today - 7).length,
+    total: users.length,
+    everGenerated: generated.size,
+    returned: [...generated.values()].filter(row => beijingDay(Number(row.lastAt)) > signupDay.get(row.userId)!).length,
+    everPaid: paid.size,
+    daily,
+  };
+}
+
+type VisitorInput = {
+  id: string; source: string; medium: string; campaign: string; landing: string; country: string; device: string;
+  firstSeen: number; lastSeen: number; paths: string[]; stayed: boolean; openedGenerator: boolean; sawPricing: boolean;
+  registered: boolean; generated: boolean; paid: boolean;
+};
+
+/** The steps of the funnel, in order. A visitor's stage is the furthest one reached. */
+export const VISITOR_STAGES = ["只看了一页就走", "停留或多看了几页", "看了生成器或定价", "已注册", "已生成", "已付费"] as const;
+
+export function summarizeVisitor(visitor: VisitorInput) {
+  const distinct = [...new Set(visitor.paths)];
+  const stage = visitor.paid ? 5 : visitor.generated ? 4 : visitor.registered ? 3
+    : visitor.openedGenerator || visitor.sawPricing ? 2 : visitor.stayed || visitor.paths.length > 1 ? 1 : 0;
+  const channel = channelOf(visitor.source, visitor.medium);
+  return { ...visitor, channel, channelLabel: CHANNEL_LABELS[channel], pageViews: visitor.paths.length, distinctPaths: distinct, stage, stageLabel: VISITOR_STAGES[stage] };
+}
+type VisitorRecord = ReturnType<typeof summarizeVisitor>;
+
+/** One row per channel (the empty ones too) and a 合计 row: visitors and how many reached each step. */
+export function channelFunnel(visitors: VisitorRecord[]) {
+  const row = (label: string, list: VisitorRecord[]) => {
+    const sources = new Map<string, number>();
+    for (const visitor of list) sources.set(visitor.source, (sources.get(visitor.source) || 0) + 1);
+    return {
+      label, visitors: list.length,
+      engaged: list.filter(v => v.stage >= 1).length, interested: list.filter(v => v.openedGenerator || v.sawPricing || v.stage >= 3).length,
+      registered: list.filter(v => v.registered).length, generated: list.filter(v => v.generated).length, paid: list.filter(v => v.paid).length,
+      topSources: [...sources].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, total]) => `${name} ${total}`).join("、"),
+    };
+  };
+  return [...CHANNELS.map(channel => row(CHANNEL_LABELS[channel], visitors.filter(v => v.channel === channel))), row("合计", visitors)];
+}
+
+/** Every outside source (anything but a direct visit): what the backlinks, posts and search results actually sent. */
+export function referralSources(visitors: VisitorRecord[]) {
+  const map = new Map<string, { source: string; channel: string; campaign: string; visitors: number; registered: number; generated: number; paid: number; lastSeen: number }>();
+  for (const visitor of visitors) {
+    if (visitor.channel === "直接访问") continue;
+    const item = map.get(visitor.source) || { source: visitor.source, channel: visitor.channelLabel, campaign: visitor.campaign, visitors: 0, registered: 0, generated: 0, paid: 0, lastSeen: 0 };
+    item.visitors++; if (visitor.registered) item.registered++; if (visitor.generated) item.generated++; if (visitor.paid) item.paid++;
+    item.lastSeen = Math.max(item.lastSeen, visitor.lastSeen);
+    map.set(visitor.source, item);
+  }
+  return [...map.values()].sort((a, b) => b.visitors - a.visitors || a.source.localeCompare(b.source));
+}
+
+/** 访客 → 停留 → 看了生成器或定价 → 注册 → 生成 → 付费, each step with how many were lost since the one before. */
+export function dropOffFunnel(visitors: VisitorRecord[]) {
+  const steps = [
+    ["来到网站", visitors.length],
+    ["停留或多看了几页", visitors.filter(v => v.stage >= 1).length],
+    ["看了生成器或定价", visitors.filter(v => v.openedGenerator || v.sawPricing || v.stage >= 3).length],
+    ["注册", visitors.filter(v => v.registered).length],
+    ["生成过", visitors.filter(v => v.generated).length],
+    ["付费", visitors.filter(v => v.paid).length],
+  ] as const;
+  return steps.map(([label, count], index) => {
+    const previous = index ? steps[index - 1][1] : count;
+    return { label, count, lost: Math.max(0, previous - count), previous, total: visitors.length };
+  });
+}
+
 export async function getGrowthData(days: number) {
-  const since = Math.floor(Date.now() / 1000) - days * 86400;
-  const [events, firstRows, adminRows, links, users, payments, paidVideos, botRows] = await Promise.all([
-    all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? ORDER BY occurred_at,id", since),
+  // Whole Beijing days ending today, so the first row of the table is never a partial day.
+  const now = Math.floor(Date.now() / 1000);
+  const since = Math.floor((now + 8 * 3600) / 86400) * 86400 - 8 * 3600 - (days - 1) * 86400;
+  const internal = await getInternalAudience();
+  const internalUsers = new Set(internal.users);
+  const [everyUser, firstGenerations, everyPayer] = await Promise.all([
+    all<UserRow>("SELECT id,createdAt FROM user"),
+    all<{ userId: string; firstAt: number; lastAt: number }>("SELECT user_id userId,min(created_at) firstAt,max(created_at) lastAt FROM videos GROUP BY user_id"),
+    all<{ userId: string }>("SELECT DISTINCT user_id userId FROM credit_transactions WHERE trans_type IN ('ORDER_PAY','SUBSCRIPTION')"),
+  ]);
+  const [events, firstRows, links, allUsers, allPayments, allPaidVideos, botPathRows] = await Promise.all([
+    all<EventRow>("SELECT id,event_name name,anonymous_id anonymousId,user_id userId,properties,occurred_at occurredAt FROM analytics_events WHERE occurred_at>=? AND event_name<>'bot_crawl' ORDER BY occurred_at,id", since),
     all<FirstRow>(`WITH active AS (SELECT DISTINCT anonymous_id FROM analytics_events WHERE occurred_at>=? AND anonymous_id IS NOT NULL),
       ranked AS (SELECT e.anonymous_id anonymousId,e.properties,e.occurred_at occurredAt,
       row_number() OVER (PARTITION BY e.anonymous_id ORDER BY e.occurred_at,e.id) rank
       FROM analytics_events e JOIN active a ON a.anonymous_id=e.anonymous_id WHERE e.event_name='page_view')
       SELECT anonymousId,properties,occurredAt FROM ranked WHERE rank=1`, since),
-    all<{ anonymousId: string }>("SELECT DISTINCT anonymous_id anonymousId FROM analytics_events WHERE event_name='admin_opened' AND anonymous_id IS NOT NULL"),
     all<UserLink>("SELECT user_id userId,anonymous_id anonymousId FROM analytics_events WHERE user_id IS NOT NULL AND anonymous_id IS NOT NULL GROUP BY user_id,anonymous_id ORDER BY MIN(occurred_at)"),
-    all<UserRow>("SELECT id,createdAt FROM user WHERE isAdmin=0 AND createdAt>=?", since),
-    all<PaymentRow>("SELECT c.user_id userId,coalesce(c.order_no,c.trans_no) orderNo,c.created_at createdAt FROM credit_transactions c JOIN user u ON u.id=c.user_id AND u.isAdmin=0 WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=?", since),
-    all<VideoRow>("SELECT v.user_id userId,v.created_at createdAt FROM videos v JOIN user u ON u.id=v.user_id AND u.isAdmin=0 WHERE v.media_type='video' AND v.status='COMPLETED' AND v.credits_used>0 AND v.created_at>=?", since),
-    all<{ bot: string; hits: number; uniquePaths: number; lastSeen: number }>(
+    all<UserRow>("SELECT id,createdAt FROM user WHERE createdAt>=?", since),
+    all<PaymentRow>("SELECT c.user_id userId,coalesce(c.order_no,c.trans_no) orderNo,c.created_at createdAt FROM credit_transactions c WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=?", since),
+    all<VideoRow>("SELECT v.user_id userId,v.created_at createdAt FROM videos v WHERE v.media_type='video' AND v.status='COMPLETED' AND v.credits_used>0 AND v.created_at>=?", since),
+    // Grouped by path as well, so probes (/.env, /wp-login.php …) sent under a crawler's name can be dropped.
+    all<{ bot: string; path: string | null; hits: number; lastSeen: number }>(
       `SELECT coalesce(nullif(json_extract(properties,'$.bot'),''), anonymous_id, 'unknown') bot,
+        json_extract(properties,'$.path') path,
         count(*) hits,
-        count(DISTINCT json_extract(properties,'$.path')) uniquePaths,
         max(occurred_at) lastSeen
       FROM analytics_events
       WHERE event_name='bot_crawl' AND occurred_at>=?
-      GROUP BY bot ORDER BY hits DESC`,
+        AND coalesce(json_extract(properties,'$.trust'),'') <> 'fake'
+      GROUP BY bot, path`,
       since,
     ),
   ]);
+  const users = allUsers.filter(row => !internalUsers.has(row.id));
+  const payments = allPayments.filter(row => !internalUsers.has(row.userId));
+  const paidVideos = allPaidVideos.filter(row => !internalUsers.has(row.userId));
 
-  const adminIds = new Set(adminRows.map(row => row.anonymousId));
+  const adminIds = new Set(internal.browsers);
   const first = new Map(firstRows.map(row => [row.anonymousId, { ...props(row.properties), occurredAt: row.occurredAt }]));
   const observedCountry = new Map<string, string>();
   for (const row of events) {
@@ -71,11 +203,11 @@ export async function getGrowthData(days: number) {
   const userVisitor = new Map<string, string>();
   for (const row of links) if (!userVisitor.has(row.userId)) userVisitor.set(row.userId, row.anonymousId);
 
-  type Visit = { id: string; source: string; landing: string; country: string; device: string; firstAt: number; originalAt: number; pages: Array<{ path: string; at: number }>; events: Set<string> };
+  type Visit = { id: string; source: string; medium: string; campaign: string; landing: string; country: string; device: string; firstAt: number; originalAt: number; pages: Array<{ path: string; at: number }>; events: Set<string> };
   const visits = new Map<string, Visit>();
   const publicEvents = events.filter(row => {
     const key = visitorKey(row);
-    return !key || !adminIds.has(key);
+    return !(key && adminIds.has(key)) && !(row.userId && internalUsers.has(row.userId));
   });
   for (const row of publicEvents) {
     const key = visitorKey(row);
@@ -86,6 +218,7 @@ export async function getGrowthData(days: number) {
     let visit = visits.get(key);
     if (!visit) {
       visit = { id: key, source: touch?.utm_source || touch?.source || p.utm_source || p.source || "来源未知",
+        medium: touch?.utm_medium || "", campaign: touch?.utm_campaign || "",
         landing: touch?.path || (row.name === "page_view" ? p.path : undefined) || "路径未知",
         country: normalizeCountry(touch?.country) || (row.anonymousId && observedCountry.get(row.anonymousId)) || normalizeCountry(p.country) || "未知", device: touch?.device || p.device || "未知",
         firstAt: row.occurredAt, originalAt: touch?.occurredAt || row.occurredAt, pages: [], events: new Set() };
@@ -181,15 +314,82 @@ export async function getGrowthData(days: number) {
       journey: v.pages.map(p => `${p.path} +${Math.max(0,p.at-landed)}秒`).join(" → ") };
   });
   const aiSources = rollup(v => v.source).filter(row => isAiSource(row.label));
-  const botCrawls = botRows.map(row => ({
-    bot: row.bot,
-    hits: Number(row.hits),
-    uniquePaths: Number(row.uniquePaths),
-    lastSeen: Number(row.lastSeen),
-  }));
+  const botMap = new Map<string, { bot: string; hits: number; paths: Set<string>; lastSeen: number }>();
+  for (const row of botPathRows) {
+    if (isProbePath(row.path || "")) continue;
+    const item = botMap.get(row.bot) || { bot: row.bot, hits: 0, paths: new Set<string>(), lastSeen: 0 };
+    item.hits += Number(row.hits); item.paths.add(row.path || ""); item.lastSeen = Math.max(item.lastSeen, Number(row.lastSeen));
+    botMap.set(row.bot, item);
+  }
+  const botCrawls = [...botMap.values()].map(row => ({ bot: row.bot, hits: row.hits, uniquePaths: row.paths.size, lastSeen: row.lastSeen })).sort((a,b) => b.hits-a.hits);
+  const userGrowth = summarizeUserGrowth({
+    users: everyUser.filter(row => !internalUsers.has(row.id)),
+    generations: firstGenerations.filter(row => !internalUsers.has(row.userId)),
+    payers: everyPayer.filter(row => !internalUsers.has(row.userId)).map(row => row.userId),
+    visitorsByDay: new Map([...daily.values()].map(row => [row.day, row.visitors.size])),
+    now, days,
+  });
+  // Per visitor: channel and how far they got, for the channel funnel, the drop-off funnel and the visitor list.
+  const publicUserIds = new Set(everyUser.filter(row => !internalUsers.has(row.id)).map(row => row.id));
+  const generatedIds = new Set(firstGenerations.map(row => row.userId));
+  const payerIdsEver = new Set(everyPayer.map(row => row.userId));
+  const browserUser = new Map<string, string>();
+  for (const row of links) if (!browserUser.has(row.anonymousId)) browserUser.set(row.anonymousId, row.userId);
+  const visitorRecords = activity.map(visit => {
+    const linked = visit.id.startsWith("user:") ? visit.id.slice(5) : browserUser.get(visit.id);
+    const userId = linked && publicUserIds.has(linked) ? linked : null;
+    return summarizeVisitor({
+      id: visit.id, source: visit.source, medium: visit.medium, campaign: visit.campaign, landing: visit.landing,
+      country: visit.country, device: visit.device, firstSeen: visit.originalAt, lastSeen: visit.pages.at(-1)!.at,
+      paths: visit.pages.map(page => page.path), stayed: visit.events.has("stayed_15s"),
+      openedGenerator: visit.events.has("generator_opened") || visit.pages.some(page => isStudio(page.path)),
+      sawPricing: visit.events.has("pricing_viewed") || visit.pages.some(page => isPricing(page.path)),
+      registered: Boolean(userId), generated: Boolean(userId && generatedIds.has(userId)), paid: Boolean(userId && payerIdsEver.has(userId)),
+    });
+  });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
+  const uniqueEventVisitors = (eventName: string) => {
+    const set = new Set<string>();
+    for (const row of publicEvents) {
+      if (row.name !== eventName) continue;
+      const key = visitorKey(row);
+      if (key) set.add(key);
+    }
+    return set.size;
+  };
+  const clicksByProductMap = new Map<string, { productId: string; clicks: number; visitors: Set<string> }>();
+  let checkoutErrors = 0;
+  for (const row of publicEvents) {
+    if (row.name === "checkout_error") checkoutErrors++;
+    if (row.name !== "pricing_plan_clicked") continue;
+    const p = props(row.properties);
+    const productId = p.product_id || "未知档位";
+    const entry = clicksByProductMap.get(productId) || { productId, clicks: 0, visitors: new Set<string>() };
+    entry.clicks++;
+    const key = visitorKey(row);
+    if (key) entry.visitors.add(key);
+    clicksByProductMap.set(productId, entry);
+  }
+  const pricingFunnel = {
+    paywallHits: uniqueEventVisitors("paywall_hit"),
+    pricingViewed: activity.filter(v => v.events.has("pricing_viewed") || v.pages.some(p => isPricing(p.path))).length,
+    planClicks: uniqueEventVisitors("pricing_plan_clicked"),
+    authGates: uniqueEventVisitors("auth_modal_opened"),
+    checkoutStarted: uniqueEventVisitors("checkout_started"),
+    checkoutAbandoned: uniqueEventVisitors("checkout_abandoned"),
+    checkoutErrors,
+    paid: orderKeys.size,
+  };
+  const pricingClicksByProduct = [...clicksByProductMap.values()]
+    .map(r => ({ productId: r.productId, clicks: r.clicks, visitors: r.visitors.size }))
+    .sort((a, b) => b.clicks - a.clicks);
+  const channelRows = channelFunnel(visitorRecords);
+  const dropOff = dropOffFunnel(visitorRecords);
   return {
-    days, since, daily: sortedDaily,
+    days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
+    pricingFunnel, pricingClicksByProduct,
+    channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
+    recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),
       payments: orderKeys.size, paidVideos: paidVideos.length },

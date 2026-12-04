@@ -1,6 +1,8 @@
 import { LEGAL_CONFIG } from "@/config/legal";
 import { CREDIT_PACKAGES, NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
-import { PRICING_UNITS, cheapestUnit, type PricingKind, type PricingUnit } from "@/lib/pricing-units";
+import { LANDING_MODELS } from "@/lib/model-landing";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
+import { PRICING_UNITS, cheapestUnit, type PricingUnit } from "@/lib/pricing-units";
 
 export type HomeFaq = { q: string; a: string };
 
@@ -11,7 +13,10 @@ function list(names: string[], zh: boolean): string {
   return `${head}${zh ? "和" : " and "}${names[names.length - 1]}`;
 }
 
-const namesOf = (kind: PricingKind) => PRICING_UNITS.filter((unit) => unit.kind === kind).map((unit) => unit.name);
+// The models a visitor can pick today, from the same list as the /models
+// pages, so the answer (and the FAQPage data built from it) names exactly the
+// models that have a live page: none that are hidden, none left out.
+const namesOf = (kind: "video" | "image" | "audio") => LANDING_MODELS.filter((model) => model.live && model.kind === kind).map((model) => model.name);
 const priced = (unit: PricingUnit, zh: boolean) => (zh ? `${unit.name}（${unit.spec.zh}）` : `${unit.name} (${unit.spec.en})`);
 
 /**
@@ -26,7 +31,10 @@ export function homeFaqs(zh: boolean): HomeFaq[] {
   const dearVideo = PRICING_UNITS.filter((unit) => unit.kind === "video").sort((a, b) => b.credits - a.credits)[0];
   const gift = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
   const freeImages = cheapImage ? Math.floor(gift / cheapImage.credits) : 0;
-  const plan = SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0];
+  // Plans are only quoted while subscriptions are on sale (packs-only launch).
+  const plan = subscriptionsEnabled()
+    ? SUBSCRIPTION_PRODUCTS.filter((item) => item.enabled !== false && item.period === "month").sort((a, b) => a.priceUsd - b.priceUsd)[0]
+    : undefined;
   const pack = CREDIT_PACKAGES.filter((item) => item.enabled !== false).sort((a, b) => a.priceUsd - b.priceUsd)[0];
   const days = LEGAL_CONFIG.refundWindowDays;
   const num = (value: number) => value.toLocaleString("en-US");
@@ -87,7 +95,7 @@ export function homeFaqs(zh: boolean): HomeFaq[] {
           q: "生成的视频有声音吗？",
           a: "Veo 3.1 和 Seedance 2.5 可以把声音和画面一起生成，开始前在生成器里打开声音即可。不支持音频的模型生成的是无声视频。",
         },
-        { q: "生成的视频可以商用吗？", a: "可以，包括用免费积分生成的视频。付费套餐的成片没有水印。" },
+        { q: "生成的视频可以商用吗？", a: "可以，包括用免费积分生成的视频。用购买的积分生成的成片没有水印。" },
         {
           q: "生成一条视频要多久？",
           a: "取决于模型和视频时长。生成在后台进行，你可以离开页面，完成的视频会保存在“我的作品”里。",
@@ -117,7 +125,7 @@ export function homeFaqs(zh: boolean): HomeFaq[] {
           q: "Do the videos have sound?",
           a: "Veo 3.1 and Seedance 2.5 can generate sound together with the picture. Turn sound on in the generator before you start. Models without audio make silent clips.",
         },
-        { q: "Can I use the videos commercially?", a: "Yes, including videos made with the free credits. Paid plans export without a watermark." },
+        { q: "Can I use the videos commercially?", a: "Yes, including videos made with the free credits. Anything made with purchased credits exports without a watermark." },
         {
           q: "How long does it take to generate a video?",
           a: "That depends on the model and the length of the clip. Generation runs in the background, so you can leave the page; the finished video is saved in My creations.",

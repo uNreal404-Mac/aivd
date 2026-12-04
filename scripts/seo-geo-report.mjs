@@ -24,6 +24,8 @@ import { pathToFileURL } from "node:url";
 import { postFeishuWebhook, redactSecrets } from "./feishu-notify.mjs";
 import { beijingDate, mdSafe } from "./site-ops-cards.mjs";
 import { SITE_URL as DEFAULT_SITE_URL, makeD1 } from "./site-ops-report.mjs";
+import { NO_AUDIENCE, collectCrawls, isNonSearchGoogleHost, isPassThroughSource, loadInternalAudience, publicUser } from "./internal-audience.mjs";
+import { fetchGscSummary } from "./gsc.mjs";
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -45,6 +47,8 @@ export function isAiSource(source) {
 
 export function isOrganicSearchSource(source) {
   const s = String(source ?? "").trim();
+  // accounts.google.com (a sign-in return) and other Google properties are not search.
+  if (isPassThroughSource(s) || isNonSearchGoogleHost(s)) return false;
   return SEARCH_SOURCE_RE.test(s) || SEARCH_HOST_RE.test(s);
 }
 
@@ -63,17 +67,12 @@ async function optional(query, sql, params, flag) {
 }
 
 /** Collect one Beijing day of SEO/GEO traffic, referral, conversion and bot_crawl metrics. */
-export async function collectSeoGeoStats(query, from, to) {
+export async function collectSeoGeoStats(query, from, to, audience = NO_AUDIENCE) {
   const p = [from, to];
   const traffic = { available: true };
-
-  const adminRows = await optional(
-    query,
-    "SELECT DISTINCT anonymous_id AS id FROM analytics_events WHERE event_name='admin_opened' AND anonymous_id IS NOT NULL",
-    [],
-    traffic,
-  );
-  const adminIds = new Set(adminRows.map((r) => r.id));
+  // The team's own browsers and accounts (scripts/internal-audience.mjs).
+  const adminIds = new Set(audience.browsers);
+  const teamUsers = new Set(audience.users);
 
   const pageRows = await optional(
     query,
@@ -84,37 +83,15 @@ export async function collectSeoGeoStats(query, from, to) {
     traffic,
   );
 
-  const botRows = await optional(
-    query,
-    `SELECT coalesce(nullif(json_extract(properties,'$.bot'),''), anonymous_id, 'unknown') AS bot,
-            count(*) AS hits,
-            count(DISTINCT json_extract(properties,'$.path')) AS uniquePaths
-     FROM analytics_events
-     WHERE event_name='bot_crawl' AND occurred_at>=? AND occurred_at<?
-     GROUP BY bot ORDER BY hits DESC`,
-    p,
-    traffic,
-  );
+  // Real crawler visits only: probes sent under a crawler's name are dropped.
+  const crawls = traffic.available ? await collectCrawls(query, from, to) : { bots: [], paths: [], dropped: 0 };
 
-  const botPathRows = await optional(
-    query,
-    `SELECT coalesce(nullif(json_extract(properties,'$.path'),''), '/') AS path,
-            count(*) AS hits,
-            count(DISTINCT coalesce(nullif(json_extract(properties,'$.bot'),''), anonymous_id)) AS bots
-     FROM analytics_events
-     WHERE event_name='bot_crawl' AND occurred_at>=? AND occurred_at<?
-     GROUP BY path ORDER BY hits DESC LIMIT 6`,
-    p,
-    traffic,
-  );
-
-  const signupsRow = await query("SELECT count(*) AS total FROM user WHERE isAdmin=0 AND createdAt>=? AND createdAt<?", p);
+  const signupsRow = await query(`SELECT count(*) AS total FROM user WHERE createdAt>=? AND createdAt<? AND ${publicUser("id")}`, [...p, audience.usersJson]);
   const paymentsRow = await query(
     `SELECT count(DISTINCT c.user_id) AS paidUsers, count(DISTINCT coalesce(c.order_no, c.trans_no)) AS orders
      FROM credit_transactions c
-     JOIN user u ON u.id=c.user_id AND u.isAdmin=0
-     WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=? AND c.created_at<?`,
-    p,
+     WHERE c.trans_type IN ('ORDER_PAY','SUBSCRIPTION') AND c.created_at>=? AND c.created_at<? AND ${publicUser("c.user_id")}`,
+    [...p, audience.usersJson],
   );
 
   const visitorSource = new Map();
@@ -129,6 +106,7 @@ export async function collectSeoGeoStats(query, from, to) {
 
   for (const row of pageRows) {
     if (row.anonymousId && adminIds.has(row.anonymousId)) continue;
+    if (row.userId && teamUsers.has(row.userId)) continue;
     let props = {};
     try {
       props = row.properties ? JSON.parse(row.properties) : {};
@@ -143,7 +121,7 @@ export async function collectSeoGeoStats(query, from, to) {
     allVisitors.add(vid);
 
     const rawSource = String(props.utm_source || props.source || "").trim();
-    const source = rawSource || "直接访问/未知";
+    const source = rawSource && !isPassThroughSource(rawSource) ? rawSource : "直接访问/未知";
     if (!visitorSource.has(vid)) {
       visitorSource.set(vid, source);
       visitorLanding.set(vid, pagePath);
@@ -171,11 +149,7 @@ export async function collectSeoGeoStats(query, from, to) {
     .sort((a, b) => b.visitors - a.visitors || a.path.localeCompare(b.path))
     .slice(0, 6);
 
-  const bots = botRows.map((r) => ({
-    bot: String(r.bot),
-    hits: Number(r.hits || 0),
-    uniquePaths: Number(r.uniquePaths || 0),
-  }));
+  const bots = crawls.bots;
   const totalBotHits = bots.reduce((sum, b) => sum + b.hits, 0);
   const aiBotHits = bots
     .filter((b) => /^(?:GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot)$/i.test(b.bot))
@@ -195,11 +169,8 @@ export async function collectSeoGeoStats(query, from, to) {
     bots,
     totalBotHits,
     aiBotHits,
-    topBotPaths: botPathRows.map((r) => ({
-      path: String(r.path),
-      hits: Number(r.hits || 0),
-      bots: Number(r.bots || 0),
-    })),
+    topBotPaths: crawls.paths.slice(0, 6),
+    droppedBotHits: crawls.dropped,
   };
 }
 
@@ -231,7 +202,7 @@ export function buildAlerts(day, siteUrl) {
     }
   }
   if (day.visitors >= 30 && day.signups / day.visitors < 0.03) {
-    alerts.push(`访客→注册率偏低（${day.signups}/${day.visitors}）：重点排查热门落地页首屏体验与 75 免费积分引导`);
+    alerts.push(`访客→注册率偏低（${day.signups}/${day.visitors}）：重点排查热门落地页首屏体验与注册免费积分引导`);
   }
   if (alerts.length === 0) {
     alerts.push("抓取与流量表现正常：继续按 30 天作战图推进目录外链与新模型对比页");
@@ -239,7 +210,7 @@ export function buildAlerts(day, siteUrl) {
   return alerts;
 }
 
-export function buildSeoGeoCard({ date, day, prev, siteUrl }) {
+export function buildSeoGeoCard({ date, day, prev, siteUrl, gsc }) {
   const p = prev ?? {};
   const prevBotMap = new Map((prev?.bots ?? []).map((b) => [b.bot, b.hits]));
   const sections = [];
@@ -285,6 +256,32 @@ export function buildSeoGeoCard({ date, day, prev, siteUrl }) {
       : "落地页：暂无记录",
   );
   sections.push(sourceLines.join("\n"));
+
+  if (gsc?.status === "ok") {
+    const t = gsc.totals;
+    const ctrPct = `${(t.ctr * 100).toFixed(1)}%`;
+    const gscLines = [
+      `**Google Search Console（${gsc.from} ~ ${gsc.to}）**`,
+      `展示 **${fmtNum(t.impressions)}** · 点击 **${fmtNum(t.clicks)}** · 点击率 **${ctrPct}** · 平均排名 **${t.position || "-"}**`,
+    ];
+    if (gsc.queries?.length) {
+      gscLines.push(
+        `热门词：${gsc.queries.slice(0, 3).map((q) => `${mdSafe(q.key)} (${fmtNum(q.clicks)}点/${fmtNum(q.impressions)}展)`).join(" · ")}`,
+      );
+    }
+    if (gsc.pages?.length) {
+      gscLines.push(
+        `热门页：${gsc.pages.slice(0, 3).map((p) => {
+          let label = p.key;
+          try { label = new URL(p.key).pathname || "/"; } catch { /* keep raw */ }
+          return `${mdSafe(label)} (${fmtNum(p.clicks)}点/${fmtNum(p.impressions)}展)`;
+        }).join(" · ")}`,
+      );
+    }
+    sections.push(gscLines.join("\n"));
+  } else if (gsc?.status === "error") {
+    sections.push(`**Google Search Console**\n读取失败：${mdSafe(gsc.message)}`);
+  }
 
   const alerts = buildAlerts(day, siteUrl);
   sections.push(["**今日优化动作提示**", ...alerts.map((a) => `- ${a}`)].join("\n"));
@@ -354,7 +351,7 @@ export function sampleStats(scale = 1) {
       { path: "/", visitors: s(41) },
       { path: "/alternatives/higgsfield", visitors: s(27) },
       { path: "/models/wan-3-0", visitors: s(22) },
-      { path: "/compare/veo-3-1-vs-kling-4", visitors: s(16) },
+      { path: "/compare/veo-3-1-vs-kling-4-0", visitors: s(16) },
     ],
     bots: [
       { bot: "Googlebot", hits: s(142), uniquePaths: 54 },
@@ -435,9 +432,11 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
     SITE_D1_DATABASE_ID: env.SEO_D1_DATABASE_ID?.trim() || env.SITE_D1_DATABASE_ID?.trim(),
   };
   const query = makeD1(dbEnv, fetchImpl);
-  const day = await collectSeoGeoStats(query, due.from, due.to);
-  const prev = await collectSeoGeoStats(query, due.from - DAY, due.from);
-  await send(buildSeoGeoCard({ date: due.date, day, prev, siteUrl }));
+  const audience = await loadInternalAudience(query, env);
+  const day = await collectSeoGeoStats(query, due.from, due.to, audience);
+  const prev = await collectSeoGeoStats(query, due.from - DAY, due.from, audience);
+  const gsc = await fetchGscSummary({ env, days: 28, now, fetchImpl });
+  await send(buildSeoGeoCard({ date: due.date, day, prev, siteUrl, gsc }));
   state.lastDailyDate = due.date;
   writeState(stateFile, state);
 }

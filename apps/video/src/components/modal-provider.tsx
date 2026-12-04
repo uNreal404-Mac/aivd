@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
-import { SignInModalContent } from "@/components/sign-in-modal";
-import { CreditsUpgradeModal } from "@/components/upgrade/credits-upgrade-modal";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useSigninModal } from "@/hooks/use-signin-modal";
+import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
 import { useMounted } from "@/hooks/use-mounted";
 import {
   Dialog,
@@ -11,6 +11,21 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useLocale } from "next-intl";
+
+// The two dialogs (and the auth client the sign-in one needs) are not part of
+// any page's first paint, so they stay out of the scripts every page has to
+// download before it can respond. They are fetched when the browser goes idle
+// after load, so they are already there by the time someone clicks, and again
+// on demand if a click comes first. One retry covers a dropped request.
+const withRetry = <T,>(load: () => Promise<T>) => () => load().catch(() => load());
+const loadSignIn = withRetry(() => import("@/components/sign-in-modal"));
+const loadUpgrade = withRetry(() => import("@/components/upgrade/credits-upgrade-modal"));
+
+const SignInModalContent = dynamic(() => loadSignIn().then((mod) => mod.SignInModalContent), {
+  ssr: false,
+  loading: () => <div className="h-[420px]" aria-busy="true" />,
+});
+const CreditsUpgradeModal = dynamic(() => loadUpgrade().then((mod) => mod.CreditsUpgradeModal), { ssr: false });
 
 export const ModalProvider = ({
   children,
@@ -20,6 +35,25 @@ export const ModalProvider = ({
   const mounted = useMounted();
   const signInModal = useSigninModal();
   const locale = useLocale();
+  const upgradeOpen = useUpgradeModal((state) => state.isOpen);
+  // Once opened, the upgrade dialog stays mounted so it can animate closed.
+  const [upgradeUsed, setUpgradeUsed] = useState(false);
+  useEffect(() => {
+    if (upgradeOpen) setUpgradeUsed(true);
+  }, [upgradeOpen]);
+
+  useEffect(() => {
+    const warm = () => {
+      void loadSignIn().catch(() => undefined);
+      void loadUpgrade().catch(() => undefined);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(warm, { timeout: 5000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     const handleLoginLink = (event: MouseEvent) => {
@@ -58,7 +92,7 @@ export const ModalProvider = ({
           </DialogContent>
         </Dialog>
       )}
-      {mounted && <CreditsUpgradeModal lang={locale} />}
+      {mounted && (upgradeOpen || upgradeUsed) && <CreditsUpgradeModal lang={locale} />}
     </>
   );
 };

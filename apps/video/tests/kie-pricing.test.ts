@@ -119,9 +119,9 @@ describe("plans", () => {
     }
   });
 
-  it("keeps the yearly margin above 5% when every credit goes on the dearest clips", () => {
+  it("keeps the yearly margin above 20% when every credit goes on the dearest clips", () => {
     for (const plan of SUBSCRIPTION_PRODUCTS.filter((item) => item.period === "year")) {
-      expect(worstCaseMargin(plan), plan.name).toBeGreaterThanOrEqual(0.05);
+      expect(worstCaseMargin(plan), plan.name).toBeGreaterThanOrEqual(0.2);
     }
   });
 
@@ -147,10 +147,11 @@ describe("plans", () => {
   });
 
   // At SandBase prices even Veo 3.1 Fast (175 credits) costs more than the
-  // gift, so the gift now covers images, not a default video.
-  it("gives new users enough for several images on the default image model, for under $0.50 of cost", () => {
+  // gift, so the gift covers images, not a video. It is kept small at launch
+  // (20 credits) until sign-ups are limited per IP.
+  it("gives new users enough for a couple of images on the default image model, for under $0.50 of cost", () => {
     const image = getMarketModel("seedream-5-5")!;
-    expect(NEW_USER_GIFT.credits).toBeGreaterThanOrEqual(5 * marketCredits(image, { prompt: "x" }));
+    expect(NEW_USER_GIFT.credits).toBeGreaterThanOrEqual(2 * marketCredits(image, { prompt: "x" }));
     expect(NEW_USER_GIFT.credits).toBeLessThan(calculateModelCredits("veo-3.1", { duration: 8, quality: "720p" }));
     expect(NEW_USER_GIFT.credits * MAX_VIDEO_COST_PER_CREDIT_USD).toBeLessThanOrEqual(0.5);
   });

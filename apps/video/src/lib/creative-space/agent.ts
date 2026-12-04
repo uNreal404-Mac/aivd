@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ApiError } from "@/lib/api/error";
 import {
   callDeepSeekJson,
   type DeepSeekContentPart,
@@ -41,24 +42,53 @@ interface RunCreativeAgentInput {
   signal?: AbortSignal;
 }
 
+/** Trim instead of rejecting: an over-long field from the model is still a usable answer. */
+const text = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? value.trim().slice(0, max) : value),
+    z.string().min(1).max(max),
+  );
+const optionalText = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" ? value.slice(0, max) : value ?? ""),
+    z.string().max(max),
+  );
+const stepSchema = z.object({
+  assetLabel: text(20),
+  title: text(160),
+  instruction: text(500),
+});
+
+// Only scope and decision are strict: they are the safety gate. Everything
+// else is presentation, so a long reply or a malformed step is trimmed or
+// dropped rather than failing the whole request.
 const agentSchema = z.object({
   scope: z.enum(["creative_or_site", "off_topic"]),
   decision: z.enum(["allow", "review", "block"]),
-  categories: z.array(z.string()).default([]),
-  reason: z.string().min(1).max(500),
-  reply: z.string().min(1).max(1200),
-  generationPrompt: z.string().max(5000).default(""),
-  mentionedAssetLabels: z.array(z.string()).default([]),
-  steps: z
-    .array(
-      z.object({
-        assetLabel: z.string().min(1).max(20),
-        title: z.string().min(1).max(160),
-        instruction: z.string().min(1).max(500),
-      }),
-    )
-    .max(12)
-    .default([]),
+  categories: z.preprocess(
+    (value) => (Array.isArray(value) ? value.filter((item) => typeof item === "string") : []),
+    z.array(z.string()),
+  ),
+  reason: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() ? value.trim().slice(0, 500) : "(none)"),
+    z.string(),
+  ),
+  reply: text(4000),
+  generationPrompt: optionalText(5000),
+  mentionedAssetLabels: z.preprocess(
+    (value) => (Array.isArray(value) ? value.filter((item) => typeof item === "string") : []),
+    z.array(z.string()),
+  ),
+  steps: z.preprocess(
+    (value) =>
+      (Array.isArray(value) ? value : [])
+        .flatMap((step) => {
+          const parsed = stepSchema.safeParse(step);
+          return parsed.success ? [parsed.data] : [];
+        })
+        .slice(0, 12),
+    z.array(stepSchema),
+  ),
 });
 
 export async function runCreativeAgent({
@@ -115,10 +145,24 @@ Safety decisions: block sexual content involving or possibly involving minors, e
 If decision is review or block, return an empty generationPrompt and empty steps.
 If allowed and in scope, understand @asset references and help with the requested creation or site question. For a creation request, create a concise ordered storyboard and one production-ready generation prompt using only the visible, safe aspects of supplied assets. For a site help question, answer it without inventing unsupported site details and leave generationPrompt and steps empty. Do not invent private data or identify real people. Each step must reference an existing asset label.`,
     content,
-    maxTokens: 1600,
+    // Reply, storyboard steps and a full generation prompt: 1600 was cut
+    // off mid-JSON for longer briefs with a reference image.
+    maxTokens: 4000,
     signal,
   });
-  const parsed = agentSchema.parse(raw);
+  const checked = agentSchema.safeParse(raw);
+  if (!checked.success) {
+    // The model's answer, not the caller's request, is malformed.
+    console.error("Creative agent reply failed its schema", JSON.stringify(checked.error.issues.slice(0, 5)));
+    throw new ApiError(
+      locale.toLowerCase().startsWith("zh")
+        ? "Agent 这次没有给出完整的回答，请再试一次。"
+        : "The agent did not return a complete answer. Please try again.",
+      502,
+      { code: "AGENT_REPLY_INVALID" },
+    );
+  }
+  const parsed = checked.data;
   if (parsed.scope === "off_topic" && parsed.decision === "allow") {
     return {
       safety: { decision: "allow", categories: [], reason: "Outside the creative assistant scope", source: "deepseek" },

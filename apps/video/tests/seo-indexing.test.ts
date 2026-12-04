@@ -1,5 +1,6 @@
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
+import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { packOffers } from "@/lib/pricing-offers";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -10,12 +11,15 @@ import {
   NAMED_CRAWLERS,
   PRIVATE_PATHS,
   PUBLIC_ROUTES,
+  SITEMAP_LOCALES,
+  STUDIO_QUERY_DISALLOW_PATHS,
   isPrivatePath,
   privateDisallowPaths,
 } from "@/config/indexing-paths";
 import { SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { HELP_SLUGS } from "@/lib/help-articles";
 import { INDEXED_LANDING_SLUGS, LANDING_SLUGS } from "@/lib/model-landing";
+import { buildAlternates } from "@/lib/seo";
 import { breadcrumbList, jsonLd, pricingOffers, sameAsLinks, siteGraph } from "@/lib/structured-data";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
@@ -45,6 +49,12 @@ describe("private paths", () => {
       for (const path of PRIVATE_PATHS) {
         expect(disallow).toContain(`${prefix}${path}`);
       }
+      for (const path of STUDIO_QUERY_DISALLOW_PATHS) {
+        expect(disallow).toContain(`${prefix}${path}`);
+      }
+      // Bare studio routes stay crawlable so bots see their noindex + canonical directive.
+      expect(disallow).not.toContain(`${prefix}/ai/video`);
+      expect(disallow).not.toContain(`${prefix}/ai/image`);
     }
   });
 });
@@ -76,7 +86,7 @@ describe("sitemap", () => {
     expect(sitemap()).toEqual([]);
   });
 
-  it("lists every public page and live model in both languages, with hreflang", () => {
+  it("lists every public page and live model in English only for the first batch", () => {
     vi.stubEnv("NEXT_PUBLIC_NOINDEX", "false");
     const entries = sitemap();
     const paths = [
@@ -84,20 +94,24 @@ describe("sitemap", () => {
       ...INDEXED_LANDING_SLUGS.map((slug) => `/models/${slug}`),
       "/help",
       ...HELP_SLUGS.map((slug) => `/help/${slug}`),
-      ...compareSlugs().map((slug) => `/compare/${slug}`),
+      ...[...compareSlugs(), ...PLATFORM_COMPARE_SLUGS].map((slug) => `/compare/${slug}`),
       ...ALTERNATIVE_SLUGS.map((slug) => `/alternatives/${slug}`),
     ];
-    expect(entries).toHaveLength(paths.length * i18n.locales.length);
+    expect(SITEMAP_LOCALES).toEqual(["en"]);
+    expect(entries).toHaveLength(paths.length);
+    expect(entries.some((entry) => entry.url === BASE)).toBe(true);
+    expect(entries.some((entry) => entry.url === `${BASE}/pricing`)).toBe(true);
+    // Chinese pages are left out of the sitemap, not out of the index.
+    expect(entries.some((entry) => entry.url.startsWith(`${BASE}/zh`))).toBe(false);
+    expect(entries.every((entry) => entry.alternates === undefined)).toBe(true);
+  });
 
-    const pricing = entries.find((entry) => entry.url === `${BASE}/pricing`);
-    expect(pricing?.alternates?.languages).toEqual({
+  it("keeps hreflang to both languages on the pages themselves", () => {
+    expect(buildAlternates("/pricing", "en").languages).toEqual({
       en: `${BASE}/pricing`,
       "zh-CN": `${BASE}/zh/pricing`,
       "x-default": `${BASE}/pricing`,
     });
-    expect(entries.some((entry) => entry.url === `${BASE}/zh/pricing`)).toBe(true);
-    expect(entries.some((entry) => entry.url === BASE)).toBe(true);
-    expect(entries.some((entry) => entry.url === `${BASE}/zh`)).toBe(true);
   });
 
   it("leaves out private pages and addresses that redirect", () => {

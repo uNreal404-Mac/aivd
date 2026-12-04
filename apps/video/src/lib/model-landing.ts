@@ -299,6 +299,21 @@ export function landingTitle(model: LandingModel, zh: boolean): string {
   return zh ? `${model.name} AI ${kind.zh}生成器` : `${model.name} AI ${kind.en} Generator`;
 }
 
+/**
+ * What the model page's H1 adds after the model's name: the action people
+ * search for with it ("Veo 3.1 AI Video Generator"). The H1 is fixed before
+ * the site goes to search engines; once a page ranks, it stays as it is.
+ */
+export function landingHeadingSuffix(model: LandingModel, zh: boolean): string {
+  const kind = kindLabel(model.kind);
+  return zh ? `AI ${kind.zh}生成器` : `AI ${kind.en} Generator`;
+}
+
+/** The model page's whole H1, as search engines read it. */
+export function landingHeading(model: LandingModel, zh: boolean): string {
+  return `${model.name} ${landingHeadingSuffix(model, zh)}`;
+}
+
 export function landingIntro(model: LandingModel, zh: boolean): string {
   const editorial = MODEL_EDITORIAL[model.slug];
   if (editorial) return zh ? editorial.intro.zh : editorial.intro.en;
@@ -427,7 +442,7 @@ export function landingPriceAnswer(model: LandingModel, zh: boolean, giftCredits
 }
 
 export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: string }[] {
-  const editorial = MODEL_EDITORIAL[model.slug];
+  const editorial = model.live ? MODEL_EDITORIAL[model.slug] : undefined;
   if (editorial) return zh ? editorial.faqs.zh : editorial.faqs.en;
   if (model.seo) return zh ? model.seo.zh.faqs : model.seo.faqs;
   const price = landingPrice(model);
@@ -454,7 +469,7 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
         },
         {
           q: `生成的${kind.zh}可以商用吗？`,
-          a: "可以，包括用新用户免费积分生成的作品；付费套餐导出无水印。请确保提示词和参考素材不侵犯他人权利。",
+          a: "可以，包括用新用户免费积分生成的作品；用购买的积分导出无水印。请确保提示词和参考素材不侵犯他人权利。",
         },
       ]
     : [
@@ -478,17 +493,23 @@ export function landingFaqs(model: LandingModel, zh: boolean): { q: string; a: s
         },
         {
           q: `Can I use the ${kind.en.toLowerCase()} commercially?`,
-          a: "Yes, including work made with the free sign-up credits; paid plans export watermark-free. Make sure your prompts and references do not infringe anyone's rights.",
+          a: "Yes, including work made with the free sign-up credits; anything made with purchased credits exports watermark-free. Make sure your prompts and references do not infringe anyone's rights.",
         },
       ];
   return faqs;
 }
 
-/** Other models of the same kind, live ones first. */
+/**
+ * Other live models of the same kind, rotating from the current model's position
+ * so every live model receives balanced inbound internal links (never < 3) and
+ * indexable pages never link to noindex coming-soon pages.
+ */
 export function relatedModels(model: LandingModel, count = 6): LandingModel[] {
-  return LANDING_MODELS.filter((item) => item.kind === model.kind && item.slug !== model.slug && !(!item.live && item.seo && !item.badge))
-    .sort((a, b) => Number(b.live) - Number(a.live))
-    .slice(0, count);
+  const peers = LANDING_MODELS.filter((item) => item.live && item.kind === model.kind);
+  const idx = peers.findIndex((item) => item.slug === model.slug);
+  const ordered =
+    idx >= 0 ? [...peers.slice(idx + 1), ...peers.slice(0, idx)] : peers.filter((item) => item.slug !== model.slug);
+  return ordered.slice(0, count);
 }
 
 /** A model the visitor can use today instead of one that is not open yet. */

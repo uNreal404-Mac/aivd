@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { preload } from "react-dom";
 import { ArrowRight, AudioLines, Check, ChevronDown, Clapperboard, Image as ImageIcon, Sparkles } from "lucide-react";
 
 import { WallCard } from "@/components/hf/wall-card";
@@ -10,6 +11,7 @@ import { withPrompt } from "@/lib/home-showcase";
 import {
   kindLabel,
   landingFaqs,
+  landingHeadingSuffix,
   landingHighlights,
   landingHref,
   landingIntro,
@@ -30,8 +32,10 @@ import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import { siteConfig } from "@/config/site";
 import { comparisonsFor } from "@/lib/compare-pages";
 import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { giftVideoUnit } from "@/lib/pricing-offers";
 import { getLocaleUrl } from "@/lib/seo";
 import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers } from "@/lib/structured-data";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "@/components/hf/home-showcase.css";
 import "./model-landing.css";
 
@@ -50,6 +54,10 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
   const priceAnswer = landingPriceAnswer(model, zh, NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0);
   const highlights = landingHighlights(model);
   const media = landingMedia(model);
+  // The hero picture (a clip's poster, or the still) is the largest thing on
+  // the first screen: fetch it first.
+  const heroStill = model.kind === "audio" ? undefined : media.hero.video ? media.hero.poster : media.hero.src;
+  if (heroStill) preload(heroStill, { as: "image", fetchPriority: "high" });
   const faqs = landingFaqs(model, zh);
   const related = relatedModels(model);
   const comparisons = comparisonsFor(model.slug);
@@ -130,7 +138,7 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
           ) : media.hero.video ? (
             // Fills the first screen: with reduced motion it plays from the
             // play button only, since hover would amount to autoplay.
-            <InViewVideo src={media.hero.src} poster={media.hero.poster} threshold={0.2} hoverPlay={false} />
+            <InViewVideo src={media.hero.src} poster={media.hero.poster} threshold={0.2} hoverPlay={false} deferAutoplay />
           ) : (
             <img src={media.hero.src} alt="" />
           )}
@@ -144,9 +152,13 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             {model.live && model.badge ? <span className="ml-badge">{model.badge === "hot" ? (zh ? "热门" : "Hot") : zh ? "新" : "New"}</span> : null}
           </p>
           {/* The resolution tag sits beside the heading, not in it, so the
-              heading reads as the model's name alone ("Veo 3.1", not "Veo 3.1720p"). */}
+              heading reads "Veo 3.1 AI Video Generator", not "Veo 3.1720p".
+              The name stays large; the searched-for action is a smaller line. */}
           <div className="ml-title-row">
-            <h1 className="ml-title">{model.name}</h1>
+            <h1 className="ml-title">
+              {model.name}
+              <span className="ml-title-sub"> {landingHeadingSuffix(model, zh)}</span>
+            </h1>
             {highlights.find((item) => item.label.en === "Top resolution") ? (
               <span className="ml-title-tag">{highlights.find((item) => item.label.en === "Top resolution")?.big}</span>
             ) : null}
@@ -308,7 +320,7 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
               <tr>
                 <th scope="col">{zh ? "选项" : "Option"}</th>
                 <th scope="col">{zh ? "积分" : "Credits"}</th>
-                <th scope="col">{zh ? "套餐内约合" : "Cost on a plan"}</th>
+                <th scope="col">{zh ? "约合美元" : "Cost in US$"}</th>
               </tr>
             </thead>
             <tbody>
@@ -322,9 +334,13 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             </tbody>
           </table>
           <p className="ml-updated">
-            {zh
-              ? "“套餐内约合”按各订阅套餐的积分单价换算（最便宜的是年付大套餐，最贵的是月付入门套餐）。价格更新于 "
-              : "“Cost on a plan” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. Prices last updated "}
+            {subscriptionsEnabled()
+              ? zh
+                ? "“约合美元”按各订阅套餐的积分单价换算（最便宜的是年付大套餐，最贵的是月付入门套餐）。价格更新于 "
+                : "“Cost in US$” uses the credit price of each subscription, from the largest yearly plan to the smallest monthly one. Prices last updated "
+              : zh
+                ? "“约合美元”按各积分包的积分单价换算（最便宜的是最大的积分包，最贵的是最小的积分包）。价格更新于 "
+                : "“Cost in US$” uses the credit price of each credit pack, from the largest pack to the smallest. Prices last updated "}
             <time dateTime={CONTENT_UPDATED.models}>{formatUpdated(CONTENT_UPDATED.models, zh)}</time>
             {zh ? "。" : "."}
           </p>
@@ -392,7 +408,11 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
         <section className="ml-cta">
           <Sparkles aria-hidden="true" />
           <h2 className="ml-cta-title">{zh ? `现在就用 ${target.name} 试一次` : `Try ${target.name} now`}</h2>
-          <p>{zh ? "新用户注册即送积分，可以免费生成第一条作品。" : "New accounts get free credits for a first creation."}</p>
+          <p>
+            {model.kind === "video" && !giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+              ? zh ? `新用户注册即送 ${NEW_USER_GIFT.credits} 积分，可以先免费试图片生成；视频需要购买积分。` : `New accounts get ${NEW_USER_GIFT.credits} free credits to try image generation; videos need purchased credits.`
+              : zh ? "新用户注册即送积分，可以免费生成第一条作品。" : "New accounts get free credits for a first creation."}
+          </p>
           <Link href={href(studioHref(target))} className="ml-cta-btn">
             {zh ? "打开生成器" : "Open the generator"}
             <ArrowRight aria-hidden="true" />

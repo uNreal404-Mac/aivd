@@ -8,6 +8,7 @@ import { i18n, localeConfig } from "@/config/i18n-config";
 import { NEW_USER_GIFT, SUBSCRIPTION_PRODUCTS } from "@/config/pricing-user";
 import { SUPPORT_EMAIL, siteConfig } from "@/config/site";
 import { packOffers } from "@/lib/pricing-offers";
+import { subscriptionsEnabled } from "@/lib/subscriptions";
 import { getLocaleUrl } from "@/lib/seo";
 
 type Json = Record<string, unknown>;
@@ -41,7 +42,8 @@ export function siteGraph(): Json {
         name: siteConfig.name,
         url: siteConfig.url,
         description: siteConfig.description,
-        logo: { "@type": "ImageObject", url: `${siteConfig.url}/logo.svg` },
+        // Google reads raster logos only (no SVG), at least 112px square.
+        logo: { "@type": "ImageObject", url: `${siteConfig.url}/icon-512.png`, width: 512, height: 512 },
         ...(SUPPORT_EMAIL
           ? {
               email: SUPPORT_EMAIL,
@@ -118,7 +120,7 @@ export function pricingOffers(locale: string): Json[] {
   }
 
   for (const plan of SUBSCRIPTION_PRODUCTS) {
-    if (!plan.enabled) continue;
+    if (!plan.enabled || !subscriptionsEnabled()) continue;
     const label = planLabel(plan.name);
     const yearly = plan.period === "year";
     offers.push({
@@ -172,6 +174,13 @@ export function pricingGraph(locale: string, faqs: { q: string; a: string }[]): 
         dateModified: CONTENT_UPDATED.pricing,
         offers: pricingOffers(locale),
       },
+      breadcrumbList(
+        [
+          { name: siteConfig.name, path: "/" },
+          { name: isZh(locale) ? "定价" : "Pricing", path: "/pricing" },
+        ],
+        locale,
+      ),
       faqPage(faqs, locale),
     ],
   };

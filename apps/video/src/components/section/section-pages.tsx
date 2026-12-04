@@ -68,9 +68,10 @@ function TemplateRow({ lang, onUse }: { lang: string; onUse: (template: HomeTemp
       </Link>
       <div className="sp-row-track">
         <div id="section-template-row" className="sp-row-scroll">
-          {HOME_TEMPLATES.map((item) => (
+          {HOME_TEMPLATES.map((item, index) => (
             <button key={item.id} type="button" className="sp-row-card" onClick={() => onUse(item)} title={zh ? item.prompt.zh : item.prompt.en}>
-              <img src={item.image} alt="" loading="lazy" />
+              {/* The first cards are on the first screen (the largest picture there): load them at once. */}
+              <img src={item.image} alt="" loading={index < 4 ? "eager" : "lazy"} fetchPriority={index === 0 ? "high" : undefined} decoding="async" />
               <span>{zh ? item.title.zh : item.title.en}</span>
             </button>
           ))}
@@ -173,7 +174,7 @@ export function VideoSectionPage({ lang, models, initialPrompt }: { lang: string
     <div className="sp-page">
       <div className="sp-glow" aria-hidden="true" />
       <section className="sp-hero">
-        <h1 className="sp-title">{zh ? "用 AI 将任何视频创意变为现实" : "Turn any video idea into reality with AI"}</h1>
+        <h1 className="sp-title">{zh ? "AI 视频制作：将任何视频创意变为现实" : "AI Video Maker: turn any video idea into reality"}</h1>
         <HomeGenerator lang={lang} models={models} onModelChange={noop} preset={preset} initialKind="video" initialPrompt={initialPrompt} hideKindTabs />
       </section>
       <TemplateRow lang={lang} onUse={applyTemplate} />
