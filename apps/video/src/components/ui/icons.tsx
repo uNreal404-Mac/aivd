@@ -22,6 +22,7 @@ export const Help = Lucide.HelpCircle;
 export const Heart = Lucide.Heart;
 export const Key = Lucide.Key;
 export const Languages = Lucide.Languages;
+export const Globe = Lucide.Globe;
 export const Laptop = Lucide.Laptop;
 export const Logo = Lucide.Command;
 export const Mail = Lucide.Mail;
