@@ -77,14 +77,11 @@ export interface PublicRoute {
 }
 
 /**
- * Languages whose pages the sitemap lists. The first batch is English only
- * (about 68 URLs instead of 136): a new site offers a small set first and adds
- * more once search engines index it. Chinese pages stay live and indexable,
- * and every page still carries hreflang links to both languages, so they are
- * found through the English pages. Add "zh" here once the English pages are
- * indexed.
+ * Languages whose pages the sitemap lists. The first batch was English only;
+ * Chinese joined once its pages were reviewed. Each entry carries hreflang
+ * alternates for both languages plus x-default (English).
  */
-export const SITEMAP_LOCALES: readonly (typeof i18n.locales)[number][] = ["en"];
+export const SITEMAP_LOCALES: readonly (typeof i18n.locales)[number][] = ["en", "zh"];
 
 /**
  * Finished public pages offered in the sitemap. Model pages are added from

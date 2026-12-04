@@ -87,7 +87,7 @@ describe("sitemap", () => {
     expect(sitemap()).toEqual([]);
   });
 
-  it("lists every public page and live model in English only for the first batch", () => {
+  it("lists every public page and live model in English and Chinese with hreflang alternates", () => {
     vi.stubEnv("NEXT_PUBLIC_NOINDEX", "false");
     const entries = sitemap();
     const paths = [
@@ -99,13 +99,15 @@ describe("sitemap", () => {
       ...ALTERNATIVE_SLUGS.map((slug) => `/alternatives/${slug}`),
       ...guideSlugs().map((slug) => `/guides/${slug}`),
     ];
-    expect(SITEMAP_LOCALES).toEqual(["en"]);
-    expect(entries).toHaveLength(paths.length);
+    expect(SITEMAP_LOCALES).toEqual(["en", "zh"]);
+    expect(entries).toHaveLength(paths.length * 2);
     expect(entries.some((entry) => entry.url === BASE)).toBe(true);
     expect(entries.some((entry) => entry.url === `${BASE}/pricing`)).toBe(true);
-    // Chinese pages are left out of the sitemap, not out of the index.
-    expect(entries.some((entry) => entry.url.startsWith(`${BASE}/zh`))).toBe(false);
-    expect(entries.every((entry) => entry.alternates === undefined)).toBe(true);
+    expect(entries.some((entry) => entry.url === `${BASE}/zh/pricing`)).toBe(true);
+    const pricing = entries.find((entry) => entry.url === `${BASE}/pricing`);
+    expect(pricing?.alternates?.languages).toMatchObject({ "x-default": `${BASE}/pricing` });
+    expect(Object.values(pricing?.alternates?.languages ?? {})).toContain(`${BASE}/zh/pricing`);
+    expect(entries.every((entry) => entry.alternates !== undefined)).toBe(true);
   });
 
   it("keeps hreflang to both languages on the pages themselves", () => {
