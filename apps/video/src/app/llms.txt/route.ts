@@ -6,6 +6,7 @@ import { comparePage, compareSlugs } from "@/lib/compare-pages";
 import { featureCopy, type FeatureKind } from "@/lib/feature-pages";
 import { helpArticles } from "@/lib/help-articles";
 import { guideSlugs, modelGuide } from "@/lib/model-guides";
+import { platformGuide, platformGuideSlugs } from "@/lib/platform-guides";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
@@ -80,6 +81,10 @@ export function GET() {
     "",
     ...guideSlugs().flatMap((slug) => {
       const guide = modelGuide(slug, false);
+      return guide ? [`- [${guide.question}](${url(`/guides/${slug}`)}): ${guide.answer}`] : [];
+    }),
+    ...platformGuideSlugs().flatMap((slug) => {
+      const guide = platformGuide(slug, false);
       return guide ? [`- [${guide.question}](${url(`/guides/${slug}`)}): ${guide.answer}`] : [];
     }),
     "",

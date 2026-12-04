@@ -7,6 +7,7 @@ import { PUBLIC_ROUTES, SITEMAP_LOCALES, type PublicRoute } from "@/config/index
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
 import { guideSlugs } from "@/lib/model-guides";
+import { platformGuideSlugs } from "@/lib/platform-guides";
 import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { liveHelpSlugs } from "@/lib/help-articles";
 import { isNoIndexEnvironment } from "@/lib/indexing";
@@ -81,7 +82,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   // "Use <model> without a subscription" guides, one per live video model.
-  const guideRoutes: PublicRoute[] = guideSlugs().map((slug) => ({ path: `/guides/${slug}`, changeFrequency: "weekly", priority: 0.6 }));
+  const guideRoutes: PublicRoute[] = [...guideSlugs(), ...platformGuideSlugs()].map((slug) => ({ path: `/guides/${slug}`, changeFrequency: "weekly", priority: 0.6 }));
 
   return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes, ...alternativeRoutes, ...guideRoutes].flatMap((route) => {
     const languages = languageAlternates(route.path);
