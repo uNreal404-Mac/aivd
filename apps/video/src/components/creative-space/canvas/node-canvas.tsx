@@ -96,7 +96,7 @@ import {
   worldPosition,
   toStoredGraph,
 } from "@/lib/creative-space/canvas-graph";
-import { jobStatus, postGeneration, resolveMedia } from "@/lib/creative-space/canvas-submit";
+import { findGenerationByKey, jobStatus, postGeneration, resolveMedia } from "@/lib/creative-space/canvas-submit";
 import { flushGenerationFailures, reportGenerationFailure } from "@/lib/generation-diagnostic-client";
 import { buildCanvasAgentForm } from "@/lib/creative-space/agent-form";
 import { nextCanvasName } from "@/lib/creative-space/canvas-name";
@@ -1428,7 +1428,7 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         }
         if (lifetime.current.signal.aborted) return;
         stage = "submission";
-        const answer = await postGeneration(request.endpoint, request.body, key, canvasFetch);
+        const answer = await postGeneration(request.endpoint, request.body, key, canvasFetch, lifetime.current.signal);
         if (lifetime.current.signal.aborted) return;
         if (answer.kind === "ok" && isGenerationUuid(answer.uuid)) {
           patch(id, acceptGeneration(data, answer.uuid, Date.now()));
@@ -1443,7 +1443,17 @@ function NodeCanvasInner({ locale, initialPrompt, initialEdit, userId, internalF
         }
         if (answer.kind === "lost" || answer.kind === "ok") {
           report(answer.kind === "lost" ? answer.reason : "invalid_uuid", undefined, answer.kind === "lost" ? answer.httpStatus : undefined);
-          fail(L("网络中断，不确定是否已提交。再点一次生成会沿用同一个请求，不会重复扣积分。", "The connection dropped. Generating again reuses this request and cannot charge twice."));
+          const recoveredUuid = await findGenerationByKey(key, canvasFetch);
+          if (lifetime.current.signal.aborted) return;
+          if (recoveredUuid && isGenerationUuid(recoveredUuid)) {
+            patch(id, acceptGeneration(data, recoveredUuid, Date.now()));
+            void saveRemote();
+            void refreshBalance();
+            return;
+          }
+          fail(answer.kind === "lost" && answer.reason === "timeout"
+            ? L("提交超时，暂时无法确认是否生成。再点一次生成会沿用同一个请求，不会重复扣积分。", "Submission timed out. Generating again reuses this request and cannot charge twice.")
+            : L("网络中断，不确定是否已提交。再点一次生成会沿用同一个请求，不会重复扣积分。", "The connection dropped. Generating again reuses this request and cannot charge twice."));
           return;
         }
         const message = errorMessage(answer.code, answer.message, zh);
