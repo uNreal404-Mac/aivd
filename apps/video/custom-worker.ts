@@ -9,6 +9,9 @@ import {
   EDGE_CACHE_CONTROL,
   isEdgeCacheableRequest,
   isEdgeCacheableResponse,
+  edgeCacheKey,
+  prepareForEdgeCache,
+  type AssetFetcher,
 } from "./src/lib/edge-cache";
 
 type Env = {
@@ -49,7 +52,7 @@ export default {
     }
 
     const cache = isEdgeCacheableRequest(request) ? getDefaultCache() : null;
-    const cacheKey = cache ? new Request(request.url, { method: "GET" }) : null;
+    const cacheKey = cache ? await edgeCacheKey(request, env.ASSETS as AssetFetcher | undefined) : null;
     if (cache && cacheKey) {
       try {
         const cached = await cache.match(cacheKey);
@@ -68,7 +71,7 @@ export default {
       try {
         const toCache = new Response(response.clone().body, response);
         toCache.headers.set("Cache-Control", EDGE_CACHE_CONTROL);
-        ctx.waitUntil(cache.put(cacheKey, toCache));
+        ctx.waitUntil(cache.put(cacheKey, prepareForEdgeCache(toCache)));
       } catch {
         // Never block page delivery on edge cache write failure.
       }

@@ -48,10 +48,13 @@ const fontDisplay = localFont({
   variable: "--font-display",
 });
 
-// Font files can be colocated inside of `pages`
+// Only a few older pages use this face (not the homepage or pricing), so it
+// is not preloaded: preloading made every page fetch 40 KB it never showed.
 const fontHeading = localFont({
   src: "../styles/fonts/CalSans-SemiBold.woff2",
   variable: "--font-heading",
+  display: "swap",
+  preload: false,
 });
 
 const defaultSiteTitle = getSiteTitle();
