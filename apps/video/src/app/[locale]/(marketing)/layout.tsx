@@ -11,7 +11,12 @@ export default async function MarketingLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const user = await getCurrentUser();
+  // These are public pages: if the sign-in lookup fails (database hiccup, a
+  // version switch), show them signed out rather than an error page.
+  const user = await getCurrentUser().catch((error) => {
+    console.error("[marketing-layout] session lookup failed", error);
+    return null;
+  });
 
   return (
     <div className="flex min-h-screen flex-col bg-background">

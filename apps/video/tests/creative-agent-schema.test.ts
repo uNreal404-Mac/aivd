@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runCreativeAgent } from "@/lib/creative-space/agent";
+import { promptStudioPath, resolvePromptKind } from "@/lib/creative-space/prompt-target";
 
 function modelSays(body: unknown) {
   vi.spyOn(globalThis, "fetch").mockResolvedValue(
@@ -56,5 +57,10 @@ describe("runCreativeAgent reply schema", () => {
     modelSays({ scope: "creative_or_site", decision: "block", reason: "x", reply: "no" });
     const result = await runCreativeAgent(input);
     expect(result.safety.decision).toBe("block");
+  });
+
+  it("routes a requested image or video prompt to its studio", () => {
+    expect(promptStudioPath(resolvePromptKind(undefined, "帮我写一条图片生成提示词"))).toBe("/ai/image");
+    expect(promptStudioPath(resolvePromptKind(undefined, "Turn this photo into a video clip"))).toBe("/ai/video");
   });
 });

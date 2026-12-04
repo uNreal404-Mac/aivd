@@ -87,11 +87,12 @@ export default {
       console.warn("[reconcile] skipped: RECONCILE_SECRET or APP_URL is not set");
       return;
     }
-    // Reconcile open generations, and release the monthly credits of yearly
-    // plans that have fallen due (see /api/payments/installments).
+    // Reconcile open generations, release monthly credits of yearly plans
+    // (/api/payments/installments), and run 24h unpaid signup email recovery.
     for (const [label, path] of [
       ["reconcile", "/api/v1/video/reconcile"],
       ["installments", "/api/payments/installments"],
+      ["signup-followup", "/api/v1/growth/signup-followup"],
     ] as const) {
       const request = new Request(new URL(path, origin), {
         method: "POST",
