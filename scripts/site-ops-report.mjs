@@ -357,11 +357,13 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
     });
     const prevGrowth = growth ? await collectGrowthStats(query, due.daily.from - DAY, due.daily.from, audience).catch(() => undefined) : undefined;
     // 诊断与建议: yesterday against the last 7 days. A failure here never holds the report back.
+    let weekVisitors;
     const insights = await (async () => {
       const week = await collectDailyStats(query, due.daily.to - 7 * DAY, due.daily.to, audience);
       const trend = await collectTrend(query, due.daily.to - 7 * DAY, due.daily.to, audience);
       // 增长诊断 first: where visitors come from, where they drop off, how the backlinks are doing.
       const visitors = await collectVisitors(query, due.daily.to - 7 * DAY, due.daily.to, audience).catch(() => []);
+      weekVisitors = visitors;
       const backlinks = isPreview ? [] : backlinkProgress(await loadBacklinks(env, fetchImpl), visitors);
       const general = dailyInsights({ day, week, growth, trend, siteLabel });
       const funnel = growthInsights({ visitors, backlinks });
@@ -379,7 +381,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, fetc
       return undefined;
     });
     const prevUsers = users ? await collectUserGrowth(query, due.daily.from - DAY, due.daily.from, audience).catch(() => undefined) : undefined;
-    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, prevGrowth, insights, users, prevUsers, siteUrl, siteLabel }));
+    await send(buildDailyCard({ date: due.daily.date, day, prev, growth, insights, users, prevUsers, visitors: weekVisitors, dayNumber: Math.floor((due.daily.from + 8 * 3600) / DAY), siteUrl, siteLabel }));
     state.lastDailyDate = due.daily.date;
   }
 

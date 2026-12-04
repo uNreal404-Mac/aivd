@@ -44,11 +44,13 @@ test("a day without sign-ups says so instead of showing empty ratios", () => {
   assert.ok(!lines.some((l) => l.includes("新用户里")));
 });
 
-test("用户增长 is the first data section of the daily card", () => {
+test("the daily card leads with the conclusion, then what matters and what to do", () => {
   const card = buildDailyCard({ date: "2026-12-03", day: sampleDay(), users, insights: [{ level: "info", text: "x", basis: "y", action: "z" }] });
   const texts = card.card.elements.filter((e) => e.tag === "div").map((e) => e.text.content);
-  assert.match(texts[1], /^\*\*用户增长\*\*/);
-  assert.match(texts[2], /^\*\*诊断与建议\*\*/);
+  assert.match(texts[0], /注册 \*\*3\*\* 人/);
+  assert.match(texts[1], /^\*\*最重要的 1 件事\*\*/);
+  assert.match(texts[2], /^\*\*今天该做什么\*\*\n1\. z/);
+  assert.match(texts.at(-2), /累计用户 12/);
 });
 
 test("sheet row carries counts and rates", () => {
@@ -57,4 +59,18 @@ test("sheet row carries counts and rates", () => {
   assert.equal(row["累计生成率%"], 58.3);
   assert.equal(row.统计范围, "全天");
   assert.equal(row.访客, undefined);
+});
+
+test("the daily card says where visitors came from and where they dropped off", () => {
+  const v = (extra) => ({ channel: "直接访问", source: "", days: [20426], pageViews: 1, stayed: false, openedGenerator: false, sawPricing: false, userId: null, generations: 0, paid: false, ...extra });
+  const visitors = [v(), v({ stayed: true }), v({ stayed: true, openedGenerator: true }), v({ stayed: true, sawPricing: true }), v({ channel: "外链", source: "insidr", days: [20425], stayed: true, openedGenerator: true, userId: "u1", generations: 1 })];
+  const card = buildDailyCard({ date: "2026-12-03", day: sampleDay(), visitors, dayNumber: 20426 });
+  const texts = card.card.elements.filter((e) => e.tag === "div").map((e) => e.text.content);
+  const from = texts.find((t) => t.startsWith("**访客从哪来**"));
+  assert.match(from, /这一天：直接访问 4/);
+  assert.match(from, /近 7 天：直接访问 4、外链和导航站 1/);
+  assert.match(from, /具体来源：insidr 1/);
+  const stuck = texts.find((t) => t.startsWith("**卡在哪一步**"));
+  assert.match(stuck, /来到网站 5 ＞ 留下来多看 4 ＞ 看了生成器或定价 3 ＞ 注册 1 ＞ 生成 1 ＞ 付费 0/);
+  assert.match(stuck, /掉得最多：「看了生成器或定价」到「注册」，3 人只剩 1 人/);
 });
