@@ -1,0 +1,224 @@
+/* Use-case pages and the prompt library: the help centre's layout plus prompt cards. */
+.uc-inner {
+  max-width: 920px;
+}
+
+.uc-sample {
+  margin: 0 0 28px;
+}
+
+.uc-sample video {
+  display: block;
+  width: 100%;
+  max-height: 520px;
+  border: 1px solid var(--lg-border);
+  border-radius: var(--ds-r-lg);
+  background: var(--lg-surface);
+  object-fit: contain;
+}
+
+.uc-sample figcaption {
+  margin: 8px 0 0;
+  color: var(--lg-muted);
+  font-size: var(--ds-fs-xs);
+  line-height: 1.6;
+}
+
+.help-section ol.uc-prompts {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-section li.uc-prompt {
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--lg-border);
+  border-radius: var(--ds-r-lg);
+  background: var(--lg-surface);
+}
+
+.uc-prompt-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.uc-prompt-head h3 {
+  margin: 0;
+  color: var(--lg-text);
+  font-size: var(--ds-fs-md);
+  font-weight: 600;
+}
+
+.uc-prompt-meta {
+  color: var(--lg-muted);
+  font-size: var(--ds-fs-xs);
+}
+
+.help-section .uc-prompt-text {
+  margin: 8px 0 0;
+  color: var(--lg-text);
+  font-family: var(--du-font-mono);
+  font-size: var(--ds-fs-ui);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.help-section .uc-prompt-note {
+  margin: 6px 0 0;
+  color: var(--lg-muted);
+  font-size: var(--ds-fs-xs);
+}
+
+.uc-prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.uc-try,
+.uc-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--ds-r-full);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.uc-try {
+  background: var(--du-accent);
+  color: var(--du-on-accent);
+}
+
+.uc-try:hover {
+  background: var(--du-accent-hover);
+}
+
+.uc-copy {
+  border: 1px solid var(--lg-border);
+  background: transparent;
+  color: var(--lg-text);
+}
+
+.uc-copy:hover {
+  border-color: var(--du-border-strong);
+}
+
+.uc-copy svg {
+  width: 14px;
+  height: 14px;
+}
+
+.help-section ol.uc-steps {
+  margin: 0 0 12px;
+  padding-left: 22px;
+  list-style: decimal;
+}
+
+.uc-models {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.uc-model {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--lg-border);
+  border-radius: var(--ds-r-lg);
+  background: var(--lg-surface);
+  color: var(--lg-text);
+  font-size: var(--ds-fs-sm);
+  line-height: 1.5;
+}
+
+.uc-model:hover {
+  border-color: var(--du-border-strong);
+}
+
+.uc-model strong {
+  color: var(--lg-accent);
+  font-size: var(--ds-fs-md);
+}
+
+.help-section .uc-compare {
+  margin: 12px 0 0;
+  font-size: var(--ds-fs-sm);
+}
+
+.uc-cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin: 0 0 28px;
+}
+
+.uc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px;
+  border: 1px solid var(--lg-border);
+  border-radius: var(--ds-r-lg);
+  background: var(--lg-surface);
+  color: var(--lg-text);
+  font-size: var(--ds-fs-sm);
+  line-height: 1.6;
+}
+
+.uc-card:hover {
+  border-color: var(--du-border-strong);
+}
+
+.uc-card strong {
+  color: var(--lg-text);
+  font-size: var(--ds-fs-md);
+}
+
+.uc-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.uc-toc a {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid var(--lg-border);
+  border-radius: var(--ds-r-full);
+  color: var(--lg-text);
+  font-size: var(--ds-fs-sm);
+}
+
+.uc-toc a:hover {
+  border-color: var(--du-border-strong);
+}
+
+.uc-topic {
+  scroll-margin-top: 80px;
+  margin: 0 0 36px;
+}
+
+.uc-topic-models {
+  color: var(--lg-muted);
+  font-size: var(--ds-fs-sm);
+}
+
+.uc-topic-models a {
+  color: var(--lg-accent);
+}

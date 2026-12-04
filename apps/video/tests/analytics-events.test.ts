@@ -26,3 +26,21 @@ describe("first-party analytics", () => {
     expect(stats.downloads).toBe(1);
   });
 });
+
+describe("team link", () => {
+  const mark = (key?: string) => new Request(endpoint, {
+    method: "POST", headers: { Origin: "https://aivd.test", "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "team_marked", anonymousId: anon, properties: key ? { key } : {} }),
+  });
+  it("marks a browser only with the configured key, and never stores the key", async () => {
+    vi.stubEnv("TEAM_MARK_KEY", "team-key-0123456789");
+    expect((await POST(mark())).status).toBe(401);
+    expect((await POST(mark("wrong-key-0123456789"))).status).toBe(401);
+    expect((await POST(mark("team-key-0123456789"))).status).toBe(200);
+    vi.stubEnv("TEAM_MARK_KEY", "short");
+    expect((await POST(mark("short"))).status).toBe(401);
+    vi.unstubAllEnvs();
+    const row = await globalThis.__D1_TEST_ANALYTICS_DB__!.prepare("SELECT properties FROM analytics_events WHERE event_name='team_marked'").first() as { properties: string } | null;
+    expect(row?.properties).not.toContain("team-key");
+  });
+});

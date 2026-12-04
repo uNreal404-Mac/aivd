@@ -10,6 +10,7 @@ export const CONTENT_UPDATED = {
   pricing: "2026-12-02",
   models: "2026-12-02",
   features: "2026-12-02",
+  useCases: "2026-12-04",
 } as const;
 
 /** "21 November 2026" / "2026 年 11 月 21 日", without time zone surprises. */

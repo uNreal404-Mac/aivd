@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLIENT_EVENTS, sanitizeAnalyticsProperties } from "@/lib/analytics-events";
+import { CLIENT_EVENTS, sanitizeAnalyticsProperties, type AnalyticsEvent } from "@/lib/analytics-events";
 import { growthInsights } from "@/lib/admin/growth-insights";
 
 describe("conversion funnel telemetry", () => {
@@ -26,6 +26,11 @@ describe("conversion funnel telemetry", () => {
       product_id: "prod_aivd_pack_trial",
       reason: "pricing_cta",
     });
+    const serverEvents: AnalyticsEvent[] = [
+      "sign_up", "generation_started", "generation_succeeded", "generation_failed", "purchase_completed",
+    ];
+    expect(serverEvents).toHaveLength(5);
+    expect(CLIENT_EVENTS).toContain("auth_failed");
   });
 
   it("raises actionable pricing diagnostics in admin growth insights", () => {

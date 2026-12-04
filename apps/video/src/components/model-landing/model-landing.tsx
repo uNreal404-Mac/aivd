@@ -7,7 +7,7 @@ import { InViewVideo } from "@/components/hf/in-view-video";
 import { VideoPlayToggle } from "@/components/hf/video-play-toggle";
 import { ModelPrompt } from "@/components/model-landing/model-prompt";
 import { localizedHref } from "@/lib/du-home";
-import { withPrompt } from "@/lib/home-showcase";
+import { SAMPLE_PROMPTS, withPrompt } from "@/lib/home-showcase";
 import {
   kindLabel,
   landingFaqs,
@@ -32,10 +32,10 @@ import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
 import { siteConfig } from "@/config/site";
 import { comparisonsFor } from "@/lib/compare-pages";
 import { guideFor } from "@/lib/model-guides";
-import { NEW_USER_GIFT } from "@/config/pricing-user";
-import { giftVideoUnit } from "@/lib/pricing-offers";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
+import { googleGiftClip } from "@/lib/signup-gift";
 import { getLocaleUrl } from "@/lib/seo";
-import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers } from "@/lib/structured-data";
+import { ORGANIZATION_ID, WEBSITE_ID, breadcrumbList, faqPage, jsonLd, pricingOffers, videoObject } from "@/lib/structured-data";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 import "@/components/hf/home-showcase.css";
 import "./model-landing.css";
@@ -82,6 +82,18 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
         isPartOf: { "@id": WEBSITE_ID },
         publisher: { "@id": ORGANIZATION_ID },
       },
+      ...(model.kind === "video" && media.hero.video
+        ? [
+            videoObject({
+              name: `${model.name} example video`,
+              description: SAMPLE_PROMPTS[media.hero.src]?.[zh ? "zh" : "en"] ?? `${model.name} example generation on aivd.ai.`,
+              contentUrl: `${siteConfig.url}${media.hero.src}`,
+              thumbnailUrl: media.hero.poster ? `${siteConfig.url}${media.hero.poster}` : undefined,
+              uploadDate: CONTENT_UPDATED.models,
+              pageUrl,
+            }),
+          ]
+        : []),
       ...(model.live
         ? [
             {
@@ -111,13 +123,45 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
 
   const steps = zh
     ? [
-        { title: "写下想法", body: model.kind === "audio" ? "输入要读的文本，或描述想要的音乐和音效。" : "描述主体、场景、动作和风格，也可以上传参考图。" },
-        { title: "调好参数", body: "选择比例、画质或音色，按钮上会实时显示本次要用的积分。" },
+        {
+          title: "写下想法",
+          body:
+            model.kind === "audio"
+              ? "输入要读的文本，或描述想要的音乐和音效。"
+              : model.kind === "image"
+                ? "描述主体、场景、构图和风格，也可以上传参考图。"
+                : "描述主体、场景、动作和风格，也可以上传参考图。",
+        },
+        {
+          title: "调好参数",
+          body:
+            model.kind === "audio"
+              ? "选择音色、语言或曲风，按钮上会实时显示本次要用的积分。"
+              : model.kind === "image"
+                ? "选择比例和画质，按钮上会实时显示本次要用的积分。"
+                : "选择时长、比例和画质，按钮上会实时显示本次要用的积分。",
+        },
         { title: "生成下载", body: "生成完成后可以预览、下载，失败会自动退回积分。" },
       ]
     : [
-        { title: "Write the idea", body: model.kind === "audio" ? "Type the script, or describe the music and sound you want." : "Describe the subject, scene, motion and style, or add references." },
-        { title: "Set the options", body: "Pick ratio, quality or voice; the button shows the credit cost as you go." },
+        {
+          title: "Write the idea",
+          body:
+            model.kind === "audio"
+              ? "Type the script, or describe the music and sound you want."
+              : model.kind === "image"
+                ? "Describe the subject, scene, composition and style, or add references."
+                : "Describe the subject, scene, motion and style, or add references.",
+        },
+        {
+          title: "Set the options",
+          body:
+            model.kind === "audio"
+              ? "Pick the voice, language or style; the button shows the credit cost as you go."
+              : model.kind === "image"
+                ? "Pick ratio and quality; the button shows the credit cost as you go."
+                : "Pick length, ratio and quality; the button shows the credit cost as you go.",
+        },
         { title: "Generate and download", body: "Preview and download when it is done. Failed runs are refunded." },
       ];
 
@@ -352,8 +396,8 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
       {/* 5. FAQ */}
       <section className="ml-section" aria-labelledby="ml-faq">
         <div className="ml-head-c">
-          <p className="ml-eyebrow">FAQ</p>
-          <h2 id="ml-faq" className="ml-h2">{zh ? "常见问题" : "Questions"}</h2>
+          <p className="ml-eyebrow">{zh ? "常见问题" : "FAQ"}</p>
+          <h2 id="ml-faq" className="ml-h2">{zh ? "使用前常问的问题" : "Questions"}</h2>
         </div>
         <div className="ml-faq">
           {faqs.map((faq, index) => (
@@ -393,8 +437,8 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             ) : null}
             {comparisons.map((item) => (
               <Link key={item.slug} href={href(`/compare/${item.slug}`)} className="ml-rel">
-                <span className="ml-rel-name">{zh ? `${model.name} 和 ${item.other.name} 对比` : `${model.name} vs ${item.other.name}`}</span>
-                <span className="ml-rel-desc">{zh ? "价格、时长、分辨率和声音，逐项对比" : "Price, length, resolution and sound, side by side"}</span>
+                <span className="ml-rel-name">{zh ? `${model.name} vs ${item.other.name} 哪个好？` : `${model.name} vs ${item.other.name}`}</span>
+                <span className="ml-rel-desc">{zh ? "价格、时长、分辨率和音画同步，逐项对比" : "Price, length, resolution and sound, side by side"}</span>
                 <ArrowRight className="ml-rel-go" aria-hidden="true" />
               </Link>
             ))}
@@ -418,9 +462,9 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
           <Sparkles aria-hidden="true" />
           <h2 className="ml-cta-title">{zh ? `现在就用 ${target.name} 试一次` : `Try ${target.name} now`}</h2>
           <p>
-            {model.kind === "video" && !giftVideoUnit(NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0)
+            {model.kind === "video" && !(NEW_USER_GIFT.enabled && googleGiftClip())
               ? zh ? `新用户注册即送 ${NEW_USER_GIFT.credits} 积分，可以先免费试图片生成；视频需要购买积分。` : `New accounts get ${NEW_USER_GIFT.credits} free credits to try image generation; videos need purchased credits.`
-              : zh ? "新用户注册即送积分，可以免费生成第一条作品。" : "New accounts get free credits for a first creation."}
+              : zh ? `用 Google 注册送 ${GOOGLE_SIGNUP_GIFT_CREDITS} 积分，可以免费生成第一条作品；邮箱注册送 ${NEW_USER_GIFT.credits} 积分。` : `Sign up with Google for ${GOOGLE_SIGNUP_GIFT_CREDITS} free credits to make a first creation; email sign-ups get ${NEW_USER_GIFT.credits}.`}
           </p>
           <Link href={href(studioHref(target))} className="ml-cta-btn">
             {zh ? "打开生成器" : "Open the generator"}

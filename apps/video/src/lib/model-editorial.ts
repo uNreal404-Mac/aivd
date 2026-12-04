@@ -190,7 +190,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
   "kling-4-0": {
     title: {
       en: "Kling 4.0 AI Video & Reference Generator",
-      zh: "Kling 4.0 AI 视频生成器：多参考图人物一致",
+      zh: "可灵 Kling 4.0 AI 视频生成器：多参考图人物一致",
     },
     description: {
       en: "Use Kling 4.0 online with multiple reference images to keep characters and products consistent across clips. Upfront credits, pay-as-you-go from $4.9.",
@@ -274,7 +274,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
   "wan-3-0": {
     title: {
       en: "Wan 3.0 AI Video Generator with Sound",
-      zh: "Wan 3.0 AI 视频生成器：高性价比有声视频",
+      zh: "通义万相 Wan 3.0 AI 视频生成器：高性价比有声视频",
     },
     description: {
       en: "Try Wan 3.0 online for fast, affordable AI videos with sound from text or a start image. Starting from 35 credits on aivd.ai with automatic failure refunds.",
@@ -358,7 +358,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
   "minimax-h3": {
     title: {
       en: "MiniMax H3 AI Video Generator (Up to 2K)",
-      zh: "MiniMax H3 AI 视频生成器：最高 2K 高清视频",
+      zh: "海螺 MiniMax H3 AI 视频生成器：最高 2K 高清视频",
     },
     description: {
       en: "Generate sharp up-to-2K AI videos from text or a start frame with MiniMax H3 on aivd.ai. Affordable per-clip credits, upfront pricing, auto-refunds on errors.",

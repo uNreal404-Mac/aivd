@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import type { GalleryItem } from "@/lib/gallery";
 import { localizedHref } from "@/lib/du-home";
+import { creationPath } from "@/lib/public-creation";
 import Link from "next/link";
 
 export interface GalleryDetailDialogProps {
@@ -111,7 +112,10 @@ export function GalleryDetailDialog({
                 {item.title}
               </DialogTitle>
               <DialogDescription className="text-xs text-[var(--du-text-muted)]">
-                {item.authorName} · {item.modelLabel}
+                {item.authorName} · {item.modelLabel} ·{" "}
+                <Link href={localizedHref(locale, creationPath(item.uuid))} className="underline underline-offset-2">
+                  {locale === "zh" ? "打开作品页" : "Open page"}
+                </Link>
               </DialogDescription>
             </DialogHeader>
 

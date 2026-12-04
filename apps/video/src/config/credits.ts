@@ -61,6 +61,7 @@ import { allowedDuration, getMarketModel, marketCredits } from "@/ai/kie-market"
 import { secondsBetween } from "@/lib/video-durations";
 import {
   NEW_USER_GIFT,
+  GOOGLE_SIGNUP_GIFT_CREDITS,
   CREDIT_EXPIRATION,
   SUBSCRIPTION_PRODUCTS,
   CREDIT_PACKAGES,
@@ -88,6 +89,8 @@ export const CREDITS_CONFIG = {
   registerGift: {
     enabled: NEW_USER_GIFT.enabled,
     amount: NEW_USER_GIFT.credits,
+    /** Google 注册的赠送数量（邮箱注册用 amount） */
+    googleAmount: GOOGLE_SIGNUP_GIFT_CREDITS,
     expireDays: NEW_USER_GIFT.validDays,
   },
 

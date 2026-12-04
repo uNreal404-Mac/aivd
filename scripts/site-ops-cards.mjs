@@ -6,6 +6,8 @@
 //                     broken model is one line, not fifty.
 //   「后台数据日报」  yesterday (Beijing calendar day) in numbers: visits,
 //                     sign-ups, generations, payments, credits, failure reasons.
+//   「新收款」        each payment, refund and dispute since the last check,
+//                     with the paying user's first-visit source.
 //
 // Privacy: users appear only as a short id (#3fa9c2). Emails, URLs and long
 // tokens are scrubbed out of error text before it reaches the group.
@@ -366,4 +368,84 @@ export function failureReasons(rows, max = 5) {
       total: r.total,
       models: [...r.models.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([m, n]) => `${m} ${n}`).join("、"),
     }));
+}
+
+/** "Pro Monthly" out of "Stripe payment: Pro Monthly" / "Creem payment: …". */
+export function productOf(remark) {
+  const text = String(remark ?? "").replace(/^\s*(?:stripe|creem)\s+payment:\s*/i, "").trim();
+  return mdSafe(text) || "未知产品";
+}
+
+/** "$19.90", "19.90 EUR"; "" when the checkout amount was not recorded. */
+export function money(value, currency) {
+  const n = Number(value);
+  if (value == null || value === "" || !Number.isFinite(n)) return "";
+  const code = String(currency || "USD").toUpperCase();
+  return code === "USD" ? `$${n.toFixed(2)}` : `${n.toFixed(2)} ${mdSafe(code)}`;
+}
+
+/** "当天" / "3 天" between a visitor's first visit and a later moment. */
+function took(fromSeconds, toSeconds) {
+  const days = Math.floor((Number(toSeconds) - Number(fromSeconds)) / (24 * HOUR));
+  return days < 1 ? "当天" : `${days} 天`;
+}
+
+/**
+ * 「新收款」: every payment (ORDER_PAY / SUBSCRIPTION) and every Stripe refund or dispute
+ * since the last run, one block each, with where the paying user first came from.
+ * `payments` are fetchPayments rows; `team` holds the team's own user ids.
+ * Users appear only as a short id, never a name or an email.
+ */
+export function buildPaymentCard({ from, to, payments, team = new Set(), siteUrl, siteLabel = "预览站", now = to, max = 10 }) {
+  const paid = payments.filter((p) => p.kind === "payment");
+  const back = payments.filter((p) => p.kind !== "payment");
+  const totals = new Map();
+  for (const p of paid) if (money(p.amount, p.currency)) totals.set(String(p.currency || "USD").toUpperCase(), (totals.get(String(p.currency || "USD").toUpperCase()) ?? 0) + Number(p.amount));
+  const sum = [...totals.entries()].map(([code, n]) => money(n, code)).join(" + ");
+  const credits = paid.reduce((n, p) => n + Number(p.credits || 0), 0);
+
+  const head = [`北京时间 ${beijing(from)} – ${beijing(to, false)}，卡片发出于 ${beijing(now, false)}`];
+  if (paid.length) head.push(`收款 **${paid.length} 笔**${sum ? `，合计 **${sum}**` : ""}，发出 ${fmtNum(credits)} 积分`);
+  if (back.length) head.push(`退款 / 拒付 **${back.length} 笔**，扣回 ${fmtNum(back.reduce((n, p) => n + Math.abs(Number(p.credits || 0)), 0))} 积分`);
+
+  const where = (a, at) => {
+    if (!a) return "来源：没有访问记录（可能挡了统计脚本，或在统计上线前来的）";
+    const parts = [a.channel, a.source !== a.channel ? a.source : "", a.medium, a.campaign ? `活动 ${a.campaign}` : "", a.landing ? `落地页 ${a.landing}` : "", a.country, a.device]
+      .filter((s) => s && s !== "未知").map(mdSafe);
+    return `来源：${parts.join(" · ")}\n用时：第一次来访是 ${beijing(a.firstSeen)}，${took(a.firstSeen, at)}后付款`;
+  };
+
+  const line = (p) => {
+    const who = `${shortUser(p.userId)}${team.has(p.userId) ? "（团队内部账号）" : ""}`;
+    if (p.kind !== "payment") {
+      const what = p.kind === "dispute" ? "拒付" : "退款";
+      return [
+        `**${who} · ${what}**`,
+        `扣回 ${fmtNum(Math.abs(Number(p.credits || 0)))} 积分 · 原订单：${productOf(p.originalRemark)}`,
+        `时间：${beijing(p.at)}`,
+        p.kind === "dispute" ? "⚠️ 拒付要在 Stripe 后台查看，并在 Stripe 给的期限内回应" : "",
+      ].filter(Boolean).join("\n");
+    }
+    const nth = Number(p.earlier || 0) + 1;
+    const label = p.type === "SUBSCRIPTION"
+      ? (nth > 1 ? `订阅续费（第 ${nth} 次付费）` : "首次付费 · 订阅")
+      : (nth > 1 ? `第 ${nth} 次付费` : "首次付费");
+    const amount = money(p.amount, p.currency);
+    return [
+      `**${who} · ${label}**`,
+      `产品：${productOf(p.remark)} · +${fmtNum(p.credits)} 积分${amount ? ` · ${amount}` : ""}`,
+      `时间：${beijing(p.at)}`,
+      where(p.attribution, p.at),
+    ].join("\n");
+  };
+
+  const sections = [head.join("\n")];
+  const shown = payments.slice(-max);
+  sections.push(shown.map(line).join("\n\n"));
+  if (payments.length > shown.length) sections.push(`另有更早的 ${payments.length - shown.length} 笔，见后台`);
+  sections.push(`<font color="grey">用户只显示编号，不含邮箱。金额是 Stripe 结账时记下的实付金额，没记下的不写；退款只写扣回的积分。来源是这个用户第一次来网站时的渠道。${siteUrl ? `后台：${siteUrl}/zh/admin` : ""}</font>`);
+
+  const title = paid.length && back.length ? "新收款 · 含退款" : paid.length ? "新收款" : "退款 / 拒付";
+  const template = paid.length && back.length ? "orange" : paid.length ? "green" : "red";
+  return card(`${siteLabel} · ${title}`, template, sections);
 }

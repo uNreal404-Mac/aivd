@@ -11,14 +11,17 @@ export const CLIENT_EVENTS = [
   "checkout_abandoned",
   "model_selected",
   "result_downloaded",
+  "creation_shared",
   "canvas_saved",
   "stayed_15s",
   "preview_opened",
   "admin_opened",
+  "auth_failed",
+  "team_marked",
 ] as const;
 export type ClientEvent = typeof CLIENT_EVENTS[number];
-export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent";
-const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device", "browser", "os", "lang"] as const;
+export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent" | "sign_up" | "generation_started" | "generation_succeeded" | "generation_failed" | "purchase_completed";
+const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "provider", "credits", "value", "currency", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device", "browser", "os", "lang"] as const;
 
 declare global { var __D1_TEST_ANALYTICS_DB__: CloudflareEnv["DB"] | undefined; }
 
@@ -48,6 +51,11 @@ export function describeClient(userAgent: string, acceptLanguage: string | null)
     : /Mac OS X|Macintosh/.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/.test(ua) ? "Linux" : "其他";
   const lang = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})?/.exec((acceptLanguage ?? "").trim())?.[0] ?? "";
   return { browser, os, ...(lang ? { lang } : {}) };
+}
+
+/** The team link key, set as the TEAM_MARK_KEY secret; at least 16 characters or the link stays off. */
+export function teamMarkKeyMatches(given: unknown, expected: string | undefined = process.env.TEAM_MARK_KEY): boolean {
+  return typeof given === "string" && typeof expected === "string" && expected.length >= 16 && given === expected;
 }
 
 export async function recordAnalyticsEvent(input: {

@@ -1,12 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import { localizedHref } from "@/lib/locale-path";
 
+// A full page load, not a client-side route change: the router may still hold the
+// "not signed in" redirect for /admin from before login and send the user back here.
+function enterAdmin(locale: string) {
+  window.location.replace(localizedHref(locale, "/admin"));
+}
+
 export function AdminLoginForm({ locale }: { locale: string }) {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -26,8 +30,7 @@ export function AdminLoginForm({ locale }: { locale: string }) {
       const body = await response.json() as { error?: string };
       if (!response.ok) { setError(body.error || "登录失败"); return; }
       setPassword("");
-      router.replace(localizedHref(locale, "/admin"));
-      router.refresh();
+      enterAdmin(locale);
     } catch {
       setError("网络异常，请稍后重试");
     } finally {
@@ -43,8 +46,7 @@ export function AdminLoginForm({ locale }: { locale: string }) {
       const response = await fetch("/api/v1/admin/session/site", { method: "POST" });
       const body = await response.json().catch(() => ({})) as { error?: string; code?: string };
       if (response.ok) {
-        router.replace(localizedHref(locale, "/admin"));
-        router.refresh();
+        enterAdmin(locale);
         return;
       }
       if (body.code === "sign_in_first" && !afterGoogle) {
@@ -57,7 +59,7 @@ export function AdminLoginForm({ locale }: { locale: string }) {
     } finally {
       setBusy(false);
     }
-  }, [locale, router]);
+  }, [locale]);
 
   // Back from Google: finish the admin sign-in without another click.
   useEffect(() => {

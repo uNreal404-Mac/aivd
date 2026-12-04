@@ -4,6 +4,9 @@
 #                   nothing new posts nothing.
 #   「后台数据日报」 once a day after 09:00 Beijing time, for the previous Beijing day,
 #                   with a 获客 section (visitors, channels, landing pages, signups).
+#   「新收款」       every run: each payment, refund and dispute since the last run, with the
+#                   paying user's first-visit source; nothing new posts nothing.
+#   IndexNow        every run, 正式站 only: pushes the sitemap pages that are new or changed.
 # The same report runs for 正式站 (cards titled 「正式站 · …」) once PROD_D1_DATABASE_ID is set.
 #
 # GitHub delays or skips scheduled runs on quiet repositories, so the schedule is
@@ -98,6 +101,15 @@ jobs:
           SITE_OPS_STATE_FILE: .site-ops-state/prod.json
           DAILY: ${{ inputs.daily && '--daily' || '' }}
         run: node scripts/site-ops-report.mjs $DAILY
+
+      # Tells IndexNow (Bing, and through it ChatGPT Search) about 正式站 pages that are new,
+      # have a new <lastmod> or were removed in sitemap.xml since the last push; the first run
+      # pushes them all once. Uses the public key the site serves at /indexnow-key.txt.
+      # Never fails the job; a refused push is retried an hour later.
+      - name: IndexNow · 正式站
+        if: always() && !inputs.sample
+        continue-on-error: true
+        run: node apps/video/scripts/indexnow-submit.mjs https://aivd.ai --changed --state=.site-ops-state/indexnow.json
 
       # The Feishu table sync rides along here: this workflow runs every 10 minutes reliably,
       # while dispatches of "Feishu table sync" alone were not starting runs.

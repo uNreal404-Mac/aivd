@@ -104,7 +104,7 @@ type VisitorInput = {
 export const VISITOR_ACTIONS: Array<[event: string, label: string]> = [
   ["generator_opened", "打开生成器"], ["model_selected", "选了模型"], ["preview_opened", "点了示例视频"], ["paywall_hit", "积分不足被拦"],
   ["pricing_viewed", "看了定价"], ["pricing_plan_clicked", "点了套餐"], ["auth_modal_opened", "弹出登录框"],
-  ["checkout_abandoned", "支付中途返回"], ["checkout_error", "支付报错"], ["result_downloaded", "下载了结果"], ["canvas_saved", "保存了画布"],
+  ["checkout_abandoned", "支付中途返回"], ["checkout_error", "支付报错"], ["result_downloaded", "下载了结果"], ["canvas_saved", "保存了画布"], ["creation_shared", "分享了作品"],
 ];
 const SESSION_GAP = 30 * 60;
 const SITE_LANGUAGES: Record<string, string> = { zh: "中文", en: "英文", ja: "日文", ko: "韩文", es: "西班牙文", fr: "法文", de: "德文", pt: "葡萄牙文", ru: "俄文" };
@@ -417,6 +417,14 @@ export async function getGrowthData(days: number) {
     checkoutErrors,
     paid: orderKeys.size,
   };
+  const conversionFunnel = {
+    authFailed: uniqueEventVisitors("auth_failed"),
+    signUps: uniqueEventVisitors("sign_up"),
+    generationStarted: uniqueEventVisitors("generation_started"),
+    generationSucceeded: uniqueEventVisitors("generation_succeeded"),
+    generationFailed: uniqueEventVisitors("generation_failed"),
+    purchasesCompleted: uniqueEventVisitors("purchase_completed"),
+  };
   const pricingClicksByProduct = [...clicksByProductMap.values()]
     .map(r => ({ productId: r.productId, clicks: r.clicks, visitors: r.visitors.size }))
     .sort((a, b) => b.clicks - a.clicks);
@@ -424,7 +432,7 @@ export async function getGrowthData(days: number) {
   const dropOff = dropOffFunnel(visitorRecords);
   return {
     days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
-    pricingFunnel, pricingClicksByProduct,
+    pricingFunnel, conversionFunnel, pricingClicksByProduct,
     channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, RECENT_VISITOR_LIMIT), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
