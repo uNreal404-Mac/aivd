@@ -17,6 +17,7 @@ import "./compare.css";
 export function ComparePageView({ page, lang }: { page: ComparePage; lang: string }) {
   const zh = lang === "zh";
   const href = (path: string) => localizedHref(lang, path);
+  const image = page.kind === "image";
   return (
     <div className="help">
       <article className="help-inner cmp-inner">
@@ -69,9 +70,15 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
             {zh
               ? "我们如何对比：参数与积分全部直读站内实时配置（核验日期见文首），不含任何第三方联盟推广链接。"
               : "How we compare: every spec and credit figure reads live from our generator and billing config (verified on the date above), with zero affiliate links."}{" "}
-            <Link className="cmp-more" href={href("/video-cost-calculator")}>
-              {zh ? "用免费 AI 视频成本计算器估算月度预算 →" : "Estimate your monthly budget with our free AI Video Cost Calculator →"}
-            </Link>
+            {image ? (
+              <Link className="cmp-more" href={href("/pricing")}>
+                {zh ? "查看积分包和价格 →" : "See credit packs and pricing →"}
+              </Link>
+            ) : (
+              <Link className="cmp-more" href={href("/video-cost-calculator")}>
+                {zh ? "用免费 AI 视频成本计算器估算月度预算 →" : "Estimate your monthly budget with our free AI Video Cost Calculator →"}
+              </Link>
+            )}
           </p>
         </section>
 
@@ -98,12 +105,20 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
           <h2 id="cmp-test">{zh ? `如何用同一句提示词实测 ${page.a.name} 和 ${page.b.name}` : `How to test ${page.a.name} and ${page.b.name} side by side`}</h2>
           <ul>
             <li>
-              {zh
+              {image
+                ? zh
+                  ? `固定同一句提示词和画面比例：保持主体、构图和光线描述完全一致，先用 ${page.a.name} 出一张，再切换到 ${page.b.name} 出同一张，只对比细节、文字渲染和风格。`
+                  : `Keep one prompt and aspect ratio fixed: make an image on ${page.a.name}, then switch to ${page.b.name} on the same credit balance so you compare detail, text rendering and style fairly.`
+                : zh
                 ? `固定同一句提示词和画面比例（如 16:9 或 9:16）：保持主体、动作、镜头运动和光线描述完全一致，先用 ${page.a.name} 生成一条，再切换到 ${page.b.name} 跑同一条，只对比画质、动作自然度和声音表现。`
                 : `Keep one prompt and aspect ratio (16:9 or 9:16) fixed: run a clip on ${page.a.name}, then switch to ${page.b.name} on the same credit balance so you compare motion, look and sound fairly.`}
             </li>
             <li>
-              {zh
+              {image
+                ? zh
+                  ? "先从最低画质开始测：在生成器里调整画质和分辨率时，按钮会实时显示准确积分；确认风格对路后再升到更高分辨率，不浪费额度。"
+                  : "Start on each model's lowest quality: the generate button updates exact credits live as you change quality or resolution, so you only spend more once the prompt works."
+                : zh
                 ? "先从起步档位开始测：在生成器里调整时长和画质时，按钮会实时显示准确积分；确认风格对路后再升级到更高分辨率或更长时长，不浪费额度。"
                 : "Start on each model's lowest settings: the generate button updates exact credits live as you change length or resolution, so you only spend more once the prompt works."}
             </li>
@@ -113,7 +128,11 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
                 : "One shared wallet with automatic refunds: you do not need two separate subscriptions — pay-as-you-go packs start at US$4.9 (365-day validity) and any failed run refunds automatically."}
             </li>
             <li>
-              {zh
+              {image
+                ? zh
+                  ? "从 3 个实战维度做最终取舍：人物脸部和商品细节是否准确、画面里的文字是否清晰可读、多张参考图时主体是否保持一致。"
+                  : "Judge the two images on three practical checks: accuracy of faces and product detail, legibility of any text in the picture, and how well the subject holds across reference images."
+                : zh
                 ? "从 3 个实战维度做最终取舍：重点看主体脸部与商品细节是否稳定、镜头运动是否顺滑自然，以及声音与画面节奏是否合拍；确认胜出模型后再批量生成商业交付版本，付费方案均支持无水印导出。"
                 : "Judge the two clips on three practical checks: subject stability, camera motion smoothness, and audio-visual timing — then scale up to full commercial watermark-free exports on the winning model."}
             </li>
@@ -145,7 +164,7 @@ export function ComparePageView({ page, lang }: { page: ComparePage; lang: strin
               <Link href={href("/pricing")}>{zh ? "价格" : "Pricing"}</Link>
             </li>
             <li>
-              <Link href={href("/text-to-video")}>{zh ? "AI 文字生成视频" : "Text to video AI"}</Link>
+              {image ? <Link href={href("/image")}>{zh ? "AI 图片生成" : "AI image generator"}</Link> : <Link href={href("/text-to-video")}>{zh ? "AI 文字生成视频" : "Text to video AI"}</Link>}
             </li>
           </ul>
         </aside>
