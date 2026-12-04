@@ -17,6 +17,7 @@
   // and resubmits queued ones; without it they stay stuck.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aivd-prod",
+  "keep_vars": true,
   // custom-worker.ts wraps .open-next/worker.js and adds the cron below.
   "main": "custom-worker.ts",
   "compatibility_date": "2025-09-01",
