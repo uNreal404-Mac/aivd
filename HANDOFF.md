@@ -10,12 +10,13 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 线上域名 | `https://aivd.ai`（`http://` 与 `www.` 均 301 跳转至根域） |
-| 当前线上版本 | **r8**（Cloudflare Workers 版本 `19e328b2`，2026-12-04 13:55 北京时间上线） |
-| 线上回退点 | **r7**（Cloudflare Workers 版本 `4edca7cc`） |
-| 主应用目录 | `apps/video/`（Next.js 15 + OpenNext on Cloudflare Workers + D1 + R2） |
+| 当前线上版本 | **r9**（Cloudflare Workers 版本 `785cc14b`，2026-12-04 15:25 北京时间上线） |
+| 线上回退点 | **r8**（Cloudflare Workers 版本 `19e328b2`） |
+| 生产部署分支 | **`claude/project-thread-u7l654`**（PR #39，含真实 `wrangler.prod.jsonc` 与年付按月发积分 `0009_credit_installments`） |
+| 主应用目录 | `apps/video/`（Next.js 16 + OpenNext on Cloudflare Workers + D1 + R2） |
 | Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
 | 上游模型供应商 | **SandBase**（主上游，余额约 $170+）；KIE 配置保留在代码中作备用参考 |
-| 支付状态 | **Stripe 正式收款已配置**；当前线上为 **纯积分包模式**（`NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=false`） |
+| 支付状态 | **Stripe 正式收款已开启**（`STRIPE_LIVE_MODE=true`、`NEXT_PUBLIC_SUBSCRIPTIONS_ENABLED=true`，积分包 375/800/2600/9000 + 年付按月发积分） |
 
 ### 常用检查、部署与回退命令
 ```bash
@@ -24,15 +25,17 @@ git fetch --all --prune && git pull --ff-only origin main
 
 # 2. 本地验证（提交 PR 前必跑）
 pnpm --dir apps/video typecheck
+pnpm --dir apps/video pricing:check
 pnpm --dir apps/video test
 
 # 3. 正式站验收脚本（只读）
 pnpm --dir apps/video check:site https://aivd.ai
 
-# 4. 正式站部署（需本地已填写真实 wrangler.prod.jsonc，切勿提交占位符以外的配置）
-pnpm --dir apps/video cf:deploy:prod
+# 4. 正式站部署（务必从生产分支 claude/project-thread-u7l654 合并 main 后部署，切勿直接从 main 覆盖！）
+git checkout claude/project-thread-u7l654 && git merge origin/main
+SKIP_ENV_VALIDATION=1 pnpm --dir apps/video cf:deploy:prod
 
-# 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 4edca7cc）
+# 5. Cloudflare 紧急回退（方式 A：Dashboard → Workers → aivd-prod → Deployments → Rollback 到 19e328b2）
 # 方式 B：CLI（需已登录 wrangler）
 npx --prefix apps/video wrangler rollback --name aivd-prod
 ```
@@ -63,9 +66,9 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 - **PR #59**（`claude/project-thread-wvcc41`）：带标签 Issue 自动发飞书群公告。
 
 ### 🚀 下一步高优队列
-1. **正式站重新部署（r9）**：把最新 `main`（含爬虫参数封堵 PR #77、5 个转化归因埋点 PR #78、新版定价页与 375/800/2600/9000 积分包 + 登录后自动续接结账 + 信任条修复）部署到 `aivd-prod`，并用真实银行卡走通 1 笔 \$4.9 闭环测试。
-2. **新客防刷升级（可选二期）**：若后续要把新客免费积分从 20 提升到 70（够免费试 1 条快视频），需先加 Google 账号校验 + 同 IP 限领防刷，守住 \$170 上游余额。
-3. **持续获客与外链**：推进目录站、Product Hunt、Reddit/X 实测对比与中腰部 AI 博主积分置换，拿到第一笔真实 Stripe 付费订单。
+1. **真实银行卡走通 1 笔 \$4.9 线上闭环测试**（付款 → 自动加 375 积分 → 出片 → 查 `/admin/growth` 埋点与飞书表 → 后台退款）。
+2. **持续获客与外链冲首单**：推进高权重目录（Product Hunt / TAAFT / Toolify / AlternativeTo）、Reddit/X 实测横评与中腰部 AI 博主积分置换，拿到第一笔真实海外 Stripe 订单。
+3. **新客防刷升级（可选二期）**：若后续要把新客免费积分从 20 提升到 70（够免费试 1 条快视频），需先加 Google 账号校验 + 同 IP 限领防刷，守住 \$170 上游余额。
 
 ---
 
@@ -87,6 +90,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Antigravity / Gemini · 第三轮 · r9 上线）**：将 `main`（PR #76–#79）合入生产部署分支 `claude/project-thread-u7l654`（保留年付按月发积分 `0009_credit_installments`），部署正式站 **r9**（Cloudflare `785cc14b`，回退点 `r8` / `19e328b2`）；实测 13 个核心路由全 HTTP 200、`/robots.txt` 参数封堵与 `/pricing` 信任条生效；向 IndexNow 成功推送 78 条正式站 URL（HTTP 200），并在 `feishu-announce` 分支发布 r9 公告卡片。
 - **2026-12-04（Antigravity / Gemini · 第二轮）**：合并 PR #78（补齐 5 个转化归因埋点 `paywall_hit` / `pricing_plan_clicked` / `auth_modal_opened` / `checkout_error` / `checkout_abandoned`，接入 `/admin/growth` 面板与飞书自动诊断）；整合 PR #50 与转化增强升级定价体系（积分包升级 `375 / 800 / 2,600 / 9,000`，年付重算保底毛利 ≥25%，用户价与上游解耦 + `pnpm pricing:check` 守底线，修复纯积分包模式隐藏 Stripe/退款信任条的 bug，新增未登录点击购买后自动续接结账 `?buy=`，明确 20 免费积分可试 3–4 张高清图）。
 - **2026-12-04（Antigravity / Gemini · 第一轮）**：核对 Claude r6–r8 线上与仓库进度；合并 PR #76（建立跨模型交接台 `HANDOFF.md` / `CLAUDE.md` / `AGENTS.md`）、合并 PR #74（修飞书重名建表报错）、关闭过期 PR #67；新增飞书多维表格与 SEO/GEO 日报的 Google Search Console 同步（`scripts/gsc.mjs`），并在 `robots.txt` 封堵 `/ai/video?*` 与 `/ai/image?*` 爬虫参数浪费；产出 SandBase 成本毛利测算、全站埋点审计与增长分析报告。
 - **2026-12-04（Claude）**：上线正式站 r6/r7/r8（Cloudflare `19e328b2`），合并 PR #68–#73、#75（后台 Google 登录、GSC 接入增长看板、飞书多维表格新增用户增长/访客明细/渠道汇总/外链进度、首页与定价页边缘缓存提速）。
