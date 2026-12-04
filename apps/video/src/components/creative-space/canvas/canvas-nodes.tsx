@@ -289,7 +289,7 @@ function OutputTools({ id, media, url, selected, resultUuid, resultIndex = 0, as
     } catch { setCopyState("failed"); }
   };
   return <>
-    <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} className="nc-node-tools">
+    <NodeToolbar isVisible={selected && actions.singleSelection} position={Position.Top} offset={38} className="nc-node-tools">
       {generated && media === "video" ? (
         <ToolButton label={zh ? "截取当前帧" : "Capture frame"} onClick={() => actions.captureFrame(id)}><Camera className="h-4 w-4" /></ToolButton>
       ) : null}
