@@ -31,7 +31,7 @@
   font-size: clamp(2rem, 4.4vw, 3.1rem);
   line-height: 1.12;
   letter-spacing: -0.025em;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .vcc-sub {
@@ -87,7 +87,7 @@
   color: var(--ds-text-1);
   text-align: left;
   cursor: pointer;
-  transition: border-color 140ms ease, background-color 140ms ease;
+  transition: border-color var(--m-instant) var(--m-ease-out), background-color var(--m-instant) var(--m-ease-out);
 }
 
 .vcc-preset span {
@@ -116,7 +116,7 @@
   font-size: var(--ds-fs-ui);
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+  transition: border-color var(--m-instant) var(--m-ease-out), color var(--m-instant) var(--m-ease-out), background-color var(--m-instant) var(--m-ease-out);
 }
 
 .vcc-model-pill[data-active="true"] {
@@ -167,7 +167,7 @@
 .vcc-stat-big {
   margin: var(--ds-space-2) 0 4px;
   font-size: clamp(2rem, 3.6vw, 2.7rem);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -258,7 +258,7 @@
 .vcc-section-title {
   margin: 0 0 8px;
   font-size: clamp(1.4rem, 2.6vw, 1.9rem);
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .vcc-section-sub {

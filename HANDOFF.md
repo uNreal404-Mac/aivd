@@ -10,8 +10,8 @@
 | 项目 | 当前值 |
 | --- | --- |
 | 线上域名 | `https://aivd.ai`（`http://` 与 `www.` 均 301 跳转至根域） |
-| 当前线上版本 | **r10**（Cloudflare Workers 版本 `2dcecff6`，2026-12-04 16:14 北京时间上线） |
-| 线上回退点 | **r9**（Cloudflare Workers 版本 `785cc14b`） |
+| 当前线上版本 | **r11**（Cloudflare Workers 版本 `19baefaa`，2026-12-04 16:42 北京时间上线） |
+| 线上回退点 | **r10**（Cloudflare Workers 版本 `2dcecff6`） |
 | 生产部署分支 | **`claude/project-thread-u7l654`**（PR #39，含真实 `wrangler.prod.jsonc` 与年付按月发积分 `0009_credit_installments`） |
 | 主应用目录 | `apps/video/`（Next.js 16 + OpenNext on Cloudflare Workers + D1 + R2） |
 | Cloudflare 资源 | Prod Worker: `aivd-prod` · Prod D1: `aivd-prod` · Preview Pages: `aivd-preview.pages.dev` |
@@ -63,13 +63,13 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 - [ ] **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：目前用户反馈暂时无法自测真卡，可在方便时或找海外测试员走通 1 笔 \$4.9 闭环并退款。
 
 ### 🔵 待审 / 挂起 PR
-- **PR #66**（`claude/project-thread-8ysdhu`）：静态资源 chunk 加载失败自动恢复 + 记录前端报错。
 - **PR #59**（`claude/project-thread-wvcc41`）：带标签 Issue 自动发飞书群公告。
+- **PR #24**（`claude/project-thread-uq4j7q`）：后台数据分析补收入金额与上游毛利（基于早期 `admin001`，待视需要适配 `main`）。
 
 ### 🚀 下一步高优队列
-1. **真实银行卡走通 1 笔 \$4.9 线上闭环测试**（付款 → 自动加 375 积分 → 出片 → 查 `/admin/growth` 埋点与飞书表 → 后台退款）。
-2. **持续获客与外链冲首单**：推进高权重目录（Product Hunt / TAAFT / Toolify / AlternativeTo）、Reddit/X 实测横评与中腰部 AI 博主积分置换，拿到第一笔真实海外 Stripe 订单。
-3. **新客防刷升级（可选二期）**：若后续要把新客免费积分从 20 提升到 70（够免费试 1 条快视频），需先加 Google 账号校验 + 同 IP 限领防刷，守住 \$170 上游余额。
+1. **激活 24 小时未付费邮件召回（1 条命令）**：在 `aivd-prod` Worker 配好 `RESEND_API_KEY`（`RESEND_FROM` 已配），r11 内置的 `/api/v1/growth/signup-followup` 定时任务即刻自动开始发信召回。
+2. **持续获客与外链冲首单**：GitHub 开源外链仓库已上线（`https://github.com/CharlesHarry7/ai-video-pricing-benchmark`）；AlternativeTo / Toolify 需本人在浏览器点过 Cloudflare 人机验证后提交；继续推进 Reddit/X 实测横评与中腰部 AI 博主积分置换。
+3. **真卡 Stripe 闭环测试（仅负责人/有卡测试员可操作）**：方便时走通 1 笔 \$4.9 线上闭环并退款。
 
 ---
 
@@ -91,6 +91,7 @@ npx --prefix apps/video wrangler rollback --name aivd-prod
 
 ## 5. 最近交接日志
 
+- **2026-12-04（Antigravity / Gemini · 第五轮 · r11 上线 & 外链仓库）**：公开上线 GitHub 成本基准外链仓库 `https://github.com/CharlesHarry7/ai-video-pricing-benchmark`；合入 PR #66（防发版白屏自动恢复）与 PR #88（24 小时未付费新用户自动邮件召回，零迁移幂等防重）；发布正式站 **r11**（Cloudflare `19baefaa`，同步带入 Claude 新增的 12 个 `/guides/*` SEO 指南页，sitemap 增至 **94 条** 并全部成功推送 IndexNow）；修复 Claude 标注的 `tests/motion-language.test.ts`（`video-cost-calculator.css` 切齐动效变量与字重）。
 - **2026-12-04（Claude · SEO 指南页）**：新增「不订阅怎么用某模型」指南页 `/guides/<模型>-without-subscription`（每个在线视频模型一页，共 12 页，中英文），内容全部由模型与定价配置生成（`src/lib/model-guides.ts`），不写第三方价格；已进站点地图、`llms.txt`，模型页底部有入口。合并后需部署并用 IndexNow 推送 `/guides/*`。注意：`main` 上 `tests/motion-language.test.ts` 有 2 个用例因 `video-cost-calculator.css`（PR #84）不过，与本次无关，待修。
 - **2026-12-04（Claude · SEO 对比页）**：按 Neon 关键词调研补 3 个模型对比页（`/compare/gemini-omni-flash-1-2-vs-veo-3-1`、`/compare/wan-3-0-vs-wan-2-6`、`/compare/gemini-omni-flash-1-2-vs-wan-3-0`），内容照旧由模型与定价配置生成；合并后需部署并用 IndexNow 推送这 3 个 URL。外链库在项目文件 `backlinks/library.csv`。
 - **2026-12-04（Antigravity / Gemini · 第四轮 · r10 流量上线）**：合并 PR #84 并发布正式站 **r10**（Cloudflare `2dcecff6`，回退点 `r9` / `785cc14b`），上线免费免登录引流工具页 `/video-cost-calculator`（中英双语 + 实时单条美元成本对比表 + `SoftwareApplication` / `FAQPage` JSON-LD + Cloudflare 边缘缓存 + 全站页脚与 12 个模型对比页内链）；向 IndexNow 推送全部 82 条正式站 URL（HTTP 200），发布 r10 飞书版本公告，并产出含专属 UTM 的高权重目录提交、Reddit/X/IndieHackers 实测帖、AI 博主积分置换与 GitHub 开源对比表获客执行包。
