@@ -166,7 +166,7 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z55", // 从 Creem 后台复制 Pro Yearly Product ID
     name: "Pro Plan (Yearly)",
-    priceUsd: 298.9, // 折合 US$24.9/月，省 17%；最贵模型满载毛利约 28%
+    priceUsd: 286.9, // 折合 US$23.9/月，省 20%（2026-12-05 用户定三档统一省 20%）；最贵模型满载毛利约 25%
     credits: 39600, // 3300 × 12
     period: "year" as const,
     popular: true,
@@ -176,7 +176,7 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z21", // 从 Creem 后台复制 Ultimate Yearly Product ID
     name: "Ultimate Plan (Yearly)",
-    priceUsd: 796.9, // 折合 US$66.4/月，省 17%；最贵模型满载毛利约 25%
+    priceUsd: 766.9, // 折合 US$63.9/月，省 20%（2026-12-05 用户定三档统一省 20%）；最贵模型满载毛利约 22%
     credits: 110400, // 9200 × 12
     period: "year" as const,
     popular: false,

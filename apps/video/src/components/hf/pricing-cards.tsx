@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Image as ImageIcon, Video } from "lucide-react";
 
 import {
   CARD_IMAGE_UNIT_ID,
@@ -34,9 +35,16 @@ function MakesList({ credits, zh, perCreditUsd }: { credits: number; zh: boolean
         const each = perCreditUsd ? usd(unit.credits * perCreditUsd, 2) : null;
         return (
           <li key={unit.id}>
-            <span>
-              {index > 0 ? (zh ? "或 " : "or ") : ""}
-              {name}
+            <span className="pc-make-name">
+              {unit.kind === "image" ? (
+                <ImageIcon className="pc-make-icon" aria-hidden="true" />
+              ) : (
+                <Video className="pc-make-icon" aria-hidden="true" />
+              )}
+              <span>
+                {index > 0 ? (zh ? "或 " : "or ") : ""}
+                {name}
+              </span>
             </span>
             <strong>
               {count(made)} {unit.kind === "image" ? (zh ? "张" : "") : zh ? "条" : made === 1 ? "clip" : "clips"}
@@ -160,7 +168,7 @@ const PACK_NAMES: Record<string, { zh: string; en: string; forZh: string; forEn:
   "Trial Pack": { zh: "体验包", en: "Trial", forZh: "先做两条看看效果", forEn: "Try a couple of clips first" },
   "Starter Pack": { zh: "入门包", en: "Starter", forZh: "做完一支短视频的量", forEn: "Enough for one short video" },
   "Standard Pack": { zh: "标准包", en: "Standard", forZh: "每周都在出片", forEn: "For creators posting weekly" },
-  "Pro Pack": { zh: "大额包", en: "Pro", forZh: "团队、接单和批量出片", forEn: "For teams and client work" },
+  "Pro Pack": { zh: "大额包", en: "Max", forZh: "团队、接单和批量出片", forEn: "For teams and client work" },
 };
 
 /** The one-time credit packs, in the same card language as the plans. */

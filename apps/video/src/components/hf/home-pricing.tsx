@@ -36,7 +36,7 @@ import {
 import { useFirstPurchase } from "@/hooks/use-first-purchase";
 import { useSigninModal } from "@/hooks/use-signin-modal";
 import { localizedHref } from "@/lib/du-home";
-import { scrollMotion } from "@/lib/reduced-motion";
+import { prefersReducedMotion, scrollMotion } from "@/lib/reduced-motion";
 import {
   CARD_IMAGE_UNIT_ID,
   CARD_VIDEO_UNIT_IDS,
@@ -45,6 +45,7 @@ import {
   type PlanOffer,
   creditPriceUsd,
   generationsFor,
+  giftImageCount,
   giftVideoUnit,
   packOffers,
   planOffers,
@@ -63,6 +64,138 @@ type Period = "month" | "year";
 type TableFilter = "all" | Kind;
 
 const unit = (id: string) => UNITS.find((item) => item.id === id) ?? UNITS[0];
+
+/** Theme colours the hero dashes are drawn in, read from CSS so the palette stays in theme.css. */
+const PARTICLE_COLOR_VARS = ["--du-accent", "--du-violet", "--du-danger", "--du-tier-ultimate"];
+
+type Dash = { angle: number; radius: number; speed: number; length: number; width: number; color: string; alpha: number };
+
+/**
+ * A light field of short coloured dashes drifting out from the centre of the
+ * pricing hero. One canvas, no libraries: it pauses when the hero is off
+ * screen or the tab is hidden, uses fewer dashes on phones, and draws a single
+ * still frame for visitors who asked for reduced motion.
+ */
+function PricingParticles() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+
+    const styles = getComputedStyle(canvas);
+    const colors = PARTICLE_COLOR_VARS.map((name) => styles.getPropertyValue(name).trim()).filter(Boolean);
+    if (colors.length === 0) return;
+
+    let width = 0;
+    let height = 0;
+    let maxRadius = 1;
+    let dashes: Dash[] = [];
+    let frame = 0;
+    let visible = true;
+    const still = prefersReducedMotion();
+
+    const spawn = (anywhere: boolean): Dash => {
+      const angle = Math.random() * Math.PI * 2;
+      // Colour follows the angle, so each hue fans out on its own side.
+      const sector = Math.floor(((angle + Math.PI / 4) % (Math.PI * 2)) / ((Math.PI * 2) / colors.length));
+      return {
+        angle,
+        radius: anywhere ? Math.random() * maxRadius : maxRadius * (0.04 + Math.random() * 0.12),
+        speed: 0.08 + Math.random() * 0.22,
+        length: 3 + Math.random() * 7,
+        width: 1.4 + Math.random() * 1.6,
+        color: colors[sector % colors.length],
+        alpha: 0.35 + Math.random() * 0.5,
+      };
+    };
+
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      maxRadius = Math.max(1, Math.hypot(width, height) / 2);
+      dashes = Array.from({ length: width < 768 ? 46 : 110 }, () => spawn(true));
+    };
+
+    const draw = () => {
+      context.clearRect(0, 0, width, height);
+      const cx = width / 2;
+      const cy = height * 0.42;
+      context.lineCap = "round";
+      for (const dash of dashes) {
+        const x = cx + Math.cos(dash.angle) * dash.radius;
+        const y = cy + Math.sin(dash.angle) * dash.radius;
+        // Fade in from the centre and out towards the edges.
+        const t = dash.radius / maxRadius;
+        context.globalAlpha = dash.alpha * Math.min(1, t * 6) * Math.max(0, 1 - t * 1.1);
+        context.strokeStyle = dash.color;
+        context.lineWidth = dash.width;
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(x + Math.cos(dash.angle) * dash.length, y + Math.sin(dash.angle) * dash.length);
+        context.stroke();
+      }
+      context.globalAlpha = 1;
+    };
+
+    const tick = () => {
+      for (let index = 0; index < dashes.length; index += 1) {
+        const dash = dashes[index];
+        dash.radius += dash.speed * (1 + dash.radius / maxRadius);
+        if (dash.radius > maxRadius) dashes[index] = spawn(false);
+      }
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const start = () => {
+      cancelAnimationFrame(frame);
+      if (still) draw();
+      else if (visible && !document.hidden) frame = requestAnimationFrame(tick);
+    };
+
+    resize();
+    start();
+
+    const resizeObserver = new ResizeObserver(() => {
+      resize();
+      start();
+    });
+    resizeObserver.observe(canvas);
+    const viewObserver = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+      else cancelAnimationFrame(frame);
+    });
+    viewObserver.observe(canvas);
+    const onVisibility = () => (document.hidden ? cancelAnimationFrame(frame) : start());
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      resizeObserver.disconnect();
+      viewObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, []);
+
+  return <canvas ref={ref} className="hp-particles" aria-hidden="true" />;
+}
+
+/** Sample posters for the strip on /pricing (the homepage's own examples). */
+const REEL_POSTERS = [
+  "/home/example-japan-6s-poster.webp",
+  "/home/example-dragon-full-poster.webp",
+  "/home/example-whale-origami-7s-poster.webp",
+  "/home/example-samurai-cat-7s-poster.webp",
+  "/home/example-dress-10-20-poster.webp",
+  "/home/example-fried-chicken-22-29-poster.webp",
+];
 
 /** Extra credits to allow for takes that do not make the cut. */
 const RETAKE_BUFFER = 0.25;
@@ -130,6 +263,7 @@ export function HomePricing({
   const seedanceUnit = pricingUnit(CARD_VIDEO_UNIT_IDS[0]);
   const klingUnit = pricingUnit(CARD_VIDEO_UNIT_IDS[1]);
   const freeVideo = pricingUnit(FREE_VIDEO_UNIT_ID);
+  const giftImages = giftImageCount(NEW_USER_GIFT.credits);
 
   // Estimator math
   const base = videos * unit(videoModel).credits + images * unit(imageModel).credits;
@@ -202,7 +336,7 @@ export function HomePricing({
           rows: (per100: string, maxSave: number, conc: string) => [
             `每 100 积分 ${per100}，比积分包省最多 ${maxSave}%`,
             "每月到账，随时取消",
-            `同时生成 ${conc} 个视频`,
+            `Pro 起同时生成 ${conc} 个视频`,
             "全部模型 · 无水印 · 可商用",
           ],
           cta: (price: string) => `看订阅（${price}/月起）`,
@@ -210,7 +344,7 @@ export function HomePricing({
         fitsPack: (name: string) => `建议买 ${name}`,
         overflowPack: (n: number) => `还差 ${n.toLocaleString()} 积分，可以再加一个包或改订阅`,
         stickyBuy: "购买",
-        saveBadge: (n: number) => `立省 ${n}%`,
+        saveBadge: (n: number, upTo: boolean) => (upTo ? `最高省 ${n}%` : `立省 ${n}%`),
         names: { basic: "BASIC", pro: "PRO", ultimate: "ULTIMATE" } as Record<PaidTier, string>,
         ctaNames: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         blurbs: {
@@ -251,7 +385,7 @@ export function HomePricing({
           `首次购买 ${REFUND_POLICY.days} 天未用全额退`,
           "账户页随时一键取消",
           "生成失败 100% 自动退还积分",
-          `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分（免费试生成 3–4 张高清图）`,
+          `新用户免绑卡送 ${NEW_USER_GIFT.credits} 积分（够先试 ${giftImages} 张图片）`,
         ],
         freeTryCta: `免绑卡领 ${NEW_USER_GIFT.credits} 积分先试用`,
         packsKicker: "PAY AS YOU GO · 无需订阅",
@@ -339,7 +473,7 @@ export function HomePricing({
           rows: (per100: string, maxSave: number, conc: string) => [
             `${per100} per 100 credits, up to ${maxSave}% less than packs`,
             "Credits every month, cancel anytime",
-            `${conc} videos at once`,
+            `${conc} videos at once from Pro up`,
             "Every model · No watermark · Commercial use",
           ],
           cta: (price: string) => `See plans (from ${price}/mo)`,
@@ -347,7 +481,7 @@ export function HomePricing({
         fitsPack: (name: string) => `Best fit: ${name}`,
         overflowPack: (n: number) => `${n.toLocaleString()} credits short: add another pack or pick a plan`,
         stickyBuy: "Buy",
-        saveBadge: (n: number) => `SAVE ${n}%`,
+        saveBadge: (n: number, upTo: boolean) => (upTo ? `SAVE UP TO ${n}%` : `SAVE ${n}%`),
         names: { basic: "BASIC", pro: "PRO", ultimate: "ULTIMATE" } as Record<PaidTier, string>,
         ctaNames: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         blurbs: {
@@ -388,7 +522,7 @@ export function HomePricing({
           `${REFUND_POLICY.days}-day refund if unused`,
           "One-click cancel in Account",
           "100% auto-refund on failed runs",
-          `${NEW_USER_GIFT.credits} free credits on signup (try 3–4 HD images free)`,
+          `${NEW_USER_GIFT.credits} free credits on signup (enough for ${giftImages} test image${giftImages === 1 ? "" : "s"})`,
         ],
         freeTryCta: `Try free with ${NEW_USER_GIFT.credits} credits`,
         packsKicker: "PAY AS YOU GO · NO SUBSCRIPTION",
@@ -401,7 +535,7 @@ export function HomePricing({
           "Trial Pack": "Trial Pack",
           "Starter Pack": "Starter Pack",
           "Standard Pack": "Standard Pack",
-          "Pro Pack": "Pro Pack",
+          "Pro Pack": "Max Pack",
         } as Record<string, string>,
         packMakes: (veoCount: number, veoName: string, seedCount: number, seedName: string) =>
           seedCount > 0
@@ -595,6 +729,7 @@ export function HomePricing({
   return (
     <section className={asPage ? "hp hp-page" : "hp hp-home"} aria-labelledby="hp-title">
       <ScrollReveal />
+      {asPage ? <PricingParticles /> : null}
 
       {/* 1. Centered Editorial Hero + Switch-Style Annual Toggle */}
       <header className="hp-hero">
@@ -605,7 +740,18 @@ export function HomePricing({
 
         {asPage ? (
           <h1 id="hp-title" className="hp-title">
-            {copy.title}
+            {(() => {
+              // Set the half after the colon in the accent gradient.
+              const cut = copy.title.search(/[：:]/);
+              if (cut < 0) return copy.title;
+              return (
+                <>
+                  {copy.title.slice(0, cut + 1)}
+                  <br className="hp-title-break" />
+                  <span className="hp-title-accent">{copy.title.slice(cut + 1).trim()}</span>
+                </>
+              );
+            })()}
           </h1>
         ) : (
           <h2 id="hp-title" className="hp-title">
@@ -614,6 +760,13 @@ export function HomePricing({
         )}
 
         <p className="hp-sub">{copy.sub}</p>
+        {asPage && NEW_USER_GIFT.enabled ? (
+          <p className="hp-baseline">
+            {zh
+              ? `每个新账号都先送 ${NEW_USER_GIFT.credits} 积分，不用绑卡。`
+              : `Every new account starts with ${NEW_USER_GIFT.credits} free credits, no card needed.`}
+          </p>
+        ) : null}
 
         {plansOn ? (
         <div className="hp-controls">
@@ -627,7 +780,7 @@ export function HomePricing({
             </button>
             <button type="button" aria-pressed={!showPacks && period === "year"} onClick={() => choose(false, "year")}>
               <span>{copy.yearly}</span>
-              <span className="hp-toggle-save">{copy.saveBadge(maxSaving)}</span>
+              <span className="hp-toggle-save">{copy.saveBadge(maxSaving, plans.some((plan) => plan.yearlySavingPercent !== maxSaving))}</span>
             </button>
           </fieldset>
 
@@ -713,6 +866,30 @@ export function HomePricing({
           </Link>
         </div>
       )}
+
+      {asPage ? (
+        <section className="hp-section hp-reel" aria-labelledby="hp-reel-title">
+          <div className="hp-reel-head">
+            <div>
+              <p className="hp-section-kicker">{zh ? "示例作品" : "SAMPLE WORK"}</p>
+              <h2 id="hp-reel-title" className="hp-h3">
+                {zh ? "一份积分，做视频也做图" : "One balance for video and images"}
+              </h2>
+            </div>
+            <Link href={href("/video")} className="hp-cta hp-cta-ghost">
+              <span>{zh ? "先免费试试" : "Try it free"}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <ul className="hp-reel-grid">
+            {REEL_POSTERS.map((poster) => (
+              <li key={poster}>
+                <img src={poster} alt="" loading="lazy" decoding="async" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {asPage && plansOn ? (
         <section className="hp-section hp-choose" aria-labelledby="hp-choose-title">
@@ -1055,7 +1232,7 @@ export function PricingClosingBanner({
 
   return (
     <div className="hp-closing-wrap">
-      <div className="hp-bottom">
+      <div className="hp-bottom hp-bottom-art">
         <div>
           <p className="hp-h3">{giftVideo ? (zh ? "先免费生成你的第一条 AI 视频" : "Create your first AI video free") : zh ? "先用免费积分开始创作" : "Start creating with free credits"}</p>
           <p className="hp-sub-sm">
