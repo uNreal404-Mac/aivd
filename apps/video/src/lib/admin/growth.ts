@@ -11,7 +11,7 @@ type UserRow = { id: string; createdAt: number };
 type PaymentRow = { userId: string; orderNo: string; createdAt: number };
 type VideoRow = { userId: string; createdAt: number };
 type UserLink = { userId: string; anonymousId: string };
-type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string };
+type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string; product_id?: string; reason?: string };
 
 // Beijing days, the same as /admin/analytics and the Feishu reports, so the pages agree with each other.
 export const GROWTH_TIME_ZONE = "Asia/Shanghai";
@@ -348,10 +348,46 @@ export async function getGrowthData(days: number) {
     });
   });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
+  const uniqueEventVisitors = (eventName: string) => {
+    const set = new Set<string>();
+    for (const row of publicEvents) {
+      if (row.name !== eventName) continue;
+      const key = visitorKey(row);
+      if (key) set.add(key);
+    }
+    return set.size;
+  };
+  const clicksByProductMap = new Map<string, { productId: string; clicks: number; visitors: Set<string> }>();
+  let checkoutErrors = 0;
+  for (const row of publicEvents) {
+    if (row.name === "checkout_error") checkoutErrors++;
+    if (row.name !== "pricing_plan_clicked") continue;
+    const p = props(row.properties);
+    const productId = p.product_id || "未知档位";
+    const entry = clicksByProductMap.get(productId) || { productId, clicks: 0, visitors: new Set<string>() };
+    entry.clicks++;
+    const key = visitorKey(row);
+    if (key) entry.visitors.add(key);
+    clicksByProductMap.set(productId, entry);
+  }
+  const pricingFunnel = {
+    paywallHits: uniqueEventVisitors("paywall_hit"),
+    pricingViewed: activity.filter(v => v.events.has("pricing_viewed") || v.pages.some(p => isPricing(p.path))).length,
+    planClicks: uniqueEventVisitors("pricing_plan_clicked"),
+    authGates: uniqueEventVisitors("auth_modal_opened"),
+    checkoutStarted: uniqueEventVisitors("checkout_started"),
+    checkoutAbandoned: uniqueEventVisitors("checkout_abandoned"),
+    checkoutErrors,
+    paid: orderKeys.size,
+  };
+  const pricingClicksByProduct = [...clicksByProductMap.values()]
+    .map(r => ({ productId: r.productId, clicks: r.clicks, visitors: r.visitors.size }))
+    .sort((a, b) => b.clicks - a.clicks);
   const channelRows = channelFunnel(visitorRecords);
   const dropOff = dropOffFunnel(visitorRecords);
   return {
-    days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth }),
+    days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
+    pricingFunnel, pricingClicksByProduct,
     channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, 100), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
