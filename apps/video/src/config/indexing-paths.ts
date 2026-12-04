@@ -107,6 +107,13 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { path: "/guides", changeFrequency: "weekly", priority: 0.8 },
   { path: "/alternatives", changeFrequency: "weekly", priority: 0.8 },
   { path: "/templates", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/prompts", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases", changeFrequency: "weekly", priority: 0.7 },
+  // One per entry in lib/use-case-pages.ts (a test keeps the two in step).
+  { path: "/use-cases/product-ads", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases/ugc-ads", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases/anime-video", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases/ai-avatar-video", changeFrequency: "weekly", priority: 0.7 },
   { path: "/creative-space", changeFrequency: "weekly", priority: 0.7 },
   { path: "/about", changeFrequency: "monthly", priority: 0.4 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.3 },
