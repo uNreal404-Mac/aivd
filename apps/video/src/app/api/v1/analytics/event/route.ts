@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuthUser } from "@/lib/api/auth";
-import { CLIENT_EVENTS, describeClient, recordAnalyticsEvent } from "@/lib/analytics-events";
+import { CLIENT_EVENTS, describeClient, recordAnalyticsEvent, teamMarkKeyMatches } from "@/lib/analytics-events";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { getAdminPrincipal } from "@/lib/admin/session";
 import { requestCountry } from "@/lib/visitor-country";
@@ -21,6 +21,10 @@ export async function POST(request: Request) {
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalid_event" }, { status: 400 });
   if (parsed.data.name === "admin_opened" && !await getAdminPrincipal(request.headers)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  // Marks this browser as the team's own; only with the key from TEAM_MARK_KEY, which is never stored.
+  if (parsed.data.name === "team_marked" && !teamMarkKeyMatches(parsed.data.properties?.key)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const user = await getAuthUser(request).catch(() => null);
