@@ -139,6 +139,16 @@ export function compareSlugs(): string[] {
   return [...video, ...image, ...audio];
 }
 
+/** Live comparisons with both models' display names, for link labels. */
+export function compareLinks(): { slug: string; a: string; b: string }[] {
+  const live = new Set(compareSlugs());
+  return PAIRS.filter((pair) => live.has(pair.slug)).flatMap((pair) => {
+    const a = getLandingModel(pair.a);
+    const b = getLandingModel(pair.b);
+    return a && b ? [{ slug: pair.slug, a: a.name, b: b.name }] : [];
+  });
+}
+
 /** Comparisons that include a model, for the links on its own page. */
 export function comparisonsFor(modelSlug: string): { slug: string; other: LandingModel }[] {
   const live = new Set(compareSlugs());
@@ -398,12 +408,12 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
     { key: "Length", zh: "时长" },
     { key: "Resolution", zh: "分辨率" },
     { key: "Aspect ratio", zh: "画面比例" },
-    { key: "Sound", zh: "声音" },
+    { key: "Sound", zh: "音画同步" },
     { key: "Input", zh: "输入" },
   ].map((row) => ({ label: zh ? row.zh : row.key, a: spec(a, row.key), b: spec(b, row.key) }));
   rows.push(
     {
-      label: zh ? "每条最低积分" : "Credits a clip, from",
+      label: zh ? "每条起价（积分）" : "Credits a clip, from",
       a: zh ? `${a.credits}（${a.option.zh}）` : `${a.credits} (${a.option.en})`,
       b: zh ? `${b.credits}（${b.option.zh}）` : `${b.credits} (${b.option.en})`,
     },
@@ -497,8 +507,9 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
 
   const enTitleLong = `${A} vs ${B}: Price, Length and Sound`;
   const enTitle = enTitleLong.length + " | aivd.ai".length <= LIMITS.title[1] ? enTitleLong : `${A} vs ${B}: Price & Sound`;
-  const zhTitleLong = `${A} 和 ${B} 对比：价格、时长和声音`;
-  const zhTitle = displayWidth(zhTitleLong + " | aivd.ai") <= LIMITS.title[1] ? zhTitleLong : `${A} 和 ${B} 对比：价格与声音`;
+  const zhTitleLong = `${A} vs ${B} 哪个好？价格、时长、音画对比`;
+  const zhFits = (title: string) => displayWidth(title + " | aivd.ai") <= LIMITS.title[1];
+  const zhTitle = [zhTitleLong, `${A} vs ${B} 哪个好？价格与音画对比`, `${A} vs ${B} 哪个好？`].find(zhFits) ?? `${A} vs ${B}`;
 
   return {
     slug,
@@ -507,9 +518,9 @@ export function comparePage(slug: string, zh: boolean): ComparePage | null {
     b: b.model,
     title: zh ? zhTitle : enTitle,
     description: zh
-      ? `${A} 还是 ${B}？对比每条价格、时长、分辨率和声音：${A} 最低 ${a.credits} 积分，${B} 最低 ${b.credits} 积分，同一个积分余额都能用。`
+      ? `${A} 还是 ${B}？对比每条价格、时长、分辨率和音画同步：${A} 最低 ${a.credits} 积分，${B} 最低 ${b.credits} 积分，同一个积分余额都能用。`
       : `${A} or ${B}? Compare price, length, resolution and sound: from ${a.credits} and ${b.credits} credits a clip on aivd.ai, both on one credit balance.`,
-    h1: zh ? `${A} 和 ${B} 对比` : `${A} vs ${B}`,
+    h1: zh ? `${A} vs ${B} 哪个好？` : `${A} vs ${B}`,
     answer,
     columns: [zh ? "对比项" : "Compare", A, B],
     rows,
