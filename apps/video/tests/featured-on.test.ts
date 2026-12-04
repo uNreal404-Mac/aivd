@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { FEATURED_ON_BADGES, FEATURED_ON_LIMIT, type FeaturedBadge, featuredBadgesFor } from "@/config/featured-on";
+import { PUBLIC_ROUTES } from "@/config/indexing-paths";
+import {
+  FEATURED_ON_BADGES,
+  FEATURED_ON_LIMIT,
+  FEATURED_PAGE_PATH,
+  type FeaturedBadge,
+  featuredBadgesFor,
+  featuredPageBadges,
+} from "@/config/featured-on";
 
 const badge = (n: number, imageSrc = `/featured-on/site-${n}.svg`): FeaturedBadge => ({
   imageSrc,
@@ -32,5 +40,14 @@ describe("featured-on badges", () => {
       expect(entry.href.startsWith("https://")).toBe(true);
       expect(entry.alt.length).toBeGreaterThan(0);
     }
+  });
+
+  it("lists every local-image badge on the /featured page, without the home-page cap", () => {
+    const badges = [...Array.from({ length: FEATURED_ON_LIMIT + 2 }, (_, i) => badge(i)), badge(99, "https://remote.example/b.svg")];
+    expect(featuredPageBadges(badges)).toHaveLength(FEATURED_ON_LIMIT + 2);
+  });
+
+  it("keeps the /featured page out of the sitemap routes", () => {
+    expect(PUBLIC_ROUTES.some((route) => route.path === FEATURED_PAGE_PATH)).toBe(false);
   });
 });

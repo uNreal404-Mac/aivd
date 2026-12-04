@@ -32,3 +32,15 @@ export function featuredBadgesFor(
   if (!home) return [];
   return badges.filter((badge) => badge.imageSrc.startsWith("/") && !badge.imageSrc.startsWith("//")).slice(0, FEATURED_ON_LIMIT);
 }
+
+/** Address of the page that lists every directory badge. Not linked from the navigation. */
+export const FEATURED_PAGE_PATH = "/featured";
+
+/**
+ * The badges for the /featured page: every configured badge that uses a
+ * local image. Directories that accept a badge on any page of the site can
+ * be given this page's address instead of the home page.
+ */
+export function featuredPageBadges(badges: readonly FeaturedBadge[] = FEATURED_ON_BADGES): readonly FeaturedBadge[] {
+  return badges.filter((badge) => badge.imageSrc.startsWith("/") && !badge.imageSrc.startsWith("//"));
+}
