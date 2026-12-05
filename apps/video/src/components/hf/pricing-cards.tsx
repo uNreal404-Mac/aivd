@@ -1,20 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Image as ImageIcon, Video } from "lucide-react";
+import { AudioLines, Image as ImageIcon, Video } from "lucide-react";
 
 import {
-  CARD_IMAGE_UNIT_ID,
-  CARD_VIDEO_UNIT_IDS,
-  FREE_VIDEO_UNIT_ID,
   type PaidTier,
   type PlanOffer,
   creditPriceUsd,
   generationsFor,
   type packOffers,
-  pricingUnit,
   usd,
 } from "@/lib/pricing-offers";
+import { PRICING_UNITS } from "@/lib/pricing-units";
 import "./pricing-cards.css";
 
 type Pack = ReturnType<typeof packOffers>[number];
@@ -22,41 +19,64 @@ type Action = (options: { productId: string; label: string; className: string })
 
 const count = (value: number) => value.toLocaleString("en-US");
 
-/** What a credit balance makes: the default video model, the dearest one, and images. */
+/** Lowest and highest of a list, as "a–b" (or just "a" when they match). */
+function span(values: number[]): string {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return low === high ? count(low) : `${count(low)}–${count(high)}`;
+}
+
+/**
+ * What a credit balance makes, one model at a time: every video model on its own row
+ * (with the per-clip price at this card's credit price), then images and voice as ranges
+ * across their models. All figures come from PRICING_UNITS, so the cards and the full
+ * price table never disagree.
+ */
 function MakesList({ credits, zh, perCreditUsd }: { credits: number; zh: boolean; perCreditUsd?: number }) {
-  const rows = [FREE_VIDEO_UNIT_ID, CARD_VIDEO_UNIT_IDS[0], CARD_IMAGE_UNIT_ID].map((id) => pricingUnit(id));
+  const videos = PRICING_UNITS.filter((unit) => unit.kind === "video" && unit.credits > 0);
+  const images = PRICING_UNITS.filter((unit) => unit.kind === "image" && unit.credits > 0);
+  const voices = PRICING_UNITS.filter((unit) => unit.kind === "audio" && unit.credits > 0);
   return (
-    <ul className="pc-makes">
-      {rows.map((unit, index) => {
+    <ul className="pc-makes" aria-label={zh ? "这些积分能做什么（任选其一）" : "What these credits make (any one of)"}>
+      <li className="pc-makes-head">{zh ? "全部用来做其中一种，大约能做" : "Spend it all on one, and you get about"}</li>
+      {videos.map((unit) => {
         const made = generationsFor(credits, unit.credits);
-        const name = unit.kind === "image" ? (zh ? "图片" : "images") : unit.name;
-        // What one clip or image costs at this card's credit price, so a buyer can
-        // compare per clip instead of per credit.
         const each = perCreditUsd ? usd(unit.credits * perCreditUsd, 2) : null;
         return (
           <li key={unit.id}>
             <span className="pc-make-name">
-              {unit.kind === "image" ? (
-                <ImageIcon className="pc-make-icon" aria-hidden="true" />
-              ) : (
-                <Video className="pc-make-icon" aria-hidden="true" />
-              )}
-              <span>
-                {index > 0 ? (zh ? "或 " : "or ") : ""}
-                {name}
-              </span>
+              <Video className="pc-make-icon" aria-hidden="true" />
+              <span>{unit.name}</span>
             </span>
             <strong>
-              {count(made)} {unit.kind === "image" ? (zh ? "张" : "") : zh ? "条" : made === 1 ? "clip" : "clips"}
-              {each ? (
-                <small className="pc-each">
-                  {zh ? `约 ${each}/${unit.kind === "image" ? "张" : "条"}` : `~${each} each`}
-                </small>
-              ) : null}
+              {count(made)} {zh ? "条" : made === 1 ? "clip" : "clips"}
+              {each ? <small className="pc-each">{zh ? `${each}/条` : `${each} each`}</small> : null}
             </strong>
           </li>
         );
       })}
+      {images.length ? (
+        <li>
+          <span className="pc-make-name">
+            <ImageIcon className="pc-make-icon" aria-hidden="true" />
+            <span>{zh ? `图片 · ${images.length} 个模型` : `Images · ${images.length} models`}</span>
+          </span>
+          <strong>
+            {span(images.map((unit) => generationsFor(credits, unit.credits)))} {zh ? "张" : ""}
+          </strong>
+        </li>
+      ) : null}
+      {voices.length ? (
+        <li>
+          <span className="pc-make-name">
+            <AudioLines className="pc-make-icon" aria-hidden="true" />
+            <span>{zh ? `配音 · ${voices.length} 个模型` : `Voice · ${voices.length} models`}</span>
+          </span>
+          <strong>
+            {span(voices.map((unit) => generationsFor(credits, unit.credits)))} {zh ? "千字" : "k chars"}
+          </strong>
+        </li>
+      ) : null}
     </ul>
   );
 }

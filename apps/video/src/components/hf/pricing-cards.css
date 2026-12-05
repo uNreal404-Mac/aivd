@@ -499,3 +499,29 @@
   min-height: 46px;
   border-radius: var(--ds-r-full);
 }
+
+/* Full model list on every card: compact rows, the per-clip price beside the count. */
+.pc-makes li {
+  padding: 7px 0;
+}
+
+.pc-makes .pc-makes-head {
+  display: block;
+  padding: 9px 0 5px;
+  box-shadow: none;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 500;
+}
+
+.pc-makes strong {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.pc-makes .pc-each {
+  display: inline;
+  margin-top: 0;
+}
