@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INDEXED_LANDING_SLUGS, LANDING_MODELS, LANDING_SLUGS, landingHighlights, getLandingModel, landingFaqs, landingPrice, landingSlug, landingSpecs } from "@/lib/model-landing";
+import { INDEXED_LANDING_SLUGS, LANDING_MODELS, LANDING_SLUGS, landingHighlights, getLandingModel, landingFaqs, landingPrice, landingSlug, landingSpecs, studioCanonicalPath } from "@/lib/model-landing";
 
 describe("model landing pages", () => {
   it("makes readable, unique slugs", () => {
@@ -52,5 +52,18 @@ describe("model landing pages", () => {
     for (const model of LANDING_MODELS.filter((item) => item.live)) {
       expect(landingHighlights(model).length, model.slug).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("studio canonical", () => {
+  it("points a studio link opened on a live video model at that model's page", () => {
+    expect(studioCanonicalPath("bytedance/seedance-2-5")).toBe("/models/seedance-2-5");
+    expect(studioCanonicalPath(["veo-3.1", "x"])).toBe("/models/veo-3-1");
+  });
+
+  it("falls back to /text-to-video for no model, an unknown one, or one without a live page", () => {
+    expect(studioCanonicalPath(undefined)).toBe("/text-to-video");
+    expect(studioCanonicalPath("not-a-model")).toBe("/text-to-video");
+    expect(studioCanonicalPath("sora-2")).toBe("/text-to-video");
   });
 });

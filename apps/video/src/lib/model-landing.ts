@@ -139,6 +139,18 @@ export function getLandingModel(slug: string): LandingModel | undefined {
   return LANDING_MODELS.find((model) => model.slug === slug);
 }
 
+/**
+ * Canonical for the video studio. A studio link opened on one model
+ * (?model=bytedance/seedance-2-5, from model and use-case pages) points at that
+ * model's page, so search engines credit the page written for the model rather
+ * than the studio; anything else points at /text-to-video.
+ */
+export function studioCanonicalPath(model: string | string[] | undefined): string {
+  const id = Array.isArray(model) ? model[0] : model;
+  const landing = id ? LANDING_MODELS.find((item) => item.id === id && item.kind === "video" && item.state === "live") : undefined;
+  return landing ? `/models/${landing.slug}` : "/text-to-video";
+}
+
 export function landingHref(slug: string): string {
   return `/models/${slug}`;
 }
