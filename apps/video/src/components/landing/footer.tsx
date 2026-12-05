@@ -9,6 +9,7 @@ import Link from "next/link";
 import { LocaleLink, useLocalePathname } from "@/i18n/navigation";
 import { localizedHref } from "@/lib/locale-path";
 import { featuredBadgesFor } from "@/config/featured-on";
+import { DIRECTORY_BADGE_FOOTER_HTML } from "@/config/directory-badge-embeds";
 import "./footer.css";
 
 export function LandingFooter() {
@@ -18,6 +19,9 @@ export function LandingFooter() {
   const currentYear = new Date().getFullYear();
   const pathname = useLocalePathname();
   const featuredBadges = featuredBadgesFor(pathname);
+  // Directories that verify a badge on the home page look for their own embed
+  // code, so the footer repeats it verbatim there (and only there).
+  const showDirectoryEmbeds = pathname === "/" || pathname === "";
 
   // A site directory, laid out after the reference site's footer: every page a
   // visitor or a crawler should reach, grouped the same way as the nav.
@@ -182,6 +186,9 @@ export function LandingFooter() {
             ))}
           </div>
         </div>
+      )}
+      {showDirectoryEmbeds && (
+        <div className="ft-directories" dangerouslySetInnerHTML={{ __html: DIRECTORY_BADGE_FOOTER_HTML }} />
       )}
       <div className="ft-bottom">
         <p>{t("copyright", { year: currentYear })}</p>
