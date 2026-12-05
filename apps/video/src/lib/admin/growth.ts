@@ -427,10 +427,10 @@ export async function getGrowthData(days: number) {
     now, days,
   });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
-  const uniqueEventVisitors = (eventName: string) => {
+  const uniqueEventVisitors = (eventName: string, matches?: (row: EventRow) => boolean) => {
     const set = new Set<string>();
     for (const row of publicEvents) {
-      if (row.name !== eventName) continue;
+      if (row.name !== eventName || (matches && !matches(row))) continue;
       const key = visitorKey(row);
       if (key) set.add(key);
     }
@@ -454,7 +454,10 @@ export async function getGrowthData(days: number) {
     // People only, so the 「看了定价没人点」 insight is not set off by a script opening /pricing.
     pricingViewed: visitorRecords.filter(v => v.sawPricing && !v.suspected).length,
     planClicks: uniqueEventVisitors("pricing_plan_clicked"),
-    authGates: uniqueEventVisitors("auth_modal_opened"),
+    authGates: uniqueEventVisitors("auth_modal_opened", row => {
+      const event = props(row.properties);
+      return event.reason === "pricing_cta" || Boolean(event.product_id);
+    }),
     checkoutStarted: uniqueEventVisitors("checkout_started"),
     checkoutAbandoned: uniqueEventVisitors("checkout_abandoned"),
     checkoutErrors,
