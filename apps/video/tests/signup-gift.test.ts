@@ -3,6 +3,7 @@ import { CREDIT_PACKAGES, GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/co
 import { NAV_VIDEO_MODELS } from "@/lib/nav-models";
 import { LANDING_MODELS, landingPrice } from "@/lib/model-landing";
 import {
+  type CheapestVideoClip,
   MIN_GIFT_CLIP_SECONDS,
   cheapestClipForModel,
   cheapestImageToVideoClip,
@@ -56,7 +57,7 @@ describe("sign-up gift", () => {
 });
 
 describe("credits gap before generate", () => {
-  const priced = NAV_VIDEO_MODELS.map((nav) => cheapestClipForModel(nav.id)).filter((clip) => clip !== null);
+  const priced = NAV_VIDEO_MODELS.map((nav) => cheapestClipForModel(nav.id)).filter((clip): clip is CheapestVideoClip => clip !== null);
 
   it("prices each model's cheapest clip of 3 s or more, and the overall cheapest matches", () => {
     expect(priced.length).toBeGreaterThan(1);
