@@ -83,6 +83,26 @@ export const DIRECTORY_BADGE_EMBEDS: readonly DirectoryBadgeEmbed[] = [
     html: '<span style="display:inline-block;text-align:center;font-family:system-ui,sans-serif;line-height:1;"><a href="https://tools.launchllama.co/products/aivd" target="_blank" rel="noopener noreferrer" style="display:block;line-height:0;"> <img src="https://tools.launchllama.co/featured-badge.png?v=2" alt="Launch Llama Tools" width="200" height="52" style="display:block;border:0;" /> </a><a href="https://launchmcp.co/?utm_source=badge&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:-2px;padding-top:0;font-size:7px;font-weight:600;color:#888;text-decoration:none;line-height:1;letter-spacing:0.02em;">Launch MCP</a></span>',
     homeFooter: false,
   },
+  {
+    id: "easysaveai",
+    html: "<a href=\"https://easysaveai.com/product/aivd\" target=\"_blank\" rel=\"noopener\" title=\"Featured on Easy Save AI\"><img src=\"https://easysaveai.com/badge-dark.svg\" alt=\"Featured on Easy Save AI\" width=\"220\" height=\"56\" /></a>",
+    homeFooter: false,
+  },
+  {
+    id: "toolhunter",
+    html: "<a href=\"https://toolhunter.ai/ai-tool/aivd?ref=badge\" target=\"_blank\" rel=\"noopener\"><img src=\"https://toolhunter.ai/badge/aivd.svg?theme=light\" alt=\"Featured on Toolhunter\" width=\"200\" height=\"50\" /></a>",
+    homeFooter: false,
+  },
+  {
+    id: "findstack",
+    html: "<a target=\"_blank\" rel=\"noopener\" href=\"https://findstack.com/products/aivd/reviews\"><img alt=\"AIVD on Findstack\" width=\"180\" height=\"56\" src=\"https://findstack.com/badges/aivd.svg\" loading=\"lazy\" /></a>",
+    homeFooter: false,
+  },
+  {
+    id: "agentlocker",
+    html: "<a href=\"https://agentlocker.ai/agent/aivd\" target=\"_blank\" rel=\"noopener\"><img src=\"https://agentlocker.ai/static/img/badges/agentlocker-badge-dark.png\" alt=\"Listed on AgentLocker — AIVD\" style=\"width: 220px; height: auto;\"></a>",
+    homeFooter: false,
+  },
 ];
 
 export const DIRECTORY_BADGE_FOOTER_HTML = DIRECTORY_BADGE_EMBEDS.filter((entry) => entry.homeFooter)
