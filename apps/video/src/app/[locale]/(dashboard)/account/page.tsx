@@ -10,6 +10,11 @@ import { SubscriptionActions } from "@/components/account/subscription-actions";
 import { customers, db } from "@/db";
 import { copyFor, planLabel, showManageSubscription } from "@/lib/account-view";
 import { getCurrentUser } from "@/lib/auth";
+import { siteConfig } from "@/config/site";
+import {
+  REFERRAL_REWARD_CREDITS,
+  referralStatsFor,
+} from "@/lib/growth/referral";
 import { isPaymentsConfigured } from "@/lib/payments";
 import { getUserPlanTier } from "@/lib/plan-limits";
 import { createStripeClient, getUsableStripeKey } from "@/payment/stripe-checkout";
@@ -51,7 +56,7 @@ export default async function AccountPage({
   const copy = copyFor(locale);
   // The tier comes from the account's live subscription credit grants, the
   // same source the concurrency limit uses; Customer.plan is never written.
-  const [balance, tier, [customer]] = await Promise.all([
+  const [balance, tier, [customer], referral] = await Promise.all([
     creditService.getBalance(user.id),
     getUserPlanTier(user.id),
     db
@@ -63,7 +68,9 @@ export default async function AccountPage({
       .from(customers)
       .where(eq(customers.authUserId, user.id))
       .limit(1),
+    referralStatsFor(user.id),
   ]);
+  const inviteUrl = `${siteConfig.url}/?ref=${encodeURIComponent(referral.code)}`;
 
   const paymentsEnabled = isPaymentsConfigured();
 
@@ -179,6 +186,39 @@ export default async function AccountPage({
           </div>
         </section>
       </div>
+
+      <section className="db-card">
+        <h2 className="db-h2" style={{ marginBottom: "var(--ds-space-2)" }}>
+          {zh ? "邀请好友" : "Invite friends"}
+        </h2>
+        <p className="db-sub" style={{ marginBottom: "var(--ds-space-4)" }}>
+          {zh
+            ? `好友通过你的链接注册，并完成首次付费后，你们各得 ${REFERRAL_REWARD_CREDITS} 积分。`
+            : `When a friend signs up with your link and makes their first paid purchase, you each get ${REFERRAL_REWARD_CREDITS} credits.`}
+        </p>
+        <dl className="db-fields">
+          <div>
+            <dt>{zh ? "邀请链接" : "Invite link"}</dt>
+            <dd className="db-mono db-copyable">
+              <span style={{ overflowWrap: "anywhere" }}>{inviteUrl}</span>
+              <CopyPromptButton
+                prompt={inviteUrl}
+                zh={zh}
+                className="db-copy"
+                label={zh ? "复制邀请链接" : "Copy invite link"}
+              />
+            </dd>
+          </div>
+          <div>
+            <dt>{zh ? "已邀请" : "Friends invited"}</dt>
+            <dd>{referral.inviteCount.toLocaleString(zh ? "zh-CN" : "en-US")}</dd>
+          </div>
+          <div>
+            <dt>{zh ? "已获得积分" : "Credits earned"}</dt>
+            <dd>{referral.creditsEarned.toLocaleString(zh ? "zh-CN" : "en-US")}</dd>
+          </div>
+        </dl>
+      </section>
 
       <section className="db-card">
         <h2 className="db-h2" style={{ marginBottom: "var(--ds-space-2)" }}>{zh ? "偏好" : "Preferences"}</h2>

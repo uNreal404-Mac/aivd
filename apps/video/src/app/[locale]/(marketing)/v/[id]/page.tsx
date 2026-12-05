@@ -13,6 +13,7 @@ import { getCurrentUser } from "@/lib/auth";
 import type { GalleryItem } from "@/lib/gallery";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { localizedHref } from "@/lib/locale-path";
+import { ensureReferralCode } from "@/lib/growth/referral";
 import {
   creationDescription,
   creationMediaPath,
@@ -21,7 +22,6 @@ import {
   creationTitle,
   creationVideoObject,
   isCreationId,
-  shareRefFor,
   withShareRef,
 } from "@/lib/public-creation";
 import { getLocaleUrl, openGraphLocale } from "@/lib/seo";
@@ -87,7 +87,8 @@ export default async function CreationPage({ params }: Props) {
   const isVideo = item.mediaType !== "image";
   const path = creationPath(id);
   const user = await getCurrentUser().catch(() => null);
-  const ref = user ? await shareRefFor(user.id) : null;
+  // Persist the share ref as referral_code so invitees who land with ?ref= can be attributed.
+  const ref = user ? await ensureReferralCode(user.id).catch(() => null) : null;
   const shareUrl = withShareRef(getLocaleUrl(path, locale), ref);
 
   const crumbs = [

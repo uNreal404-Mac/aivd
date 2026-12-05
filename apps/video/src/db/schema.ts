@@ -59,18 +59,54 @@ export const customers = sqliteTable(
   (table) => [index("Customer_authUserId_idx").on(table.authUserId)]
 );
 
-export const users = sqliteTable("user", {
-  id: uuid("id"),
-  name: text("name"),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("emailVerified").default(false).notNull(),
-  image: text("image"),
-  createdAt: timestamp("createdAt").default(sql`(unixepoch())`).notNull(),
-  updatedAt: timestamp("updatedAt").default(sql`(unixepoch())`).notNull(),
-  registrationCountry: text("registrationCountry"),
-  isAdmin: boolean("isAdmin").default(false).notNull(),
-  isSuperAccount: boolean("isSuperAccount").default(false).notNull(),
-});
+export const users = sqliteTable(
+  "user",
+  {
+    id: uuid("id"),
+    name: text("name"),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("emailVerified").default(false).notNull(),
+    image: text("image"),
+    createdAt: timestamp("createdAt").default(sql`(unixepoch())`).notNull(),
+    updatedAt: timestamp("updatedAt").default(sql`(unixepoch())`).notNull(),
+    registrationCountry: text("registrationCountry"),
+    isAdmin: boolean("isAdmin").default(false).notNull(),
+    isSuperAccount: boolean("isSuperAccount").default(false).notNull(),
+    /** Stable invite code (same value share links put in ?ref=). */
+    referralCode: text("referral_code"),
+    /** Inviter user id, set once at sign-up from the first-touch attribution cookie. */
+    referredByUserId: text("referred_by_user_id"),
+    /** Signup request IP, used to refuse self-referral by the same network. */
+    referralSignupIp: text("referral_signup_ip"),
+    /** Browser analytics id at signup, used to refuse self-referral by device. */
+    referralSignupAnonymousId: text("referral_signup_anonymous_id"),
+  },
+  (table) => [
+    uniqueIndex("user_referral_code_unique").on(table.referralCode),
+    index("user_referred_by_user_id_idx").on(table.referredByUserId),
+  ]
+);
+
+/**
+ * One row per invitee who earned the referral bonus (first paid purchase).
+ * Unique on invitee so a second purchase cannot pay out again.
+ */
+export const referralRewards = sqliteTable(
+  "referral_rewards",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    inviteeUserId: text("invitee_user_id").notNull(),
+    inviterUserId: text("inviter_user_id").notNull(),
+    orderNo: text("order_no").notNull(),
+    creditsEach: integer("credits_each").notNull(),
+    createdAt: timestamp("created_at").default(sql`(unixepoch())`).notNull(),
+  },
+  (table) => [
+    uniqueIndex("referral_rewards_invitee_unique").on(table.inviteeUserId),
+    uniqueIndex("referral_rewards_order_unique").on(table.orderNo),
+    index("referral_rewards_inviter_idx").on(table.inviterUserId),
+  ]
+);
 
 /** First-party product events. Business outcomes remain in their source tables. */
 export const analyticsEvents = sqliteTable("analytics_events", {
