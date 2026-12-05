@@ -693,6 +693,165 @@ export const USE_CASE_PAGES: UseCasePage[] = [
       },
     ],
   },
+  {
+    slug: "christmas-video",
+    keyword: "ai santa video",
+    title: {
+      en: "AI Santa & Christmas Video Generator",
+      zh: "AI 圣诞老人视频与圣诞祝福视频生成",
+    },
+    description: {
+      en: "Make a video message from Santa or a Christmas greeting clip: Santa says your line with synced voice, made with Veo 3.1 or Seedance 2.5. Credits shown first.",
+      zh: "生成圣诞老人对你说话的祝福视频和圣诞贺卡短片：圣诞老人用同步人声说出你写的台词，可用 Veo 3.1 或 Seedance 2.5，生成前显示积分。",
+    },
+    h1: { en: "AI Santa and Christmas video generator", zh: "AI 圣诞老人与圣诞视频生成" },
+    answer: {
+      en: "A video from Santa here is a short clip of Santa Claus speaking a line you write, with voice and lip movement generated together. Put the child's first name and the message in quotes, keep it under about eight seconds, and generate with sound on in Veo 3.1 or Seedance 2.5. For cards and social posts, the same studio makes silent snowy scenes, a cozy fireplace or a product in a holiday setting. Each clip is short, so a longer message is made from two or three clips.",
+      zh: "这里的「圣诞老人视频」是一段圣诞老人说出你所写台词的短片，声音和口型一起生成。把孩子的名字和祝福写在引号里，控制在 8 秒左右，打开声音，用 Veo 3.1 或 Seedance 2.5 生成。做贺卡或社媒内容时，同一个生成器也能做雪景、壁炉旁的温馨画面，或把商品放进节日场景。每条视频都较短，长一些的祝福可以分两三条来做。",
+    },
+    sample: null,
+    prompts: [
+      {
+        title: { en: "Personal message from Santa", zh: "圣诞老人的专属祝福" },
+        prompt:
+          'Santa Claus sits in a cozy armchair by a crackling fireplace in his North Pole workshop, looks warmly into the camera and says: "Merry Christmas, Emma! I heard you have been very kind this year." Medium shot, soft golden light, gentle snow outside the window.',
+        kind: "video",
+        modelId: VEO,
+        aspect: "16:9",
+        audio: true,
+        note: { en: "Change the name and the line inside the quotes.", zh: "把引号里的名字和台词换成你自己的。" },
+      },
+      {
+        title: { en: "Santa checks the nice list", zh: "圣诞老人查看好孩子名单" },
+        prompt:
+          'Close-up of Santa Claus holding a long paper scroll, he runs his finger down it, smiles and says with a jolly voice: "Ho ho ho, you are on the nice list!" Elves busy in the warm workshop behind him, vertical video.',
+        kind: "video",
+        modelId: SEEDANCE,
+        aspect: "9:16",
+        audio: true,
+      },
+      {
+        title: { en: "Snowy village greeting card", zh: "雪中小镇圣诞贺卡" },
+        prompt:
+          "Slow aerial drift over a tiny snow-covered village at night, warm windows glowing, a lit Christmas tree in the town square, snowflakes falling, the words Merry Christmas appear softly in the sky, storybook style.",
+        kind: "video",
+        modelId: WAN3,
+        aspect: "16:9",
+      },
+      {
+        title: { en: "Product in a holiday scene", zh: "商品放进节日场景" },
+        prompt:
+          "The product from the reference image sits under a decorated Christmas tree among wrapped gifts, fairy lights twinkle and snow falls past the window, slow push-in, warm festive commercial look, 5s.",
+        kind: "video",
+        modelId: KLING,
+        aspect: "9:16",
+        note: { en: "Upload your product photo as the reference first.", zh: "先把产品图上传为参考图。" },
+      },
+    ],
+    steps: {
+      heading: { en: "Make a video message from Santa", zh: "做一条圣诞老人祝福视频" },
+      items: [
+        {
+          en: "Write the message first and read it aloud. Keep it to one or two short sentences; split anything longer into a second clip.",
+          zh: "先写祝福语并读一遍，一两句话最合适；更长的内容拆成第二条。",
+        },
+        {
+          en: "Open the first prompt below, change the name and the words in quotes, and keep sound on.",
+          zh: "打开下面第一条提示词，替换引号里的名字和台词，保持声音开启。",
+        },
+        {
+          en: "Generate a short draft to check the voice and the name's pronunciation, then make the final clip.",
+          zh: "先出一条短草稿检查声音和名字的读音，再做正式版本。",
+        },
+        {
+          en: "Download it and send it by message or email, or post it as a story; vertical 9:16 fits phones best.",
+          zh: "下载后可以直接发消息、发邮件或发到动态；竖屏 9:16 最适合手机观看。",
+        },
+      ],
+    },
+    tips: {
+      heading: { en: "Tips for a believable Santa", zh: "让圣诞老人更自然" },
+      items: [
+        {
+          en: "Spell unusual names the way they sound (\"Zoey\" rather than \"Zoë\") so the voice says them correctly.",
+          zh: "不常见的名字按读音来拼写，声音才会读对。",
+        },
+        {
+          en: "Describe the tone: \"jolly\", \"warm and gentle\", \"whispers a secret\". Tone words change the voice as much as the face.",
+          zh: "写清语气：“爽朗”“温和”“悄悄说一个秘密”。语气词对声音和表情的影响一样大。",
+        },
+        {
+          en: "Medium shots with a steady camera give the cleanest lip sync; avoid fast head turns.",
+          zh: "中景加稳定镜头口型最准，避免快速转头。",
+        },
+        {
+          en: "Keep characters generic: Santa, elves, reindeer. Do not use characters from films or brands, or real people's faces without their consent.",
+          zh: "使用通用形象：圣诞老人、小精灵、驯鹿。不要用电影或品牌里的角色，也不要未经同意使用真人的脸。",
+        },
+      ],
+    },
+    models: [
+      {
+        slug: "veo-3-1",
+        why: {
+          en: "Voice, lip movement and fireplace sound generated together; the most natural speaking Santa.",
+          zh: "人声、口型和壁炉声一起生成，圣诞老人说话最自然。",
+        },
+      },
+      {
+        slug: "seedance-2-5",
+        why: {
+          en: "Synced sound up to 1080p, good for vertical clips to send on phones.",
+          zh: "带同步声音，最高 1080p，适合发到手机上的竖屏短片。",
+        },
+      },
+      {
+        slug: "wan-3-0",
+        why: {
+          en: "Low-cost silent scenes for greeting cards and backgrounds.",
+          zh: "成本低，适合做贺卡和背景用的无声画面。",
+        },
+      },
+      {
+        slug: "kling-4-0",
+        why: {
+          en: "Keeps your product true to the reference photo for holiday ads.",
+          zh: "做节日广告时能较好地保持商品与参考图一致。",
+        },
+      },
+    ],
+    compare: ["seedance-2-5-vs-veo-3-1"],
+    faqs: [
+      {
+        q: { en: "Can Santa say my child's name?", zh: "圣诞老人能叫出我孩子的名字吗？" },
+        a: {
+          en: "Yes. Write the name inside the quoted line. If it is unusual, spell it the way it sounds and check a short draft first.",
+          zh: "可以。把名字写进引号里的台词即可。不常见的名字按读音拼写，先出一条短草稿确认。",
+        },
+      },
+      {
+        q: { en: "How long can a video from Santa be?", zh: "圣诞老人视频最长能多长？" },
+        a: {
+          en: "Each clip is a few seconds to about fifteen, depending on the model. For a longer message, make two or three clips and join them in any video editor.",
+          zh: "每条从几秒到 15 秒左右，取决于模型。想要更长的祝福，可以做两三条，再用任意剪辑软件拼起来。",
+        },
+      },
+      {
+        q: { en: "Is there a free way to try it?", zh: "能免费试一下吗？" },
+        a: {
+          en: "New accounts get free credits. A Google sign-up covers one short, low-resolution clip, which is enough to check the idea before buying credits for the final version.",
+          zh: "新账号有赠送积分。用 Google 注册送的积分够做一条较短、低清晰度的视频，可以先试效果，再买积分做正式版。",
+        },
+      },
+      {
+        q: { en: "Can I use these clips in a holiday ad?", zh: "这些视频能用在节日广告里吗？" },
+        a: {
+          en: "Yes, for your own products and promotions, as long as you do not use other brands' characters or real people without permission. Check the studio's content rules before publishing.",
+          zh: "可以用于你自己的商品和促销，前提是不使用其他品牌的角色，也不未经允许使用真人形象。发布前请看一下工作台的内容规则。",
+        },
+      },
+    ],
+  },
 ];
 
 export const USE_CASE_SLUGS: string[] = USE_CASE_PAGES.map((page) => page.slug);
