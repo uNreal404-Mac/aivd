@@ -118,6 +118,21 @@
   margin-top: 22px;
 }
 
+/* Month/Annual switch + "up to X% off" hint, mirroring the Higgsfield billing toggle */
+.hp-toggle-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hp-save-hint {
+  color: var(--du-save-text);
+  font-size: var(--ds-fs-xs);
+  font-weight: 700;
+}
+
 .hp-toggle {
   min-width: 0;
   border: 0;
@@ -388,7 +403,7 @@
   line-height: 1.45;
 }
 
-/* VALUE-FIRST Credit Box ABOVE Price (Mitte + Swagga killer pattern) */
+/* Inset Credit Box Below Price (credits + output + rate) */
 .hp-value-box {
   margin-top: 18px;
   padding: 14px 16px;
@@ -497,6 +512,24 @@
   line-height: 1;
 }
 
+/* Roll the price in when the billing period changes (Higgsfield-style flip feel) */
+@media (prefers-reduced-motion: no-preference) {
+  .hp-price-now {
+    animation: hp-price-roll var(--m-fast) var(--m-ease-out);
+  }
+}
+
+@keyframes hp-price-roll {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .hp-price-unit {
   color: var(--hp-muted);
   font-size: var(--ds-fs-sm);
@@ -589,6 +622,11 @@
 }
 
 .hp-save-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   margin-top: 8px;
   padding: 6px 10px;
   border-radius: var(--ds-r-sm);
@@ -602,6 +640,21 @@
 
 .hp-save-strip-hi {
   background: var(--du-save-bg);
+  color: var(--du-save-text);
+}
+
+/* "−X%" pill inside the savings bar, mirroring the Higgsfield discount badge */
+.hp-save-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--ds-r-full);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.hp-save-strip-hi .hp-save-badge {
+  background: var(--du-bg);
   color: var(--du-save-text);
 }
 

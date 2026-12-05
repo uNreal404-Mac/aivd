@@ -61,13 +61,14 @@ const unit = (id: string) => UNITS.find((item) => item.id === id) ?? UNITS[0];
 const RETAKE_BUFFER = 0.25;
 
 /**
- * High-conversion dark studio pricing block inspired by the top-converting
- * AI video leaders (Mitte.ai, Krea.ai, OpenArt.ai, Swagga.ai):
+ * High-conversion dark studio pricing block, aligned with the Higgsfield
+ * pricing page's information architecture while keeping AIVD's brand:
  * - Defaults to Annual billing (strikethrough monthly anchor + explicit savings)
- * - Value-first card anatomy: inset credit & output box ABOVE the price
+ * - Higgsfield card anatomy: name → blurb → price → CTA → discount badge
+ *   → credit/output box → feature list
  * - Clear 3-tier color identity: crisp white (Basic), electric sky-mint crown (Pro),
  *   warm champagne gold accent (Ultimate)
- * - High-contrast solid CTAs with attached savings bar underneath
+ * - High-contrast solid CTAs with a "−X% · Save US$X" discount badge underneath
  * - Honest tier differentiation (concurrency & unit credit discount)
  *
  * Every price, credit count, saving and offer rule is computed live from
@@ -139,28 +140,32 @@ export function HomePricing({
         homeNote: "想查看每个模型具体扣多少积分，或不订阅直接购买积分包？",
         offer: (percent: number, date: string) =>
           `开业优惠：首次购买积分包或年付，额外赠送 ${percent}% 积分（年付按单月积分计），${date} 截止`,
-        monthly: "按月付费",
-        yearly: "按年付费",
+        monthly: "月付",
+        yearly: "年付",
         saveBadge: (n: number) => `立省 ${n}%`,
+        saveHint: (n: number) => `最高省 ${n}%`,
         packsJump: (price: string) => `免订阅积分包 ${price} 起`,
         names: { basic: "BASIC", pro: "PRO", ultimate: "ULTIMATE" } as Record<PaidTier, string>,
         ctaNames: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         blurbs: {
-          basic: "轻量试水与个人日常探索",
-          pro: "创作者稳定周更的主力之选",
-          ultimate: "高频产出、代理商与商业团队",
+          basic: "适合初次尝试与轻度探索",
+          pro: "适合稳定周更的创作者",
+          ultimate: "适合高频产出与商业团队",
         } as Record<PaidTier, string>,
         proCrown: "最受欢迎 · 创作者首选",
         ultimateBadge: "团队优选",
         pctOff: (n: number) => `省 ${n}%`,
         firstMonthBadge: `首月省 ${FIRST_MONTH_OFFER.percentOff}%`,
         perMonth: "/月",
+        perMonthBilledYearly: "/月，按年计费",
+        discountBadge: (n: number) => `-${n}%`,
+        saveAmount: (amount: string) => `节省 ${amount}`,
         billedYearly: (price: string) => `年付 ${price}`,
         billedMonthly: "按月计费",
         saveStripYearly: (amount: string, months: number) => `相比月付立省 ${amount}（相当于送 ${months} 个月）`,
         saveStripFirstMonth: (first: string, then: string) => `新客首月 ${first}，次月起 ${then}/月`,
         saveStripMonthly: "按月灵活续费 · 随时一键取消",
-        cta: (name: string) => `立即开通 ${name}`,
+        cta: (name: string) => `开通 ${name}`,
         creditsPerMonth: "积分 / 月",
         rateLabel: "每 1,000 积分",
         rateStandard: (price: string) => `${price}（标准）`,
@@ -236,6 +241,7 @@ export function HomePricing({
         monthly: "Monthly",
         yearly: "Annual",
         saveBadge: (n: number) => `SAVE ${n}%`,
+        saveHint: (n: number) => `Up to ${n}% off`,
         packsJump: (price: string) => `Credit packs from ${price}`,
         names: { basic: "BASIC", pro: "PRO", ultimate: "ULTIMATE" } as Record<PaidTier, string>,
         ctaNames: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
@@ -249,6 +255,9 @@ export function HomePricing({
         pctOff: (n: number) => `${n}% OFF`,
         firstMonthBadge: `${FIRST_MONTH_OFFER.percentOff}% OFF 1ST MO`,
         perMonth: "/mo",
+        perMonthBilledYearly: "/mo, billed yearly",
+        discountBadge: (n: number) => `-${n}%`,
+        saveAmount: (amount: string) => `Save ${amount}`,
         billedYearly: (price: string) => `${price}/yr`,
         billedMonthly: "Billed monthly",
         saveStripYearly: (amount: string, months: number) => `Save ${amount} vs. monthly (~${months} months free)`,
@@ -411,16 +420,18 @@ export function HomePricing({
         <p className="hp-sub">{copy.sub}</p>
 
         <div className="hp-controls">
-          <fieldset ref={periodRef} className="hp-toggle du-seg">
-            <legend className="sr-only">{zh ? "计费周期" : "Billing period"}</legend>
-            <button type="button" aria-pressed={period === "month"} onClick={() => setPeriod("month")}>
-              {copy.monthly}
-            </button>
-            <button type="button" aria-pressed={period === "year"} onClick={() => setPeriod("year")}>
-              <span>{copy.yearly}</span>
-              <span className="hp-toggle-save">{copy.saveBadge(maxSaving)}</span>
-            </button>
-          </fieldset>
+          <div className="hp-toggle-row">
+            <fieldset ref={periodRef} className="hp-toggle du-seg">
+              <legend className="sr-only">{zh ? "计费周期" : "Billing period"}</legend>
+              <button type="button" aria-pressed={period === "month"} onClick={() => setPeriod("month")}>
+                {copy.monthly}
+              </button>
+              <button type="button" aria-pressed={period === "year"} onClick={() => setPeriod("year")}>
+                {copy.yearly}
+              </button>
+            </fieldset>
+            <span className="hp-save-hint">{copy.saveHint(maxSaving)}</span>
+          </div>
 
           {asPage ? (
             <a href="#packs" className="hp-packs-jump">
@@ -485,7 +496,51 @@ export function HomePricing({
                 </div>
                 <p className="hp-tier-blurb">{copy.blurbs[plan.tier]}</p>
 
-                {/* VALUE-FIRST Inset Credit Box ABOVE Price (Mitte 4.95% + Swagga 8.02% secret) */}
+                {/* Big Confident Price Block (Higgsfield-aligned: price above the credit box) */}
+                <div className="hp-price-block">
+                  <div className="hp-price">
+                    {struckPrice !== null ? <s className="hp-price-was">{usd(struckPrice)}</s> : null}
+                    <span key={period} className="hp-price-now">{usd(displayPrice)}</span>
+                    <span className="hp-price-unit">{period === "year" ? copy.perMonthBilledYearly : copy.perMonth}</span>
+                  </div>
+                  <p className="hp-billed-note">
+                    {period === "year"
+                      ? `${copy.billedYearly(usd(plan.yearlyPriceUsd))} · ${copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}`
+                      : copy.billedMonthly}
+                  </p>
+                </div>
+
+                {/* High-Contrast Solid CTA + Discount Badge (Higgsfield: −X% + Save US$X) */}
+                <div className="hp-cta-stack">
+                  {action({
+                    productId: idFor(plan),
+                    label: copy.cta(copy.ctaNames[plan.tier]),
+                    className: ctaClass(plan.tier),
+                  })}
+                  <p
+                    className={
+                      period === "year" || firstMonth !== null
+                        ? "hp-save-strip hp-save-strip-hi"
+                        : "hp-save-strip"
+                    }
+                  >
+                    {period === "year" ? (
+                      <>
+                        <span className="hp-save-badge">{copy.discountBadge(plan.yearlySavingPercent)}</span>
+                        <span>{copy.saveAmount(usd(plan.yearlySavingUsd))}</span>
+                      </>
+                    ) : firstMonth !== null ? (
+                      <>
+                        <span className="hp-save-badge">{copy.firstMonthBadge}</span>
+                        <span>{copy.saveStripFirstMonth(usd(firstMonth), usd(plan.monthlyPriceUsd))}</span>
+                      </>
+                    ) : (
+                      <span>{copy.saveStripMonthly}</span>
+                    )}
+                  </p>
+                </div>
+
+                {/* Inset Credit Box Below Price (credits + output + rate) */}
                 <div className="hp-value-box">
                   <div className="hp-credits-row">
                     <span className="hp-credits">
@@ -506,42 +561,6 @@ export function HomePricing({
                         : copy.rateStandard(usd(perCredit * 1000, 2))}
                     </span>
                   </div>
-                </div>
-
-                {/* Big Confident Price Block */}
-                <div className="hp-price-block">
-                  <div className="hp-price">
-                    {struckPrice !== null ? <s className="hp-price-was">{usd(struckPrice)}</s> : null}
-                    <span className="hp-price-now">{usd(displayPrice)}</span>
-                    <span className="hp-price-unit">{copy.perMonth}</span>
-                  </div>
-                  <p className="hp-billed-note">
-                    {period === "year"
-                      ? `${copy.billedYearly(usd(plan.yearlyPriceUsd))} · ${copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}`
-                      : copy.billedMonthly}
-                  </p>
-                </div>
-
-                {/* High-Contrast Solid CTA + Attached Recessed Savings Bar (Mitte DNA) */}
-                <div className="hp-cta-stack">
-                  {action({
-                    productId: idFor(plan),
-                    label: copy.cta(copy.ctaNames[plan.tier]),
-                    className: ctaClass(plan.tier),
-                  })}
-                  <p
-                    className={
-                      period === "year" || firstMonth !== null
-                        ? "hp-save-strip hp-save-strip-hi"
-                        : "hp-save-strip"
-                    }
-                  >
-                    {period === "year"
-                      ? copy.saveStripYearly(usd(plan.yearlySavingUsd), plan.yearlyMonthsFree)
-                      : firstMonth !== null
-                        ? copy.saveStripFirstMonth(usd(firstMonth), usd(plan.monthlyPriceUsd))
-                        : copy.saveStripMonthly}
-                  </p>
                 </div>
 
                 {/* Structured Hairline Checklist with Clear Upgrade Contrast */}
