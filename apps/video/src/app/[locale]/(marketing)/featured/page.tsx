@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 
 import type { Locale } from "@/config/i18n-config";
+import { DIRECTORY_BADGE_PAGE_HTML } from "@/config/directory-badge-embeds";
 import { FEATURED_PAGE_PATH, featuredPageBadges } from "@/config/featured-on";
 import { buildAlternates } from "@/lib/seo";
 import "@/styles/legal-tokens.css";
@@ -31,7 +32,7 @@ const linkStyle: CSSProperties = {
   borderRadius: "var(--lg-radius)",
 };
 const imageStyle: CSSProperties = { display: "block", maxHeight: "54px", maxWidth: "100%", width: "auto", height: "auto" };
-const emptyStyle: CSSProperties = { color: "var(--lg-muted)", lineHeight: 1.7 };
+const embedStyle: CSSProperties = { margin: "0 0 28px", lineHeight: 2 };
 
 function copy(zh: boolean) {
   return zh
@@ -66,6 +67,7 @@ export default async function FeaturedPage({ params }: { params: Promise<{ local
       <div style={containerStyle}>
         <h1 style={titleStyle}>{text.title}</h1>
         <p style={introStyle}>{text.intro}</p>
+        <div className="featured-badges-embed" style={embedStyle} dangerouslySetInnerHTML={{ __html: DIRECTORY_BADGE_PAGE_HTML }} />
         {badges.length > 0 ? (
           <ul style={listStyle}>
             {badges.map((badge) => (
@@ -76,9 +78,7 @@ export default async function FeaturedPage({ params }: { params: Promise<{ local
               </li>
             ))}
           </ul>
-        ) : (
-          <p style={emptyStyle}>{text.empty}</p>
-        )}
+        ) : null}
       </div>
     </div>
   );

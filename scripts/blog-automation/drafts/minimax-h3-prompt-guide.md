@@ -1,116 +1,124 @@
 ---
 slug: minimax-h3-prompt-guide
-title: "MiniMax H3 Prompt Guide: Structures That Actually Stick (2026)"
-description: "Copy-ready MiniMax H3 prompt patterns for text-to-video and start-frame clips on aivd.ai, plus how far 30 Google sign-up credits go."
+title: "MiniMax H3 Prompt Guide: A Reusable Skeleton, 12 Prompts and Reference-Image Tips (2026)"
+description: "How to prompt MiniMax H3 (the model behind Hailuo AI) for sharp, controlled clips: a five-line skeleton, 12 prompts by genre, how to use up to 9 reference images, and when 2K is worth its price."
 primaryKeyword: "minimax h3 prompt guide"
-tags: ["blog","prompts","minimax-h3"]
-status: draft
+tags: ["minimax-h3","prompts"]
+status: published
 locale: en
-words: 972
-qa: pass
 ---
 
-# MiniMax H3 Prompt Guide: Structures That Actually Stick (2026)
+# MiniMax H3 Prompt Guide: A Reusable Skeleton, 12 Prompts and Reference-Image Tips (2026)
 
-**Short answer:** MiniMax H3 responds best to prompts that name **subject + action + camera + ending frame** in one tight paragraph. On [aivd.ai](https://aivd.ai), open [/models/minimax-h3](https://aivd.ai/models/minimax-h3), start in [/text-to-video](https://aivd.ai/text-to-video) or [/image-to-video](https://aivd.ai/image-to-video), and spend the Google gift of **30 credits (7 days)** on short drafts before you buy a pack from **US$4.9**.
+**Short answer:** MiniMax H3 rewards prompts that read like a shot description: **subject and look, one action in the present tense, a camera move with a start and end framing, one light source, and a short list of things to avoid.** Because H3 renders up to 2K, it is worth spending words on textures and surfaces, which it keeps sharp. Draft at 768p (65 credits for 4 seconds on aivd), and only re-run the winning prompt at 2K.
 
-## What H3 is good at (and what to avoid)
+MiniMax is the company behind the Hailuo AI brand; on aivd the model you run is [MiniMax H3](https://aivd.ai/models/minimax-h3). For MiniMax's own documentation, see the [MiniMax video generation guide](https://platform.minimax.io/docs/guides/video-generation).
 
-H3 is built for higher-resolution clips from text or a start frame. It rewards concrete nouns and verbs; it wastes credits on adjective stacks (“cinematic, epic, masterpiece, 8k, unreal engine”). Prefer one lighting cue and one camera move.
-
-| Do | Don’t |
-| --- | --- |
-| “A red scooter turns left at a rainy Tokyo intersection, camera tracks from behind, ends on a neon shop sign” | “Beautiful cinematic Tokyo vibes, ultra detailed, masterpiece” |
-| Lock the wardrobe color in the first sentence | Introduce three new characters mid-prompt |
-| One shot intent per take | Ask for a full commercial storyboard in one render |
-
-## Prompt skeleton (reuse this)
+## The five-line skeleton
 
 ```
-[SUBJECT + AGE/LOOK], [WARDROBE], [LOCATION + TIME OF DAY].
-[PRIMARY ACTION in present tense].
+[Subject, age or look, wardrobe or material], [location], [time of day].
+[One primary action, present tense].
 Camera: [move] from [start framing] to [end framing].
-Lighting: [one source]. Mood: [one word]. No text overlays.
+Light: [one main source and its direction]. Texture: [surface details].
+Avoid: [text overlays, logo changes, extra people].
 ```
 
-### 12 copy-ready H3 prompts
+Each line has a job:
 
-1. **Product turntable** — “A matte-black wireless earbud case on a white seamless table. It rotates 180 degrees. Camera locked mid-shot. Soft overhead studio light. Clean, clinical mood.”
-2. **Street food** — “A cook flips noodles in a steel wok at a night market stall. Oil sparks rise. Handheld camera pushes in from waist height to close-up of the wok. Warm sodium street light.”
-3. **Architecture** — “Glass office tower at golden hour. Camera cranes upward along the façade, ending on the sky reflection. Crisp shadows. Quiet, corporate mood.”
-4. **Portrait walk** — “Woman in a teal coat walks toward camera on a windy pier. Hair moves across her face. Steadicam retreats to keep medium shot. Overcast daylight.”
-5. **Car insert** — “Dashboard POV at night: city lights streak past rain-dotted windshield. Slow push toward the speedometer. Cool blue dashboard glow.”
-6. **Pet** — “Orange tabby leaps onto a sunlit windowsill, then sits and looks outside. Camera locked low. Soft afternoon side light.”
-7. **Sports** — “Basketball player drives to the rim from the three-point line. Camera tracks laterally. Gym fluorescents. Ends at the layup release.”
-8. **Nature** — “Fog lifts over a pine ridge at dawn. Slow aerial drift forward. Cool teal shadows, warm rim on the peaks.”
-9. **Kitchen** — “Chef pours melted chocolate over a layered cake. Macro close-up. Warm practicals. Ends when the chocolate covers the top edge.”
-10. **UX metaphor** — “Floating UI cards rearrange into a clean grid above a desk. Camera orbits 45 degrees. Soft gradient backdrop. Minimal, tech mood.”
-11. **Start-frame lock** — Upload a still of your product, then: “Keep the exact product shape and logo. Camera slowly dollies left as soft light sweeps across the surface.”
-12. **Before/after desk** — “Cluttered desk becomes organized in one continuous wipe from left to right. Locked wide shot. Daylight from a side window.”
+- **Line 1 sets what stays fixed.** Put the colours and materials you care about here, early. Details mentioned late in a prompt are the first to drift.
+- **Line 2 is the only thing that should change during the clip.** One action. If you need two, make two clips.
+- **Line 3 gives the camera an ending.** "Ends on a close-up of the logo" gives H3 a target and keeps the move from wandering.
+- **Line 4 is where H3's resolution pays off.** Wet asphalt, brushed aluminium, knit wool, condensation on glass: these are the details that look different at 2K.
+- **Line 5 is short.** One line of exclusions. A long ban-list dilutes the positive direction.
 
-## Settings that save credits
+## 12 prompts by genre
 
-On aivd today, H3’s cheapest listed clip is about **4s · 768p for 65 credits** (US$0.47–0.64). Lengths: 4–15s. Resolutions: 768p, 2k.
+### Product
 
-Workflow:
+1. "A matte-black wireless earbud case on a white seamless table. The lid opens slowly. Camera locked at a three-quarter angle, ends on the open case. Light: soft box from above. Texture: fine matte grain, a thin highlight on the hinge. Avoid: text, extra objects."
+2. "A glass perfume bottle on wet black stone. Water droplets roll down the glass. Camera slowly orbits 45 degrees left, ends front-on. Light: single hard light from behind. Texture: refraction through the liquid, beads of water. Avoid: changes to the bottle shape."
+3. "A leather wallet on a walnut desk. A hand slides a card into it. Macro, camera pushes in to the stitching. Light: warm window light from the right. Texture: pebbled leather, visible thread."
 
-1. Draft at the shortest length that still shows the action.
-2. Change **one** variable per retry (prompt, start image, or duration).
-3. Only then raise resolution.
+### Architecture and places
 
-## Budget with aivd facts
+4. "A glass office tower at golden hour. Camera cranes up along the façade, ends on the sky reflected in the top floors. Light: low sun from the left. Texture: window mullions, reflections of clouds."
+5. "An empty concrete gallery with a single shaft of light on the floor. Dust drifts in the beam. Camera glides forward at eye level, ends at the light. Texture: raw concrete pores, floating dust."
+6. "A narrow Lisbon street after rain. A yellow tram passes. Camera static, wide. Light: overcast, wet reflections. Texture: polished cobblestones."
 
-- **Trial Pack**: US$4.9 → 375 credits
-- **Starter Pack**: US$9.9 → 800 credits
-- **Standard Pack**: US$29.9 → 2600 credits
-- **Pro Pack**: US$99.9 → 9000 credits
+### People
 
-Google sign-up: **30 credits / 7 days**. That is enough for a few short H3 experiments if you stay on cheap presets—not a full campaign.
+7. "A woman in a teal wool coat walks toward camera on a windy pier. Her hair moves across her face. Camera retreats to hold a medium shot. Light: overcast daylight. Texture: knit wool, sea spray. Avoid: extra people."
+8. "An elderly potter shapes a bowl on a wheel. Wet clay rises between his fingers. Camera slow push-in to the hands. Light: warm lamp from the left. Texture: slick clay, wrinkles on the knuckles."
+9. "A sprinter in the blocks at dusk. She explodes forward. Camera low, tracks beside her for three strides. Light: stadium floodlights behind. Texture: rubber track, sweat on skin."
+
+### Atmosphere and B-roll
+
+10. "Fog lifts off a pine ridge at dawn. Camera drifts forward slowly over the trees. Light: cool shadows, warm rim on the peaks. Texture: wet needles, layered mist."
+11. "Rain on a café window at night, people blurred inside. Camera fixed, rack focus from the raindrops to the warm interior. Light: tungsten inside, blue outside."
+12. "Molten chocolate poured over a layered cake. Macro, camera static. Ends when the chocolate covers the top edge. Light: warm practicals. Texture: glossy chocolate, crumb of the sponge."
+
+## Using reference images
+
+MiniMax H3 on aivd accepts **up to 9 reference images** per run, or one start frame. They change how you write the prompt:
+
+| You upload | What it controls | How to prompt |
+| --- | --- | --- |
+| One start frame | Composition and look of frame one | Describe only the motion and the camera move; don't re-describe the picture |
+| A product from several angles | Product shape, colour and logo | Name the product once ("the bottle"), describe the scene and action around it |
+| One person from several angles | Face and outfit | Describe the action and setting; repeat the same references for every clip in a series |
+| Mood or location images | Palette and setting | Say which elements to take ("the lighting and colour of the reference") |
+
+Use images you own or have permission to use, and avoid uploading real people without their consent.
+
+## What each setting costs
+
+MiniMax H3 is silent on aivd and comes in two resolutions:
+
+| Length | 768p credits | 2K credits |
+| --- | ---: | ---: |
+| 4s | 65 | 120 |
+| 6s | 90 | 170 |
+| 8s | 110 | 220 |
+| 10s | 135 | 270 |
+| 15s | 195 | 400 |
+
+2K costs roughly double. A sensible split is **three or four drafts at 768p, then one final at 2K**: for an 8-second shot that is about 330 to 440 credits of drafts plus 220 for the final.
+
+Packs start at **US$4.9 for 375 credits**, which covers, for example, four 6-second drafts at 768p (360 credits). The free Google sign-up gift of 30 credits does not cover an H3 clip; the cheapest H3 setting is 65 credits. More on budgets in our [MiniMax H3 pricing breakdown](https://aivd.ai/blog/minimax-h3-pricing).
+
+## Troubleshooting table
+
+| Problem | Fix |
+| --- | --- |
+| The subject changes between takes | Use reference images, and keep line 1 of the prompt identical across takes |
+| Signs or labels come out as gibberish | Add "Avoid: text" and put lettering in during editing |
+| Skin looks waxy at 2K | Add "natural skin texture" once in line 4; don't repeat it |
+| The camera move feels random | Give it an end framing ("ends on the hands") |
+| The clip looks flat | Name one directional light: "hard light from behind", "low sun from the left" |
+| Too much happens | Cut line 2 to a single action and split the rest into another clip |
+
+## A 15-second ad, shot by shot
+
+Long multi-beat prompts cost more retries than they save. Build a 15-second spot from short clips instead:
+
+1. **0–4s, wide establishing shot** at 768p (65 credits) — prompt 6 style.
+2. **4–10s, product hero** with a slow orbit — prompt 2 style, 6 seconds.
+3. **10–14s, macro detail** — prompt 3 style, 4 seconds.
+4. **End card** — a still image or graphics in your editor.
+
+Render all drafts at 768p, pick the takes, then re-run only the chosen prompts at 2K if the channel needs it. Since H3 is silent, add music and voiceover in your editor, or use the voice models in aivd's audio tools.
 
 ## FAQ
 
-### Does MiniMax publish an official prompt bible?
-Use MiniMax’s own docs when available, then adapt the skeleton above. Treat third-party “1000 prompts” lists as unverified.
+### Is MiniMax H3 the same as Hailuo AI?
+Hailuo AI is MiniMax's consumer video brand. On aivd the model you run is MiniMax H3.
 
-### Should I put camera terms in English or Chinese?
-On aivd’s English UI, English camera terms work well. Keep them short.
+### Should prompts be long or short?
+Five short lines is plenty. Every line should describe something visible; drop adjectives like "epic" or "masterpiece".
 
-### Where do I generate?
-[/text-to-video](https://aivd.ai/text-to-video) or [/image-to-video](https://aivd.ai/image-to-video) with MiniMax H3 selected; model page: [/models/minimax-h3](https://aivd.ai/models/minimax-h3).
+### Can MiniMax H3 make sound?
+Not on aivd: it is listed as silent. Add audio in your editor, or use a model with sound such as Seedance 2.5 or Wan 3.0.
 
-## Related pages
-
-- [MiniMax H3 model](https://aivd.ai/models/minimax-h3)
-- [Pricing](https://aivd.ai/pricing)
-- [All models](https://aivd.ai/models)
-
-
-## Negative prompts and constraints
-
-Tell H3 what to omit in a short trailing line: “no subtitles, no watermark, no extra fingers, no logo morphing.” Keep negatives under one sentence; long ban-lists dilute the positive direction.
-
-When the subject is a product, lock brand colors in the first eight words. When the subject is a person, describe wardrobe once and never renegotiate mid-prompt.
-
-## Shot list for a 15-second ad
-
-1. 0–3s establishing wide  
-2. 3–8s product hero with orbit  
-3. 8–12s detail macro  
-4. 12–15s end card still (generate separately if needed)
-
-Generate each beat as its own clip on aivd, then edit externally. Paying for one 15s multi-beat miracle usually costs more retries than three short keeps.
-
-## Common failure modes
-
-- **Identity drift** between takes: switch to image-to-video with a locked still.  
-- **Text gibberish** on signs: ban text overlays; add signage in post.  
-- **Over-smoothed skin**: add “natural skin texture, visible pores” sparingly—once.  
-- **Camera nausea**: remove “handheld shake” unless you truly want it.
-
-## Credit math example
-
-If a usable H3 take costs about 80–150 credits depending on preset, the Google gift of 30 credits funds a handful of experiments. Log every spend in a spreadsheet with prompt version IDs so you know which skeleton converted.
-
-## Publishing checklist
-
-Export at the resolution you actually need for the channel. Do not upscale with a second generative pass unless the brief requires it—that second pass is another billable generation on aivd.
+### How do I compare H3 with other models on the same prompt?
+Use the comparison pages, for example [Seedance 2.5 vs MiniMax H3](https://aivd.ai/compare/seedance-2-5-vs-minimax-h3) and [Kling 4.0 vs MiniMax H3](https://aivd.ai/compare/kling-4-0-vs-minimax-h3), which show price, length and resolution side by side.

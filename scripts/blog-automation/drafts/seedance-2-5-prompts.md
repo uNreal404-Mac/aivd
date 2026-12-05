@@ -1,115 +1,155 @@
 ---
 slug: seedance-2-5-prompts
-title: "Seedance 2.5 Prompts: Shot Recipes for Ads, Portraits, and Motion (2026)"
-description: "Practical Seedance 2.5 prompt recipes with camera language, plus aivd credit context (30 Google credits; packs from US$4.9)."
+title: "Seedance 2.5 Prompts: 12 Shot Recipes With Sound, Camera and Settings (2026)"
+description: "Seedance 2.5 generates picture and sound together, so its prompts should describe both. A prompt structure for picture and audio, 12 shot recipes for ads, portraits and motion with settings and credit costs, and a cheap draft-then-final workflow."
 primaryKeyword: "seedance 2.5 prompts"
-tags: ["blog","prompts","seedance"]
-status: draft
+tags: ["seedance","prompts"]
+status: published
 locale: en
-words: 951
-qa: pass
 ---
 
-# Seedance 2.5 Prompts: Shot Recipes for Ads, Portraits, and Motion (2026)
+# Seedance 2.5 Prompts: 12 Shot Recipes With Sound, Camera and Settings (2026)
 
-**Short answer:** Seedance 2.5 likes **clear staging + one camera move + audio-aware descriptions** when you need synced sound. Generate on aivd via [/models/seedance-2-5](https://aivd.ai/models/seedance-2-5). Free path: **30 Google credits / 7 days**.
+**Short answer:** a good Seedance 2.5 prompt describes **the shot and the sound in the same paragraph**: who or what is on screen, the one thing that happens, one camera move, the light, and then what we hear (ambience, an effect, or a short spoken line in quotes). Seedance 2.5 renders picture and audio together, so a prompt that only describes the picture leaves the soundtrack to chance. Draft on Seedance 2.5 Flash at 480p, then render the final on Seedance 2.5.
 
-## Seedance 2.5 vs Flash (when to switch)
+All settings and costs below are for [Seedance 2.5](https://aivd.ai/models/seedance-2-5) and [Seedance 2.5 Flash](https://aivd.ai/models/seedance-2-5-flash) on aivd.ai.
 
-| | Seedance 2.5 | Seedance 2.5 Flash |
-| --- | --- | --- |
-| Goal | Higher polish, synced sound | Faster / cheaper 720p experiments |
-| Use first? | Final hero takes | Prompt iteration |
-| Model page | [/models/seedance-2-5](https://aivd.ai/models/seedance-2-5) | [/models/seedance-2-5-flash](https://aivd.ai/models/seedance-2-5-flash) |
+## The prompt structure
 
-2.5 cheapest clip: **4s · 480p · 160 credits** (US$1.15–1.58), sound=true.
+```
+Shot: [subject + look] [one action] in [place, time of day].
+Camera: [one move], [framing].
+Light: [main source and direction].
+Sound: [ambience], [one effect], ["short spoken line" if any].
+```
 
-Flash cheapest clip: **4s · 480p · 110 credits** (US$0.79–1.09), sound=true.
+Why each part matters:
 
-## Prompt recipes
+- **One action.** Seedance clips run from 4 to 30 seconds, but even a 10-second shot works best with one main action and a clear end point.
+- **One camera move.** "Slow dolly-in", "gentle pan left" or "handheld follow". Stacking moves makes the camera wander.
+- **Light as a direction.** "Low sun from behind" or "neon from the right" does more than "cinematic lighting".
+- **Sound in layers.** One bed (rain, city traffic, café chatter), one effect tied to the action (a door closing, a pour, footsteps), and at most one short line of dialogue. Keep spoken lines short enough to say comfortably in the clip length.
 
-### A. Product hero (sound on)
-“Matte ceramic bottle centered on slate. Slow orbit clockwise. Soft top light. Quiet room tone, faint glass clink when the bottle settles. No voiceover.”
+## 12 shot recipes
 
-### B. Fashion walk
-“Model in a charcoal trench coat walks toward camera down a concrete corridor. Steadicam retreats. Cool overhead fluorescents. Heel footsteps only.”
+Each recipe lists the settings it was written for. Costs are for the final render on Seedance 2.5; the draft column is Seedance 2.5 Flash at 480p.
 
-### C. Food pour
-“Macro of espresso pouring into a clear glass with ice. Locked tripod. Warm café light. Ambience: soft café murmur, pour sound emphasized.”
+### Ads and products
 
-### D. App UI motion
-“Phone screen shows a budgeting app; cards slide into place. Camera locked. Soft gradient backdrop. Soft UI whooshes, no music bed.”
+**1. Coffee pour**
+> Shot: dark coffee pours into a clear glass of milk and ice on a marble counter, morning. Camera: static macro, side on. Light: soft window light from the left. Sound: ice cracking, the pour, a quiet café in the background.
 
-### E. Landscape establishing
-“Coastal cliff at blue hour. Slow drone push inland. Wind roar, distant surf. No people.”
+Final 6s · 720p: 440 credits. Draft 6s · 480p on Flash: 160.
 
-### F. Start-image lock
-Upload the still, then: “Preserve face identity and wardrobe. Gentle push-in. Keep background bokeh. Soft room tone.”
+**2. Sneaker drop**
+> Shot: a white running shoe drops onto wet asphalt and splashes, night. Camera: low angle, slow motion, slowly pushing in. Light: streetlights reflected in the puddle. Sound: a heavy splash, distant traffic, a low bass hit as it lands.
 
-## Iteration loop that burns fewer credits
+Final 5s · 1080p: 895 credits. Draft 5s · 480p on Flash: 135.
 
-1. Draft on **Flash** with a 5–8s clip.
-2. Promote only the winning prompt to **2.5**.
-3. Raise resolution last.
-4. Log credits per keep so the Google gift teaches your real cost-per-usable-take.
+**3. Skincare texture**
+> Shot: a finger swipes through a thick white cream in an open jar. Camera: top-down macro, static. Light: clean diffused light from above. Sound: a soft, satisfying swipe, quiet room tone.
 
-## Packs
+Final 4s · 720p: 300 credits. Draft: 110.
 
-- **Trial Pack**: US$4.9 → 375 credits
-- **Starter Pack**: US$9.9 → 800 credits
-- **Standard Pack**: US$29.9 → 2600 credits
-- **Pro Pack**: US$99.9 → 9000 credits
+**4. Car at dawn**
+> Shot: a silver hatchback drives along a coastal road at dawn. Camera: drone shot tracking alongside, then rising. Light: low sun behind the hills. Sound: engine hum, wind, waves below.
+
+Final 10s · 720p: 720 credits. Draft 10s · 480p on Flash: 250.
+
+### Portraits and people
+
+**5. Street portrait**
+> Shot: a young woman in a yellow raincoat turns toward the camera on a busy Tokyo street at night and smiles. Camera: handheld, medium close-up. Light: shop neon from the right. Sound: rain on umbrellas, crowd murmur, a passing train.
+
+Final 6s · 720p: 440 credits.
+
+**6. One spoken line**
+> Shot: an older man in a workshop looks up from a wooden chair he is sanding. Camera: slow dolly-in to a close-up. Light: warm lamp from the left, dust in the air. Sound: sandpaper stopping, then he says, "Good wood takes its time."
+
+Final 8s · 720p: 580 credits. Keep the line short; six or seven words sit naturally in an 8-second shot.
+
+**7. Dancer**
+> Shot: a dancer spins on a rooftop at sunset, her skirt flaring. Camera: slow orbit at waist height. Light: golden backlight. Sound: wind, the swish of fabric, distant city.
+
+Final 8s · 1080p: 1,420 credits. Draft at 480p first; motion problems show at any resolution.
+
+**8. Chef**
+> Shot: a chef flips vegetables in a flaming wok in a busy kitchen. Camera: handheld at chest height. Light: flames lighting her face from below. Sound: sizzling, metal on metal, orders called in the background.
+
+Final 6s · 720p: 440 credits.
+
+### Motion and atmosphere
+
+**9. Rain window**
+> Shot: rain streams down a train window at night, city lights blurred outside. Camera: static, focus on the glass. Light: passing lights sweep across the drops. Sound: rhythmic train wheels, steady rain.
+
+Final 12s · 720p: 860 credits; Flash at 720p is 580 if the texture holds up.
+
+**10. Forest stream**
+> Shot: a stream runs over mossy rocks in a pine forest, morning mist. Camera: slow push forward at water level. Light: shafts of sun through the trees. Sound: running water, birdsong.
+
+Final 10s · 720p: 720 credits.
+
+**11. Ink in water**
+> Shot: deep blue ink drops into clear water and blooms into clouds. Camera: static macro, black background. Light: single light from the side. Sound: a soft drip, then low ambient tone.
+
+Final 5s · 720p: 370 credits.
+
+**12. City time-lapse feel**
+> Shot: a crossroads at dusk, cars and people streaming through, lights switching on. Camera: static wide shot from above. Light: blue hour, sodium streetlights. Sound: traffic, footsteps, a distant siren.
+
+Final 15s · 720p: 1,070 credits; at 480p it is 545.
+
+## Using reference images
+
+Seedance 2.5 accepts up to **9 reference images** (Flash up to 10). Use them for the things words handle badly: a specific product, a character's face across several shots, or a brand palette. When you upload references:
+
+- name the subject once ("the bottle", "the woman in the reference") instead of re-describing it;
+- spend the prompt on action, camera, light and sound;
+- reuse the same set of references for every shot in a series.
+
+Only upload images you have the rights to, and do not use real people's likeness without their consent.
+
+## Sound cues that work
+
+| You want | Write |
+| --- | --- |
+| A sense of place | "busy café chatter", "city traffic far below", "wind in tall grass" |
+| An effect timed to the action | "a door slams as she leaves", "the cork pops", "footsteps on gravel" |
+| Speech | One short line in quotes, after the action: he says, "Ready when you are." |
+| Quiet | "quiet room tone", "near silence, just breathing" |
+| Music feel | "a soft piano note as the light changes"; for a full track, add music in editing |
+
+## Draft cheap, finish once
+
+| Stage | Model and setting | Credits (8s shot) |
+| --- | --- | ---: |
+| Draft 1–3: timing, framing, sound | Seedance 2.5 Flash · 480p | 205 each |
+| Check at higher resolution | Seedance 2.5 Flash · 720p | 390 |
+| Final | Seedance 2.5 · 720p or 1080p | 580 or 1,420 |
+
+Three drafts plus a 720p final come to 1,195 credits, about half what four Seedance 2.5 takes at 720p would cost (2,320). See the [Seedance price breakdown](https://aivd.ai/blog/seedance-2-0-price) for every length and resolution.
+
+## Common problems and fixes
+
+| Problem | Fix |
+| --- | --- |
+| Sound doesn't match the action | Tie the effect to the action in the same sentence: "the glass shatters as it hits the floor" |
+| Dialogue sounds rushed | Shorten the line or lengthen the clip |
+| Camera drifts aimlessly | Give one move and a framing: "slow dolly-in to a close-up" |
+| Faces change mid-shot | Use a reference image and slow the action down |
+| Too many things happen | Split into two shots and cut them together |
 
 ## FAQ
 
-### Do Seedance 2.0 prompts still work?
-Often yes for structure, but 2.5’s sound and quality targets differ—re-test hero prompts instead of assuming identical looks.
+### Does Seedance 2.5 always generate sound?
+Yes, both Seedance 2.5 and 2.5 Flash generate sound with the picture on aivd. Describe it in the prompt so it fits the shot.
 
-### Official prompt docs?
-Prefer ByteDance / Seedance official materials when present; treat random PDF packs as unverified.
+### How long can a Seedance 2.5 clip be?
+From 4 to 30 seconds, at 480p, 720p or 1080p (Flash goes up to 720p).
 
-### Generator links
-[/text-to-video](https://aivd.ai/text-to-video) · [/image-to-video](https://aivd.ai/image-to-video) · [/pricing](https://aivd.ai/pricing)
+### Should I write prompts differently for Flash?
+No, use the same prompt. That is what makes Flash useful for drafting: when the Flash version works, the Seedance 2.5 final usually does too.
 
-
-## Audio-aware prompting
-
-When Seedance 2.5 runs with sound, describe diegetic audio in the same sentence as the action: footsteps, pours, whooshes. Avoid asking for licensed songs by name.
-
-## Brand kit injection
-
-List hex colors once: “wardrobe pantone-like teal (#00887A), background warm gray.” Repeating the hex five times does not improve adherence.
-
-## Multi-shot campaign system
-
-Create a prompt deck with columns: beat, prompt, duration, result URL, credits spent, keep Y/N. After ten rows you will see which skeletons deserve 2.5 budget versus Flash.
-
-## Lighting recipes
-
-- **Beauty**: large soft source camera left, gentle fill  
-- **Tech product**: hard rim + dark negative fill  
-- **Food**: warm practicals, shallow depth language  
-
-One recipe per campaign; switching lighting every take prevents learning.
-
-## Transition to edit
-
-Generate handles: ask for a half-second of static hold at the end so editors can cut cleanly. That instruction belongs in the prompt’s last clause.
-
-
-## Production appendix for “seedance 2.5 prompts”
-
-Document the preset you used (duration, resolution, sound toggle) every time you generate for “seedance 2.5 prompts”. Without that metadata, next month’s you will misread why a clip cost 30 credits versus a cheaper run. Keep aivd links handy: [models](https://aivd.ai/models), [pricing](https://aivd.ai/pricing), [text-to-video](https://aivd.ai/text-to-video), [image-to-video](https://aivd.ai/image-to-video). Packs start at US$4.9; Google gift is 30 credits for 7 days. Prefer verified official policy links when discussing safety; never request disallowed content.
-Retry policy: change one variable per take. Prompt versioning: v1 skeleton, v2 action tweak, v3 camera tweak. Export naming: `seedance-2-5-prompts-YYYYMMDD-vN.mp4`. Share only accepts with the prompt text attached so teammates can reproduce.
-
-
-## Production appendix for “seedance 2.5 prompts”
-
-Document the preset you used (duration, resolution, sound toggle) every time you generate for “seedance 2.5 prompts”. Without that metadata, next month’s you will misread why a clip cost 30 credits versus a cheaper run. Keep aivd links handy: [models](https://aivd.ai/models), [pricing](https://aivd.ai/pricing), [text-to-video](https://aivd.ai/text-to-video), [image-to-video](https://aivd.ai/image-to-video). Packs start at US$4.9; Google gift is 30 credits for 7 days. Prefer verified official policy links when discussing safety; never request disallowed content.
-Retry policy: change one variable per take. Prompt versioning: v1 skeleton, v2 action tweak, v3 camera tweak. Export naming: `seedance-2-5-prompts-YYYYMMDD-vN.mp4`. Share only accepts with the prompt text attached so teammates can reproduce.
-
-
-## Production appendix for “seedance 2.5 prompts”
-
-Document the preset you used (duration, resolution, sound toggle) every time you generate for “seedance 2.5 prompts”. Without that metadata, next month’s you will misread why a clip cost 30 credits versus a cheaper run. Keep aivd links handy: [models](https://aivd.ai/models), [pricing](https://aivd.ai/pricing), [text-to-video](https://aivd.ai/text-to-video), [image-to-video](https://aivd.ai/image-to-video). Packs start at US$4.9; Google gift is 30 credits for 7 days. Prefer verified official policy links when discussing safety; never request disallowed content.
-Retry policy: change one variable per take. Prompt versioning: v1 skeleton, v2 action tweak, v3 camera tweak. Export naming: `seedance-2-5-prompts-YYYYMMDD-vN.mp4`. Share only accepts with the prompt text attached so teammates can reproduce.
+### Can I try Seedance with free credits?
+The 30 free credits from Google sign-up do not cover a Seedance clip; the cheapest is 110 credits on Flash. Packs start at US$4.9 for 375 credits.

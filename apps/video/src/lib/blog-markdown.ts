@@ -50,9 +50,64 @@ function inline(text: string): string {
   return out;
 }
 
+const isTableRow = (line: string) => /^\s*\|.*\|\s*$/.test(line);
+const isTableSeparator = (line: string) => /^\s*\|(\s*:?-{3,}:?\s*\|)+\s*$/.test(line);
+function splitTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((cell) => cell.trim());
+}
+
+/** Markdown with inline syntax removed, for plain-text spots such as the lead. */
+export function plainInline(text: string): string {
+  return text
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .replace(/\*([^*]+)\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .trim();
+}
+
+export type BlogArticleParts = {
+  /** First paragraph, shown as the answer box (markdown kept for rendering). */
+  lead: string;
+  /** Everything else, without the leading H1, the lead and the FAQ section. */
+  body: string;
+  faqs: { q: string; a: string }[];
+};
+
+/**
+ * Splits an article so the page does not repeat itself: the title is the page's
+ * H1, the first paragraph is the answer box, and "## FAQ" becomes the FAQ block.
+ */
+export function splitBlogArticle(markdown: string): BlogArticleParts {
+  let rest = markdown.replace(/\r\n/g, "\n").replace(/^\s*#\s+[^\n]*\n/, "");
+  const faqs: { q: string; a: string }[] = [];
+  const faqMatch = /(^|\n)##\s+FAQ\s*\n([\s\S]*?)(?=\n##\s+|$)/i.exec(rest);
+  if (faqMatch) {
+    for (const part of `\n${faqMatch[2] ?? ""}`.split(/\n###\s+/).slice(1)) {
+      const lines = part.trim().split("\n");
+      const q = lines[0]?.trim();
+      const a = lines.slice(1).join("\n").trim();
+      if (q && a) faqs.push({ q, a });
+    }
+    if (faqs.length) rest = rest.slice(0, faqMatch.index) + rest.slice(faqMatch.index + faqMatch[0].length);
+  }
+  let lead = "";
+  const leadMatch = /^\s*((?:(?!#|```|[-*]\s|\d+\.\s|\||>)[^\n]+\n?)+)/.exec(rest);
+  if (leadMatch) {
+    lead = leadMatch[1]!.trim().replace(/\s*\n\s*/g, " ");
+    rest = rest.slice(leadMatch[0].length);
+  }
+  return { lead, body: rest.trim(), faqs };
+}
+
 /**
  * Render sanitized markdown to HTML. No raw HTML passthrough.
- * Supports headings, paragraphs, lists, fenced code, horizontal rules, links, bold/italic/code.
+ * Supports headings, paragraphs, lists, tables, blockquotes, fenced code, horizontal rules, links, bold/italic/code.
  */
 export function renderBlogMarkdown(source: string): string {
   const clean = sanitizeMarkdownSource(source).replace(/\r\n/g, "\n");
@@ -103,7 +158,43 @@ export function renderBlogMarkdown(source: string): string {
       continue;
     }
 
-    const heading = /^(#{1,3})\s+(.+)$/.exec(line);
+    if (isTableRow(line) && isTableSeparator(lines[i + 1] ?? "")) {
+      flushList();
+      const align = splitTableRow(lines[i + 1]!).map((cell) =>
+        /^:?-+:$/.test(cell) ? (cell.startsWith(":") ? "center" : "right") : "",
+      );
+      const head = splitTableRow(line);
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length && isTableRow(lines[i] ?? "")) {
+        rows.push(splitTableRow(lines[i]!));
+        i += 1;
+      }
+      const cell = (tag: "th" | "td", value: string, index: number) => {
+        const a = align[index];
+        return `<${tag}${a ? ` style="text-align:${a}"` : ""}>${inline(value)}</${tag}>`;
+      };
+      html.push(
+        `<div class="blog-table"><table><thead><tr>${head.map((v, k) => cell("th", v, k)).join("")}</tr></thead>` +
+          `<tbody>${rows
+            .map((row) => `<tr>${head.map((_, k) => cell("td", row[k] ?? "", k)).join("")}</tr>`)
+            .join("")}</tbody></table></div>`,
+      );
+      continue;
+    }
+
+    if (/^>\s?/.test(line)) {
+      flushList();
+      const quote: string[] = [];
+      while (i < lines.length && /^>\s?/.test(lines[i] ?? "")) {
+        quote.push((lines[i] ?? "").replace(/^>\s?/, ""));
+        i += 1;
+      }
+      html.push(`<blockquote><p>${inline(quote.join(" "))}</p></blockquote>`);
+      continue;
+    }
+
+    const heading = /^(#{1,4})\s+(.+)$/.exec(line);
     if (heading) {
       flushList();
       const level = heading[1]!.length;
@@ -147,7 +238,9 @@ export function renderBlogMarkdown(source: string): string {
         next.startsWith("```") ||
         /^[-*]\s+/.test(next) ||
         /^\d+\.\s+/.test(next) ||
-        /^---+$/.test(next.trim())
+        /^---+$/.test(next.trim()) ||
+        /^>\s?/.test(next) ||
+        isTableRow(next)
       ) {
         break;
       }
@@ -173,4 +266,9 @@ export function markdownWordCount(source: string): number {
     .trim();
   if (!plain) return 0;
   return plain.split(" ").length;
+}
+
+/** One sanitized line of markdown (links, bold, code) as HTML, without a block wrapper. */
+export function renderBlogInline(source: string): string {
+  return inline(sanitizeMarkdownSource(source).replace(/\s*\n\s*/g, " ").trim());
 }
