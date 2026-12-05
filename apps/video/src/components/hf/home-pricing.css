@@ -1200,7 +1200,29 @@
 
 .hp-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
+}
+
+.hp-table thead th {
+  height: 178px;
+}
+
+.hp-table th:first-child {
+  width: 244px;
+}
+
+.hp-table th:not(:first-child) {
+  width: 199px;
+}
+
+.hp-table tbody th,
+.hp-table tbody td {
+  height: 64px;
+}
+
+.hp-table-group th {
+  height: 28px;
 }
 
 .hp-table th,
