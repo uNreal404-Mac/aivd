@@ -14,9 +14,11 @@ type Props = {
   searchParams: Promise<{ page?: string }>;
 };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const alternates = buildAlternates("/blog", locale);
+  const page = Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1);
+  // Each page of the list is its own canonical, so crawlers follow all of them.
+  const alternates = buildAlternates(page > 1 ? `/blog?page=${page}` : "/blog", locale);
   const title = locale === "zh" ? "博客" : "Blog";
   const description =
     locale === "zh"

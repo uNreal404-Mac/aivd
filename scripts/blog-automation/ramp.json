@@ -1,0 +1,7 @@
+{
+  "stages": [
+    { "days": 3, "perDay": 100 },
+    { "days": 4, "perDay": 300 },
+    { "perDay": 1000 }
+  ]
+}

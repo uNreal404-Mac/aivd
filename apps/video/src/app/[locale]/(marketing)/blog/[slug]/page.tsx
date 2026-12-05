@@ -6,7 +6,7 @@ import type { Locale } from "@/config/i18n-config";
 import { BLOG_PAGE_ROBOTS } from "@/lib/blog-robots";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { buildAlternates, defaultShareImages, openGraphLocale } from "@/lib/seo";
-import { getPublishedBlogPost } from "@/services/blog";
+import { getPublishedBlogPost, listRelatedBlogPosts } from "@/services/blog";
 
 export const dynamic = "force-dynamic";
 
@@ -58,5 +58,11 @@ export default async function BlogArticlePage({ params }: Props) {
     console.error("[blog] get failed:", error);
   }
   if (!post) notFound();
-  return <BlogArticleView post={post} lang={lang} />;
+  let related: Awaited<ReturnType<typeof listRelatedBlogPosts>> = [];
+  try {
+    related = await listRelatedBlogPosts(post);
+  } catch (error) {
+    console.error("[blog] related failed:", error);
+  }
+  return <BlogArticleView post={post} lang={lang} related={related} />;
 }

@@ -1,92 +1,60 @@
 # aivd.ai blog automation
 
-Publishes SEO articles to aivd.ai’s own blog (`POST /api/v1/blog/posts`) with QA gates.
+Publishes to aivd.ai's own blog (`POST /api/v1/blog/posts`). Two kinds of post:
 
-## Secrets
-
-| Name | Where | Purpose |
-| --- | --- | --- |
-| `BLOG_PUBLISH_TOKEN` | Cloudflare Worker secret; locally prefer macOS Keychain `aivd-blog-publish` / account `aivd`, or env | Bearer token for the publish API. **Never** reuse `INDEXNOW_KEY` (that key is public at `/indexnow-key.txt`). |
-| `INDEXNOW_KEY` | Already on production Worker | Pinged automatically on publish |
-| `BLOG_LLM_API_KEY` or `SANDBASE_API_KEY` | Local env only | LLM writes (never logged) |
-
-Set the Worker secret (ops, not this script):
-
-```bash
-wrangler secret put BLOG_PUBLISH_TOKEN --config apps/video/wrangler.prod.jsonc
-```
-
-## Indexing policy
-
-- `/blog` pages send `<meta name="googlebot" content="noindex, follow">` and `X-Robots-Tag: googlebot: noindex, follow`.
-- Bingbot and other bots keep normal `index,follow`.
-- `/blog` is **not** Disallow’d in `robots.txt`.
-- Blog URLs are **not** in `/sitemap.xml`; they are listed in `/blog-sitemap.xml` for Bing Webmaster submission (not listed under global `Sitemap:` lines in robots.txt).
-
-## NSFW / adult keyword rows
-
-CSV column `adult=yes` (see default queue below):
-
-- Write **honest informational policy-explainers** only (what each model/platform publicly allows), with links to **official** policies.
-- **Never** explicit sexual content.
-- **Never** imply aivd generates NSFW.
-- **Skip** minors, non-consent, and real-people deepfakes entirely.
-
-## Setup
-
-```bash
-cd scripts/blog-automation
-node generate-facts.mjs          # builds data/aivd-facts.json from pricing/model config
-node generate-drafts.mjs         # first 20 drafts from keyword-opps report
-```
-
-## Default keyword queue
-
-File order from:
-
-`/Users/x/.orca/bots/claude/reports/blog-keywords-2026-12-05.csv`
-
-Columns: `keyword,volume_us,volume_global,kd,intent,adult,suggested_title,cluster`
-
-Optional SandBase DataForSEO ideas (key already in SandBase store):
-
-```bash
-NODE_USE_ENV_PROXY=1 node run.mjs --sandbase-keywords
-```
-
-## LLM provider
-
-Defaults to SandBase (`BLOG_LLM_PROVIDER=sandbase`) because SandBase exposes text LLMs in its catalog (`type=llm`). If SandBase is unreachable, set a compatible provider:
-
-```bash
-export BLOG_LLM_PROVIDER=openai
-export BLOG_LLM_BASE_URL=https://api.openai.com/v1
-export BLOG_LLM_MODEL=gpt-4o-mini
-export BLOG_LLM_API_KEY=...   # never commit / never print
-```
+- **Data pages**: model x use case x intent (price, prompts, how-to, vs). The tables, limits and example prompts come from `data/registry.json`; the LLM writes only the text around them.
+- **Articles**: one per keyword in the research CSVs.
 
 ## Run
 
-Hard caps: **10 articles/day**, concurrency **2**.
-
 ```bash
-# Dry-run: write markdown under out/ without publishing
-node run.mjs --dry-run --limit=2
-
-# Publish from committed drafts/ (only drafts whose front matter says status: published go live)
-node run.mjs --from-drafts --limit=5
-
-# Publish or update specific drafts (file name = slug); re-posting a slug updates it
-node run.mjs --from-drafts --only=veo-3-price,sora-2-alternative
-
-# Live queue (needs BLOG_PUBLISH_TOKEN + LLM key)
-BLOG_PUBLISH_TOKEN=... BLOG_API_BASE=https://aivd.ai node run.mjs --limit=5
+export NODE_USE_ENV_PROXY=1
+node run.mjs --dry-run --count=5 --out=/tmp/drafts   # write files, publish nothing
+node run.mjs --count=100                             # publish, within today's ramp allowance
+node indexnow.mjs --all                              # resend every blog URL to IndexNow
+node run.mjs --from-drafts --only=veo-3-price        # publish a hand-edited drafts/ file
 ```
 
-## QA before publish
+Options: `--type=mix|article|data`, `--max-usd=3`, `--concurrency=4`, `--csv=`, `--scale-csv=`, `--retry-rejected`.
 
-- aivd facts (models, prices, Google sign-up **30** credits / **7** days, packs from **$4.90**) only from `data/aivd-facts.json`
-- Every outbound `http(s)` link must return **200** or it is removed
-- No invented “X% of users” stats
-- Dedupe against existing slugs
-- Minimum **900** words; unique title/description
+Needs: the `sandbase` CLI signed in, and `BLOG_PUBLISH_TOKEN` (env, or macOS Keychain service `aivd-blog-publish`, account `aivd`). Never put either in a file here.
+
+After a model or price change, refresh the facts and commit them (a test fails while they are stale):
+
+```bash
+cd ../../apps/video && pnpm blog:registry
+```
+
+## LLM and spend
+
+SandBase `sandbase_google_gemini_2_5_flash_lite`: US$0.10 input / US$0.40 output per 1M tokens (2026-12-04). Override with `BLOG_LLM_MODEL` (its price must be in `lib/llm.mjs`). Caps: US$3 per run (`--max-usd`, never above 10) and US$10 per day. Each call is reserved against `~/.aivd-blog/spend.jsonl` before it is made.
+
+## Ramp
+
+`ramp.json`: 100 a day for 3 publishing days, 300 for 4, then 1000. Moving up needs a healthy Bing report. Add one entry after each check of Bing Webmaster Tools to `~/.aivd-blog/bing-health.json`:
+
+```json
+[{ "date": "2026-12-05", "indexedBlogPages": 40, "manualAction": false, "spamWarnings": false }]
+```
+
+Healthy means: two or more reports, the latest at most 3 days old, indexed blog pages higher than the one before, no flags. Otherwise the stage holds. A manual action or spam warning in the latest report stops publishing.
+
+## Quality gate (a failed draft is rejected, never trimmed into shape)
+
+- Credit figures, prices, resolutions, lengths, image limits, sound and start-image claims must match the registry. This is pattern matching: it does not prove every sentence true, so spot-check output.
+- Less than 0.3 of a draft's 5-word shingles shared with any one existing post, and no repeated paragraph. Tables and quoted prompts are data and are not counted.
+- Articles: at least 700 words of written text. Data pages: a data table.
+- Every outbound link answers 200.
+- Title, slug and description unused.
+- Skipped outright: minors, non-consent, real-person likeness, moderation bypass.
+- Adult-intent keywords become content-policy explainers, one per product or tool type.
+
+A rejected draft gets one rewrite; its slug is then listed in `~/.aivd-blog/rejected.txt`.
+
+## Indexing
+
+`/blog` is `noindex` for Googlebot only. `/blog-sitemap.xml` is an index of `/blog-sitemaps/<n>.xml` (5,000 URLs each); submit the index in Bing Webmaster Tools. The runner sends new URLs to IndexNow from this machine, up to 10,000 per request, and keeps them queued if refused.
+
+## State
+
+`~/.aivd-blog/` (override: `BLOG_STATE_DIR`): spend ledger, ramp counts, published fingerprints, rejected slugs, IndexNow queue. Deleting it resets the caps; the fingerprints are rebuilt from the live sitemap.

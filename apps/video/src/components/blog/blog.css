@@ -132,3 +132,10 @@
   color: var(--lg-muted);
   font-size: var(--ds-fs-sm);
 }
+
+.blog-pager-pages,
+.blog-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
