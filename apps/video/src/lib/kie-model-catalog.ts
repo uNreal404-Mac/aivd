@@ -14,7 +14,7 @@ export type CatalogModel = {
 
 export const VIDEO_CATALOG: CatalogModel[] = ([
   { id: "bytedance/seedance-2-5", name: "Seedance 2.5", family: "Seedance", icon: "S", detail: "Text · image · multimodal", badge: "Top" },
-  { id: "bytedance/seedance-2-5-draft", name: "Seedance 2.5 Draft", family: "Seedance", icon: "S", detail: "Low-cost 480p draft" },
+  { id: "bytedance/seedance-2-5-draft", name: "Seedance 2.5 Draft", family: "Seedance", icon: "S", detail: "480p draft, same price as Seedance 2.5 at 480p" },
   { id: "bytedance/seedance-2", name: "Seedance 2.0", family: "Seedance", icon: "S", detail: "Text · image" },
   { id: "bytedance/seedance-2-fast", name: "Seedance 2.0 Fast", family: "Seedance", icon: "S", detail: "Fast generation" },
   { id: "bytedance/seedance-2-mini", name: "Seedance 2.0 Mini", family: "Seedance", icon: "S", detail: "Fast generation" },
@@ -70,7 +70,7 @@ export const VIDEO_MODEL_SPECS: Record<string, { resolution: string; duration: s
   "bytedance/seedance-2-5": { resolution: "1080p", duration: "4–30s" },
   "seedance-2-5-flash": { resolution: "720p", duration: "4–30s" },
   "bytedance/seedance-2-5-draft": { resolution: "480p", duration: "4–30s" },
-  "bytedance/seedance-2": { resolution: "720p", duration: "4–15s" },
+  "bytedance/seedance-2": { resolution: "1080p", duration: "4–15s" },
   "bytedance/seedance-2-fast": { resolution: "720p", duration: "4–15s" },
   "bytedance/seedance-2-mini": { resolution: "720p", duration: "4–15s" },
   "kling/v4-reference-to-video": { resolution: "1080p", duration: "3–30s" },
@@ -109,6 +109,31 @@ export const VIDEO_MODEL_SPECS: Record<string, { resolution: string; duration: s
   "wan/2-2-a14b-text-to-video-turbo": { resolution: "720p", duration: "5s" },
   "gemini-omni-video": { resolution: "720p", duration: "4/6/8/10s" },
 };
+
+/**
+ * The size chip of a picker row: the smallest to the largest size the site
+ * offers ("480p–1080p"), so a "From N credits" next to it reads as the price
+ * of the smallest one. Sizes must be listed smallest first, as the model
+ * registry lists them.
+ */
+export function sizeRangeLabel(sizes: readonly string[] | undefined): string | undefined {
+  if (!sizes?.length) return undefined;
+  const label = (size: string) => size.replace(/k$/, "K");
+  const first = label(sizes[0]);
+  const last = label(sizes[sizes.length - 1]);
+  return first === last ? first : `${first}–${last}`;
+}
+
+/** The length chip of a picker row: "4–30s" for a run of whole seconds, else "5/10s". */
+export function durationsLabel(durations: readonly number[] | undefined): string | undefined {
+  if (!durations?.length) return undefined;
+  const sorted = [...new Set(durations)].sort((a, b) => a - b);
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (sorted.length === 1) return `${first}s`;
+  const isRun = sorted.length > 2 && sorted.every((value, index) => value === first + index);
+  return isRun ? `${first}–${last}s` : `${sorted.join("/")}s`;
+}
 
 /** Duration shown for catalogue entries that are not connected yet. */
 export function catalogVideoDurations(modelId: string): number[] {

@@ -38,7 +38,9 @@ export const STUDIO_MODELS: StudioModel[] = [
     id: "wan2.6",
     name: "Wan 2.6",
     tagline: "Lightweight generation that stays on budget.",
-    durations: [5, 10, 15],
+    // SandBase renders Wan 2.6 at 5 or 10 seconds only (sandbaseWan26Duration):
+    // a 15 s choice came back as a 10 s clip.
+    durations: [5, 10],
     aspects: ["16:9", "9:16", "1:1", "4:3", "3:4"],
     resolutions: ["720p", "1080p"],
     audio: false,
