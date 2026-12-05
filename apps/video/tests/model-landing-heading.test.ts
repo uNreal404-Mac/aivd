@@ -47,8 +47,15 @@ describe("model page H1", () => {
   it("is what the page renders inside its one <h1>", () => {
     const source = readFileSync(resolve(__dirname, "../src/components/model-landing/model-landing.tsx"), "utf8");
     const h1 = source.match(/<h1 className="ml-title">([\s\S]*?)<\/h1>/)?.[1] ?? "";
-    expect(h1).toContain("{model.name}");
+    expect(h1).toContain("{headingName}");
     expect(h1).toContain("landingHeadingSuffix(model, zh)");
     expect(source.match(/<h1\b/g)?.length).toBe(1);
+  });
+
+  it("uses searched brand names for high-volume model pages", () => {
+    expect(landingHeading(getLandingModel("minimax-h3")!, false)).toBe("Hailuo AI (MiniMax H3) Video Generator");
+    expect(landingHeading(getLandingModel("grok-imagine")!, false)).toBe("Grok Imagine Video Generator");
+    expect(landingHeading(getLandingModel("kling-4-0")!, false)).toBe("Kling AI (Kling 4.0) Video Generator");
+    expect(landingHeading(getLandingModel("vidu-q4")!, false)).toBe("Vidu AI (Vidu Q4) Video Generator");
   });
 });

@@ -694,6 +694,178 @@ export const USE_CASE_PAGES: UseCasePage[] = [
     ],
   },
   {
+    slug: "ai-influencer",
+    keyword: "ai influencer generator",
+    title: {
+      en: "AI Influencer & Avatar Video Generator",
+      zh: "AI 网红 / 虚拟人视频生成器",
+    },
+    description: {
+      en: "Make AI influencer videos with a consistent character from reference images on Kling 4.0, Vidu Q4 or MiniMax H3. No real-person likeness without consent.",
+      zh: "用参考图在 Kling 4.0、Vidu Q4 或 MiniMax H3 上生成形象稳定的 AI 网红短视频。未经同意请勿使用真人肖像。",
+    },
+    h1: { en: "AI influencer and avatar video generator", zh: "AI 网红与虚拟人视频生成" },
+    answer: {
+      en: "An AI influencer video here is a short clip of an original character you design — not a celebrity lookalike. Build the face and outfit once with an image model or your own art, keep those stills as references, then animate on Kling 4.0 (up to ten references), Vidu Q4 (image / up to 12 references) or MiniMax H3 (up to nine). For talking clips with synced sound, start the same portrait on Grok Imagine 1.5, Veo 3.1 or Seedance 2.5. Google sign-up gives 30 credits for one short Gemini Omni Flash 1.2 clip; longer or higher-tier models need a credit pack.",
+      zh: "这里的 AI 网红视频，是你原创角色的短片，不是名人仿脸。先用图片模型或自有画稿定好人脸和服装，把静图当作参考，再用 Kling 4.0（最多 10 张参考图）、Vidu Q4（图生 / 最多 12 张参考）或 MiniMax H3（最多 9 张）做动态。需要口播和同步声音时，用同一张人像走 Grok Imagine 1.5、Veo 3.1 或 Seedance 2.5。Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；更长或更高配的模型需要积分包。",
+    },
+    sample: null,
+    prompts: [
+      {
+        title: { en: "Café lifestyle reel", zh: "咖啡馆生活短视频" },
+        prompt:
+          "A young original virtual influencer with silver bob hair and a mustard coat sits by a sunny café window, smiles at the camera, lifts a ceramic cup and takes a sip. Soft natural light, shallow depth of field, gentle handheld, 9:16.",
+        kind: "video",
+        modelId: KLING,
+        aspect: "9:16",
+        note: {
+          en: "Upload 2–4 reference images of the same character before generating.",
+          zh: "生成前上传同一角色的 2–4 张参考图。",
+        },
+      },
+      {
+        title: { en: "Product unboxing reaction", zh: "开箱种草反应" },
+        prompt:
+          "The same original influencer character holds a matte skincare bottle toward the camera, turns it slowly to show the label, then nods approvingly. Clean desk, bright key light, medium shot, keep face and outfit consistent with the references.",
+        kind: "video",
+        modelId: "vidu-q4/image-to-video",
+        aspect: "9:16",
+        note: {
+          en: "Vidu Q4 needs at least one image; add more references to lock the look.",
+          zh: "Vidu Q4 至少需要一张图；多加参考图更能锁住外形。",
+        },
+      },
+      {
+        title: { en: "Talking avatar tip", zh: "虚拟人口播小贴士" },
+        prompt:
+          'The same original influencer looks into the camera in a bright loft and says: "Three habits that keep my mornings calm." Medium shot, natural gestures, synced speech, soft daylight.',
+        kind: "video",
+        modelId: "grok-imagine-1-5",
+        aspect: "9:16",
+        audio: true,
+        note: {
+          en: "Use one approved portrait as the start frame; change only the quoted line.",
+          zh: "用一张你有权使用的人像作起始帧；只需改引号里的台词。",
+        },
+      },
+      {
+        title: { en: "City-walk B-roll", zh: "城市漫步空镜" },
+        prompt:
+          "The same original influencer walks along a rainy neon street at dusk, coat collar up, looking thoughtful. Tracking shot from the side, reflections on wet pavement, cinematic color, no dialogue.",
+        kind: "video",
+        modelId: "minimax-h3/text-to-video",
+        aspect: "16:9",
+        note: {
+          en: "Attach references so MiniMax H3 keeps the same face across lifestyle B-roll.",
+          zh: "附上参考图，让 MiniMax H3 在生活空镜里保持同一张脸。",
+        },
+      },
+    ],
+    steps: {
+      heading: { en: "Build a consistent AI influencer", zh: "做出形象稳定的 AI 网红" },
+      items: [
+        {
+          en: "Design an original character (or use art you own). Save front, three-quarter and full-body stills as your reference pack.",
+          zh: "设计原创角色（或使用你拥有版权的画稿）。保存正面、四分之三侧和全身静图作为参考包。",
+        },
+        {
+          en: "Open a prompt below on Kling 4.0, Vidu Q4 or MiniMax H3 and attach those references before you generate.",
+          zh: "打开下面任意一条提示词，在 Kling 4.0、Vidu Q4 或 MiniMax H3 上先挂上参考图再生成。",
+        },
+        {
+          en: "For talking posts, reuse the same portrait as a start frame on Grok Imagine 1.5, Veo 3.1 or Seedance 2.5 with sound on.",
+          zh: "做口播时，用同一张人像作起始帧，在 Grok Imagine 1.5、Veo 3.1 或 Seedance 2.5 上打开声音生成。",
+        },
+        {
+          en: "Never upload a real person's photo without consent, and do not recreate celebrities or public figures.",
+          zh: "未经同意不要上传真人照片，也不要复刻明星或公众人物的长相。",
+        },
+      ],
+    },
+    tips: {
+      heading: { en: "Honest limits", zh: "诚实说明限制" },
+      items: [
+        {
+          en: "Reference models hold identity better than text alone, but tiny details (earrings, logos, freckles) can still drift between clips.",
+          zh: "有参考图的模型比纯文字更能锁住身份，但耳环、Logo、雀斑这类细节仍可能在镜头间漂移。",
+        },
+        {
+          en: "Clips are short. A longer influencer script is several clips edited together, not one endless take.",
+          zh: "每条视频都较短。更长的口播脚本要拆成几条再剪，而不是一次生成很长。",
+        },
+        {
+          en: "Free Google credits cover one cheap short clip; packs start at US$4.9 for Kling, Vidu, Hailuo and Grok Imagine runs.",
+          zh: "Google 赠送积分只够一条便宜短片；Kling、Vidu、海螺和 Grok Imagine 需积分包，US$4.9 起。",
+        },
+        {
+          en: "Do not generate real-person likenesses without consent. That includes deepfake-style celebrity or private-individual videos.",
+          zh: "未经同意不要生成真人肖像，包括名人换脸或私人深伪类视频。",
+        },
+      ],
+    },
+    models: [
+      {
+        slug: "kling-4-0",
+        why: {
+          en: "Up to ten reference images; strongest everyday option for keeping one influencer look across lifestyle shots.",
+          zh: "最多 10 张参考图，日常做同一网红外形的生活镜头最稳。",
+        },
+      },
+      {
+        slug: "vidu-q4",
+        why: {
+          en: "Image and multi-reference video up to high resolutions, built for holding a subject from stills.",
+          zh: "图生与多参考视频，支持高分辨率，适合从静图锁住主体。",
+        },
+      },
+      {
+        slug: "minimax-h3",
+        why: {
+          en: "Hailuo AI (MiniMax H3) accepts multiple references and goes up to 2K for sharper hero frames.",
+          zh: "海螺 Hailuo AI（MiniMax H3）支持多参考，最高 2K，适合更锐利的主镜头。",
+        },
+      },
+      {
+        slug: "grok-imagine-1-5",
+        why: {
+          en: "Animates one portrait with synced sound for talking avatar / influencer lines.",
+          zh: "用一张人像生成带同步声音的口播 / 网红台词短片。",
+        },
+      },
+    ],
+    compare: ["seedance-2-5-vs-kling-4-0", "veo-3-1-vs-kling-4-0"],
+    faqs: [
+      {
+        q: { en: "Which aivd models support reference images for a consistent character?", zh: "哪些模型支持参考图来保持角色一致？" },
+        a: {
+          en: "Kling 4.0 (up to ten references), Vidu Q4 (image / up to 12 references), MiniMax H3 / Hailuo AI (up to nine), and MAGI-2 (up to ten). Grok Imagine 1.5 uses one start image. Pure text models drift more between clips.",
+          zh: "Kling 4.0（最多 10 张）、Vidu Q4（图生 / 最多 12 张）、MiniMax H3 / 海螺（最多 9 张）、MAGI-2（最多 10 张）。Grok Imagine 1.5 使用一张起始图。纯文字模型更容易在镜头间漂移。",
+        },
+      },
+      {
+        q: { en: "Can I make videos of a real influencer or celebrity?", zh: "能做真人网红或明星的视频吗？" },
+        a: {
+          en: "No. Only use faces you created or that you have written consent to use. Do not recreate real people, celebrities or private individuals.",
+          zh: "不可以。只使用你原创的形象，或你已获得书面同意的肖像。不要复刻真人、明星或私人。",
+        },
+      },
+      {
+        q: { en: "Is there a free AI influencer generator on aivd.ai?", zh: "aivd.ai 有免费的 AI 网红生成器吗？" },
+        a: {
+          en: "Google sign-up gives 30 credits for one short Gemini Omni Flash 1.2 clip (about 3s at the cheapest settings). Email sign-ups get fewer credits for images. Kling, Vidu, Hailuo and Grok Imagine clips usually need a credit pack from US$4.9.",
+          zh: "用 Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片（约 3 秒最低配置）。邮箱注册积分更少，主要够试图片。Kling、Vidu、海螺和 Grok Imagine 通常需要 US$4.9 起的积分包。",
+        },
+      },
+      {
+        q: { en: "How is this different from the talking avatar page?", zh: "这和数字人口播页有什么不同？" },
+        a: {
+          en: "The avatar page focuses on a presenter reading a line with synced voice. This page focuses on a recurring visual identity across lifestyle, product and talking clips, using reference-image models.",
+          zh: "数字人页侧重主持人念台词、口型同步；本页侧重用参考图模型，在生活、带货和口播镜头里保持同一个视觉形象。",
+        },
+      },
+    ],
+  },
+  {
     slug: "christmas-video",
     keyword: "ai santa video",
     title: {
