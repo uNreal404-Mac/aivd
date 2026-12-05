@@ -4,7 +4,7 @@
  * directories' checkers look for their own snippet. Source:
  * aivd-backlinks/badges/featured-badges.html.
  *
- * - The /featured page renders every entry.
+ * - The /featured page renders every entry (13 embeds; launchllama includes a second link to launchmcp.co).
  * - The home-page footer renders only the entries with homeFooter: true:
  *   the directories that only verify a badge on the home page.
  * Both render on the server, so the links are in the HTML a checker fetches.
@@ -77,6 +77,11 @@ export const DIRECTORY_BADGE_EMBEDS: readonly DirectoryBadgeEmbed[] = [
     id: "shipboost",
     html: "<a href=\"https://shipboost.io/tools/aivd\" data-shipboost-badge=\"free-launch\" target=\"_blank\" rel=\"noopener\"><img src=\"https://shipboost.io/badge/cmx9s228x0001pa0sq7kqp2kp?theme=light\" alt=\"Featured on ShipBoost\" width=\"244\" height=\"56\" style=\"width:244px;height:56px;\" /></a>",
     homeFooter: true,
+  },
+  {
+    id: "launchllama",
+    html: '<span style="display:inline-block;text-align:center;font-family:system-ui,sans-serif;line-height:1;"><a href="https://tools.launchllama.co/products/aivd" target="_blank" rel="noopener noreferrer" style="display:block;line-height:0;"> <img src="https://tools.launchllama.co/featured-badge.png?v=2" alt="Launch Llama Tools" width="200" height="52" style="display:block;border:0;" /> </a><a href="https://launchmcp.co/?utm_source=badge&utm_medium=referral" target="_blank" rel="noopener noreferrer" style="display:block;margin-top:-2px;padding-top:0;font-size:7px;font-weight:600;color:#888;text-decoration:none;line-height:1;letter-spacing:0.02em;">Launch MCP</a></span>',
+    homeFooter: false,
   },
 ];
 

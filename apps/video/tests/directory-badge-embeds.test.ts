@@ -9,9 +9,11 @@ import {
 const HOME_DIRECTORIES = ["aixlist.com", "aiinno.com", "aitooltrove.com", "saasgrow.app", "smollaunch.com", "shipboost.io"];
 
 describe("directory badge embeds", () => {
-  it("lists all 12 directories on /featured without nofollow", () => {
-    expect(DIRECTORY_BADGE_EMBEDS).toHaveLength(12);
-    expect(DIRECTORY_BADGE_PAGE_HTML.match(/<a /g)).toHaveLength(12);
+  it("lists all 13 directory embeds on /featured without nofollow", () => {
+    expect(DIRECTORY_BADGE_EMBEDS).toHaveLength(13);
+    expect(DIRECTORY_BADGE_PAGE_HTML.match(/<a /g)).toHaveLength(14);
+    expect(DIRECTORY_BADGE_PAGE_HTML).toContain("tools.launchllama.co");
+    expect(DIRECTORY_BADGE_PAGE_HTML).toContain("launchmcp.co");
     expect(DIRECTORY_BADGE_PAGE_HTML.startsWith('<div class="featured-badges">')).toBe(true);
     expect(DIRECTORY_BADGE_PAGE_HTML.toLowerCase()).not.toContain("nofollow");
   });
