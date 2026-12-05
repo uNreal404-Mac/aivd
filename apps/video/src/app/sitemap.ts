@@ -41,6 +41,7 @@ const VIDEO_COMPARE_PATHS = new Set(compareLinks().map((link) => `/compare/${lin
 
 function lastModifiedFor(path: string): string {
   if (path === "/pricing") return CONTENT_UPDATED.pricing;
+  if (path === "/ai-video-pricing") return CONTENT_UPDATED.facts;
   if (path === "/prompts" || path === "/use-cases" || path.startsWith("/use-cases/")) return CONTENT_UPDATED.useCases;
   // Pages built around the fact tables carry the date those were verified.
   if (path === COST_PER_SECOND_PATH || path.endsWith("/pricing") || path.startsWith("/alternatives/") || VIDEO_COMPARE_PATHS.has(path)) return CONTENT_UPDATED.facts;

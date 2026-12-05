@@ -411,15 +411,19 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
             <time dateTime={CONTENT_UPDATED.models}>{formatUpdated(CONTENT_UPDATED.models, zh)}</time>
             {zh ? "。" : "."}{" "}
             {model.kind === "video" ? (
-              <Link href={href(hasPricingPage(model.slug) ? pricingHref(model.slug) : COST_PER_SECOND_PATH)}>
-                {hasPricingPage(model.slug)
-                  ? zh
-                    ? `${model.name} 每种时长和画质的完整价格表 →`
-                    : `Full ${model.name} price list by length and quality →`
-                  : zh
-                    ? "所有视频模型的每秒价格 →"
-                    : "Cost per second for every video model →"}
-              </Link>
+              <>
+                <Link href={href(hasPricingPage(model.slug) ? pricingHref(model.slug) : COST_PER_SECOND_PATH)}>
+                  {hasPricingPage(model.slug)
+                    ? zh
+                      ? `${model.name} 每种时长和画质的完整价格表 →`
+                      : `Full ${model.name} price list by length and quality →`
+                    : zh
+                      ? "所有视频模型的每秒价格 →"
+                      : "Cost per second for every video model →"}
+                </Link>
+                <span> · </span>
+                <Link href={href("/ai-video-pricing")}>{zh ? "完整 AI 视频价格索引" : "Full AI Video Pricing Index"}</Link>
+              </>
             ) : null}
           </p>
         </section>
