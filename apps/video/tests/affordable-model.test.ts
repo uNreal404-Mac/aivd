@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_MODELS,
   bestAffordableModel,
+  cheapestAffordableClip,
   defaultSettings,
   estimateCredits,
   modelOptions,
@@ -72,5 +73,27 @@ describe("modelOptions", () => {
     expect(offer?.credits).toBeLessThanOrEqual(balance);
     const fits = options.filter((item) => item.id !== settings.modelId && item.credits <= balance);
     expect(offer?.credits).toBe(Math.max(...fits.map((item) => item.credits)));
+  });
+});
+
+describe("cheapestAffordableClip", () => {
+  const ids = STUDIO_MODELS.filter((item) => item.available).map((item) => item.id);
+  const seedance = selectModel(defaultSettings(), "bytedance/seedance-2-5");
+
+  it("offers a short, light clip when free credits cover no model at the current settings", () => {
+    const at720 = { ...seedance, duration: 5, resolution: "720p" };
+    expect(bestAffordableModel(modelOptions(at720, ids), at720.modelId, 30)).toBeUndefined();
+    const clip = cheapestAffordableClip(at720, ids, 30);
+    expect(clip).toBeDefined();
+    expect(clip!.credits).toBeLessThanOrEqual(30);
+    expect(clip!.duration).toBeGreaterThanOrEqual(3);
+    const model = STUDIO_MODELS.find((item) => item.id === clip!.id)!;
+    expect(model.durations).toContain(clip!.duration);
+    expect(model.resolutions).toContain(clip!.resolution);
+    expect(estimateCredits({ ...selectModel(at720, clip!.id), duration: clip!.duration, resolution: clip!.resolution }, { images: 0, audio: false })).toBe(clip!.credits);
+  });
+
+  it("offers nothing when even the cheapest clip is out of reach", () => {
+    expect(cheapestAffordableClip(seedance, ids, 5)).toBeUndefined();
   });
 });

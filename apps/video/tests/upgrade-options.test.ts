@@ -20,7 +20,7 @@ describe("upgrade dialog rows", () => {
   it("yearly rows: the price over 12 months to one decimal, the monthly price struck, the real charge kept", () => {
     const rows = upgradeOptions("year");
     expect(rows.map((row) => row.tier)).toEqual(["basic", "pro", "ultimate"]);
-    expect(rows.map((row) => row.perMonthUsd)).toEqual([7.9, 23.9, 63.9]);
+    expect(rows.map((row) => row.perMonthUsd)).toEqual([10.5, 23.9, 63.9]);
     for (const row of rows) {
       const yearly = product(row.tier!, "year");
       const monthly = product(row.tier!, "month");
@@ -35,14 +35,14 @@ describe("upgrade dialog rows", () => {
   });
 
   it("yearly saving: about two months free on every tier, and the tab badge quotes the largest", () => {
-    expect(upgradeOptions("year").map((row) => row.savingPercent)).toEqual([20, 20, 20]);
+    expect(upgradeOptions("year").map((row) => row.savingPercent)).toEqual([19, 20, 20]);
     expect(maxYearlySavingPercent()).toBe(20);
     expect(upgradeOptions("month").every((row) => row.savingPercent === 0 && row.wasPerMonthUsd === null)).toBe(true);
   });
 
   it("monthly rows charge the monthly price, and only the offer's plan carries a first-month price", () => {
     const rows = upgradeOptions("month");
-    expect(rows.map((row) => row.perMonthUsd)).toEqual([9.9, 29.9, 79.9]);
+    expect(rows.map((row) => row.perMonthUsd)).toEqual([12.9, 29.9, 79.9]);
     for (const row of rows) {
       const monthly = product(row.tier!, "month");
       expect(row.id).toBe(monthly.id);
