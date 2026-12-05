@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FIRST_MONTH_OFFER } from "@/config/pricing-user";
 
 import {
   FAQ_ITEMS,
@@ -203,5 +204,14 @@ describe("faqItemsFor while only credit packs are sold", () => {
   it("keeps the plan FAQ while plans are on sale", () => {
     expect(faqItemsFor("en", true)).toBe(FAQ_ITEMS);
     expect(faqItemsFor("zh", true)).toBe(FAQ_ITEMS_ZH);
+  });
+});
+
+describe("offer FAQ follows the offer switches", () => {
+  it("does not promise a first-month price while that offer is off", () => {
+    if (FIRST_MONTH_OFFER.enabled) return;
+    for (const item of [...FAQ_ITEMS, ...FAQ_ITEMS_ZH]) {
+      expect(`${item.question} ${item.answer}`).not.toMatch(/first[- ]month|首月/i);
+    }
   });
 });

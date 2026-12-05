@@ -525,3 +525,19 @@
   display: inline;
   margin-top: 0;
 }
+
+.pc-makes .pc-makes-all {
+  display: block;
+  padding: 9px 0 7px;
+  box-shadow: none;
+  font-size: var(--ds-fs-xs);
+}
+
+.pc-makes-all a {
+  color: var(--du-accent-text);
+  text-decoration: none;
+}
+
+.pc-makes-all a:hover {
+  text-decoration: underline;
+}
