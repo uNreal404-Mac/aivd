@@ -1134,10 +1134,12 @@
 
 .hp-slider-label {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   color: var(--ds-text-2);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .hp-slider-label svg {
@@ -2073,5 +2075,318 @@
 @media (max-width: 767px) {
   .hp > .hp-particles {
     height: 640px;
+  }
+}
+
+/* =========================================================
+   7. Plan comparison + 30-second plan finder
+      Information architecture borrowed from the reference
+      pricing page; surfaces, type and colour stay AIVD's.
+   ========================================================= */
+
+.hp-plans-compare-head,
+.hp-chooser-head {
+  max-width: 680px;
+}
+
+.hp-cp-scroll {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: 4px;
+  overflow-x: auto;
+  border-radius: var(--ds-r-xl);
+  background: var(--du-bg-elev);
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+  -webkit-overflow-scrolling: touch;
+}
+
+.hp-cp-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  text-align: left;
+}
+
+.hp-cp-corner {
+  width: 30%;
+}
+
+
+.hp-cp-table thead th {
+  padding: 16px 18px;
+  vertical-align: bottom;
+  box-shadow: inset 0 -1px 0 var(--ds-line-2);
+}
+
+.hp-cp-table thead th:not(.hp-cp-corner) {
+  text-align: center;
+}
+
+.hp-cp-name {
+  display: block;
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-md);
+  font-weight: 700;
+}
+
+.hp-cp-price {
+  display: block;
+  margin-top: 4px;
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hp-cp-price small {
+  margin-left: 2px;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.hp-cp-table tbody th[scope="row"] {
+  padding: 12px 18px;
+  box-shadow: inset 0 -1px 0 var(--ds-line-1);
+  color: var(--ds-text-3);
+  font-weight: 500;
+  text-align: left;
+}
+
+.hp-cp-table tbody td {
+  padding: 12px 18px;
+  box-shadow: inset 0 -1px 0 var(--ds-line-1);
+  text-align: center;
+  vertical-align: middle;
+}
+
+.hp-cp-table tbody td.hp-cp-pick {
+  background: color-mix(in srgb, var(--du-accent) 6%, transparent);
+  color: var(--ds-text-1);
+  font-weight: 600;
+}
+
+.hp-cp-table thead th.hp-cp-pick {
+  background: color-mix(in srgb, var(--du-accent) 8%, transparent);
+}
+
+.hp-cp-group th {
+  padding: 18px 18px 8px;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+
+.hp-cp-check {
+  width: 18px;
+  height: 18px;
+  color: var(--du-accent-text);
+  vertical-align: middle;
+}
+
+.hp-cp-note {
+  margin-top: 12px;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+}
+
+.hp-chooser {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.hp-chooser-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--ds-r-2xl);
+  background: var(--du-bg-elev);
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+}
+
+.hp-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hp-step + .hp-step {
+  padding-top: 18px;
+  box-shadow: inset 0 1px 0 var(--ds-line-1);
+}
+
+.hp-step-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+}
+
+.hp-step-label span {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--ds-r-full);
+  background: color-mix(in srgb, var(--du-accent) 16%, transparent);
+  color: var(--du-accent-text);
+  font-size: var(--ds-fs-xs);
+  font-weight: 700;
+}
+
+.hp-usecases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hp-usecase {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: var(--ds-r-lg);
+  background: var(--ds-fill-1);
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+  color: var(--ds-text-2);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--m-instant) var(--m-ease-out),
+    box-shadow var(--m-instant) var(--m-ease-out);
+}
+
+.hp-usecase strong {
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+}
+
+.hp-usecase span {
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+}
+
+.hp-usecase[data-on] {
+  background: color-mix(in srgb, var(--du-accent) 12%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--du-accent) 60%, transparent);
+}
+
+.hp-usecase[data-on] strong {
+  color: var(--du-accent-text);
+}
+
+.hp-usecase:hover {
+  background: var(--ds-fill-2);
+}
+
+.hp-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: var(--ds-r-2xl);
+  background:
+    radial-gradient(ellipse 80% 60% at 100% 0%, color-mix(in srgb, var(--du-accent) 10%, transparent), transparent 70%),
+    var(--du-bg-elev);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-accent) 28%, var(--ds-line-2));
+}
+
+.hp-pick-kicker {
+  color: var(--du-accent-text);
+  font-size: var(--ds-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.hp-pick-name {
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.hp-pick-credits {
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-sm);
+}
+
+.hp-pick-need {
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+}
+
+.hp-pick-need strong {
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-pick-price {
+  color: var(--ds-text-1);
+  font-size: var(--ds-fs-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.hp-pick .hp-cta {
+  width: 100%;
+}
+
+.hp-pick-alt {
+  margin-top: 2px;
+  text-align: center;
+}
+
+.hp-pick-alt button {
+  color: var(--du-accent-text);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hp-pick-alt button:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1023px) {
+  .hp-chooser {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .hp-cp-table {
+    min-width: 560px;
+  }
+
+  .hp-cp-corner {
+    width: 132px;
+  }
+
+  .hp-cp-table thead th,
+  .hp-cp-table tbody td,
+  .hp-cp-table tbody th[scope="row"] {
+    padding: 10px 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .hp-usecases {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
