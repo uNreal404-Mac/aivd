@@ -1,36 +1,11 @@
 import Link from "next/link";
 
 import type { BlogPost } from "@/db";
-import { renderBlogMarkdown } from "@/lib/blog-markdown";
+import { renderBlogInline, renderBlogMarkdown, splitBlogArticle } from "@/lib/blog-markdown";
 import { localizedHref } from "@/lib/locale-path";
 import "@/styles/legal-tokens.css";
 import "../help/help.css";
 import "./blog.css";
-
-function extractFaqs(markdown: string): { q: string; a: string }[] {
-  const faqs: { q: string; a: string }[] = [];
-  const faqSection = /##\s+FAQ\s*\n([\s\S]*?)(?=\n##\s+|$)/i.exec(markdown);
-  if (!faqSection) return faqs;
-  const block = faqSection[1] ?? "";
-  const parts = block.split(/\n###\s+/).slice(1);
-  for (const part of parts) {
-    const lines = part.trim().split("\n");
-    const q = lines[0]?.trim();
-    const a = lines.slice(1).join("\n").trim();
-    if (q && a) faqs.push({ q, a });
-  }
-  return faqs;
-}
-
-function leadParagraph(markdown: string): string {
-  const lines = markdown.split("\n").map((l) => l.trim()).filter(Boolean);
-  for (const line of lines) {
-    if (line.startsWith("#")) continue;
-    if (line.startsWith("```")) continue;
-    return line.replace(/^>\s*/, "").slice(0, 400);
-  }
-  return "";
-}
 
 export function BlogIndexView({
   posts,
@@ -98,9 +73,8 @@ export function BlogIndexView({
 
 export function BlogArticleView({ post, lang }: { post: BlogPost; lang: string }) {
   const zh = lang === "zh";
-  const lead = leadParagraph(post.bodyMarkdown);
-  const faqs = extractFaqs(post.bodyMarkdown);
-  const html = renderBlogMarkdown(post.bodyMarkdown);
+  const { lead, body, faqs } = splitBlogArticle(post.bodyMarkdown);
+  const html = renderBlogMarkdown(body);
   const updated = (post.publishedAt ?? post.updatedAt).toISOString().slice(0, 10);
 
   return (
@@ -116,7 +90,10 @@ export function BlogArticleView({ post, lang }: { post: BlogPost; lang: string }
           {zh ? "发布于：" : "Published: "}
           <time dateTime={updated}>{updated}</time>
         </p>
-        {lead ? <p className="help-answer">{lead}</p> : null}
+        {lead ? (
+          // Sanitized inline markdown only.
+          <p className="help-answer" dangerouslySetInnerHTML={{ __html: renderBlogInline(lead) }} />
+        ) : null}
 
         <div
           className="blog-body"
@@ -130,7 +107,7 @@ export function BlogArticleView({ post, lang }: { post: BlogPost; lang: string }
             {faqs.map((faq) => (
               <div key={faq.q} className="blog-faq-item">
                 <h3>{faq.q}</h3>
-                <p>{faq.a}</p>
+                <div dangerouslySetInnerHTML={{ __html: renderBlogMarkdown(faq.a) }} />
               </div>
             ))}
           </section>

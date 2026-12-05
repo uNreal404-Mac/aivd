@@ -29,8 +29,10 @@ import { POST } from "@/app/api/v1/blog/posts/route";
 import { BLOG_GOOGLEBOT_NOINDEX, BLOG_PAGE_ROBOTS, isBlogPath } from "@/lib/blog-robots";
 import {
   markdownWordCount,
+  renderBlogInline,
   renderBlogMarkdown,
   sanitizeMarkdownSource,
+  splitBlogArticle,
 } from "@/lib/blog-markdown";
 import { validateBlogPublishInput } from "@/services/blog";
 import robots from "@/app/robots";
@@ -99,6 +101,31 @@ describe("blog markdown sanitize", () => {
     expect(html).not.toContain("<script");
     expect(html).not.toContain("<img");
     expect(html).toContain("<h1>");
+  });
+
+  it("renders tables and blockquotes, escaping cell content", () => {
+    const md = "| Model | Credits |\n| --- | ---: |\n| [Veo](https://aivd.ai/models/veo-3-1) | 175 |\n| <b>x</b> | 30 |\n\n> Note **this**";
+    const html = renderBlogMarkdown(md);
+    expect(html).toContain('<div class="blog-table"><table>');
+    expect(html).toContain('<th style="text-align:right">Credits</th>');
+    expect(html).toContain('<a href="https://aivd.ai/models/veo-3-1"');
+    expect(html).not.toContain("<b>");
+    expect(html).toContain("<blockquote><p>Note <strong>this</strong></p></blockquote>");
+  });
+
+  it("splits title, lead and FAQ out of the article body", () => {
+    const md = "# Title\n\n**Short answer:** yes,\nreally.\n\n## Body\n\nText.\n\n## FAQ\n\n### Q one?\nA [link](/pricing).\n\n### Q two?\nB.\n\n## After\n\nMore.";
+    const parts = splitBlogArticle(md);
+    expect(parts.lead).toBe("**Short answer:** yes, really.");
+    expect(parts.body.startsWith("## Body")).toBe(true);
+    expect(parts.body).not.toContain("# Title");
+    expect(parts.body).not.toContain("Q one");
+    expect(parts.body).toContain("## After");
+    expect(parts.faqs).toEqual([
+      { q: "Q one?", a: "A [link](/pricing)." },
+      { q: "Q two?", a: "B." },
+    ]);
+    expect(renderBlogInline(parts.lead)).toBe("<strong>Short answer:</strong> yes, really.");
   });
 
   it("counts words after stripping markup", () => {
