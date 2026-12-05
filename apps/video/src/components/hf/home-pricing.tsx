@@ -92,6 +92,7 @@ export function HomePricing({
   // surfacing discounted monthly-equivalent prices and upfront savings on first view.
   const [period, setPeriod] = useState<Period>("year");
   const [tableFilter, setTableFilter] = useState<TableFilter>("all");
+  const [mobileExpanded, setMobileExpanded] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
   // Estimator state (folded by default)
@@ -152,6 +153,8 @@ export function HomePricing({
         popularTag: "最受欢迎",
         included: "套餐已包含",
         cancelAnytime: "账户页随时一键取消",
+        showMoreCard: "显示更多",
+        showLessCard: "收起",
         refundTitle: "生成失败自动退积分",
         refundSub: "失败的生成任务不计费，积分当场退回",
         freeGenTitle: "免费生成",
@@ -263,6 +266,8 @@ export function HomePricing({
         popularTag: "Most popular",
         included: "Included in this plan",
         cancelAnytime: "Cancel anytime in Account",
+        showMoreCard: "Show more",
+        showLessCard: "Show less",
         refundTitle: "Credits back if a run fails",
         refundSub: "Failed generations are not charged and credits return instantly",
         freeGenTitle: "Free generations",
@@ -532,6 +537,7 @@ export function HomePricing({
             <article
               key={plan.tier}
               className={`hp-tier hp-tier-${plan.tier}${plan.popular ? " hp-tier-featured" : ""}`}
+              data-expanded={mobileExpanded || undefined}
             >
               <div className="hp-tier-inner">
                 {/* Plan name + single badge, then description (reference anatomy) */}
@@ -612,8 +618,18 @@ export function HomePricing({
                 <p className="hp-sec-note">{copy.modelsNote}</p>
               </section>
 
+              <button
+                type="button"
+                className="hp-show-more"
+                aria-expanded={mobileExpanded}
+                onClick={() => setMobileExpanded((value) => !value)}
+              >
+                <span>{mobileExpanded ? copy.showLessCard : copy.showMoreCard}</span>
+                <ChevronDown className={mobileExpanded ? "h-4 w-4 rotate-180" : "h-4 w-4"} aria-hidden="true" />
+              </button>
+
               {/* Guarantee banner (reference card banner slot, AIVD promise) */}
-              <section className="hp-tier-sec">
+              <section className="hp-tier-sec hp-tier-sec-extra">
                 <div className="hp-banner">
                   <p className="hp-banner-title">{copy.refundTitle}</p>
                   <p className="hp-banner-sub">{copy.refundSub}</p>
@@ -631,7 +647,7 @@ export function HomePricing({
               </section>
 
               {/* Included features section */}
-              <section className="hp-tier-sec">
+              <section className="hp-tier-sec hp-tier-sec-extra">
                 <p className="hp-sec-head">{copy.included}</p>
                 <ul className="hp-includes">
                   <li className={plan.tier !== "basic" ? "hp-inc-hi" : undefined}>

@@ -471,7 +471,7 @@
   display: inline-flex;
   align-items: center;
   height: 16px;
-  padding: 0 2px;
+  padding: 0 1px;
   border-radius: var(--ds-r-full);
   background: color-mix(in srgb, var(--du-on-light) 15%, transparent);
   color: var(--du-on-light);
@@ -539,6 +539,21 @@
   margin-top: 4px;
   padding: 8px 16px;
   border-top: 1px solid var(--du-card-divider);
+}
+
+.hp-show-more {
+  display: none;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 16px;
+  border-radius: var(--ds-r-md);
+  background: transparent;
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-sm);
+  font-weight: 500;
+  cursor: pointer;
 }
 
 .hp-banner {
@@ -1529,6 +1544,26 @@
 
   .hp-tier-blurb {
     margin-top: 2px;
+  }
+
+  .hp-tier:not([data-expanded]) .hp-tier-sec-extra {
+    display: none;
+  }
+
+  .hp-show-more {
+    display: inline-flex;
+  }
+
+  /* reference mobile type scale */
+  .hp-tier-name {
+    font-size: var(--ds-fs-30);
+    line-height: 32px;
+  }
+
+  .hp-price-was,
+  .hp-price-now {
+    font-size: var(--ds-fs-30);
+    line-height: 32px;
   }
 
   .hp-trust {

@@ -19,6 +19,8 @@
   --ds-fs-3xl: 34px;
   /* Pricing card titles use the reference page's 36px step. */
   --ds-fs-36: 36px;
+  /* Mobile pricing title/price step (reference 30px at 390px). */
+  --ds-fs-30: 30px;
   --ds-fs-4xl: 40px;
   /* Oversized decorative numerals (step numbers). */
   --ds-fs-display: 84px;
