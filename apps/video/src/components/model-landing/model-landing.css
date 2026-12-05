@@ -194,6 +194,29 @@
   height: 16px;
 }
 
+.ml-credits-gap {
+  display: block;
+  max-width: 560px;
+  padding: 10px var(--ds-space-3);
+  border-radius: var(--ds-r-lg);
+  background: var(--ds-fill-1);
+  color: var(--ds-text-2);
+  font-size: var(--ds-fs-xs);
+  line-height: 1.6;
+}
+
+.ml-credits-gap .vst-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-2);
+  margin-top: 10px;
+}
+
+.ml-credits-gap .cu-get {
+  margin: 0;
+  text-decoration: none;
+}
+
 .ml-note {
   color: var(--ds-text-3);
   font-size: var(--ds-fs-xs);

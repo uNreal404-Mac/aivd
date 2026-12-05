@@ -5,8 +5,17 @@ export function safeReturnTo(value: unknown): string | null {
 }
 
 export function goToPricingForCredits(): void {
+  goToPricing("");
+}
+
+/** Same as goToPricingForCredits, landing on the credit packs. */
+export function goToPacksForCredits(): void {
+  goToPricing("#packs");
+}
+
+function goToPricing(hash: string): void {
   const returnTo = window.location.pathname;
   window.dispatchEvent(new Event("aivd:save-credit-draft"));
   const pricing = window.location.pathname.startsWith("/zh/") || window.location.pathname === "/zh" ? "/zh/pricing" : "/pricing";
-  window.location.assign(`${pricing}?returnTo=${encodeURIComponent(returnTo)}`);
+  window.location.assign(`${pricing}?returnTo=${encodeURIComponent(returnTo)}${hash}`);
 }
