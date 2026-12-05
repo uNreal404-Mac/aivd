@@ -84,7 +84,9 @@ export async function POST(request: NextRequest) {
   try {
     const { post, created } = await upsertBlogPost(parsed.value);
     let indexNow: { ok: boolean; detail: string } | null = null;
-    if (post.status === "published") {
+    // Bulk publishers send `indexNow: false` and submit in batches themselves.
+    const wantsPing = (json as { indexNow?: unknown }).indexNow !== false;
+    if (post.status === "published" && wantsPing) {
       const url = `${siteConfig.url}/blog/${post.slug}`;
       indexNow = await pingBlogIndexNow(url);
       if (!indexNow.ok) {

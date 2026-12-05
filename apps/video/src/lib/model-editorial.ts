@@ -609,37 +609,37 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
   "pixverse-v6": {
     title: {
       en: "PixVerse V6 AI Video Generator Online",
-      zh: "PixVerse V6 AI 视频生成器：1–15 秒可带声音",
+      zh: "PixVerse V6 图生视频生成器：1–15 秒可带声音",
     },
     description: {
-      en: "Generate 1–15 second AI videos from 360p to 1080p with PixVerse V6 on aivd.ai, with optional sound, up to 7 reference images and credits shown upfront.",
-      zh: "在线使用 PixVerse V6 生成 1–15 秒、360p 到 1080p 的 AI 视频，可带声音，最多 7 张参考图。生成前显示积分，失败自动退回。",
+      en: "Animate one image into a 1–15 second video at 720p or 1080p with PixVerse V6 on aivd.ai, with optional sound and credits shown upfront.",
+      zh: "在线使用 PixVerse V6 把一张图片生成 1–15 秒、720p 或 1080p 的 AI 视频，可带声音。生成前显示积分，失败自动退回。",
     },
     intro: {
-      en: "PixVerse's V6 video model: clips from 1 to 15 seconds at 360p up to 1080p, with optional sound, from text, a start image or up to 7 reference images.",
-      zh: "PixVerse 的 V6 视频模型：单条 1–15 秒，360p 到 1080p，声音可选，支持文字、起始图或最多 7 张参考图生成。",
+      en: "PixVerse's V6 video model: clips from 1 to 15 seconds at 720p or 1080p from one start image, with optional sound.",
+      zh: "PixVerse 的 V6 视频模型：用一张起始图生成，单条 1–15 秒，720p 或 1080p，声音可选。",
     },
     useCases: {
       en: [
-        "Cheap drafts at 360p or 540p to test an idea before a 1080p render",
+        "Cheaper 720p drafts to test an idea before a 1080p render",
         "Short social clips with sound, from a single second up to 15 seconds",
-        "Keeping a character or product consistent with up to 7 reference images",
+        "Bringing a product photo or character still to life from that exact frame",
       ],
       zh: [
-        "先用 360p 或 540p 低价试稿，确认创意后再出 1080p",
+        "先用 720p 低价试稿，确认创意后再出 1080p",
         "1 秒到 15 秒、可带声音的社媒短视频",
-        "用最多 7 张参考图让人物或产品在镜头里保持一致",
+        "让产品照或人物静图从原画面动起来",
       ],
     },
     promptTips: {
       en: [
         "Name one camera move per clip (push in, orbit, crane up) and say how fast it goes.",
-        "Draft at 360p or 540p, then re-run the prompt you like at 720p or 1080p.",
+        "Draft at 720p, then re-run the prompt you like at 1080p.",
         "Turn sound off when you will add your own music or voiceover; the run costs less.",
       ],
       zh: [
         "每条只写一种运镜（推近、环绕、升镜），并说明快慢。",
-        "先用 360p 或 540p 试稿，满意的提示词再用 720p 或 1080p 重跑。",
+        "先用 720p 试稿，满意的提示词再用 1080p 重跑。",
         "打算自己配音乐或旁白时关掉声音，这一条更省积分。",
       ],
     },
@@ -651,7 +651,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "What resolutions and lengths does PixVerse V6 support on aivd.ai?",
-          a: "360p, 540p, 720p and 1080p, with clips from 1 to 15 seconds. The price table above lists the credits for each option.",
+          a: "720p and 1080p, with clips from 1 to 15 seconds. The price table above lists the credits for each option.",
         },
         {
           q: "Does PixVerse V6 make sound?",
@@ -659,7 +659,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "Can I use reference images with PixVerse V6?",
-          a: "Yes. Use one image as the start frame, or up to 7 images as references for characters and objects.",
+          a: "PixVerse V6 on aivd.ai takes one image, used as the start frame, and needs it: it does not generate from text alone.",
         },
         {
           q: "Can I try PixVerse V6 with the free sign-up credits?",
@@ -677,7 +677,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "PixVerse V6 在 aivd.ai 支持哪些分辨率和时长？",
-          a: "360p、540p、720p 和 1080p，单条 1 到 15 秒。各档位积分见上方价格表。",
+          a: "720p 和 1080p，单条 1 到 15 秒。各档位积分见上方价格表。",
         },
         {
           q: "PixVerse V6 能生成声音吗？",
@@ -685,7 +685,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
         {
           q: "PixVerse V6 支持参考图吗？",
-          a: "支持。可以用一张图做起始帧，也可以上传最多 7 张参考图锁定人物和物体。",
+          a: "在 aivd.ai 上，PixVerse V6 使用一张图片作为起始帧，且必须上传；不支持纯文字生成，也不支持多张参考图。",
         },
         {
           q: "新用户免费积分能试 PixVerse V6 吗？",
@@ -712,8 +712,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "Grok Imagine",
     },
     about: {
-      en: "Grok Imagine is xAI's video model. On aivd.ai you can run Grok Imagine for fast text-to-video or image-to-video drafts, and Grok Imagine 1.5 when you want a start-image clip with synced sound. Credit cost shows before every run; packs start at US$4.9. Google sign-up gives 30 free credits for one short Gemini Omni Flash 1.2 clip — not enough for a Grok Imagine render (from 75 credits at the cheapest settings).",
-      zh: "Grok Imagine 是 xAI 的视频模型。在 aivd.ai 可用 Grok Imagine 做快速文生/图生视频，也可用 Grok Imagine 1.5 做带同步声音的起始帧动画。生成前显示积分，积分包 US$4.9 起。用 Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；一条 Grok Imagine 最低也要 75 积分，赠送额度不够。",
+      en: "Grok Imagine is xAI's video model. On aivd.ai you can run Grok Imagine for fast text-to-video or image-to-video drafts, and Grok Imagine 1.5 when you want to animate a start image. Credit cost shows before every run; packs start at US$4.9. Google sign-up gives 30 free credits for one short Gemini Omni Flash 1.2 clip — not enough for a Grok Imagine render (from 75 credits at the cheapest settings).",
+      zh: "Grok Imagine 是 xAI 的视频模型。在 aivd.ai 可用 Grok Imagine 做快速文生/图生视频，也可用 Grok Imagine 1.5 做起始帧动画。生成前显示积分，积分包 US$4.9 起。用 Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；一条 Grok Imagine 最低也要 75 积分，赠送额度不够。",
     },
     intro: {
       en: "Grok Imagine video generator: fast 6–15 second clips from text or an image on aivd.ai, with upfront credits and automatic refunds on failed runs.",
@@ -733,12 +733,12 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
     },
     promptTips: {
       en: [
-        "Use Grok Imagine to lock down your framing and pacing cheaply, then re-run the winning prompt on Veo 3.1, Seedance 2.5 or Grok Imagine 1.5 if you want synced sound.",
+        "Use Grok Imagine to lock down your framing and pacing cheaply, then re-run the winning prompt on Veo 3.1 or Seedance 2.5 if you want synced sound.",
         "Focus on clear visual verbs and lighting cues rather than long paragraphs.",
         "Compare different aspect ratios (9:16 for Shorts/TikTok, 16:9 for YouTube) before scaling a batch.",
       ],
       zh: [
-        "先用 Grok Imagine 低成本跑通构图和动作节奏，选出最佳提示词后再切到 Veo 3.1、Seedance 2.5 或 Grok Imagine 1.5 出有声高画质终版。",
+        "先用 Grok Imagine 低成本跑通构图和动作节奏，选出最佳提示词后再切到 Veo 3.1 或 Seedance 2.5 出有声高画质终版。",
         "用简明具体的动作动词和光线词，比堆砌长段形容词出片更稳。",
         "批量生成前先选准目标平台比例（竖屏 9:16 适配短视频，横屏 16:9 适配 YouTube）。",
       ],
@@ -748,11 +748,11 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         freeClipFaq("Grok Imagine", "grok-imagine/text-to-video").en,
         {
           q: "Is Grok video the same as Grok Imagine?",
-          a: "People searching for Grok video usually mean Grok Imagine clips. On aivd.ai, Grok Imagine is the fast draft model; Grok Imagine 1.5 animates a start image with synced sound.",
+          a: "People searching for Grok video usually mean Grok Imagine clips. On aivd.ai, Grok Imagine is the fast draft model; Grok Imagine 1.5 animates a start image.",
         },
         {
           q: "What is the difference between Grok Imagine and Grok Imagine 1.5?",
-          a: "Grok Imagine focuses on ultra-affordable fast drafts from text or images, while Grok Imagine 1.5 focuses on cinematic start-image animation with synchronized sound.",
+          a: "Grok Imagine focuses on ultra-affordable fast drafts from text or images, while Grok Imagine 1.5 focuses on cinematic animation from a start image.",
         },
         {
           q: "Can I use Grok Imagine without a subscription?",
@@ -771,11 +771,11 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         freeClipFaq("Grok Imagine", "grok-imagine/text-to-video").zh,
         {
           q: "Grok video 和 Grok Imagine 是一回事吗？",
-          a: "搜 Grok video 的人多半是在找 Grok Imagine 视频。在 aivd.ai，Grok Imagine 负责快速试片；Grok Imagine 1.5 负责起始帧驱动的有声电影感短片。",
+          a: "搜 Grok video 的人多半是在找 Grok Imagine 视频。在 aivd.ai，Grok Imagine 负责快速试片；Grok Imagine 1.5 负责起始帧驱动的电影感短片。",
         },
         {
           q: "Grok Imagine 和 Grok Imagine 1.5 有什么区别？",
-          a: "Grok Imagine 主打超低积分快速试镜与文/图生视频；Grok Imagine 1.5 主打起始帧驱动的电影感有声视频。",
+          a: "Grok Imagine 主打超低积分快速试镜与文/图生视频；Grok Imagine 1.5 主打起始帧驱动的电影感视频。",
         },
         {
           q: "可以不订阅按量购买积分用 Grok Imagine 吗？",
@@ -798,42 +798,42 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "Grok Imagine 1.5 视频生成器",
     },
     description: {
-      en: "Grok Imagine 1.5 video generator on aivd.ai: cinematic clips with synced sound from a start image. Credits shown first; packs from $4.9.",
-      zh: "在 aivd.ai 使用 Grok Imagine 1.5 视频生成器：以起始图生成带同步声音的电影感短片。生成前显示积分，积分包 US$4.9 起。",
+      en: "Grok Imagine 1.5 video generator on aivd.ai: cinematic 480p or 720p clips from one start image. Credits shown first; packs from $4.9.",
+      zh: "在 aivd.ai 使用 Grok Imagine 1.5 视频生成器：以一张起始图生成 480p 或 720p 电影感短片。生成前显示积分，积分包 US$4.9 起。",
     },
     headingName: {
       en: "Grok Imagine 1.5",
       zh: "Grok Imagine 1.5",
     },
     about: {
-      en: "Grok Imagine 1.5 is xAI's start-image video model with synchronized sound. On aivd.ai you upload a frame you have rights to, describe the motion, and generate with the credit cost shown first. Packs start at US$4.9. Google's 30 free credits cover one short Gemini Omni Flash 1.2 clip, not a typical Grok Imagine 1.5 render.",
-      zh: "Grok Imagine 1.5 是 xAI 的起始帧有声视频模型。在 aivd.ai 上传你有权使用的画面、写清动作，生成前显示积分。积分包 US$4.9 起。Google 注册送的 30 积分够一条 Gemini Omni Flash 1.2 短片，通常不够一条 Grok Imagine 1.5。",
+      en: "Grok Imagine 1.5 is xAI's start-image video model. On aivd.ai you upload a frame you have rights to, describe the motion, and generate with the credit cost shown first. Packs start at US$4.9. Google's 30 free credits cover one short Gemini Omni Flash 1.2 clip, not a typical Grok Imagine 1.5 render.",
+      zh: "Grok Imagine 1.5 是 xAI 的起始帧视频模型。在 aivd.ai 上传你有权使用的画面、写清动作，生成前显示积分。积分包 US$4.9 起。Google 注册送的 30 积分够一条 Gemini Omni Flash 1.2 短片，通常不够一条 Grok Imagine 1.5。",
     },
     intro: {
-      en: "Grok Imagine 1.5 video generator: cinematic motion with synced sound from one start image on aivd.ai.",
-      zh: "Grok Imagine 1.5 视频生成器：在 aivd.ai 用一张起始图生成带同步声音的电影感短片。",
+      en: "Grok Imagine 1.5 video generator: cinematic motion from one start image on aivd.ai.",
+      zh: "Grok Imagine 1.5 视频生成器：在 aivd.ai 用一张起始图生成电影感短片。",
     },
     useCases: {
       en: [
-        "Turning a portrait or product still into a talking or moving hero shot with sound",
-        "Consistent AI influencer or presenter clips that start from the same face image",
-        "Short cinematic openers where picture and ambience should land together",
+        "Turning a portrait or product still into a moving hero shot",
+        "Consistent clips of an original character that start from the same face image",
+        "Short cinematic openers built from one still",
       ],
       zh: [
-        "把人像或产品静图做成带声音的动态主镜头",
-        "用同一张脸图做系列 AI 网红 / 口播短片",
-        "需要画面和环境声一次生成的电影感开场",
+        "把人像或产品静图做成动态主镜头",
+        "用同一张脸图做原创角色系列短片",
+        "用一张静图做电影感开场",
       ],
     },
     promptTips: {
       en: [
-        "Use a sharp, well-lit start image and describe one clear camera move plus the sound you want to hear.",
-        "Put spoken lines in quotes when you want lip-synced speech; keep each line short.",
+        "Use a sharp, well-lit start image and describe one clear camera move.",
+        "Describe the motion you want, not what the image already shows.",
         "Reuse the same portrait as the start frame every time you need the same character.",
       ],
       zh: [
-        "起始图要清晰、光线均匀，提示词里写清一种主运镜和想听到的声音。",
-        "需要口型同步时把台词放在引号里，每句尽量短。",
+        "起始图要清晰、光线均匀，提示词里写清一种主运镜。",
+        "重点写想要的动作，不用复述图里已有的内容。",
         "需要固定人物时，每次都用同一张人像作为起始帧。",
       ],
     },
@@ -842,11 +842,11 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         freeClipFaq("Grok Imagine 1.5", "grok-imagine-1-5").en,
         {
           q: "Does Grok Imagine 1.5 need a start image?",
-          a: "Yes. It is built to animate a start image with synchronized sound. For pure text drafts, use Grok Imagine instead.",
+          a: "Yes. It is built to animate a start image. For pure text drafts, use Grok Imagine instead.",
         },
         {
           q: "Does Grok Imagine 1.5 generate sound?",
-          a: "Yes. Enable sound before you generate so ambience, effects or speech come with the picture.",
+          a: "Do not count on it: aivd.ai offers no sound option for Grok Imagine 1.5. For synced sound, use Veo 3.1 or Seedance 2.5.",
         },
         {
           q: "Can I use Grok Imagine 1.5 without a subscription?",
@@ -861,11 +861,11 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         freeClipFaq("Grok Imagine 1.5", "grok-imagine-1-5").zh,
         {
           q: "Grok Imagine 1.5 必须上传起始图吗？",
-          a: "是的，它主打起始帧驱动的有声视频。纯文字试片请用 Grok Imagine。",
+          a: "是的，它主打起始帧驱动的视频。纯文字试片请用 Grok Imagine。",
         },
         {
           q: "Grok Imagine 1.5 能生成声音吗？",
-          a: "可以。提交前打开声音，环境声、音效或台词会与画面一起生成。",
+          a: "aivd.ai 上的 Grok Imagine 1.5 没有声音选项，请不要指望它出声。需要同步声音请用 Veo 3.1 或 Seedance 2.5。",
         },
         {
           q: "可以不订阅按量用 Grok Imagine 1.5 吗？",
