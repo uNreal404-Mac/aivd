@@ -100,6 +100,12 @@ const baseMetadata = {
     ],
     apple: "/apple-touch-icon.png",
   },
+  verification: {
+    other: {
+      "msvalidate.01": "6EE1B38A6ACD5F58A7C9F5CBE810183F",
+      "yandex-verification": "e8174cc7826d45ac",
+    },
+  },
   metadataBase: new URL(siteConfig.url),
 };
 
