@@ -221,6 +221,7 @@ export function HomePricing({
         kinds: { video: "视频模型", image: "图像模型", audio: "音频模型" } as Record<Kind, string>,
         estimatorToggle: "不确定选哪档？按你的月产量算一算",
         wizardKicker: "30 秒选好套餐",
+        topBanner: "新用户免绑卡送 75 积分 · 生成失败自动退积分 · Stripe 安全支付",
         estimatorTitle: "按月产量估算积分",
         estimatorSub: "拖动滑块，实时算出最省钱的套餐档位。",
         videosLabel: "每月视频",
@@ -329,6 +330,7 @@ export function HomePricing({
         kinds: { video: "Video models", image: "Image models", audio: "Audio models" } as Record<Kind, string>,
         estimatorToggle: "Not sure which tier? Estimate from your monthly volume",
         wizardKicker: "Pick a plan in 30 seconds",
+        topBanner: "75 free credits for new users · credits back on failed runs · secure Stripe checkout",
         estimatorTitle: "Monthly credit estimator",
         estimatorSub: "Slide your target output to find the best-value plan.",
         videosLabel: "Videos / mo",
@@ -418,6 +420,14 @@ export function HomePricing({
   return (
     <section className={asPage ? "hp hp-page" : "hp hp-home"} aria-labelledby="hp-title">
       <ScrollReveal />
+
+      {/* Promo strip above the hero (reference page has one) */}
+      {asPage ? (
+        <p className="hp-top-banner">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
+          <span>{copy.topBanner}</span>
+        </p>
+      ) : null}
 
       {/* 1. Left-aligned hero + billing pill (matches the reference anatomy) */}
       <header className="hp-hero">

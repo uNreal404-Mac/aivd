@@ -36,6 +36,25 @@
    1. Hero (copy left, billing pill right)
    ========================================================= */
 
+.hp-top-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: var(--ds-r-xl);
+  background: var(--du-card-surface);
+  box-shadow: inset 0 0 0 1px var(--du-border);
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-sm);
+  text-align: center;
+}
+
+.hp-top-banner svg {
+  flex-shrink: 0;
+  color: var(--du-lime);
+}
+
 .hp-hero {
   display: flex;
   flex-wrap: wrap;
