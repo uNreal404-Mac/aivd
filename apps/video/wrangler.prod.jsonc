@@ -27,7 +27,9 @@
   "triggers": { "crons": ["*/10 * * * *"] },
   "assets": {
     "directory": ".open-next/assets",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    // Keep exact paths for verification HTML (default html_handling 307s *.html away).
+    "html_handling": "none"
   },
   "services": [
     {
