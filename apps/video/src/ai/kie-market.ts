@@ -2052,9 +2052,20 @@ function routeToUpstream(model: MarketModel): MarketModel {
 
 export const MARKET_MODELS: MarketModel[] = [...VIDEO_MODELS, ...IMAGE_MODELS, ...AUDIO_MODELS, ...TOOL_MODELS].map(routeToUpstream);
 
-/** False for a model SandBase does not offer: it is hidden and cannot be run. */
+/**
+ * Models taken off sale although SandBase offers them: hidden and refused like
+ * SANDBASE_UNAVAILABLE_IDS, but their request builders and prices stay so old
+ * creations still show and the model can come back.
+ *
+ * Seedance 2.5 Draft (2026-12-05): it cost exactly what Seedance 2.5 costs at
+ * 480p (SandBase lists both at US$0.18 a second) while rendering a draft, and
+ * the site has no draft-to-final step, so it saved users nothing.
+ */
+export const OFF_SALE_IDS = new Set<string>(["bytedance/seedance-2-5-draft"]);
+
+/** False for a model SandBase does not offer or that is off sale: it is hidden and cannot be run. */
 export function isMarketModelAvailable(id: string): boolean {
-  return !SANDBASE_UNAVAILABLE_IDS.has(id);
+  return !SANDBASE_UNAVAILABLE_IDS.has(id) && !OFF_SALE_IDS.has(id);
 }
 
 export function getMarketModel(id: string | undefined | null): MarketModel | undefined {

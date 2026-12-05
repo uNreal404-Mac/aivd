@@ -31,6 +31,8 @@ import {
   IMAGE_FEATURED_IDS,
   VIDEO_CATALOG,
   VIDEO_MODEL_SPECS,
+  durationsLabel,
+  sizeRangeLabel,
   type CatalogModel,
 } from "@/lib/kie-model-catalog";
 
@@ -127,12 +129,15 @@ function imageCountChoices(model: MarketModel | undefined): number[] {
   return Array.from({ length: max + 1 }, (_, count) => count).filter((count) => count > 0 || !model.options.requiresImage);
 }
 
+/** The cheapest way to run a model: its price and the settings that give it. */
+type StartingPrice = { credits: number; resolution?: string; duration?: number; silent?: boolean };
+
 /** Cheapest credit price a video model can be run at, or null if unpriced. */
-function startingCredits(modelId: string): number | null {
+function startingCredits(modelId: string): StartingPrice | null {
   const model = STUDIO_MODELS.find((item) => item.id === modelId);
   if (!model) return null;
   const market = getMarketModel(modelId);
-  let lowest: number | null = null;
+  let lowest: StartingPrice | null = null;
   // Sound off is the cheaper choice where the model lets you turn it off, and
   // some models charge differently with a start image.
   const audioChoices = market?.options.audioToggle ? [true, false] : [undefined];
@@ -143,7 +148,9 @@ function startingCredits(modelId: string): number | null {
           const credits = market
             ? estimateCredits({ modelId, duration, resolution }, { audio, images })
             : estimateCredits({ modelId, duration, resolution });
-          if (credits > 0 && (lowest === null || credits < lowest)) lowest = credits;
+          if (credits > 0 && (lowest === null || credits < lowest.credits)) {
+            lowest = { credits, resolution, duration, silent: audio === false };
+          }
         }
       }
     }
@@ -166,19 +173,28 @@ const MODEL_BADGES: Record<string, { label: string; tone: "top" | "new" | "fast"
 };
 
 /** Cheapest credit price an image model can be run at, from live KIE market pricing. */
-function startingImageCredits(modelId: string): number | null {
+function startingImageCredits(modelId: string): StartingPrice | null {
   const model = getMarketModel(modelId);
   if (!model || model.kind !== "image") return null;
   const resolutions = model.options.resolutions?.length ? model.options.resolutions : [undefined];
-  let lowest: number | null = null;
+  let lowest: StartingPrice | null = null;
   for (const resolution of resolutions) {
     for (const images of imageCountChoices(model)) {
       const imageUrls = Array.from({ length: images }, (_, index) => `reference-${index}`);
       const credits = marketCredits(model, { prompt: "", resolution, count: 1, imageUrls });
-      if (credits > 0 && (lowest === null || credits < lowest)) lowest = credits;
+      if (credits > 0 && (lowest === null || credits < lowest.credits)) lowest = { credits, resolution };
     }
   }
   return lowest;
+}
+
+/** "480p · 4s · no sound": the settings a "From N credits" price is for. */
+function startingSettings(price: StartingPrice, zh: boolean): string {
+  return [
+    price.resolution?.replace(/k$/, "K"),
+    price.duration ? (zh ? `${price.duration} 秒` : `${price.duration}s`) : undefined,
+    price.silent ? (zh ? "无声" : "no sound") : undefined,
+  ].filter(Boolean).join(" · ");
 }
 
 function inCatalogOrder(models: CatalogModel[], ids: string[]): CatalogModel[] {
@@ -244,6 +260,8 @@ export function KieModelPicker({
         all: "全部模型",
         models: "个模型",
         from: (credits: number) => `${credits} 积分起`,
+        fromTitle: (settings: string) =>
+          kind === "video" ? `最低价对应 ${settings}，提高画质或时长会增加积分` : `最低价对应 ${settings}，选更高画质会增加积分`,
         none: "没有匹配的模型",
         noneAvailable: "暂无模型",
       }
@@ -255,6 +273,10 @@ export function KieModelPicker({
         all: "All models",
         models: "models",
         from: (credits: number) => `From ${credits} credits`,
+        fromTitle: (settings: string) =>
+          kind === "video"
+            ? `Lowest price is for ${settings}; higher quality or longer clips cost more`
+            : `Lowest price is for ${settings}; larger sizes cost more`,
         none: "No models match",
         noneAvailable: "No models available",
       };
@@ -270,7 +292,7 @@ export function KieModelPicker({
   const sortedByMode = useMemo(() => {
     if (sortBy === "default") return [];
     const costOf = (id: string) =>
-      (kind === "video" ? startingCredits(id) : startingImageCredits(id)) ?? 999999;
+      (kind === "video" ? startingCredits(id) : startingImageCredits(id))?.credits ?? 999999;
     const isFast = (item: CatalogModel) =>
       MODEL_BADGES[item.id]?.tone === "fast" || /flash|fast|turbo|mini|draft|schnell/i.test(item.id + item.name);
     const isQuality = (item: CatalogModel) =>
@@ -381,12 +403,23 @@ export function KieModelPicker({
     const selected = item.id === value;
     const ready = isConnected(item.id);
     const selectable = ready || allowUnconnectedSelection;
-    const credits = !ready ? null : kind === "video" ? startingCredits(item.id) : startingImageCredits(item.id);
+    const starting = !ready ? null : kind === "video" ? startingCredits(item.id) : startingImageCredits(item.id);
+    const credits = starting?.credits ?? null;
     const specs = kind === "video" ? VIDEO_MODEL_SPECS[item.id] : undefined;
     const badge = MODEL_BADGES[item.id];
-    // Highest resolution the model renders (image models from the registry).
-    const resolution = specs?.resolution ?? getMarketModel(item.id)?.options.resolutions?.at(-1);
-    const duration = specs ? (specs.duration === "source" ? (zh ? "继承原片" : "Source clip") : specs.duration) : null;
+    // A model the site runs shows the sizes and lengths it offers, smallest to
+    // largest, so "From N credits" reads as the price of the smallest. Models
+    // not connected yet show the provider's published capabilities.
+    const studio = ready && kind === "video" ? STUDIO_MODELS.find((model) => model.id === item.id) : undefined;
+    const resolution = studio
+      ? sizeRangeLabel(studio.resolutions)
+      : kind === "image"
+        ? sizeRangeLabel(getMarketModel(item.id)?.options.resolutions)
+        : specs?.resolution;
+    const duration = studio
+      ? durationsLabel(studio.durations)
+      : specs ? (specs.duration === "source" ? (zh ? "继承原片" : "Source clip") : specs.duration) : null;
+    const startingTitle = starting ? startingSettings(starting, zh) : "";
     return (
       <button
         key={item.id}
@@ -413,8 +446,12 @@ export function KieModelPicker({
           </span>
           <span className="du-model-meta">
             {resolution ? <span><MonitorPlay aria-hidden="true" />{resolution}</span> : null}
-            {duration ? <span title={item.id === "bytedance/seedance-2-5-draft" ? (zh ? "时长继承原样片任务" : "Duration follows the source draft task") : undefined}><Clock3 aria-hidden="true" />{duration}</span> : null}
-            {credits !== null ? <span className="du-num"><Coins aria-hidden="true" />{copy.from(credits)}</span> : null}
+            {duration ? <span><Clock3 aria-hidden="true" />{duration}</span> : null}
+            {credits !== null ? (
+              <span className="du-num" title={startingTitle ? copy.fromTitle(startingTitle) : undefined}>
+                <Coins aria-hidden="true" />{copy.from(credits)}
+              </span>
+            ) : null}
             {!ready && !allowUnconnectedSelection ? <span>{t("comingSoon")}</span> : null}
             {!resolution && !duration && credits === null && ready ? <span>{detailOf(item)}</span> : null}
           </span>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { marketModelsOf } from "@/ai/kie-market";
 import { STUDIO_MODELS } from "@/lib/ai-video-studio";
-import { VIDEO_CATALOG, catalogVideoDurations } from "@/lib/kie-model-catalog";
+import { VIDEO_CATALOG, catalogVideoDurations, durationsLabel, sizeRangeLabel } from "@/lib/kie-model-catalog";
 import { closestDuration, durationLabel, secondsBetween } from "@/lib/video-durations";
 
 describe("video duration choices", () => {
@@ -24,7 +24,6 @@ describe("video duration choices", () => {
       "wan/3-0-video-prime": [2, 30],
       "happyhorse/text-to-video": [3, 15],
       "magi-2": [4, 30],
-      "bytedance/seedance-2-5-draft": [4, 30],
       "wan/2-7-text-to-video": [2, 15],
       "kling/v3-omni-text-to-video": [3, 15],
       "vidu-q4/image-to-video": [3, 16],
@@ -69,5 +68,26 @@ describe("video duration choices", () => {
     expect(closestDuration([5, 10, 15], 9)).toBe(10);
     expect(durationLabel(secondsBetween(4, 30))).toBe("4–30");
     expect(durationLabel([5, 10, 15])).toBe("5、10、15");
+  });
+
+  it("offers Wan 2.6 only at the lengths SandBase renders", () => {
+    // sandbaseWan26Duration sends anything over 5 s as 10 s.
+    expect(STUDIO_MODELS.find((item) => item.id === "wan2.6")?.durations).toEqual([5, 10]);
+  });
+
+  it("labels a picker row with the sizes and lengths the site offers, smallest first", () => {
+    expect(sizeRangeLabel(["480p", "720p", "1080p"])).toBe("480p–1080p");
+    expect(sizeRangeLabel(["360p", "720p", "1080p", "4k"])).toBe("360p–4K");
+    expect(sizeRangeLabel(["1080p"])).toBe("1080p");
+    expect(sizeRangeLabel([])).toBeUndefined();
+    expect(durationsLabel(secondsBetween(4, 30))).toBe("4–30s");
+    expect(durationsLabel([5, 10])).toBe("5/10s");
+    expect(durationsLabel([8])).toBe("8s");
+    // Every model on sale lists its sizes smallest first, so the range reads right.
+    const rank = (size: string) => (/k$/i.test(size) ? Number.parseInt(size, 10) * 1000 : Number.parseInt(size, 10));
+    for (const model of STUDIO_MODELS.filter((item) => item.available)) {
+      const ranks = model.resolutions.map(rank);
+      expect(ranks, model.id).toEqual([...ranks].sort((a, b) => a - b));
+    }
   });
 });
