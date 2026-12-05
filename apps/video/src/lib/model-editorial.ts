@@ -3,16 +3,55 @@
  * models. Keeps every claim strictly aligned with what aivd.ai actually offers
  * (never hard-codes stale specs; specs & credit prices come from live config).
  */
-import { NEW_USER_GIFT } from "@/config/pricing-user";
+import { GOOGLE_SIGNUP_GIFT_CREDITS, NEW_USER_GIFT } from "@/config/pricing-user";
 import type { Bi } from "@/lib/home-showcase";
+import { cheapestClipForModel, giftClipSpec, googleGiftClip } from "@/lib/signup-gift";
 
 const GIFT = NEW_USER_GIFT.enabled ? NEW_USER_GIFT.credits : 0;
 const GIFT_DAYS = NEW_USER_GIFT.validDays;
+const GOOGLE_GIFT = NEW_USER_GIFT.enabled ? GOOGLE_SIGNUP_GIFT_CREDITS : 0;
+
+/** Honest free-credit answer for brand FAQs ("is X free?"). */
+function freeClipFaq(modelName: string, modelId: string): { en: { q: string; a: string }; zh: { q: string; a: string } } {
+  const gift = googleGiftClip();
+  const modelClip = cheapestClipForModel(modelId);
+  const covers = Boolean(modelClip && GOOGLE_GIFT > 0 && modelClip.credits <= GOOGLE_GIFT);
+  const giftEn = gift
+    ? `Google sign-up gives ${GOOGLE_GIFT} free credits, enough for one ${gift.name} clip (${giftClipSpec(gift, false)}, ${gift.credits} credits)`
+    : `Google sign-up gives ${GOOGLE_GIFT} free credits`;
+  const giftZh = gift
+    ? `用 Google 注册送 ${GOOGLE_GIFT} 积分，够用 ${gift.name} 生成一条视频（${giftClipSpec(gift, true)}，${gift.credits} 积分）`
+    : `用 Google 注册送 ${GOOGLE_GIFT} 积分`;
+  return {
+    en: {
+      q: `Is ${modelName} free?`,
+      a: covers
+        ? `${giftEn}; that also covers one lowest-settings ${modelName} clip on aivd.ai. Email sign-ups get ${GIFT} credits (images). Free credits last ${GIFT_DAYS} days, no card needed.`
+        : `${giftEn}; a ${modelName} clip needs more than that${modelClip ? ` (from ${modelClip.credits} credits)` : ""}, so buy a credit pack from US$4.9. Email sign-ups get ${GIFT} credits (enough for a few images). Free credits last ${GIFT_DAYS} days, no card needed.`,
+    },
+    zh: {
+      q: `${modelName} 免费吗？`,
+      a: covers
+        ? `${giftZh}，也够在 aivd.ai 用 ${modelName} 最低配置生成一条。邮箱注册送 ${GIFT} 积分（够试几张图）。赠送积分 ${GIFT_DAYS} 天有效，无需绑卡。`
+        : `${giftZh}；一条 ${modelName} 需要的积分比这多${modelClip ? `（最低 ${modelClip.credits} 积分）` : ""}，需购买积分包（US$4.9 起）。邮箱注册送 ${GIFT} 积分（够试几张图）。赠送积分 ${GIFT_DAYS} 天有效，无需绑卡。`,
+    },
+  };
+}
 
 export type ModelEditorial = {
   title: Bi;
   description: Bi;
   intro: Bi;
+  /**
+   * Brand-facing name in the H1 (e.g. "Hailuo AI (MiniMax H3)"). When set,
+   * the page H1 uses this instead of the catalogue name.
+   */
+  headingName?: Bi;
+  /**
+   * Short "what it is / who makes it / what you can do on aivd / price" block
+   * for high-volume brand searches.
+   */
+  about?: Bi;
   useCases: { en: string[]; zh: string[] };
   promptTips: { en: string[]; zh: string[] };
   faqs: { en: { q: string; a: string }[]; zh: { q: string; a: string }[] };
@@ -189,16 +228,24 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
   },
   "kling-4-0": {
     title: {
-      en: "Kling 4.0 AI Video & Reference Generator",
-      zh: "可灵 Kling 4.0 AI 视频生成器：多参考图人物一致",
+      en: "Kling AI Video Generator (Kling 4.0)",
+      zh: "可灵 Kling AI 视频生成器（Kling 4.0）",
     },
     description: {
-      en: "Use Kling 4.0 online with multiple reference images to keep characters and products consistent across clips. Upfront credits, pay-as-you-go from $4.9.",
-      zh: "在线使用 Kling 4.0，支持多张参考图锁定人物、商品和画风一致性。生成前显示积分，支持一次性积分包与失败自动退回。",
+      en: "Run Kling AI (Kling 4.0) online with reference images to keep characters consistent. Credits shown first; packs from $4.9.",
+      zh: "在线使用可灵 Kling AI（Kling 4.0），多张参考图锁定人物与商品。生成前显示积分，积分包 US$4.9 起。",
+    },
+    headingName: {
+      en: "Kling AI (Kling 4.0)",
+      zh: "可灵 Kling AI（Kling 4.0）",
+    },
+    about: {
+      en: "Kling AI is Kuaishou's video model family; on aivd.ai the live generation model is Kling 4.0. Upload up to four reference images to keep the same character, outfit or product steady across shots, then generate silent clips with the credit cost shown before you start. Packs start at US$4.9; Google sign-up credits cover a short Gemini Omni Flash 1.2 clip, not a full Kling 4.0 render.",
+      zh: "可灵 Kling AI 是快手的视频模型系列；在 aivd.ai 上线的是 Kling 4.0。最多上传 4 张参考图，锁定同一人物、服装或商品，生成前显示积分。积分包 US$4.9 起；Google 注册赠送积分够一条 Gemini Omni Flash 1.2 短片，不够一条完整的 Kling 4.0。",
     },
     intro: {
-      en: "Multi-reference video generation built to keep the same character, outfit, product or visual style consistent from shot to shot.",
-      zh: "主打多图参考一致性的旗舰视频模型，在连续多条分镜中稳稳锁住同一人物、商品与画风。",
+      en: "Kling AI video generation on aivd.ai: Kling 4.0 keeps the same character, outfit, product or style consistent from shot to shot with multiple reference images.",
+      zh: "在 aivd.ai 使用可灵 Kling AI：Kling 4.0 用多张参考图，让同一人物、商品与画风在连续分镜里保持一致。",
     },
     useCases: {
       en: [
@@ -226,6 +273,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
     },
     faqs: {
       en: [
+        freeClipFaq("Kling AI", "kling/v4-reference-to-video").en,
         {
           q: "What makes Kling 4.0 different from text-only video models?",
           a: "Kling 4.0 accepts multiple reference images at once so the same person, product or style carries reliably across different scenes and shots.",
@@ -248,6 +296,7 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
       ],
       zh: [
+        freeClipFaq("可灵 Kling AI", "kling/v4-reference-to-video").zh,
         {
           q: "Kling 4.0 相比普通文生视频模型最大的优势是什么？",
           a: "Kling 4.0 支持同时上传多张参考图，让同一个人物、商品或画风在完全不同的新场景里保持高度一致。",
@@ -357,16 +406,24 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
   },
   "minimax-h3": {
     title: {
-      en: "MiniMax H3 AI Video Generator (Up to 2K)",
-      zh: "海螺 MiniMax H3 AI 视频生成器：最高 2K 高清视频",
+      en: "Hailuo AI (MiniMax H3) Video Generator",
+      zh: "海螺 Hailuo AI（MiniMax H3）视频生成器",
     },
     description: {
-      en: "Generate sharp up-to-2K AI videos from text or a start frame with MiniMax H3 on aivd.ai. Affordable per-clip credits, upfront pricing, auto-refunds on errors.",
-      zh: "在线使用 MiniMax H3 从文字或起始帧生成最高 2K 高清 AI 视频。起步积分实惠，生成前显示费用，失败自动退回。",
+      en: "Use Hailuo AI (MiniMax H3) on aivd.ai for up-to-2K video from text or a start frame. Credits shown first; packs from $4.9.",
+      zh: "在 aivd.ai 使用海螺 Hailuo AI（MiniMax H3）从文字或起始帧生成最高 2K 视频。生成前显示积分，积分包 US$4.9 起。",
+    },
+    headingName: {
+      en: "Hailuo AI (MiniMax H3)",
+      zh: "海螺 Hailuo AI（MiniMax H3）",
+    },
+    about: {
+      en: "Hailuo AI is MiniMax's video brand; the model you run on aivd.ai today is MiniMax H3. Generate from a text prompt or a start frame, up to 2K, with the exact credit cost on the generate button. Pay-as-you-go packs start at US$4.9. Google sign-up gives 30 free credits for one short Gemini Omni Flash 1.2 clip — not enough for a MiniMax H3 render.",
+      zh: "Hailuo AI（海螺）是 MiniMax 的视频品牌；在 aivd.ai 上线的是 MiniMax H3。可用文字或起始帧生成，最高 2K，生成按钮上会显示准确积分。按量积分包 US$4.9 起。用 Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片，不够一条 MiniMax H3。",
     },
     intro: {
-      en: "High-resolution video generation up to 2K from text or a start image, balancing crisp visual detail with mid-range credit cost.",
-      zh: "支持最高 2K 分辨率的文字/图生视频模型，在清晰画面质感与实惠单条成本之间取得极佳平衡。",
+      en: "Hailuo AI video generation on aivd.ai via MiniMax H3: up to 2K from text or a start image, with upfront credits and mid-range per-clip cost.",
+      zh: "在 aivd.ai 使用海螺 Hailuo AI（MiniMax H3）：文字或起始帧生成最高 2K 视频，生成前明码积分，单条成本适中。",
     },
     useCases: {
       en: [
@@ -394,13 +451,14 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
     },
     faqs: {
       en: [
+        freeClipFaq("Hailuo AI", "minimax-h3/text-to-video").en,
+        {
+          q: "Is Hailuo AI the same as MiniMax H3?",
+          a: "Yes on aivd.ai. Hailuo is MiniMax's consumer brand name; the live model you generate with here is MiniMax H3.",
+        },
         {
           q: "What resolution does MiniMax H3 support?",
           a: "MiniMax H3 supports high-definition output up to 2K — check the live specs and credit table above for every selectable option.",
-        },
-        {
-          q: "Can I try MiniMax H3 with the free sign-up credits?",
-          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6; a MiniMax H3 clip costs more than that, so video needs a credit pack.`,
         },
         {
           q: "Does MiniMax H3 support image-to-video?",
@@ -416,13 +474,14 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
       ],
       zh: [
+        freeClipFaq("海螺 Hailuo AI", "minimax-h3/text-to-video").zh,
+        {
+          q: "Hailuo AI 和 MiniMax H3 是同一个模型吗？",
+          a: "在 aivd.ai 上是同一条产品线：Hailuo（海螺）是 MiniMax 面向用户的品牌名，这里实际调用的生成模型是 MiniMax H3。",
+        },
         {
           q: "MiniMax H3 最高支持什么分辨率？",
           a: "最高支持 2K 高清输出，所有可选分辨率和对应积分均在上方参数与价格表实时展示。",
-        },
-        {
-          q: "新用户免费积分能试 MiniMax H3 吗？",
-          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片；一条 MiniMax H3 视频需要的积分比这多，生成视频要先购买积分包。`,
         },
         {
           q: "MiniMax H3 支持图生视频吗？",
@@ -625,16 +684,24 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
   },
   "grok-imagine": {
     title: {
-      en: "Grok Imagine AI Video Generator Online",
-      zh: "Grok Imagine AI 视频生成器：低成本快速出片",
+      en: "Grok Imagine Video Generator",
+      zh: "Grok Imagine 视频生成器",
     },
     description: {
-      en: "Create fast AI videos from text or images with Grok Imagine on aivd.ai, with the credit cost shown before every run and packs from $4.9.",
-      zh: "在线使用 Grok Imagine 快速生成 6–15 秒 AI 视频，支持文字与起始图输入。生成前显示积分，失败自动退积分。",
+      en: "Grok Imagine video generator on aivd.ai: fast clips from text or an image, credits shown first, packs from $4.9. Also answers Grok video searches.",
+      zh: "在 aivd.ai 使用 Grok Imagine 视频生成器：文字或图片快速出片，生成前显示积分，积分包 US$4.9 起。",
+    },
+    headingName: {
+      en: "Grok Imagine",
+      zh: "Grok Imagine",
+    },
+    about: {
+      en: "Grok Imagine is xAI's video model. On aivd.ai you can run Grok Imagine for fast text-to-video or image-to-video drafts, and Grok Imagine 1.5 when you want a start-image clip with synced sound. Credit cost shows before every run; packs start at US$4.9. Google sign-up gives 30 free credits for one short Gemini Omni Flash 1.2 clip — check the price table to see whether a Grok Imagine setting fits that gift.",
+      zh: "Grok Imagine 是 xAI 的视频模型。在 aivd.ai 可用 Grok Imagine 做快速文生/图生视频，也可用 Grok Imagine 1.5 做带同步声音的起始帧动画。生成前显示积分，积分包 US$4.9 起。用 Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；Grok Imagine 是否落在赠送额度内，以上方价格表为准。",
     },
     intro: {
-      en: "Fast 6–15 second text-to-video and image-to-video generation, with upfront credit pricing and automatic refunds on failed runs.",
-      zh: "支持 6–15 秒的快速文生/图生视频模型，生成前明码显示积分，适合快速验证分镜与画面节奏。",
+      en: "Grok Imagine video generator: fast 6–15 second clips from text or an image on aivd.ai, with upfront credits and automatic refunds on failed runs.",
+      zh: "Grok Imagine 视频生成器：在 aivd.ai 用文字或图片快速生成 6–15 秒短片，生成前明码积分，失败自动退回。",
     },
     useCases: {
       en: [
@@ -662,9 +729,10 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
     },
     faqs: {
       en: [
+        freeClipFaq("Grok Imagine", "grok-imagine/text-to-video").en,
         {
-          q: "Can I try Grok Imagine with the free sign-up credits?",
-          a: `New accounts get ${GIFT} free credits (valid ${GIFT_DAYS} days, no card needed). They cover image models such as Nano Banana 2.1 or GPT Image 2.6; a Grok Imagine clip costs more than that, so video needs a credit pack.`,
+          q: "Is Grok video the same as Grok Imagine?",
+          a: "People searching for Grok video usually mean Grok Imagine clips. On aivd.ai, Grok Imagine is the fast draft model; Grok Imagine 1.5 animates a start image with synced sound.",
         },
         {
           q: "What is the difference between Grok Imagine and Grok Imagine 1.5?",
@@ -684,9 +752,10 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         },
       ],
       zh: [
+        freeClipFaq("Grok Imagine", "grok-imagine/text-to-video").zh,
         {
-          q: "注册送的免费积分可以直接体验 Grok Imagine 吗？",
-          a: `新账号赠送 ${GIFT} 免费积分（${GIFT_DAYS} 天有效、无需绑卡），可以用来生成 Nano Banana 2.1、GPT Image 2.6 等模型的图片；一条 Grok Imagine 视频需要的积分比这多，生成视频要先购买积分包。`,
+          q: "Grok video 和 Grok Imagine 是一回事吗？",
+          a: "搜 Grok video 的人多半是在找 Grok Imagine 视频。在 aivd.ai，Grok Imagine 负责快速试片；Grok Imagine 1.5 负责起始帧驱动的有声电影感短片。",
         },
         {
           q: "Grok Imagine 和 Grok Imagine 1.5 有什么区别？",
@@ -703,6 +772,178 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         {
           q: "生成失败会扣积分吗？",
           a: "不会，任何失败任务都会自动退回所占积分。",
+        },
+      ],
+    },
+  },
+  "grok-imagine-1-5": {
+    title: {
+      en: "Grok Imagine 1.5 Video Generator",
+      zh: "Grok Imagine 1.5 视频生成器",
+    },
+    description: {
+      en: "Grok Imagine 1.5 video generator on aivd.ai: cinematic clips with synced sound from a start image. Credits shown first; packs from $4.9.",
+      zh: "在 aivd.ai 使用 Grok Imagine 1.5 视频生成器：以起始图生成带同步声音的电影感短片。生成前显示积分，积分包 US$4.9 起。",
+    },
+    headingName: {
+      en: "Grok Imagine 1.5",
+      zh: "Grok Imagine 1.5",
+    },
+    about: {
+      en: "Grok Imagine 1.5 is xAI's start-image video model with synchronized sound. On aivd.ai you upload a frame you have rights to, describe the motion, and generate with the credit cost shown first. Packs start at US$4.9. Google's 30 free credits cover one short Gemini Omni Flash 1.2 clip, not a typical Grok Imagine 1.5 render.",
+      zh: "Grok Imagine 1.5 是 xAI 的起始帧有声视频模型。在 aivd.ai 上传你有权使用的画面、写清动作，生成前显示积分。积分包 US$4.9 起。Google 注册送的 30 积分够一条 Gemini Omni Flash 1.2 短片，通常不够一条 Grok Imagine 1.5。",
+    },
+    intro: {
+      en: "Grok Imagine 1.5 video generator: cinematic motion with synced sound from one start image on aivd.ai.",
+      zh: "Grok Imagine 1.5 视频生成器：在 aivd.ai 用一张起始图生成带同步声音的电影感短片。",
+    },
+    useCases: {
+      en: [
+        "Turning a portrait or product still into a talking or moving hero shot with sound",
+        "Consistent AI influencer or presenter clips that start from the same face image",
+        "Short cinematic openers where picture and ambience should land together",
+      ],
+      zh: [
+        "把人像或产品静图做成带声音的动态主镜头",
+        "用同一张脸图做系列 AI 网红 / 口播短片",
+        "需要画面和环境声一次生成的电影感开场",
+      ],
+    },
+    promptTips: {
+      en: [
+        "Use a sharp, well-lit start image and describe one clear camera move plus the sound you want to hear.",
+        "Put spoken lines in quotes when you want lip-synced speech; keep each line short.",
+        "Reuse the same portrait as the start frame every time you need the same character.",
+      ],
+      zh: [
+        "起始图要清晰、光线均匀，提示词里写清一种主运镜和想听到的声音。",
+        "需要口型同步时把台词放在引号里，每句尽量短。",
+        "需要固定人物时，每次都用同一张人像作为起始帧。",
+      ],
+    },
+    faqs: {
+      en: [
+        freeClipFaq("Grok Imagine 1.5", "grok-imagine-1-5").en,
+        {
+          q: "Does Grok Imagine 1.5 need a start image?",
+          a: "Yes. It is built to animate a start image with synchronized sound. For pure text drafts, use Grok Imagine instead.",
+        },
+        {
+          q: "Does Grok Imagine 1.5 generate sound?",
+          a: "Yes. Enable sound before you generate so ambience, effects or speech come with the picture.",
+        },
+        {
+          q: "Can I use Grok Imagine 1.5 without a subscription?",
+          a: "Yes. Pay-as-you-go credit packs start at US$4.9 and remain valid for 365 days.",
+        },
+        {
+          q: "What if a generation fails?",
+          a: "Failed runs automatically refund their credits back to your aivd.ai balance.",
+        },
+      ],
+      zh: [
+        freeClipFaq("Grok Imagine 1.5", "grok-imagine-1-5").zh,
+        {
+          q: "Grok Imagine 1.5 必须上传起始图吗？",
+          a: "是的，它主打起始帧驱动的有声视频。纯文字试片请用 Grok Imagine。",
+        },
+        {
+          q: "Grok Imagine 1.5 能生成声音吗？",
+          a: "可以。提交前打开声音，环境声、音效或台词会与画面一起生成。",
+        },
+        {
+          q: "可以不订阅按量用 Grok Imagine 1.5 吗？",
+          a: "可以，一次性积分包 US$4.9 起、365 天有效。",
+        },
+        {
+          q: "生成失败会扣积分吗？",
+          a: "不会，失败任务占用的积分会自动退回余额。",
+        },
+      ],
+    },
+  },
+  "vidu-q4": {
+    title: {
+      en: "Vidu AI Video Generator (Vidu Q4)",
+      zh: "Vidu AI 视频生成器（Vidu Q4）",
+    },
+    description: {
+      en: "Vidu AI (Vidu Q4) on aivd.ai: image and reference-to-video up to 4K with optional sound. Credits shown first; packs from $4.9.",
+      zh: "在 aivd.ai 使用 Vidu AI（Vidu Q4）：图生/参考生视频，最高 4K，可带声音。生成前显示积分，积分包 US$4.9 起。",
+    },
+    headingName: {
+      en: "Vidu AI (Vidu Q4)",
+      zh: "Vidu AI（Vidu Q4）",
+    },
+    about: {
+      en: "Vidu AI is Shengshu Technology's video brand; the live model on aivd.ai is Vidu Q4. Start from one image or up to a dozen references to keep a subject steady, optionally with sound, at resolutions up to 4K. Credit cost shows before you run; packs start at US$4.9. Google's 30 free credits cover one short Gemini Omni Flash 1.2 clip, not a typical Vidu Q4 render.",
+      zh: "Vidu AI 是生数科技的视频品牌；在 aivd.ai 上线的是 Vidu Q4。可用一张图或最多十余张参考图锁定主体，可选声音，最高 4K。生成前显示积分，积分包 US$4.9 起。Google 注册送的 30 积分够一条 Gemini Omni Flash 1.2 短片，通常不够一条 Vidu Q4。",
+    },
+    intro: {
+      en: "Vidu AI video generator on aivd.ai via Vidu Q4: image and multi-reference video with optional sound and high resolutions.",
+      zh: "在 aivd.ai 使用 Vidu AI（Vidu Q4）视频生成器：图生与多参考图视频，可选声音，支持高分辨率。",
+    },
+    useCases: {
+      en: [
+        "Animating a character sheet or product photo while holding likeness across shots",
+        "Reference-driven clips for AI influencers and recurring brand mascots",
+        "High-resolution image-to-video when you already have a strong still",
+      ],
+      zh: [
+        "让角色设定图或产品图动起来，并在多镜头里保持外形一致",
+        "用参考图做 AI 网红或品牌吉祥物的系列短片",
+        "已有高质量静图时出高分辨率图生视频",
+      ],
+    },
+    promptTips: {
+      en: [
+        "Upload clear reference images first; describe motion and camera rather than redesigning the subject's face or outfit.",
+        "Turn sound on only when you need ambience or speech in the same run.",
+        "Start at a mid resolution to check consistency, then raise resolution for the final export.",
+      ],
+      zh: [
+        "先上传清晰参考图；提示词聚焦动作和运镜，不要改写人物五官或服装。",
+        "只有需要同一次生成环境声或台词时再打开声音。",
+        "先用中等画质检查一致性，确认后再升高分辨率出终版。",
+      ],
+    },
+    faqs: {
+      en: [
+        freeClipFaq("Vidu AI", "vidu-q4/image-to-video").en,
+        {
+          q: "Is Vidu AI the same as Vidu Q4?",
+          a: "Yes on aivd.ai. Vidu AI is the brand people search for; Vidu Q4 is the live generation model connected here.",
+        },
+        {
+          q: "Does Vidu Q4 require an image?",
+          a: "Yes. Vidu Q4 on aivd.ai is image-to-video and reference-to-video: upload at least one image before you generate.",
+        },
+        {
+          q: "Does Vidu Q4 generate sound?",
+          a: "Sound is optional. Turn it on before you submit when you want ambience or speech with the picture.",
+        },
+        {
+          q: "How much does Vidu Q4 cost?",
+          a: "The live credit table above lists each duration and resolution. Packs start at US$4.9; failed runs refund automatically.",
+        },
+      ],
+      zh: [
+        freeClipFaq("Vidu AI", "vidu-q4/image-to-video").zh,
+        {
+          q: "Vidu AI 和 Vidu Q4 是同一个吗？",
+          a: "在 aivd.ai 上是：大家搜的品牌词是 Vidu AI，这里实际调用的生成模型是 Vidu Q4。",
+        },
+        {
+          q: "Vidu Q4 必须上传图片吗？",
+          a: "必须。本站的 Vidu Q4 是图生视频 / 参考生视频，至少上传一张图才能生成。",
+        },
+        {
+          q: "Vidu Q4 能生成声音吗？",
+          a: "声音可选。需要环境声或台词时，在提交前打开声音开关。",
+        },
+        {
+          q: "Vidu Q4 多少钱一条？",
+          a: "上方价格表按时长和画质列出实时积分；积分包 US$4.9 起，失败自动退回。",
         },
       ],
     },

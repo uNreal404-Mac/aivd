@@ -114,6 +114,7 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { path: "/use-cases/ugc-ads", changeFrequency: "weekly", priority: 0.7 },
   { path: "/use-cases/anime-video", changeFrequency: "weekly", priority: 0.7 },
   { path: "/use-cases/ai-avatar-video", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases/ai-influencer", changeFrequency: "weekly", priority: 0.7 },
   { path: "/use-cases/christmas-video", changeFrequency: "weekly", priority: 0.7 },
   { path: "/creative-space", changeFrequency: "weekly", priority: 0.7 },
   { path: "/about", changeFrequency: "monthly", priority: 0.4 },

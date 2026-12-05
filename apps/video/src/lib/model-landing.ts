@@ -352,6 +352,12 @@ export function landingTitle(model: LandingModel, zh: boolean): string {
  */
 export function landingHeadingSuffix(model: LandingModel, zh: boolean): string {
   if (model.state === "preindex") return zh ? "上线信息与提醒" : "Release Info & Launch Alert";
+  // Brand pages already put the searched name in headingName; keep the suffix
+  // as a plain "video generator" so the H1 does not stack a second Chinese alias.
+  if (MODEL_EDITORIAL[model.slug]?.headingName) {
+    const kind = kindLabel(model.kind);
+    return zh ? `${kind.zh}生成器` : `${kind.en} Generator`;
+  }
   const kind = kindLabel(model.kind);
   const alias = zh ? zhAlias(model.name) : undefined;
   return zh ? `${alias ? `${alias} ` : ""}AI ${kind.zh}生成器` : `AI ${kind.en} Generator`;
@@ -362,15 +368,30 @@ const ZH_ALIASES: [RegExp, string][] = [
   [/^Kling\b/i, "可灵"],
   [/^Wan\b/i, "通义万相"],
   [/^(MiniMax|Hailuo)\b/i, "海螺"],
+  [/^Vidu\b/i, "生数"],
 ];
 
 export function zhAlias(name: string): string | undefined {
   return ZH_ALIASES.find(([pattern]) => pattern.test(name))?.[1];
 }
 
+/** Brand-facing name for the H1 when editorial sets one; otherwise the catalogue name. */
+export function landingHeadingName(model: LandingModel, zh: boolean): string {
+  const brand = MODEL_EDITORIAL[model.slug]?.headingName;
+  if (brand) return zh ? brand.zh : brand.en;
+  return model.name;
+}
+
 /** The model page's whole H1, as search engines read it. */
 export function landingHeading(model: LandingModel, zh: boolean): string {
-  return `${model.name} ${landingHeadingSuffix(model, zh)}`;
+  return `${landingHeadingName(model, zh)} ${landingHeadingSuffix(model, zh)}`;
+}
+
+/** Optional brand "what it is" block from editorial. */
+export function landingAbout(model: LandingModel, zh: boolean): string | undefined {
+  const about = MODEL_EDITORIAL[model.slug]?.about;
+  if (!about) return undefined;
+  return zh ? about.zh : about.en;
 }
 
 export function landingIntro(model: LandingModel, zh: boolean): string {

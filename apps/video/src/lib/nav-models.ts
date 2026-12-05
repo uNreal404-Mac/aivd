@@ -38,6 +38,7 @@ export const ALL_NAV_VIDEO_MODELS: NavModel[] = [
   m("kling/v4-flash-reference-to-video", "Kling 4.0 Flash", "参考图驱动的快速 720p 视频", "Fast 720p video driven by references", "new"),
   m("gemini-omni-flash-1-2", "Gemini Omni Flash 1.2", "从任意输入生成并编辑视频", "Generate and edit video from any input", "new"),
   m("minimax-h3/text-to-video", "MiniMax H3", "用文本或起始帧生成最高 2K 的视频", "Up to 2K video from text or a start frame"),
+  m("vidu-q4/image-to-video", "Vidu Q4", "图生与多参考图视频，最高 4K，可带声音", "Image and multi-reference video up to 4K, sound optional", "new"),
   m("magi-2", "MAGI-2", "Sand AI 出品，单条最长 30 秒的 1080p 有声视频", "Sand AI's 1080p video with sound, up to 30s per clip", "new"),
   m("pixverse/text-to-video", "PixVerse V6", "1–15 秒，360p 到 1080p，可带声音", "1–15s from 360p to 1080p, sound optional"),
   m("wan/3-0-video", "Wan 3.0", "用文本或起始帧生成带声音的视频", "Video with sound from text or a start frame"),
