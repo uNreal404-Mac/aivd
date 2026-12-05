@@ -1,242 +1,62 @@
 [
   {
-    "rank": 1,
     "slug": "minimax-h3-prompt-guide",
-    "file": "drafts/01-minimax-h3-prompt-guide.md",
-    "words": 1660,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "minimax-h3-prompt-guide",
-      "words": 1660
-    }
+    "title": "MiniMax H3 Prompt Guide: Structures That Actually Stick (2026)",
+    "keyword": "minimax h3 prompt guide"
   },
   {
-    "rank": 2,
     "slug": "grok-imagine-free",
-    "file": "drafts/02-grok-imagine-free.md",
-    "words": 1643,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "grok-imagine-free",
-      "words": 1643
-    }
+    "title": "Grok Imagine Free: What You Actually Get on aivd (2026)",
+    "keyword": "grok imagine free"
   },
   {
-    "rank": 3,
     "slug": "cheapest-ai-video-generator",
-    "file": "drafts/03-cheapest-ai-video-generator.md",
-    "words": 1663,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "cheapest-ai-video-generator",
-      "words": 1663
-    }
+    "title": "Cheapest AI Video Generator: Ranked by Credits per Clip on aivd (2026)",
+    "keyword": "cheapest ai video generator"
   },
   {
-    "rank": 4,
     "slug": "seedance-2-5-prompts",
-    "file": "drafts/04-seedance-2-5-prompts.md",
-    "words": 1640,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "seedance-2-5-prompts",
-      "words": 1640
-    }
+    "title": "Seedance 2.5 Prompts: Shot Recipes for Ads, Portraits, and Motion (2026)",
+    "keyword": "seedance 2.5 prompts"
   },
   {
-    "rank": 5,
     "slug": "seedance-2-0-price",
-    "file": "drafts/05-seedance-2-0-price.md",
-    "words": 1646,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "seedance-2-0-price",
-      "words": 1646
-    }
+    "title": "Seedance 2.0 Price vs Seedance 2.5 on aivd (2026)",
+    "keyword": "seedance 2.0 price"
   },
   {
-    "rank": 6,
-    "slug": "grok-imagine-prompt",
-    "file": "drafts/06-grok-imagine-prompt.md",
-    "words": 1641,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "grok-imagine-prompt",
-      "words": 1641
-    }
-  },
-  {
-    "rank": 7,
-    "slug": "grok-imagine-prompts",
-    "file": "drafts/07-grok-imagine-prompts.md",
-    "words": 1641,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "grok-imagine-prompts",
-      "words": 1641
-    }
-  },
-  {
-    "rank": 8,
-    "slug": "sora-2-free",
-    "file": "drafts/08-sora-2-free.md",
-    "words": 1642,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "sora-2-free",
-      "words": 1642
-    }
-  },
-  {
-    "rank": 9,
-    "slug": "veo-3-price",
-    "file": "drafts/09-veo-3-price.md",
-    "words": 1643,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "veo-3-price",
-      "words": 1643
-    }
-  },
-  {
-    "rank": 10,
-    "slug": "grok-imagine-alternative",
-    "file": "drafts/10-grok-imagine-alternative.md",
-    "words": 1641,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "grok-imagine-alternative",
-      "words": 1641
-    }
-  },
-  {
-    "rank": 11,
-    "slug": "minimax-h3-pricing",
-    "file": "drafts/11-minimax-h3-pricing.md",
-    "words": 1642,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "minimax-h3-pricing",
-      "words": 1642
-    }
-  },
-  {
-    "rank": 12,
-    "slug": "seedance-2-0-pricing",
-    "file": "drafts/12-seedance-2-0-pricing.md",
-    "words": 1646,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "seedance-2-0-pricing",
-      "words": 1646
-    }
-  },
-  {
-    "rank": 13,
     "slug": "sora-2-alternative",
-    "file": "drafts/13-sora-2-alternative.md",
-    "words": 1641,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "sora-2-alternative",
-      "words": 1641
-    }
+    "title": "Sora 2 Alternative: Practical Options After the Waitlist Era (2026)",
+    "keyword": "sora 2 alternative"
   },
   {
-    "rank": 14,
+    "slug": "veo-3-price",
+    "title": "Veo 3 Price in 2026: What Veo 3.1 Costs per Clip on aivd",
+    "keyword": "veo 3 price"
+  },
+  {
+    "slug": "grok-imagine-prompt",
+    "title": "Grok Imagine Prompt Examples: Short, Spoken, and Specific (2026)",
+    "keyword": "grok imagine prompt"
+  },
+  {
     "slug": "hailuo-ai-free",
-    "file": "drafts/14-hailuo-ai-free.md",
-    "words": 1642,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "hailuo-ai-free",
-      "words": 1642
-    }
+    "title": "Hailuo AI Free vs aivd Free Credits: A Straight Comparison (2026)",
+    "keyword": "hailuo ai free"
   },
   {
-    "rank": 15,
-    "slug": "seedance-2-0-prompts",
-    "file": "drafts/15-seedance-2-0-prompts.md",
-    "words": 1640,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "seedance-2-0-prompts",
-      "words": 1640
-    }
-  },
-  {
-    "rank": 16,
-    "slug": "grok-imagine-price",
-    "file": "drafts/16-grok-imagine-price.md",
-    "words": 1642,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "grok-imagine-price",
-      "words": 1642
-    }
-  },
-  {
-    "rank": 17,
-    "slug": "seedance-2-0-prompt-guide",
-    "file": "drafts/17-seedance-2-0-prompt-guide.md",
-    "words": 1659,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "seedance-2-0-prompt-guide",
-      "words": 1659
-    }
-  },
-  {
-    "rank": 18,
     "slug": "pixverse-ai-price",
-    "file": "drafts/18-pixverse-ai-price.md",
-    "words": 1642,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "pixverse-ai-price",
-      "words": 1642
-    }
+    "title": "PixVerse AI Price: Per-Clip Credits on aivd (2026)",
+    "keyword": "pixverse ai price"
   },
   {
-    "rank": 19,
-    "slug": "seedance-2-0-prompt",
-    "file": "drafts/19-seedance-2-0-prompt.md",
-    "words": 1640,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "seedance-2-0-prompt",
-      "words": 1640
-    }
-  },
-  {
-    "rank": 20,
     "slug": "wan-2-2-prompt-guide",
-    "file": "drafts/20-wan-2-2-prompt-guide.md",
-    "words": 1659,
-    "qa": {
-      "ok": true,
-      "errors": [],
-      "slug": "wan-2-2-prompt-guide",
-      "words": 1659
-    }
+    "title": "Wan Prompt Guide: From Wan 2.2 Searches to Wan 2.6 / 3.0 on aivd (2026)",
+    "keyword": "wan 2.2 prompt guide"
+  },
+  {
+    "slug": "minimax-h3-pricing",
+    "title": "MiniMax H3 Pricing: Credits, Packs, and Free Allowance on aivd (2026)",
+    "keyword": "minimax h3 pricing"
   }
 ]

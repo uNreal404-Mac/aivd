@@ -23,6 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "node:path";
+import { spawnSync } from "node:child_process";
 import { slugify } from "./lib/slug.mjs";
 import { filterLiveLinks, qaArticle } from "./lib/qa.mjs";
 import { generateArticleMarkdown, providerStatus } from "./lib/llm.mjs";
@@ -36,6 +37,19 @@ const DEFAULT_CSV = fs.existsSync(
 const FACTS_PATH = path.join(__dirname, "data/aivd-facts.json");
 const OUT_DIR = path.join(__dirname, "out");
 const DRAFTS_DIR = path.join(__dirname, "drafts");
+
+/** Prefer env BLOG_PUBLISH_TOKEN; else macOS Keychain service aivd-blog-publish. Never log the value. */
+function readPublishToken() {
+  const fromEnv = process.env.BLOG_PUBLISH_TOKEN?.trim();
+  if (fromEnv) return fromEnv;
+  const r = spawnSync(
+    "security",
+    ["find-generic-password", "-s", "aivd-blog-publish", "-a", "aivd", "-w"],
+    { encoding: "utf8" },
+  );
+  if (r.status !== 0) return "";
+  return (r.stdout || "").trim();
+}
 
 function arg(name, fallback = null) {
   const hit = process.argv.find((a) => a.startsWith(`${name}=`));
@@ -141,8 +155,8 @@ async function publish(payload, { dryRun }) {
     );
     return { dryRun: true, file };
   }
-  const token = process.env.BLOG_PUBLISH_TOKEN?.trim();
-  if (!token) throw new Error("BLOG_PUBLISH_TOKEN missing");
+  const token = readPublishToken();
+  if (!token) throw new Error("BLOG_PUBLISH_TOKEN missing (env or Keychain aivd-blog-publish)");
   const base = (process.env.BLOG_API_BASE || "https://aivd.ai").replace(/\/$/, "");
   const res = await fetch(`${base}/api/v1/blog/posts`, {
     method: "POST",

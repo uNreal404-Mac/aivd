@@ -6,7 +6,7 @@ Publishes SEO articles to aivd.ai’s own blog (`POST /api/v1/blog/posts`) with 
 
 | Name | Where | Purpose |
 | --- | --- | --- |
-| `BLOG_PUBLISH_TOKEN` | Cloudflare Worker secret **and** local env for this script | Bearer token for the publish API (constant-time compare on the Worker) |
+| `BLOG_PUBLISH_TOKEN` | Cloudflare Worker secret; locally prefer macOS Keychain `aivd-blog-publish` / account `aivd`, or env | Bearer token for the publish API. **Never** reuse `INDEXNOW_KEY` (that key is public at `/indexnow-key.txt`). |
 | `INDEXNOW_KEY` | Already on production Worker | Pinged automatically on publish |
 | `BLOG_LLM_API_KEY` or `SANDBASE_API_KEY` | Local env only | LLM writes (never logged) |
 
