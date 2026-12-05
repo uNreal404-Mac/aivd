@@ -62,6 +62,9 @@ const LEGACY_ALLOWLIST: string[] = [
   "src/lib/emails/welcome-email.tsx",
   "src/lib/generate-pattern.ts",
   "src/registry/magicui/shine-border.tsx",
+  // Third-party directory badge HTML, copied verbatim from each directory's
+  // embed code; it must stay byte-identical, so its inline colours stay.
+  "src/config/directory-badge-embeds.ts",
   // BASELINE_2026_12: files that already had hard-coded colours when CI was
   // added (2026-12-03). Move them onto theme variables over time; new files
   // must not be added here.
