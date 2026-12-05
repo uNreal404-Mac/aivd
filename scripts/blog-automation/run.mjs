@@ -9,6 +9,7 @@
  *   node run.mjs --dry-run --limit=2
  *   node run.mjs --limit=5
  *   node run.mjs --from-drafts   # publish / write local from drafts/*.md
+ *   node run.mjs --from-drafts --only=slug-a,slug-b   # just these drafts (file name = slug)
  *
  * Env:
  *   BLOG_PUBLISH_TOKEN   bearer token for POST /api/v1/blog/posts
@@ -236,10 +237,11 @@ async function processRow(row, { facts, existing, dryRun, status }) {
   return { slug, ok: true, adult, removedLinks: linked.removed, result };
 }
 
-async function fromDrafts({ facts, dryRun, limit }) {
+async function fromDrafts({ facts, dryRun, limit, only = null }) {
   const files = fs
     .readdirSync(DRAFTS_DIR)
     .filter((f) => f.endsWith(".md"))
+    .filter((f) => !only || only.includes(parse(f).name))
     .sort()
     .slice(0, limit);
   const existing = new Set();
@@ -323,10 +325,12 @@ async function main() {
   }
 
   if (arg("--from-drafts", false)) {
+    const onlyArg = arg("--only", null);
     const results = await fromDrafts({
       facts,
       dryRun,
       limit: Math.min(limit, maxPerDay),
+      only: typeof onlyArg === "string" ? onlyArg.split(",").map((s) => s.trim()).filter(Boolean) : null,
     });
     console.log(JSON.stringify(results, null, 2));
     return;

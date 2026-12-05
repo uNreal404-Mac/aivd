@@ -1,116 +1,105 @@
 ---
 slug: grok-imagine-free
-title: "Grok Imagine Free: What You Actually Get on aivd (2026)"
-description: "Honest free-path explainer for Grok Imagine: aivd’s 30 Google credits for 7 days, Grok clip costs, and when to buy a US$4.9 pack."
+title: "Grok Imagine Free: What You Can Actually Make Without Paying (2026)"
+description: "Can you use Grok Imagine for free? What aivd's 30 free credits cover, what the first Grok Imagine clip really costs, and the cheapest way to get five clips for US$4.9."
 primaryKeyword: "grok imagine free"
-tags: ["blog","pricing","grok-imagine"]
-status: draft
+tags: ["grok-imagine","pricing"]
+status: published
 locale: en
-words: 994
-qa: pass
 ---
 
-# Grok Imagine Free: What You Actually Get on aivd (2026)
+# Grok Imagine Free: What You Can Actually Make Without Paying (2026)
 
-**Short answer:** xAI’s Grok Imagine is not an unlimited free public API. On [aivd.ai](https://aivd.ai) you can try it with the **Google sign-up gift of 30 credits (7 days)**. After that, credit packs start at **US$4.9**. Open [/models/grok-imagine](https://aivd.ai/models/grok-imagine).
+**Short answer:** on aivd.ai, Grok Imagine is not free. Its cheapest clip is **75 credits (6 seconds)**, and the free Google sign-up gift is **30 credits for 7 days**, so the gift alone will not render a Grok Imagine video. The cheapest paid route is the **US$4.9 Trial Pack (375 credits)**, which buys exactly five 6-second Grok Imagine clips. Any free access xAI offers inside its own Grok apps is a separate product with its own rules, which you should check on [grok.com/imagine](https://grok.com/imagine).
 
-## Free vs “feels free”
+This article is about what you can do on aivd specifically, with numbers taken from the live price table on the [Grok Imagine model page](https://aivd.ai/models/grok-imagine).
 
-| Path | What you get | Limit |
-| --- | --- | --- |
-| aivd Google sign-up | 30 credits | Expires in 7 days |
-| aivd email/magic link | Smaller gift (see pricing config) | Same expiry rules |
-| Trial Pack | 375 credits for US$4.9 | Paid |
-| X Premium / other vendors | Whatever that vendor publishes | Read their terms; do not assume aivd mirrors them |
+## What the free credits cover
 
-Always verify competitor free tiers on that competitor’s official site the day you compare.
+| You sign up with | Free credits | Valid for | What they buy |
+| --- | ---: | --- | --- |
+| Google | 30 | 7 days | One 3-second, 360p clip on Gemini Omni Flash 1.2 |
+| Email (magic link) | 20 | 7 days | Images only, not enough for any video |
 
-## What one Grok clip costs on aivd
+Grok Imagine's cheapest setting is 75 credits and Grok Imagine 1.5's is 35 credits, so neither fits inside 30. We would rather say that plainly than have you discover it on the generate button.
 
-**Grok Imagine** cheapest clip: **6s · 480p · 75 credits** (US$0.54–0.74). Sound: no. Lengths 6–15s.
+The free credits are still useful: spend them on one Gemini Omni Flash 1.2 clip to see how the generator, the queue and the download work before you pay for anything.
 
-**Grok Imagine 1.5** cheapest clip: **1s · 480p · 35 credits** (US$0.25–0.35).
+## What a Grok Imagine clip costs
 
-With **30 free credits**, you can usually afford a small number of short Grok takes—not dozens of max-length renders. Plan takes before you click generate.
+aivd runs two Grok models. They are priced differently and do different jobs.
 
-## Practical free-credit plan (30 minutes)
+### Grok Imagine (text or image to video)
 
-1. Sign in with Google on aivd.ai.
-2. Open [/image-to-video](https://aivd.ai/image-to-video) if you have a still; otherwise [/text-to-video](https://aivd.ai/text-to-video).
-3. Select Grok Imagine; pick the **shortest** duration that shows motion.
-4. Write a one-sentence prompt (subject + action + camera).
-5. Generate once. Note credits spent.
-6. Change only the prompt’s action verb for take two.
-7. Stop when remaining credits < one cheap clip; buy Trial Pack only if the look is already useful.
+| Length | 480p credits | 720p credits |
+| --- | ---: | ---: |
+| 6s | 75 | 75 |
+| 8s | 95 | 95 |
+| 10s | 115 | 115 |
+| 12s | 135 | 135 |
+| 15s | 165 | 165 |
 
-## When free is the wrong tool
+One detail worth knowing: **720p costs the same as 480p** on Grok Imagine. Always pick 720p.
 
-- Client deadline this week and you already know the model works → buy a pack.
-- You need native synced audio → check models marked sound=yes (Veo 3.1, Seedance 2.5, etc.) instead of assuming Grok adds audio.
-- You need reference-character lock across many shots → look at Kling 4.0 reference workflows.
+### Grok Imagine 1.5 (start image required)
 
-## Pack ladder
+| Length | 480p credits | 720p credits |
+| --- | ---: | ---: |
+| 1s | 35 | 45 |
+| 3s | 65 | 100 |
+| 5s | 95 | 155 |
+| 10s | 175 | 290 |
+| 15s | 255 | 430 |
 
-- **Trial Pack**: US$4.9 → 375 credits
-- **Starter Pack**: US$9.9 → 800 credits
-- **Standard Pack**: US$29.9 → 2600 credits
-- **Pro Pack**: US$99.9 → 9000 credits
+Grok Imagine 1.5 needs a start frame you upload, and here resolution does change the price. Both models are listed as silent in aivd's price table, so plan to add music or a voiceover yourself.
+
+## The cheapest way to get real Grok clips
+
+The Trial Pack is US$4.9 for 375 credits and those credits last a year. Here is what that buys:
+
+| Plan for the 375 credits | Clips | Credits left |
+| --- | ---: | ---: |
+| Grok Imagine, 6s at 720p | 5 | 0 |
+| Grok Imagine, 10s at 720p | 3 | 30 |
+| Grok Imagine 1.5, 1s at 480p (start image) | 10 | 25 |
+| Grok Imagine 1.5, 5s at 480p (start image) | 3 | 90 |
+| Mix: 3 × Grok Imagine 6s + 1 × Grok Imagine 1.5 3s at 480p | 4 | 85 |
+
+Per clip, a 6-second Grok Imagine video works out to about **US$0.98 on the Trial Pack**, about US$0.93 on the Starter Pack (US$9.9 for 800 credits) and about US$0.68 on the Pro monthly plan. If you plan to make more than a handful of clips a month, the [pricing page](https://aivd.ai/pricing) shows where plans start to beat packs.
+
+## A 30-minute plan for your first five clips
+
+1. **Sign up with Google** and use the 30 free credits on one Gemini Omni Flash 1.2 clip to learn the interface.
+2. **Buy the Trial Pack** only when you know what you want to make.
+3. **Write one prompt** in one sentence: subject, action, place, camera. For example: *"A red vintage scooter pulls up to a rainy café at night, camera low and slowly pushing in."*
+4. **Run Grok Imagine at 6 seconds, 720p** (75 credits). Watch it twice: once for motion, once for faces and hands.
+5. **Change one thing** for take two, usually the action verb or the camera move, not the whole prompt.
+6. **Stop at three takes** on the same idea. If none work, the prompt or the model is wrong for the shot, and more takes will not fix it.
+7. **Keep the last 150 credits** for the take you actually want to post, at 10 or 12 seconds.
+
+For prompt wording that suits Grok, see our [Grok Imagine prompt examples](https://aivd.ai/blog/grok-imagine-prompt).
+
+## When Grok Imagine is the wrong pick for a budget
+
+- **You need sound in the file.** Both Grok models are silent on aivd. Wan 3.0 makes clips with sound from 35 credits.
+- **You need the cheapest possible test.** Gemini Omni Flash 1.2 does a 3-second clip for 30 credits, less than half the cost of the cheapest Grok Imagine clip.
+- **You need one character across many shots.** Kling 4.0 and MiniMax H3 take several reference images per run; Grok Imagine takes one optional start frame.
+
+The [full model list](https://aivd.ai/models) shows the cheapest clip for every model side by side.
 
 ## FAQ
 
-### Is Grok Imagine free on X?
-That is an xAI / X product decision and changes over time. This article only commits to aivd’s published credits.
+### Is Grok Imagine free on aivd?
+No. The cheapest Grok Imagine clip is 75 credits. Google sign-up gives 30 free credits for 7 days, which covers one short Gemini Omni Flash 1.2 clip instead.
 
-### Does aivd gift refresh monthly?
-The Google gift is a **sign-up** grant with a **7-day** expiry, not a monthly allowance.
+### Is Grok Imagine free on X or in the Grok app?
+That is up to xAI and changes over time. Check the current terms on [grok.com/imagine](https://grok.com/imagine); aivd does not resell or mirror those plans.
 
-### Where is the generator?
-[/text-to-video](https://aivd.ai/text-to-video) · [/models/grok-imagine](https://aivd.ai/models/grok-imagine) · [/pricing](https://aivd.ai/pricing)
+### Do I need a subscription to use Grok Imagine on aivd?
+No. One-time packs start at US$4.9 for 375 credits and their credits last a year.
 
+### What happens if a Grok Imagine run fails?
+The credits held for a failed run are refunded to your balance automatically.
 
-## What “free” searches usually want
-
-People typing “grok imagine free” want one of three outcomes: (1) a zero-dollar way to try the model, (2) a loophole around X Premium, or (3) a commercial workflow that stays cheap after the trial. Only (1) maps cleanly to aivd’s Google gift. (2) is outside aivd. (3) requires packs.
-
-## Credit exhaustion patterns
-
-Users often burn the gift on max length + max resolution + vague prompts. Flip that order: shortest length, mid resolution, specific prompt. You will leave the trial with a reusable prompt library instead of a pile of near-misses.
-
-## Comparing Grok to silent budget models
-
-If your brief allows silence, compare Grok’s credit cost to Wan Flash-class or Seedance Flash options on the same duration. The right “free” choice is whichever live model yields a keep before credits hit zero.
-
-- Wan 2.6: cheapest 5s/720p = 115 credits (US$0.83–1.14)
-- Seedance 2.5 Flash: cheapest 4s/480p = 110 credits (US$0.79–1.09)
-- Grok Imagine: cheapest 6s/480p = 75 credits (US$0.54–0.74)
-- Grok Imagine 1.5: cheapest 1s/480p = 35 credits (US$0.25–0.35)
-
-## After the gift expires
-
-1. Export prompts that worked.  
-2. Buy the Trial Pack (US$4.9) only if you have a keep rate above ~30%.  
-3. Jump to Starter/Standard once weekly volume is predictable.
-
-## Team workflows
-
-One Google account’s gift is not a studio license. For agencies, put paid packs on a shared workspace budget and keep experiments labeled by client code so finance can see generative COGS.
-
-## FAQ add-ons
-
-### Can I stack Google gift with a pack?
-Yes—credits are additive meters. The gift still expires in 7 days even if you also buy a pack.
-
-### Does unused gift convert to cash?
-No. Spend it on learning or lose it.
-
-
-## Production appendix for “grok imagine free”
-
-Document the preset you used (duration, resolution, sound toggle) every time you generate for “grok imagine free”. Without that metadata, next month’s you will misread why a clip cost 30 credits versus a cheaper run. Keep aivd links handy: [models](https://aivd.ai/models), [pricing](https://aivd.ai/pricing), [text-to-video](https://aivd.ai/text-to-video), [image-to-video](https://aivd.ai/image-to-video). Packs start at US$4.9; Google gift is 30 credits for 7 days. Prefer verified official policy links when discussing safety; never request disallowed content.
-Retry policy: change one variable per take. Prompt versioning: v1 skeleton, v2 action tweak, v3 camera tweak. Export naming: `grok-imagine-free-YYYYMMDD-vN.mp4`. Share only accepts with the prompt text attached so teammates can reproduce.
-
-
-## Production appendix for “grok imagine free”
-
-Document the preset you used (duration, resolution, sound toggle) every time you generate for “grok imagine free”. Without that metadata, next month’s you will misread why a clip cost 30 credits versus a cheaper run. Keep aivd links handy: [models](https://aivd.ai/models), [pricing](https://aivd.ai/pricing), [text-to-video](https://aivd.ai/text-to-video), [image-to-video](https://aivd.ai/image-to-video). Packs start at US$4.9; Google gift is 30 credits for 7 days. Prefer verified official policy links when discussing safety; never request disallowed content.
-Retry policy: change one variable per take. Prompt versioning: v1 skeleton, v2 action tweak, v3 camera tweak. Export naming: `grok-imagine-free-YYYYMMDD-vN.mp4`. Share only accepts with the prompt text attached so teammates can reproduce.
+### Can I use free credits and pack credits together?
+Yes. They sit in one balance and the credits closest to expiring are spent first, so the 7-day welcome credits go before your pack credits.

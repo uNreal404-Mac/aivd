@@ -73,8 +73,11 @@ Hard caps: **10 articles/day**, concurrency **2**.
 # Dry-run: write markdown under out/ without publishing
 node run.mjs --dry-run --limit=2
 
-# Publish from committed drafts/
+# Publish from committed drafts/ (only drafts whose front matter says status: published go live)
 node run.mjs --from-drafts --limit=5
+
+# Publish or update specific drafts (file name = slug); re-posting a slug updates it
+node run.mjs --from-drafts --only=veo-3-price,sora-2-alternative
 
 # Live queue (needs BLOG_PUBLISH_TOKEN + LLM key)
 BLOG_PUBLISH_TOKEN=... BLOG_API_BASE=https://aivd.ai node run.mjs --limit=5
