@@ -1641,9 +1641,10 @@
 
 .pr-page--under-pricing .pr-section__title {
   color: var(--ds-text-1);
-  font-size: var(--ds-fs-2xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--ds-fs-36);
+  font-weight: 600;
+  line-height: 44px;
+  letter-spacing: -1.2px;
 }
 
 .pr-page--under-pricing .pr-section__sub {
