@@ -220,6 +220,7 @@ export function HomePricing({
         showLess: "收起模型列表",
         kinds: { video: "视频模型", image: "图像模型", audio: "音频模型" } as Record<Kind, string>,
         estimatorToggle: "不确定选哪档？按你的月产量算一算",
+        wizardKicker: "30 秒选好套餐",
         estimatorTitle: "按月产量估算积分",
         estimatorSub: "拖动滑块，实时算出最省钱的套餐档位。",
         videosLabel: "每月视频",
@@ -327,6 +328,7 @@ export function HomePricing({
         showLess: "Show fewer models",
         kinds: { video: "Video models", image: "Image models", audio: "Audio models" } as Record<Kind, string>,
         estimatorToggle: "Not sure which tier? Estimate from your monthly volume",
+        wizardKicker: "Pick a plan in 30 seconds",
         estimatorTitle: "Monthly credit estimator",
         estimatorSub: "Slide your target output to find the best-value plan.",
         videosLabel: "Videos / mo",
@@ -659,71 +661,124 @@ export function HomePricing({
         </div>
       )}
 
-      {/* 2. Pay-As-You-Go Credit Packs */}
+      {/* 2. Plan picker (reference "30 秒选好套餐" slot) */}
       {asPage ? (
-        <section className="hp-section hp-packs-section" id="packs" aria-labelledby="hp-packs-title">
-          <div className="hp-section-head">
-            <div>
-              <p className="hp-section-kicker">{copy.packsKicker}</p>
-              <h2 id="hp-packs-title" className="hp-h3">
-                {copy.packsTitle}
-              </h2>
-              <p className="hp-sub-sm">{copy.packsSub(packYears)}</p>
+        <section className="hp-section hp-wizard" aria-labelledby="hp-wizard-title">
+          <div className="hp-wizard-card">
+            <div className="hp-wizard-head">
+              <div>
+                <p className="hp-section-kicker">{copy.wizardKicker}</p>
+                <h2 id="hp-wizard-title" className="hp-h3">
+                  {copy.estimatorTitle}
+                </h2>
+                <p className="hp-sub-sm">{copy.estimatorSub}</p>
+              </div>
             </div>
-            <Link href={href("/video")} className="hp-free-link">
-              <Gift className="h-4 w-4" aria-hidden="true" />
-              <span>{copy.freeTryCta}</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="hp-packs-grid">
-            {packs.map((pack) => {
-              const packLabel = copy.packNames[pack.name] ?? pack.name;
-              const veoClips = generationsFor(pack.credits, freeVideo.credits);
-              const seedClips = generationsFor(pack.credits, seedanceUnit.credits);
-              const body = (
-                <PackCardContent
-                  key={pack.id}
-                  label={packLabel}
-                  badge={pack.popular ? copy.bestValue : null}
-                  price={usd(pack.priceUsd)}
-                  credits={
-                    pendingId === pack.id
-                      ? copy.redirecting
-                      : `${pack.credits.toLocaleString()} ${credits}`
-                  }
-                  makes={copy.packMakes(veoClips, freeVideo.name, seedClips, seedanceUnit.name)}
-                  unitPrice={zh ? `${usd(pack.per100Usd, 2)} / 100 积分` : `${usd(pack.per100Usd, 2)} / 100 cr`}
-                  ctaLabel={!checkout?.enabled && checkout ? copy.comingSoon : copy.packBuy}
-                />
-              );
-
-              return checkout ? (
-                <button
-                  key={pack.id}
-                  type="button"
-                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
-                  disabled={!checkout.enabled || pendingId !== null}
-                  onClick={() => void buy(pack.id)}
-                >
-                  {body}
-                </button>
-              ) : (
-                <Link
-                  key={pack.id}
-                  href={href("/pricing")}
-                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
-                >
-                  {body}
-                </Link>
-              );
-            })}
+            <div className="hp-estimator" id="estimator">
+              <div className="hp-est-left">
+                <div className="hp-slider">
+                  <div className="hp-slider-head">
+                    <span className="hp-slider-label">
+                      <Video className="h-4 w-4" aria-hidden="true" />
+                      {copy.videosLabel}
+                      <select
+                        value={videoModel}
+                        onChange={(event) => setVideoModel(event.target.value)}
+                        aria-label={zh ? "视频模型" : "Video model"}
+                      >
+                        {UNITS.filter((item) => item.kind === "video").map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </span>
+                    <span className="hp-slider-value">
+                      {videos} · {(videos * unit(videoModel).credits).toLocaleString()} {credits}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={200}
+                    step={5}
+                    value={videos}
+                    onChange={(event) => setVideos(Number(event.target.value))}
+                    aria-label={copy.videosLabel}
+                  />
+                  <span className="hp-slider-note">
+                    {unit(videoModel).spec[zh ? "zh" : "en"]} · {unit(videoModel).credits} {copy.perVideo}
+                  </span>
+                </div>
+                <div className="hp-slider">
+                  <div className="hp-slider-head">
+                    <span className="hp-slider-label">
+                      <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                      {copy.imagesLabel}
+                      <select
+                        value={imageModel}
+                        onChange={(event) => setImageModel(event.target.value)}
+                        aria-label={zh ? "图片模型" : "Image model"}
+                      >
+                        {UNITS.filter((item) => item.kind === "image").map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </span>
+                    <span className="hp-slider-value">
+                      {images} · {(images * unit(imageModel).credits).toLocaleString()} {credits}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1000}
+                    step={10}
+                    value={images}
+                    onChange={(event) => setImages(Number(event.target.value))}
+                    aria-label={copy.imagesLabel}
+                  />
+                  <span className="hp-slider-note">
+                    {unit(imageModel).spec[zh ? "zh" : "en"]} · {unit(imageModel).credits} {copy.perImage}
+                  </span>
+                </div>
+                <label className="hp-retakes">
+                  <input type="checkbox" checked={retakes} onChange={(event) => setRetakes(event.target.checked)} />
+                  <span>{copy.retakes}</span>
+                </label>
+              </div>
+              <div className="hp-est-right">
+                <p className="hp-need-label">{copy.needLabel}</p>
+                <p className="hp-need">
+                  {need.toLocaleString()} <span>{zh ? "积分/月" : "credits/mo"}</span>
+                </p>
+                <div className="hp-dots" aria-hidden="true">
+                  {Array.from({ length: dots }, (_, index) => (
+                    <span key={index} data-on={index < filled || undefined} />
+                  ))}
+                </div>
+                <p className="hp-fit">
+                  <Crown className="h-4 w-4" aria-hidden="true" />
+                  <span>{copy.fits(copy.ctaNames[recommended])}</span>
+                </p>
+                {overflow > 0 ? <p className="hp-overflow">{copy.overflow(overflow)}</p> : null}
+                {(() => {
+                  const pick = plans.find((plan) => plan.tier === recommended) ?? plans[0];
+                  return action({
+                    productId: idFor(pick),
+                    label: copy.cta(copy.ctaNames[recommended]),
+                    className: `${ctaClass(recommended)} hp-cta-block`,
+                  });
+                })()}
+              </div>
+            </div>
           </div>
         </section>
       ) : null}
 
-      {/* 3. Transparent Model Credit Matrix + Collapsible Estimator */}
+      {/* 3. Comparison table (reference "对比功能" slot) */}
       {asPage ? (
         <section className="hp-section hp-compare" aria-labelledby="hp-compare-title">
           <div className="hp-compare-head">
@@ -826,116 +881,70 @@ export function HomePricing({
               <ChevronDown className={showAll ? "h-4 w-4 rotate-180" : "h-4 w-4"} aria-hidden="true" />
             </button>
           ) : null}
+        </section>
+      ) : null}
 
-          <details className="hp-est-fold">
-            <summary>
-              <Calculator className="h-4 w-4" aria-hidden="true" />
-              <span>{copy.estimatorToggle}</span>
-              <ChevronDown className="hp-est-chevron h-4 w-4" aria-hidden="true" />
-            </summary>
-            <div className="hp-estimator" id="estimator">
-              <div className="hp-est-left">
-                <h3 className="hp-est-title">{copy.estimatorTitle}</h3>
-                <p className="hp-sub-sm">{copy.estimatorSub}</p>
-                <div className="hp-slider">
-                  <div className="hp-slider-head">
-                    <span className="hp-slider-label">
-                      <Video className="h-4 w-4" aria-hidden="true" />
-                      {copy.videosLabel}
-                      <select
-                        value={videoModel}
-                        onChange={(event) => setVideoModel(event.target.value)}
-                        aria-label={zh ? "视频模型" : "Video model"}
-                      >
-                        {UNITS.filter((item) => item.kind === "video").map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                    <span className="hp-slider-value">
-                      {videos} · {(videos * unit(videoModel).credits).toLocaleString()} {credits}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={200}
-                    step={5}
-                    value={videos}
-                    onChange={(event) => setVideos(Number(event.target.value))}
-                    aria-label={copy.videosLabel}
-                  />
-                  <span className="hp-slider-note">
-                    {unit(videoModel).spec[zh ? "zh" : "en"]} · {unit(videoModel).credits} {copy.perVideo}
-                  </span>
-                </div>
-                <div className="hp-slider">
-                  <div className="hp-slider-head">
-                    <span className="hp-slider-label">
-                      <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                      {copy.imagesLabel}
-                      <select
-                        value={imageModel}
-                        onChange={(event) => setImageModel(event.target.value)}
-                        aria-label={zh ? "图片模型" : "Image model"}
-                      >
-                        {UNITS.filter((item) => item.kind === "image").map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                    <span className="hp-slider-value">
-                      {images} · {(images * unit(imageModel).credits).toLocaleString()} {credits}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1000}
-                    step={10}
-                    value={images}
-                    onChange={(event) => setImages(Number(event.target.value))}
-                    aria-label={copy.imagesLabel}
-                  />
-                  <span className="hp-slider-note">
-                    {unit(imageModel).spec[zh ? "zh" : "en"]} · {unit(imageModel).credits} {copy.perImage}
-                  </span>
-                </div>
-                <label className="hp-retakes">
-                  <input type="checkbox" checked={retakes} onChange={(event) => setRetakes(event.target.checked)} />
-                  <span>{copy.retakes}</span>
-                </label>
-              </div>
-              <div className="hp-est-right">
-                <p className="hp-need-label">{copy.needLabel}</p>
-                <p className="hp-need">
-                  {need.toLocaleString()} <span>{zh ? "积分/月" : "credits/mo"}</span>
-                </p>
-                <div className="hp-dots" aria-hidden="true">
-                  {Array.from({ length: dots }, (_, index) => (
-                    <span key={index} data-on={index < filled || undefined} />
-                  ))}
-                </div>
-                <p className="hp-fit">
-                  <Crown className="h-4 w-4" aria-hidden="true" />
-                  <span>{copy.fits(copy.ctaNames[recommended])}</span>
-                </p>
-                {overflow > 0 ? <p className="hp-overflow">{copy.overflow(overflow)}</p> : null}
-                {(() => {
-                  const pick = plans.find((plan) => plan.tier === recommended) ?? plans[0];
-                  return action({
-                    productId: idFor(pick),
-                    label: copy.cta(copy.ctaNames[recommended]),
-                    className: `${ctaClass(recommended)} hp-cta-block`,
-                  });
-                })()}
-              </div>
+      {/* 4. Pay-as-you-go credit packs (AIVD extra) */}
+      {asPage ? (
+        <section className="hp-section hp-packs-section" id="packs" aria-labelledby="hp-packs-title">
+          <div className="hp-section-head">
+            <div>
+              <p className="hp-section-kicker">{copy.packsKicker}</p>
+              <h2 id="hp-packs-title" className="hp-h3">
+                {copy.packsTitle}
+              </h2>
+              <p className="hp-sub-sm">{copy.packsSub(packYears)}</p>
             </div>
-          </details>
+            <Link href={href("/video")} className="hp-free-link">
+              <Gift className="h-4 w-4" aria-hidden="true" />
+              <span>{copy.freeTryCta}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="hp-packs-grid">
+            {packs.map((pack) => {
+              const packLabel = copy.packNames[pack.name] ?? pack.name;
+              const veoClips = generationsFor(pack.credits, freeVideo.credits);
+              const seedClips = generationsFor(pack.credits, seedanceUnit.credits);
+              const body = (
+                <PackCardContent
+                  key={pack.id}
+                  label={packLabel}
+                  badge={pack.popular ? copy.bestValue : null}
+                  price={usd(pack.priceUsd)}
+                  credits={
+                    pendingId === pack.id
+                      ? copy.redirecting
+                      : `${pack.credits.toLocaleString()} ${credits}`
+                  }
+                  makes={copy.packMakes(veoClips, freeVideo.name, seedClips, seedanceUnit.name)}
+                  unitPrice={zh ? `${usd(pack.per100Usd, 2)} / 100 积分` : `${usd(pack.per100Usd, 2)} / 100 cr`}
+                  ctaLabel={!checkout?.enabled && checkout ? copy.comingSoon : copy.packBuy}
+                />
+              );
+
+              return checkout ? (
+                <button
+                  key={pack.id}
+                  type="button"
+                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
+                  disabled={!checkout.enabled || pendingId !== null}
+                  onClick={() => void buy(pack.id)}
+                >
+                  {body}
+                </button>
+              ) : (
+                <Link
+                  key={pack.id}
+                  href={href("/pricing")}
+                  className={`hp-pack${pack.popular ? " hp-pack-popular" : ""}`}
+                >
+                  {body}
+                </Link>
+              );
+            })}
+          </div>
         </section>
       ) : null}
     </section>
