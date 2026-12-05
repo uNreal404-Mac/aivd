@@ -302,7 +302,7 @@ export function isLaunchOfferActive(now: Date = new Date()): boolean {
  * 页面上会同时写出首月价和续费价。
  */
 export const FIRST_MONTH_OFFER = {
-  enabled: true,
+  enabled: false, // 2026-12-05 用户定关闭：首月 23.9 和年付折合 23.9 一样，年付显得不划算
   tier: "pro" as const,
   /**
    * 首月实付（美元）。结账时按"原价减去这个数"生成一次性折扣。
