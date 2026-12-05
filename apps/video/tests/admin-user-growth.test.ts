@@ -161,3 +161,36 @@ describe("visitor list fields", () => {
     expect(describeClient("Mozilla/5.0 (Windows NT 10.0) Chrome/130.0 Safari/537.36 Edg/130.0", null)).toEqual({ browser: "Edge", os: "Windows" });
   });
 });
+
+import { pricingEntryAttribution } from "@/lib/admin/growth";
+import { worstStep } from "@/components/admin/growth/console";
+
+describe("admin pricing entry attribution", () => {
+  it("groups buy clicks by page and button, then follows the clickers to checkout and paid orders", () => {
+    const rows = pricingEntryAttribution({
+      clicks: [
+        { visitor: "a", path: "/pricing", placement: "pricing_card", productId: "pro" },
+        { visitor: "a", path: "/pricing", placement: "pricing_card", productId: "pro" },
+        { visitor: "b", path: "/pricing", placement: "pricing_card", productId: "starter" },
+        { visitor: "c", path: "/ai/video", placement: "credits_modal", productId: "pack" },
+        { visitor: "d", path: "/", placement: "", productId: "pro" },
+      ],
+      viewersByPath: new Map([["/pricing", 9], ["/ai/video", 4]]),
+      userOf: visitor => ({ a: "u1", b: "u2", c: null, d: "u4" } as Record<string, string | null>)[visitor] ?? null,
+      checkoutUsers: new Set(["u1", "u2"]),
+      paidUsers: new Set(["u1"]),
+    });
+    expect(rows.map(r => [r.path, r.placementLabel, r.viewers, r.visitors, r.clicks, r.checkout, r.paid])).toEqual([
+      ["/pricing", "定价卡片", 9, 2, 3, 2, 1],
+      ["/", "未标记位置（旧埋点）", 0, 1, 1, 0, 0],
+      ["/ai/video", "积分不足弹窗", 4, 1, 1, 0, 0],
+    ]);
+    expect(rows[0].products).toBe("pro 2、starter 1");
+  });
+
+  it("finds the funnel step that loses the largest share", () => {
+    const step = (label: string, count: number, previous: number) => ({ label, count, previous, lost: Math.max(0, previous - count), total: 10 });
+    expect(worstStep([step("a", 10, 10), step("b", 8, 10), step("c", 2, 8), step("d", 1, 2)])).toBe(2);
+    expect(worstStep([step("a", 0, 0), step("b", 0, 0)])).toBe(-1);
+  });
+});

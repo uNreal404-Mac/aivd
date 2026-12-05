@@ -13,6 +13,7 @@ import { useUpgradeModal } from "@/hooks/use-upgrade-modal";
 import { localizedHref } from "@/lib/locale-path";
 import { usd } from "@/lib/pricing-offers";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
+import { trackClientEvent } from "@/lib/analytics-client";
 import {
   UPGRADE_TABS,
   checkoutErrorMessage,
@@ -174,6 +175,7 @@ function UpgradeBody({ lang }: { lang: string }) {
     if (pending) return;
     setError(null);
     setPending(true);
+    trackClientEvent("pricing_plan_clicked", { path: window.location.pathname, product_id: selected.id, placement: "credits_modal" });
     try {
       const result = await startStripeCheckout(selected.id);
       // On success the browser is already leaving for checkout.

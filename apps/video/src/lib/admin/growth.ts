@@ -11,7 +11,7 @@ type UserRow = { id: string; createdAt: number };
 type PaymentRow = { userId: string; orderNo: string; createdAt: number };
 type VideoRow = { userId: string; createdAt: number };
 type UserLink = { userId: string; anonymousId: string };
-type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string; browser?: string; os?: string; lang?: string; product_id?: string; reason?: string };
+type Properties = { path?: string; source?: string; utm_source?: string; utm_medium?: string; utm_campaign?: string; country?: string; device?: string; browser?: string; os?: string; lang?: string; product_id?: string; placement?: string; reason?: string };
 
 // Beijing days, the same as /admin/analytics and the Feishu reports, so the pages agree with each other.
 export const GROWTH_TIME_ZONE = "Asia/Shanghai";
@@ -222,6 +222,46 @@ export function dropOffFunnel(visitors: VisitorRecord[]) {
     const previous = index ? steps[index - 1][1] : count;
     return { label, count, lost: Math.max(0, previous - count), previous, total: visitors.length };
   });
+}
+
+/** Where a buy button sits, as the pricing_plan_clicked `placement` property names it. Clicks recorded before it existed have none. */
+export const PLACEMENT_LABELS: Record<string, string> = {
+  pricing_card: "定价卡片", closing_cta: "页尾「年付 Pro」按钮", credits_modal: "积分不足弹窗", dark_pricing: "旧版定价区 / 升级弹窗", "": "未标记位置（旧埋点）",
+};
+
+export type PricingEntryRow = { path: string; placement: string; placementLabel: string; viewers: number; visitors: number; clicks: number; checkout: number; paid: number; products: string };
+
+/**
+ * 定价页 / 购买按钮归因: for each page and button people clicked 购买 on, how many clicked, how many of
+ * them went on to start a Stripe checkout and how many have a confirmed order (credit_transactions
+ * ORDER_PAY / SUBSCRIPTION) in the period. A click is joined to an account by the event's own user id or
+ * by the account the browser signed in to. Someone who clicked on two buttons counts under both.
+ */
+export function pricingEntryAttribution({ clicks, viewersByPath, userOf, checkoutUsers, paidUsers }: {
+  clicks: Array<{ visitor: string; path: string; placement: string; productId: string }>;
+  viewersByPath: Map<string, number>;
+  userOf: (visitor: string) => string | null;
+  checkoutUsers: Set<string>;
+  paidUsers: Set<string>;
+}): PricingEntryRow[] {
+  const groups = new Map<string, { path: string; placement: string; visitors: Set<string>; clicks: number; products: Map<string, number> }>();
+  for (const click of clicks) {
+    const key = `${click.path}\u0000${click.placement}`;
+    const group = groups.get(key) || { path: click.path, placement: click.placement, visitors: new Set<string>(), clicks: 0, products: new Map<string, number>() };
+    group.visitors.add(click.visitor); group.clicks++;
+    group.products.set(click.productId, (group.products.get(click.productId) || 0) + 1);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(group => {
+    const users = [...group.visitors].map(userOf);
+    return {
+      path: group.path, placement: group.placement, placementLabel: PLACEMENT_LABELS[group.placement] ?? group.placement,
+      viewers: viewersByPath.get(group.path) ?? 0, visitors: group.visitors.size, clicks: group.clicks,
+      checkout: users.filter(user => user && checkoutUsers.has(user)).length,
+      paid: users.filter(user => user && paidUsers.has(user)).length,
+      products: [...group.products].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${id} ${n}`).join("、"),
+    };
+  }).sort((a, b) => b.paid - a.paid || b.checkout - a.checkout || b.visitors - a.visitors || a.path.localeCompare(b.path));
 }
 
 export async function getGrowthData(days: number) {
@@ -474,11 +514,33 @@ export async function getGrowthData(days: number) {
   const pricingClicksByProduct = [...clicksByProductMap.values()]
     .map(r => ({ productId: r.productId, clicks: r.clicks, visitors: r.visitors.size }))
     .sort((a, b) => b.clicks - a.clicks);
+  // Which page and button the buy clicks came from, and whether those people reached checkout and paid.
+  const pricingClicks: Array<{ visitor: string; path: string; placement: string; productId: string }> = [];
+  const pageViewers = new Map<string, Set<string>>();
+  const checkoutUsers = new Set<string>();
+  const clickUser = new Map<string, string>();
+  for (const row of publicEvents) {
+    const key = visitorKey(row);
+    if (!key) continue;
+    const p = props(row.properties);
+    if (row.name === "checkout_started" && row.userId) checkoutUsers.add(row.userId);
+    if (row.name === "page_view" && p.path) { const set = pageViewers.get(p.path) || new Set<string>(); set.add(key); pageViewers.set(p.path, set); }
+    if (row.name !== "pricing_plan_clicked") continue;
+    if (row.userId) clickUser.set(key, row.userId);
+    pricingClicks.push({ visitor: key, path: (p.path || "路径未知").split("?")[0], placement: p.placement || "", productId: p.product_id || "未知档位" });
+  }
+  const pricingEntries = pricingEntryAttribution({
+    clicks: pricingClicks,
+    viewersByPath: new Map([...pageViewers].map(([path, set]) => [path, set.size])),
+    userOf: visitor => clickUser.get(visitor) ?? (visitor.startsWith("user:") ? visitor.slice(5) : browserUser.get(visitor) ?? null),
+    checkoutUsers,
+    paidUsers: new Set(payments.map(row => row.userId)),
+  });
   const channelRows = channelFunnel(visitorRecords);
   const dropOff = dropOffFunnel(visitorRecords.filter(v => !v.suspected));
   return {
     days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
-    pricingFunnel, conversionFunnel, pricingClicksByProduct,
+    pricingFunnel, conversionFunnel, pricingClicksByProduct, pricingEntries,
     channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords.filter(v => !v.suspected)),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, RECENT_VISITOR_LIMIT), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,

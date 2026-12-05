@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 
 import { creem } from "@/lib/auth/client";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
+import { trackClientEvent } from "@/lib/analytics-client";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -113,6 +114,7 @@ export function DarkPricing({
 
   const handleCheckout = (product: LocalizedPackage) => {
     if (!paymentsEnabled) return;
+    trackClientEvent("pricing_plan_clicked", { path: window.location.pathname, product_id: product.id, placement: "dark_pricing" });
     if (!userId) {
       signInModal.onOpen();
       return;
