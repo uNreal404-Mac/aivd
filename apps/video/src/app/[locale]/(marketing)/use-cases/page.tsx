@@ -18,11 +18,11 @@ type Props = { params: Promise<{ locale: Locale }> };
 function copy(zh: boolean) {
   return zh
     ? {
-        title: "AI 视频用途：广告、UGC、动漫、数字人",
-        description: "按用途找 AI 视频做法：产品图做广告、UGC 种草视频、动漫视频和会说话的数字人，每页都有一键套用的提示词和适合的模型。",
+        title: "AI 视频用途：广告、UGC、动漫、网红、数字人",
+        description: "按用途找 AI 视频做法：产品广告、UGC、动漫、AI 网红 / 虚拟人和会说话的数字人，每页都有一键套用的提示词和适合的模型。",
         h1: "AI 视频用途",
         answer:
-          "按你要做的东西来选：每个用途页都写清楚该用哪个模型、提示词怎么写、常见的坑在哪里，并附上点一下就能打开工作台的提示词。所有模型共用一个积分余额，生成前显示积分，失败自动退回。",
+          "按你要做的东西来选：每个用途页都写清楚该用哪个模型、提示词怎么写、常见的坑在哪里，并附上点一下就能打开工作台的提示词。做 AI 网红请用参考图模型保持形象一致，且不要未经同意使用真人肖像。所有模型共用一个积分余额，生成前显示积分，失败自动退回。",
         faqs: [
           {
             q: "用途页里的提示词可以直接用吗？",
@@ -35,11 +35,11 @@ function copy(zh: boolean) {
         ],
       }
     : {
-        title: "AI Video Use Cases: Ads, UGC, Anime, Avatars",
-        description: "Pick the job you need done: product ads from a photo, UGC-style ads, anime video or talking avatars. Each page has one-click prompts and the right models.",
+        title: "AI Video Use Cases: Ads, UGC, Anime, Influencers",
+        description: "Pick the job you need done: product ads, UGC, anime, AI influencer / avatar video or talking presenters. Each page has one-click prompts and the right models.",
         h1: "AI video use cases",
         answer:
-          "Start from the job you need done. Each page explains which model fits, how to write the prompt and what usually goes wrong, with prompts that open the studio already filled in. Every model runs on one credit balance, the cost shows before you generate, and failed runs are refunded.",
+          "Start from the job you need done. Each page explains which model fits, how to write the prompt and what usually goes wrong, with prompts that open the studio already filled in. For AI influencers, use reference-image models and never recreate a real person without consent. Every model runs on one credit balance, the cost shows before you generate, and failed runs are refunded.",
         faqs: [
           {
             q: "Can I use the prompts on these pages as they are?",

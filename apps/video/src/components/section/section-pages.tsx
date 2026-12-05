@@ -121,6 +121,7 @@ function ModelGrid({ lang, kind, connectedIds }: { lang: string; kind: "video" |
     "kling/v4-flash-reference-to-video": "/models/kling-4-0-flash",
     "wan/3-0-video": "/models/wan-3-0",
     "minimax-h3/text-to-video": "/models/minimax-h3",
+    "vidu-q4/image-to-video": "/models/vidu-q4",
     "grok-imagine/text-to-video": "/models/grok-imagine",
     "grok-imagine-1-5": "/models/grok-imagine-1-5",
     "happyhorse-1-1": "/models/happyhorse-1-1",

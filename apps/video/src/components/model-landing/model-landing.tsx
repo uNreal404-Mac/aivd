@@ -11,7 +11,9 @@ import { localizedHref } from "@/lib/du-home";
 import { SAMPLE_PROMPTS, withPrompt } from "@/lib/home-showcase";
 import {
   kindLabel,
+  landingAbout,
   landingFaqs,
+  landingHeadingName,
   landingHeadingSuffix,
   landingHighlights,
   landingHref,
@@ -68,6 +70,8 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
   const alternative = model.live ? undefined : liveAlternative(model);
   const target = model.live ? model : alternative;
   const title = landingTitle(model, zh);
+  const headingName = landingHeadingName(model, zh);
+  const about = landingAbout(model, zh);
   const promptTips = landingPromptTips(model, zh);
   const pageUrl = getLocaleUrl(landingHref(model.slug), zh ? "zh" : "en");
   const structuredData = {
@@ -204,7 +208,7 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
               The name stays large; the searched-for action is a smaller line. */}
           <div className="ml-title-row">
             <h1 className="ml-title">
-              {model.name}
+              {headingName}
               <span className="ml-title-sub"> {landingHeadingSuffix(model, zh)}</span>
             </h1>
             {highlights.find((item) => item.label.en === "Top resolution") ? (
@@ -245,13 +249,26 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
         {model.kind !== "audio" && media.hero.video ? <VideoPlayToggle zh={zh} className="ml-hero-play" /> : null}
       </section>
 
+      {/* 1b. Brand overview for high-volume model searches */}
+      {about ? (
+        <section className="ml-section" aria-labelledby="ml-about">
+          <div className="ml-head-c">
+            <p className="ml-eyebrow">{zh ? "简介" : "About"}</p>
+            <h2 id="ml-about" className="ml-h2">
+              {zh ? `${headingName} 是什么` : `What ${headingName} is`}
+            </h2>
+          </div>
+          <p className="ml-price-answer">{about}</p>
+        </section>
+      ) : null}
+
       {/* 2. Headline numbers, then the full list */}
       {highlights.length || specs.length ? (
         <section className="ml-section" aria-labelledby="ml-specs">
           <div className="ml-head-c">
             <p className="ml-eyebrow">{zh ? "参数" : "Specs"}</p>
             <h2 id="ml-specs" className="ml-h2">
-              {model.live ? (zh ? `${model.name} 能做到什么` : `What ${model.name} can do`) : zh ? `${model.name} 的参数` : `${model.name} specs`}
+              {model.live ? (zh ? `${headingName} 能做到什么` : `What ${headingName} can do`) : zh ? `${headingName} 的参数` : `${headingName} specs`}
             </h2>
           </div>
           {highlights.length ? (
