@@ -85,6 +85,21 @@ describe("admin channel and drop-off funnels", () => {
     expect(rows.at(-1)).toMatchObject({ label: "合计", visitors: 5 });
   });
 
+  it("does not take a page that sends its own events on load for a person", () => {
+    // The sitemap walker: one page each, fresh browser id, landed on the generator or pricing.
+    const generator = summarizeVisitor({ ...base, id: "h", source: "直接访问", paths: ["/ai/video"], openedGenerator: true, events: ["page_view", "generator_opened"] });
+    const pricingReload = summarizeVisitor({ ...base, id: "i", source: "直接访问", paths: ["/pricing", "/pricing"], sawPricing: true, events: ["page_view", "pricing_viewed"] });
+    const linuxGenerator = summarizeVisitor({ ...base, id: "j", source: "google", medium: "organic", paths: ["/zh/ai/video"], openedGenerator: true, stayed: true, os: "Linux", events: ["page_view", "generator_opened", "stayed_15s"] });
+    // People: did something on the page, stayed, or went on to another page.
+    const picked = summarizeVisitor({ ...base, id: "k", source: "直接访问", paths: ["/ai/video"], openedGenerator: true, events: ["page_view", "generator_opened", "model_selected"] });
+    const stayedOnPricing = summarizeVisitor({ ...base, id: "l", source: "直接访问", paths: ["/zh/pricing"], sawPricing: true, stayed: true, events: ["page_view", "pricing_viewed", "stayed_15s"] });
+    const clickedPlanOnLinux = summarizeVisitor({ ...base, id: "m", source: "google", paths: ["/pricing"], sawPricing: true, os: "Linux", events: ["page_view", "pricing_viewed", "pricing_plan_clicked"] });
+    expect([generator, pricingReload, linuxGenerator].map(v => v.suspected !== "")).toEqual([true, true, true]);
+    expect([picked, stayedOnPricing, clickedPlanOnLinux].map(v => v.suspected)).toEqual(["", "", ""]);
+    const steps = dropOffFunnel([generator, pricingReload, linuxGenerator, picked, stayedOnPricing, clickedPlanOnLinux].filter(v => !v.suspected));
+    expect(steps.map(s => s.count)).toEqual([3, 3, 3, 0, 0, 0]);
+  });
+
   it("shows how many were lost at each step", () => {
     expect(dropOffFunnel(visitors).map(s => [s.count, s.lost])).toEqual([[4, 0], [3, 1], [2, 1], [1, 1], [1, 0], [1, 0]]);
   });

@@ -121,16 +121,27 @@ export const VISITOR_STAGES = ["只看了一页就走", "停留或多看了几�
 export const SUSPECTED_LABEL = "疑似自动或秒退";
 
 /**
+ * Events a page sends by itself as it loads (or after sitting open), so a script that only opens
+ * the page sends them too. Anything else (picking a model, opening a sample, clicking a plan …)
+ * needs a person.
+ */
+const PASSIVE_EVENTS = new Set(["page_view", "stayed_15s", "generator_opened", "pricing_viewed"]);
+
+/**
  * Why a visitor is probably not a prospect, or "" when they look real. Never flags anyone who
- * signed up, opened the generator or looked at pricing. Two patterns seen on aivd.ai:
+ * signed up or did something on a page. Two patterns seen on aivd.ai:
  * desktop Linux Chrome opening one or two pages (agents, SEO checkers, headless renderers: real
  * Linux desktops are a few percent of people, here they were every "Google" visitor), and direct
- * visits that open one page and leave within 15 seconds (an evening burst of ~100 such visits).
+ * visits that open one page and leave within 15 seconds (an evening burst of ~100 such visits,
+ * one sitemap page every couple of minutes, each with a fresh browser id).
+ * Opening the generator or the pricing page is not enough to count as real: the burst landed on
+ * /ai/video, /pricing, /audio … too, and those pages send generator_opened / pricing_viewed on load.
  */
-export function suspectedReason(visitor: Pick<VisitorInput, "source" | "medium" | "device" | "os" | "paths" | "stayed" | "openedGenerator" | "sawPricing" | "registered">) {
-  if (visitor.registered || visitor.openedGenerator || visitor.sawPricing) return "";
+export function suspectedReason(visitor: Pick<VisitorInput, "source" | "medium" | "device" | "os" | "paths" | "stayed" | "registered" | "events">) {
+  if (visitor.registered) return "";
+  if ((visitor.events ?? []).some(event => !PASSIVE_EVENTS.has(event))) return "";
   if (visitor.os === "Linux" && visitor.device === "桌面" && visitor.paths.length <= 2) return "Linux 桌面浏览器只看一两页";
-  if (channelOf(visitor.source, visitor.medium) === "直接访问" && visitor.paths.length === 1 && !visitor.stayed) return "直接访问只看一页、不到 15 秒";
+  if (channelOf(visitor.source, visitor.medium) === "直接访问" && new Set(visitor.paths).size === 1 && !visitor.stayed) return "直接访问只看一页、不到 15 秒";
   return "";
 }
 
@@ -383,13 +394,6 @@ export async function getGrowthData(days: number) {
     botMap.set(row.bot, item);
   }
   const botCrawls = [...botMap.values()].map(row => ({ bot: row.bot, hits: row.hits, uniquePaths: row.paths.size, lastSeen: row.lastSeen })).sort((a,b) => b.hits-a.hits);
-  const userGrowth = summarizeUserGrowth({
-    users: everyUser.filter(row => !internalUsers.has(row.id)),
-    generations: firstGenerations.filter(row => !internalUsers.has(row.userId)),
-    payers: everyPayer.filter(row => !internalUsers.has(row.userId)).map(row => row.userId),
-    visitorsByDay: new Map([...daily.values()].map(row => [row.day, row.visitors.size])),
-    now, days,
-  });
   // Per visitor: channel and how far they got, for the channel funnel, the drop-off funnel and the visitor list.
   const publicUserIds = new Set(everyUser.filter(row => !internalUsers.has(row.id)).map(row => row.id));
   const generatedIds = new Set(firstGenerations.map(row => row.userId));
@@ -408,6 +412,19 @@ export async function getGrowthData(days: number) {
       sawPricing: visit.events.has("pricing_viewed") || visit.pages.some(page => isPricing(page.path)),
       registered: Boolean(userId), generated: Boolean(userId && generatedIds.has(userId)), paid: Boolean(userId && payerIdsEver.has(userId)),
     });
+  });
+  // 用户增长's 访客 and 访客→注册 count people, like the channel table: probable bots and instant bounces left out.
+  const peopleByDay = new Map<string, number>();
+  for (const visitor of visitorRecords) {
+    if (visitor.suspected) continue;
+    for (const day of new Set((visitor.pageTimes ?? []).map(dayKey))) peopleByDay.set(day, (peopleByDay.get(day) || 0) + 1);
+  }
+  const userGrowth = summarizeUserGrowth({
+    users: everyUser.filter(row => !internalUsers.has(row.id)),
+    generations: firstGenerations.filter(row => !internalUsers.has(row.userId)),
+    payers: everyPayer.filter(row => !internalUsers.has(row.userId)).map(row => row.userId),
+    visitorsByDay: peopleByDay,
+    now, days,
   });
   const sortedDaily = [...daily.values()].sort((a,b) => b.day.localeCompare(a.day)).map(row => ({ ...row, visitors: row.visitors.size }));
   const uniqueEventVisitors = (eventName: string) => {
@@ -434,7 +451,8 @@ export async function getGrowthData(days: number) {
   }
   const pricingFunnel = {
     paywallHits: uniqueEventVisitors("paywall_hit"),
-    pricingViewed: activity.filter(v => v.events.has("pricing_viewed") || v.pages.some(p => isPricing(p.path))).length,
+    // People only, so the 「看了定价没人点」 insight is not set off by a script opening /pricing.
+    pricingViewed: visitorRecords.filter(v => v.sawPricing && !v.suspected).length,
     planClicks: uniqueEventVisitors("pricing_plan_clicked"),
     authGates: uniqueEventVisitors("auth_modal_opened"),
     checkoutStarted: uniqueEventVisitors("checkout_started"),
