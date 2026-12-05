@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MARKET_MODELS, SANDBASE_UNAVAILABLE_IDS, getMarketModel, isMarketModelAvailable, marketCredits, marketModelsOf } from "@/ai/kie-market";
+import { MARKET_MODELS, OFF_SALE_IDS, SANDBASE_UNAVAILABLE_IDS, getMarketModel, isMarketModelAvailable, marketCredits, marketModelsOf } from "@/ai/kie-market";
 import { KieProvider } from "@/ai/providers/kie";
 import { calculateModelCredits } from "@/config/credits";
 import { CREDIT_BUDGET_USD, MAX_VIDEO_COST_PER_CREDIT_USD } from "@/config/kie-pricing";
@@ -73,6 +73,15 @@ describe("market model registry", () => {
       expect(isMarketModelAvailable(id), id).toBe(false);
       expect(MARKET_MODELS.filter(isListed).map((model) => model.id)).not.toContain(id);
     }
+  });
+
+  it("hides models that are off sale but keeps them priced for old creations", () => {
+    for (const id of OFF_SALE_IDS) {
+      expect(isMarketModelAvailable(id), id).toBe(false);
+      expect(marketModelsOf("video").map((model) => model.id), id).not.toContain(id);
+      expect(getMarketModel(id), id).toBeDefined();
+    }
+    expect(OFF_SALE_IDS.has("bytedance/seedance-2-5-draft")).toBe(true);
   });
 
   it.each([

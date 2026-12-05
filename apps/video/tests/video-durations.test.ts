@@ -24,7 +24,6 @@ describe("video duration choices", () => {
       "wan/3-0-video-prime": [2, 30],
       "happyhorse/text-to-video": [3, 15],
       "magi-2": [4, 30],
-      "bytedance/seedance-2-5-draft": [4, 30],
       "wan/2-7-text-to-video": [2, 15],
       "kling/v3-omni-text-to-video": [3, 15],
       "vidu-q4/image-to-video": [3, 16],
