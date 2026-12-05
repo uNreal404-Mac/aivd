@@ -229,9 +229,9 @@ export function HomePricing({
         wizardKicker: "30 秒选好套餐",
         wizardStep1: "你想创作什么？",
         wizardStep1Note: "可以选择多个选项",
-        wizardOptions: ["电商产品视频", "电影感短片", "UGC 口播", "病毒内容", "个人使用"],
+        wizardOptions: ["电商产品视频", "电影感短片", "UGC 口播", "病毒内容", "个人使用", "品牌广告", "短视频带货", "教学演示", "音乐 MV", "角色动画"],
         wizardStep3: "功能和能力",
-        wizardFeatures: ["4K 输出", "无水印", "商用授权", "优先队列"],
+        wizardFeatures: ["4K 输出", "无水印", "商用授权", "优先队列", "多任务并行", "随时取消", "失败退积分", "1080p"],
         topBanner: "新用户免绑卡送 75 积分 · 生成失败自动退积分 · Stripe 安全支付",
         estimatorTitle: "按月产量估算积分",
         estimatorSub: "拖动滑块，实时算出最省钱的套餐档位。",
@@ -348,9 +348,9 @@ export function HomePricing({
         wizardKicker: "Pick a plan in 30 seconds",
         wizardStep1: "What do you want to create?",
         wizardStep1Note: "Pick as many as you like",
-        wizardOptions: ["Product videos", "Cinematic clips", "UGC talking heads", "Viral content", "Personal use"],
+        wizardOptions: ["Product videos", "Cinematic clips", "UGC talking heads", "Viral content", "Personal use", "Brand ads", "Short-form commerce", "Tutorials", "Music videos", "Character animation"],
         wizardStep3: "Features & capabilities",
-        wizardFeatures: ["4K output", "No watermark", "Commercial rights", "Priority queue"],
+        wizardFeatures: ["4K output", "No watermark", "Commercial rights", "Priority queue", "Parallel tasks", "Cancel anytime", "Refund on failure", "1080p"],
         topBanner: "75 free credits for new users · credits back on failed runs · secure Stripe checkout",
         estimatorTitle: "Monthly credit estimator",
         estimatorSub: "Slide your target output to find the best-value plan.",
@@ -732,7 +732,6 @@ export function HomePricing({
       {asPage ? (
         <section className="hp-section hp-wizard" aria-labelledby="hp-wizard-title">
           <div className="hp-wizard-head">
-            <p className="hp-section-kicker">{copy.wizardKicker}</p>
             <h2 id="hp-wizard-title" className="hp-h3">
               {copy.estimatorTitle}
             </h2>
@@ -823,6 +822,25 @@ export function HomePricing({
                   <span className="hp-slider-note">
                     {unit(imageModel).spec[zh ? "zh" : "en"]} · {unit(imageModel).credits} {copy.perImage}
                   </span>
+                  <p className="hp-step-summary">
+                    {zh
+                      ? `${videos} 条视频 + ${images} 张图片 ≈ ${need.toLocaleString()} 积分`
+                      : `${videos} videos + ${images} images ≈ ${need.toLocaleString()} credits`}
+                  </p>
+                  <dl className="hp-breakdown">
+                    <div>
+                      <dt>{copy.videosLabel}</dt>
+                      <dd>{(videos * unit(videoModel).credits).toLocaleString()}</dd>
+                    </div>
+                    <div>
+                      <dt>{copy.imagesLabel}</dt>
+                      <dd>{(images * unit(imageModel).credits).toLocaleString()}</dd>
+                    </div>
+                    <div>
+                      <dt>{copy.retakes}</dt>
+                      <dd>{Math.max(0, need - base).toLocaleString()}</dd>
+                    </div>
+                  </dl>
                 </div>
               </div>
 
@@ -916,7 +934,6 @@ export function HomePricing({
         <section className="hp-section hp-compare" aria-labelledby="hp-compare-title">
           <div className="hp-compare-head">
             <div>
-              <p className="hp-section-kicker">{copy.compareKicker}</p>
               <h2 id="hp-compare-title" className="hp-h3">
                 {copy.compareTitle}
               </h2>
