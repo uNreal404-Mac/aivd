@@ -50,7 +50,7 @@ There is no honest infinite free Sora-class generator. Free usually means a capp
 ## FAQ
 
 ### Does aivd host OpenAI Sora?
-Check [/models](https://aivd.ai/models) for the live lineup; availability changes. This article focuses on working alternatives.
+Not as a live generate SKU today (Sora 2 is not in the live registry). Use the alternatives in the matrix above; re-check [/models](https://aivd.ai/models) if the lineup changes.
 
 ### Commercial use?
 Read [aivd terms](https://aivd.ai/terms) and the upstream model policy for your chosen model.
