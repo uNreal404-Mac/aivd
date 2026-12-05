@@ -556,8 +556,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
     },
     h1: { en: "AI avatar video generator", zh: "AI 数字人视频生成" },
     answer: {
-      en: "An avatar video here is a short clip of a presenter speaking a line you write. Describe who is speaking and where, put the exact words in quotes, and generate with sound on. Veo 3.1 and Seedance 2.5 create the voice and the mouth movement together. To use the same face in every video, start from a portrait image (made with an image model or a photo you have the rights to) with Grok Imagine 1.5, which animates a start image with synced sound. Clips are short, so a longer script is made from several clips.",
-      zh: "这里的数字人视频，是一段人物说出你所写台词的短片。描述谁在说、在哪里说，用引号写出原话，打开声音生成。Veo 3.1 和 Seedance 2.5 会同时生成声音和口型。想让每条视频都是同一张脸，可以从一张人像图（用图片模型生成，或你拥有使用权的照片）开始，用 Grok Imagine 1.5 让首帧图片带着同步声音动起来。每条视频都较短，长脚本需要分成几条来做。",
+      en: "An avatar video here is a short clip of a presenter speaking a line you write. Describe who is speaking and where, put the exact words in quotes, and generate with sound on. Veo 3.1 and Seedance 2.5 create the voice and the mouth movement together. To use the same face in every video, start from a portrait image (made with an image model or a photo you have the rights to) as the start frame on Veo 3.1 or Seedance 2.5. Clips are short, so a longer script is made from several clips.",
+      zh: "这里的数字人视频，是一段人物说出你所写台词的短片。描述谁在说、在哪里说，用引号写出原话，打开声音生成。Veo 3.1 和 Seedance 2.5 会同时生成声音和口型。想让每条视频都是同一张脸，可以从一张人像图（用图片模型生成，或你拥有使用权的照片）开始，在 Veo 3.1 或 Seedance 2.5 上把它作为首帧。每条视频都较短，长脚本需要分成几条来做。",
     },
     sample: null,
     prompts: [
@@ -649,8 +649,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
       {
         slug: "grok-imagine-1-5",
         why: {
-          en: "Animates one portrait as the start image with synced sound, for a host that looks the same every time.",
-          zh: "以一张人像为首帧生成带同步声音的视频，适合每次都长一样的固定主持人。",
+          en: "Animates one portrait as the start image, for a host that looks the same every time. It has no sound option.",
+          zh: "以一张人像为首帧生成视频，适合每次都长一样的固定主持人；没有声音选项。",
         },
       },
       {
@@ -706,8 +706,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
     },
     h1: { en: "AI influencer and avatar video generator", zh: "AI 网红与虚拟人视频生成" },
     answer: {
-      en: "An AI influencer video here is a short clip of an original character you design — not a celebrity lookalike. Build the face and outfit once with an image model or your own art, keep those stills as references, then animate on Kling 4.0 (up to ten references), Vidu Q4 (image / up to 12 references) or MiniMax H3 (up to nine). For talking clips with synced sound, start the same portrait on Grok Imagine 1.5, Veo 3.1 or Seedance 2.5. Google sign-up gives 30 credits for one short Gemini Omni Flash 1.2 clip; longer or higher-tier models need a credit pack.",
-      zh: "这里的 AI 网红视频，是你原创角色的短片，不是名人仿脸。先用图片模型或自有画稿定好人脸和服装，把静图当作参考，再用 Kling 4.0（最多 10 张参考图）、Vidu Q4（图生 / 最多 12 张参考）或 MiniMax H3（最多 9 张）做动态。需要口播和同步声音时，用同一张人像走 Grok Imagine 1.5、Veo 3.1 或 Seedance 2.5。Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；更长或更高配的模型需要积分包。",
+      en: "An AI influencer video here is a short clip of an original character you design — not a celebrity lookalike. Build the face and outfit once with an image model or your own art, keep those stills as references, then animate on Kling 4.0 (up to ten references), Vidu Q4 (image / up to 12 references) or MiniMax H3 (up to nine). For talking clips with synced sound, start the same portrait on Veo 3.1 or Seedance 2.5. Google sign-up gives 30 credits for one short Gemini Omni Flash 1.2 clip; longer or higher-tier models need a credit pack.",
+      zh: "这里的 AI 网红视频，是你原创角色的短片，不是名人仿脸。先用图片模型或自有画稿定好人脸和服装，把静图当作参考，再用 Kling 4.0（最多 10 张参考图）、Vidu Q4（图生 / 最多 12 张参考）或 MiniMax H3（最多 9 张）做动态。需要口播和同步声音时，用同一张人像走 Veo 3.1 或 Seedance 2.5。Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；更长或更高配的模型需要积分包。",
     },
     sample: null,
     prompts: [
@@ -740,7 +740,7 @@ export const USE_CASE_PAGES: UseCasePage[] = [
         prompt:
           'The same original influencer looks into the camera in a bright loft and says: "Three habits that keep my mornings calm." Medium shot, natural gestures, synced speech, soft daylight.',
         kind: "video",
-        modelId: "grok-imagine-1-5",
+        modelId: VEO,
         aspect: "9:16",
         audio: true,
         note: {
@@ -773,8 +773,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
           zh: "打开下面任意一条提示词，在 Kling 4.0、Vidu Q4 或 MiniMax H3 上先挂上参考图再生成。",
         },
         {
-          en: "For talking posts, reuse the same portrait as a start frame on Grok Imagine 1.5, Veo 3.1 or Seedance 2.5 with sound on.",
-          zh: "做口播时，用同一张人像作起始帧，在 Grok Imagine 1.5、Veo 3.1 或 Seedance 2.5 上打开声音生成。",
+          en: "For talking posts, reuse the same portrait as a start frame on Veo 3.1 or Seedance 2.5 with sound on.",
+          zh: "做口播时，用同一张人像作起始帧，在 Veo 3.1 或 Seedance 2.5 上打开声音生成。",
         },
         {
           en: "Never upload a real person's photo without consent, and do not recreate celebrities or public figures.",
@@ -828,8 +828,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
       {
         slug: "grok-imagine-1-5",
         why: {
-          en: "Animates one portrait with synced sound for talking avatar / influencer lines.",
-          zh: "用一张人像生成带同步声音的口播 / 网红台词短片。",
+          en: "Animates one approved portrait as the start frame; for spoken lines use Veo 3.1 or Seedance 2.5.",
+          zh: "以一张你有权使用的人像为起始帧做动态；需要台词请用 Veo 3.1 或 Seedance 2.5。",
         },
       },
     ],

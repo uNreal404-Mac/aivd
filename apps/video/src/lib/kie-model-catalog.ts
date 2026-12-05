@@ -36,7 +36,7 @@ export const VIDEO_CATALOG: CatalogModel[] = ([
   { id: "sora-2", name: "Sora 2", family: "Sora", icon: "O", detail: "10/15s · sound" },
   { id: "seedance-2-5-flash", name: "Seedance 2.5 Flash", family: "Seedance", icon: "S", detail: "Fast · 480p–720p", badge: "New" },
   { id: "gemini-omni-flash-1-2", name: "Gemini Omni Flash 1.2", family: "Gemini Omni Flash", icon: "G", detail: "Multimodal video · up to 4K", badge: "New" },
-  { id: "grok-imagine-1-5", name: "Grok Imagine 1.5", family: "Grok Imagine", icon: "X", detail: "Image to video · sound" },
+  { id: "grok-imagine-1-5", name: "Grok Imagine 1.5", family: "Grok Imagine", icon: "X", detail: "Image to video" },
   { id: "happyhorse-1-1", name: "HappyHorse 1.1", family: "HappyHorse", icon: "H", detail: "Text · image to video" },
   { id: "magi-2", name: "MAGI-2", family: "MAGI", icon: "M", detail: "Text · image · reference · sound", badge: "New" },
   { id: "bytedance/v1-pro-text-to-video", name: "Seedance 1.0 Pro", family: "Seedance", icon: "S", detail: "Text · image to video" },
@@ -51,7 +51,7 @@ export const VIDEO_CATALOG: CatalogModel[] = ([
   { id: "hailuo/2-3-image-to-video-pro", name: "Hailuo 2.3 Pro", family: "MiniMax Hailuo", icon: "M", detail: "Image to video" },
   { id: "hailuo/2-3-image-to-video-standard", name: "Hailuo 2.3 Standard", family: "MiniMax Hailuo", icon: "M", detail: "Image to video" },
   { id: "vidu-q4/image-to-video", name: "Vidu Q4", family: "Vidu", icon: "V", detail: "Image · reference to video" },
-  { id: "pixverse/text-to-video", name: "PixVerse V6", family: "PixVerse", icon: "P", detail: "Text · image to video" },
+  { id: "pixverse/text-to-video", name: "PixVerse V6", family: "PixVerse", icon: "P", detail: "Image to video" },
   { id: "wan/2-2-a14b-text-to-video-turbo", name: "Wan 2.2 Turbo", family: "Wan", icon: "W", detail: "Text · image to video" },
   { id: "gemini-omni-video", name: "Gemini Omni Video", family: "Gemini Omni Flash", icon: "G", detail: "Text · image to video" },
 ] satisfies CatalogModel[]).filter((item) => isMarketModelAvailable(item.id));

@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, like, lt, ne, sql } from "drizzle-orm";
 
 import { blogPosts, db, type BlogPost } from "@/db";
 import { sanitizeMarkdownSource } from "@/lib/blog-markdown";
@@ -162,17 +162,38 @@ export async function getPublishedBlogPost(slug: string, locale = "en"): Promise
   return rows[0] ?? null;
 }
 
+export const BLOG_SITEMAP_PAGE_SIZE = 5_000;
+export const BLOG_RELATED_COUNT = 5;
+
+/** Tags are stored as a JSON array, so a quoted match is an exact tag. */
+const hasTag = (tag: string) => like(blogPosts.tags, `%"${tag.replace(/["%_]/g, "")}"%`);
+
+/** What a list needs: bodies are left in the database. */
+const SUMMARY = {
+  id: blogPosts.id,
+  slug: blogPosts.slug,
+  title: blogPosts.title,
+  description: blogPosts.description,
+};
+
+export type BlogPostSummary = Pick<BlogPost, "id" | "slug" | "title" | "description">;
+
 export async function listPublishedBlogPosts(opts: {
   locale?: string;
   page?: number;
   pageSize?: number;
-}): Promise<{ posts: BlogPost[]; total: number; page: number; pageSize: number }> {
+  tag?: string;
+}): Promise<{ posts: BlogPostSummary[]; total: number; page: number; pageSize: number }> {
   const locale = opts.locale ?? "en";
   const pageSize = Math.min(Math.max(opts.pageSize ?? BLOG_PAGE_SIZE, 1), 50);
   const page = Math.max(opts.page ?? 1, 1);
   const offset = (page - 1) * pageSize;
 
-  const where = and(eq(blogPosts.status, "published"), eq(blogPosts.locale, locale));
+  const where = and(
+    eq(blogPosts.status, "published"),
+    eq(blogPosts.locale, locale),
+    opts.tag ? hasTag(opts.tag) : undefined,
+  );
 
   const countRows = await db
     .select({ count: sql<number>`count(*)` })
@@ -181,19 +202,66 @@ export async function listPublishedBlogPosts(opts: {
   const total = Number(countRows[0]?.count ?? 0);
 
   const posts = await db
-    .select()
+    .select(SUMMARY)
     .from(blogPosts)
     .where(where)
-    .orderBy(desc(blogPosts.publishedAt), desc(blogPosts.updatedAt))
+    .orderBy(desc(blogPosts.publishedAt), desc(blogPosts.id))
     .limit(pageSize)
     .offset(offset);
 
   return { posts, total, page, pageSize };
 }
 
-export async function listPublishedBlogUrls(): Promise<
-  { slug: string; locale: string; updatedAt: Date; publishedAt: Date | null }[]
-> {
+/**
+ * 3–5 related posts: neighbours by id within the post's first tags, so every
+ * post is linked from the ones around it and not only the newest ones are.
+ * Topped up with neighbours from the whole blog.
+ */
+export async function listRelatedBlogPosts(
+  post: Pick<BlogPost, "id" | "tags" | "locale">,
+): Promise<BlogPostSummary[]> {
+  const found = new Map<number, BlogPostSummary>();
+  const base = and(
+    eq(blogPosts.status, "published"),
+    eq(blogPosts.locale, post.locale),
+    ne(blogPosts.id, post.id),
+  );
+  const tags = (post.tags ?? []).filter((t) => t.startsWith("model:") || t.startsWith("use-case:"));
+
+  for (const tag of [...tags.slice(0, 2), null]) {
+    if (found.size >= BLOG_RELATED_COUNT) break;
+    const scope = and(base, tag ? hasTag(tag) : undefined);
+    const older = await db
+      .select(SUMMARY)
+      .from(blogPosts)
+      .where(and(scope, lt(blogPosts.id, post.id)))
+      .orderBy(desc(blogPosts.id))
+      .limit(3);
+    const newer = await db
+      .select(SUMMARY)
+      .from(blogPosts)
+      .where(and(scope, gt(blogPosts.id, post.id)))
+      .orderBy(asc(blogPosts.id))
+      .limit(BLOG_RELATED_COUNT);
+    for (const row of [...newer.slice(0, 2), ...older, ...newer.slice(2)]) {
+      if (found.size < BLOG_RELATED_COUNT) found.set(row.id, row);
+    }
+  }
+  return [...found.values()];
+}
+
+export async function countPublishedBlogPosts(): Promise<number> {
+  const rows = await db
+    .select({ count: sql<number>`count(*)` })
+    .from(blogPosts)
+    .where(eq(blogPosts.status, "published"));
+  return Number(rows[0]?.count ?? 0);
+}
+
+/** One sitemap file's worth, oldest first so earlier files stay stable. */
+export async function listPublishedBlogUrls(
+  page = 1,
+): Promise<{ slug: string; locale: string; updatedAt: Date; publishedAt: Date | null }[]> {
   return db
     .select({
       slug: blogPosts.slug,
@@ -203,7 +271,9 @@ export async function listPublishedBlogUrls(): Promise<
     })
     .from(blogPosts)
     .where(eq(blogPosts.status, "published"))
-    .orderBy(desc(blogPosts.publishedAt));
+    .orderBy(asc(blogPosts.id))
+    .limit(BLOG_SITEMAP_PAGE_SIZE)
+    .offset((page - 1) * BLOG_SITEMAP_PAGE_SIZE);
 }
 
 export async function listExistingSlugs(): Promise<string[]> {
