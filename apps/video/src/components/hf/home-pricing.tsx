@@ -223,6 +223,8 @@ export function HomePricing({
         perUse: "积分/次",
         free: `免费 (${NEW_USER_GIFT.credits})`,
         showMore: "展开全部模型",
+        showMoreAll: "展开",
+        showLessAll: "收起",
         showLess: "收起模型列表",
         kinds: { video: "视频模型", image: "图像模型", audio: "音频模型" } as Record<Kind, string>,
         estimatorToggle: "不确定选哪档？按你的月产量算一算",
@@ -342,6 +344,8 @@ export function HomePricing({
         perUse: "cr / run",
         free: `Free (${NEW_USER_GIFT.credits})`,
         showMore: "Show all models",
+        showMoreAll: "More",
+        showLessAll: "Less",
         showLess: "Show fewer models",
         kinds: { video: "Video models", image: "Image models", audio: "Audio models" } as Record<Kind, string>,
         estimatorToggle: "Not sure which tier? Estimate from your monthly volume",
@@ -1021,15 +1025,17 @@ export function HomePricing({
           </div>
 
           {tableFilter === "all" ? (
-            <button
-              type="button"
-              className="hp-more"
-              onClick={() => setShowAll((value) => !value)}
-              aria-expanded={showAll}
-            >
-              <span>{showAll ? copy.showLess : copy.showMore}</span>
-              <ChevronDown className={showAll ? "h-4 w-4 rotate-180" : "h-4 w-4"} aria-hidden="true" />
-            </button>
+            <div className="hp-more-wrap">
+              <button
+                type="button"
+                className="hp-more"
+                onClick={() => setShowAll((value) => !value)}
+                aria-expanded={showAll}
+              >
+                <span>{showAll ? copy.showLessAll : copy.showMoreAll}</span>
+                <ChevronDown className={showAll ? "h-4 w-4 rotate-180" : "h-4 w-4"} aria-hidden="true" />
+              </button>
+            </div>
           ) : null}
         </section>
       ) : null}
