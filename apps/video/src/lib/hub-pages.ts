@@ -128,7 +128,7 @@ export function modelsHubDoc(zh: boolean): HubDoc {
           },
           {
             q: "哪些模型支持同步生成声音？",
-            a: "视频模型中的 Veo 3.1、Seedance 2.5、Seedance 2.5 Flash、Wan 3.0 和 Grok Imagine 1.5 支持画面与声音同步生成；无声视频也可配 ElevenLabs 或 Gemini TTS 语音旁白。",
+            a: "视频模型中的 Veo 3.1、Seedance 2.5、Seedance 2.5 Flash 和 Wan 3.0 支持画面与声音同步生成；无声视频也可配 ElevenLabs 或 Gemini TTS 语音旁白。",
           },
           {
             q: "表格里的“约合美元”是怎么算的？",
@@ -148,7 +148,7 @@ export function modelsHubDoc(zh: boolean): HubDoc {
           },
           {
             q: "Which video models generate native sound?",
-            a: "Veo 3.1, Seedance 2.5, Seedance 2.5 Flash, Wan 3.0 and Grok Imagine 1.5 support synchronized audio alongside the video. Silent models can be paired with ElevenLabs and Gemini TTS voiceovers on the same balance.",
+            a: "Veo 3.1, Seedance 2.5, Seedance 2.5 Flash and Wan 3.0 support synchronized audio alongside the video. Silent models can be paired with ElevenLabs and Gemini TTS voiceovers on the same balance.",
           },
           {
             q: "How is the estimated plan cost calculated?",
