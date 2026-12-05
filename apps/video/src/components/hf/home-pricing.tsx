@@ -347,7 +347,7 @@ export function HomePricing({
     setCheckoutError(null);
     setPendingId(productId);
     const path = typeof window === "undefined" ? "/pricing" : window.location.pathname;
-    trackClientEvent("pricing_plan_clicked", { path, product_id: productId });
+    trackClientEvent("pricing_plan_clicked", { path, product_id: productId, placement: "pricing_card" });
     try {
       const params = new URLSearchParams(window.location.search);
       const result = await startStripeCheckout(productId, { returnTo: params.get("returnTo") });
@@ -783,6 +783,7 @@ export function PricingClosingBanner({
   const buyPro = async () => {
     if (!checkout?.enabled || pending) return;
     setPending(true);
+    trackClientEvent("pricing_plan_clicked", { path: window.location.pathname, product_id: pro.yearlyId, placement: "closing_cta" });
     try {
       const result = await startStripeCheckout(pro.yearlyId, {
         returnTo: new URLSearchParams(window.location.search).get("returnTo"),
