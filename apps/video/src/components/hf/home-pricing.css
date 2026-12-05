@@ -945,11 +945,15 @@
   box-shadow: none;
 }
 
+.hp-wizard-head .hp-sub-sm {
+  margin-top: 0;
+}
+
 .hp-wizard-head {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 4px 7px;
+  padding: 0 4px 2px;
 }
 
 .hp-wizard-card {
