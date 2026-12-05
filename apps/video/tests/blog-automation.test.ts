@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import registry from "../../../scripts/blog-automation/data/registry.json";
 import { modelFactsBySlug } from "@/lib/model-facts";
 import { freeCredits, missingVersion } from "../../../scripts/blog-automation/lib/compose.mjs";
-import { factErrors, linkChecker, openCorpus, shapeErrors } from "../../../scripts/blog-automation/lib/gate.mjs";
+import { dedupeProse, factErrors, linkChecker, openCorpus, repeatErrors, shapeErrors } from "../../../scripts/blog-automation/lib/gate.mjs";
 import { openLedger, SpendCapError } from "../../../scripts/blog-automation/lib/ledger.mjs";
 import { articleQueue, programmaticQueue } from "../../../scripts/blog-automation/lib/queue.mjs";
 import { rampAllowance } from "../../../scripts/blog-automation/lib/ramp.mjs";
@@ -72,6 +72,24 @@ describe("quality gate", () => {
     expect(freeCredits(registry, [model("seedance-2-5")])).toContain("more than the free credits cover");
     expect(missingVersion(registry, "seedance 2.0 free")).toContain("does not offer Seedance 2.0");
     expect(missingVersion(registry, "seedance 2.5 price")).toBeNull();
+  });
+
+  it("rejects a draft that keeps saying the same thing", () => {
+    const twice = "A run is 30 credits.\n\nBudget 30 credits.\n\n| 30 credits | 30 credits |\n\n> 30 credits";
+    expect(repeatErrors(twice)).toEqual([]);
+    expect(repeatErrors(`${twice}\n\nAgain, 30 credits.`)).toEqual(["repeated_fact:credits=30 appears 3 times"]);
+    expect(repeatErrors("Use 720p. Then 720p again.\n\n- Resolution: 720p").join()).toContain("resolution=720p");
+    expect(repeatErrors("The model has no sound option. ".repeat(3)).join()).toContain("repeated_sentence");
+    const paragraph = "Start with a clear subject, add one camera move, then describe the light and the mood you want.";
+    expect(repeatErrors(`${paragraph}\n\n${paragraph.replace("mood", "tone")}`)).toEqual(["near_duplicate_paragraphs"]);
+    expect(repeatErrors(freeCredits(registry, registry.models.slice(0, 3)))).toEqual([]);
+  });
+
+  it("rewrites by dropping what was already said", () => {
+    const prose = "## One\n\nIt costs 30 credits. Budget 30 credits.\n\n## FAQ\n\n### Again?\nIt costs 30 credits.\n\n### Sound?\n\nThere is no sound option here.";
+    const out = dedupeProse(prose, "Starts at 30 credits.");
+    expect(out).toBe("## One\n\nIt costs 30 credits.\n\n## FAQ\n\n### Sound?\n\nThere is no sound option here.");
+    expect(repeatErrors(`Starts at 30 credits.\n\n${out}`)).toEqual([]);
   });
 
   it("rejects copies, repeats and reused titles", () => {

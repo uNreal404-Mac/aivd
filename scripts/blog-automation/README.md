@@ -46,6 +46,7 @@ Healthy means: two or more reports, the latest at most 3 days old, indexed blog 
 - Articles: at least 700 words of written text. Data pages: a data table.
 - Every outbound link answers 200.
 - Title, slug and description unused.
+- No figure (credits, price, resolution, length, image count) or sentence more than twice on a page, and no near-identical paragraphs. Tables and quoted prompts are data and are not counted. The LLM is given no figures, and its repeats are cut before the draft is checked.
 - Skipped outright: minors, non-consent, real-person likeness, moderation bypass.
 - Adult-intent keywords become content-policy explainers, one per product or tool type.
 
