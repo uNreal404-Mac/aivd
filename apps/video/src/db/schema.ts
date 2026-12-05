@@ -87,6 +87,22 @@ export const analyticsEvents = sqliteTable("analytics_events", {
   index("analytics_events_anonymous_time_idx").on(table.anonymousId, table.occurredAt),
 ]);
 
+/** "Tell me when it launches" sign-ups from pre-launch model pages. Email is stored lower-cased; one row per email and model. */
+export const modelLaunchSignups = sqliteTable("model_launch_signups", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  email: text("email").notNull(),
+  modelSlug: text("model_slug").notNull(),
+  locale: text("locale"),
+  userId: text("user_id"),
+  anonymousId: text("anonymous_id"),
+  createdAt: timestamp("created_at").default(sql`(unixepoch())`).notNull(),
+  /** Set by whatever sends the launch email, once it has been sent. */
+  notifiedAt: timestamp("notified_at"),
+}, (table) => [
+  uniqueIndex("model_launch_signups_email_model_unique").on(table.email, table.modelSlug),
+  index("model_launch_signups_model_idx").on(table.modelSlug, table.createdAt),
+]);
+
 export const creemSubscriptions = sqliteTable(
   "creem_subscriptions",
   {
@@ -311,6 +327,8 @@ export const videos = sqliteTable(
     publicPrompt: text("public_prompt"),
     promptProtected: boolean("prompt_protected").default(false).notNull(),
     assetsReusable: boolean("assets_reusable").default(false).notNull(),
+    /** Set by an admin: a public creation whose /v/<uuid> page may be indexed and listed in the sitemap. */
+    featuredAt: timestamp("featured_at"),
   },
   (table) => [
     index("videos_user_id_idx").on(table.userId),

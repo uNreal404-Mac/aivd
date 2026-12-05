@@ -17,6 +17,7 @@ import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
 import { compareSlugs } from "@/lib/compare-pages";
 import { HELP_SLUGS } from "@/lib/help-articles";
 import { INDEXED_LANDING_SLUGS } from "@/lib/model-landing";
+import { COST_PER_SECOND_PATH, pricingHref, pricingPageSlugs } from "@/lib/model-pricing-pages";
 import { checkPage, normalizePath, pageFacts, type Issue } from "@/lib/site-check";
 
 const args = process.argv.slice(2);
@@ -37,6 +38,8 @@ const routes = [
   ...HELP_SLUGS.map((slug) => `/help/${slug}`),
   ...compareSlugs().map((slug) => `/compare/${slug}`),
   ...ALTERNATIVE_SLUGS.map((slug) => `/alternatives/${slug}`),
+  COST_PER_SECOND_PATH,
+  ...pricingPageSlugs().map((slug) => pricingHref(slug)),
 ];
 const hreflangs = [...i18n.locales.map((locale) => localeConfig[locale].hreflang), "x-default"];
 // --only=/a,/b keeps the pages whose path contains one of these.

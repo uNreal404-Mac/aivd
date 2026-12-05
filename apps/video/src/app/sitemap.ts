@@ -5,12 +5,13 @@ import { LEGAL_CONFIG } from "@/config/legal";
 import { i18n, localeConfig } from "@/config/i18n-config";
 import { PUBLIC_ROUTES, SITEMAP_LOCALES, type PublicRoute } from "@/config/indexing-paths";
 import { ALTERNATIVE_SLUGS } from "@/lib/alternative-pages";
-import { compareSlugs } from "@/lib/compare-pages";
+import { compareLinks, compareSlugs } from "@/lib/compare-pages";
 import { guideSlugs } from "@/lib/model-guides";
 import { PLATFORM_COMPARE_SLUGS } from "@/lib/platform-compare";
 import { liveHelpSlugs } from "@/lib/help-articles";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { INDEXED_LANDING_SLUGS } from "@/lib/model-landing";
+import { COST_PER_SECOND_PATH, pricingHref, pricingPageSlugs } from "@/lib/model-pricing-pages";
 import { getLocaleUrl } from "@/lib/seo";
 
 // Built per request: Workers have neither the source tree nor git, so the
@@ -35,12 +36,19 @@ function languageAlternates(path: string): Record<string, string> | null {
 
 const LEGAL_PATHS = new Set(["/privacy", "/terms", "/refund-policy", "/contact"]);
 
+// Video comparisons carry a fact table; image and audio ones do not.
+const VIDEO_COMPARE_PATHS = new Set(compareLinks().map((link) => `/compare/${link.slug}`));
+
 function lastModifiedFor(path: string): string {
   if (path === "/pricing") return CONTENT_UPDATED.pricing;
+  if (path === "/prompts" || path === "/use-cases" || path.startsWith("/use-cases/")) return CONTENT_UPDATED.useCases;
+  // Pages built around the fact tables carry the date those were verified.
+  if (path === COST_PER_SECOND_PATH || path.endsWith("/pricing") || path.startsWith("/alternatives/") || VIDEO_COMPARE_PATHS.has(path)) return CONTENT_UPDATED.facts;
   if (LEGAL_PATHS.has(path)) return LEGAL_CONFIG.lastUpdated;
   if (
     path === "/models" ||
     path === "/compare" ||
+    path === "/guides" ||
     path === "/alternatives" ||
     path.startsWith("/models/") ||
     path.startsWith("/compare/") ||
@@ -57,7 +65,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     return [];
   }
 
-  // Only live models: pages for models that cannot generate yet are noindex.
+  // Live models and announced ones with a pre-launch page; other not-yet-open pages are noindex.
   const modelRoutes: PublicRoute[] = INDEXED_LANDING_SLUGS.map((slug) => ({
     path: `/models/${slug}`,
     changeFrequency: "weekly",
@@ -80,10 +88,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
+  // Model pricing pages and the per-second price table.
+  const pricingRoutes: PublicRoute[] = [
+    { path: COST_PER_SECOND_PATH, changeFrequency: "weekly", priority: 0.7 },
+    ...pricingPageSlugs().map((slug): PublicRoute => ({ path: pricingHref(slug), changeFrequency: "weekly", priority: 0.7 })),
+  ];
+
   // "Use <model> without a subscription" guides, one per live video model.
   const guideRoutes: PublicRoute[] = guideSlugs().map((slug) => ({ path: `/guides/${slug}`, changeFrequency: "weekly", priority: 0.6 }));
 
-  return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes, ...alternativeRoutes, ...guideRoutes].flatMap((route) => {
+  return [...PUBLIC_ROUTES, ...modelRoutes, ...helpRoutes, ...compareRoutes, ...alternativeRoutes, ...pricingRoutes, ...guideRoutes].flatMap((route) => {
     const languages = languageAlternates(route.path);
     const lastModified = lastModifiedFor(route.path);
     return SITEMAP_LOCALES.map((locale) => ({

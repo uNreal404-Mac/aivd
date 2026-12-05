@@ -9,6 +9,7 @@ import { helpArticles } from "@/lib/help-articles";
 import { guideSlugs, modelGuide } from "@/lib/model-guides";
 import { LANDING_MODELS, landingHref, landingPriceRows } from "@/lib/model-landing";
 import { isNoIndexEnvironment } from "@/lib/indexing";
+import { COST_PER_SECOND_PATH, costPerSecondPage, modelPricingPage, pricingHref, pricingPageSlugs } from "@/lib/model-pricing-pages";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
@@ -79,6 +80,7 @@ export function GET() {
     "",
     "## Guides",
     "",
+    `- [All AI model guides](${url("/guides")}): one directory for every no-subscription model guide`,
     ...guideSlugs().flatMap((slug) => {
       const guide = modelGuide(slug, false);
       return guide ? [`- [${guide.question}](${url(`/guides/${slug}`)}): ${guide.answer}`] : [];
@@ -91,7 +93,12 @@ export function GET() {
     "## Pricing and company",
     "",
     `- [Pricing](${url("/pricing")}): plans, credit packs and what each model costs`,
-    `- [About](${url("/about")})`,
+    `- [${costPerSecondPage(false).h1}](${url(COST_PER_SECOND_PATH)}): ${costPerSecondPage(false).description}`,
+    ...pricingPageSlugs().flatMap((slug) => {
+      const page = modelPricingPage(slug, false);
+      return page ? [`- [${page.h1}](${url(pricingHref(slug))}): ${page.description}`] : [];
+    }),
+    `- [About](${url("/about")}): what aivd.ai is (an AI video and image generation platform, not the Dutch intelligence agency AIVD)`,
     `- [Contact](${url("/contact")})`,
     `- [Terms](${url("/terms")}), [Privacy](${url("/privacy")}), [Refund policy](${url("/refund-policy")})`,
     "",

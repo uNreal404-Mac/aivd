@@ -104,7 +104,7 @@ type VisitorInput = {
 export const VISITOR_ACTIONS: Array<[event: string, label: string]> = [
   ["generator_opened", "打开生成器"], ["model_selected", "选了模型"], ["preview_opened", "点了示例视频"], ["paywall_hit", "积分不足被拦"],
   ["pricing_viewed", "看了定价"], ["pricing_plan_clicked", "点了套餐"], ["auth_modal_opened", "弹出登录框"],
-  ["checkout_abandoned", "支付中途返回"], ["checkout_error", "支付报错"], ["result_downloaded", "下载了结果"], ["canvas_saved", "保存了画布"],
+  ["checkout_abandoned", "支付中途返回"], ["checkout_error", "支付报错"], ["result_downloaded", "下载了结果"], ["canvas_saved", "保存了画布"], ["creation_shared", "分享了作品"],
 ];
 const SESSION_GAP = 30 * 60;
 const SITE_LANGUAGES: Record<string, string> = { zh: "中文", en: "英文", ja: "日文", ko: "韩文", es: "西班牙文", fr: "法文", de: "德文", pt: "葡萄牙文", ru: "俄文" };
@@ -116,6 +116,23 @@ export function siteLanguage(path: string) {
 
 /** The steps of the funnel, in order. A visitor's stage is the furthest one reached. */
 export const VISITOR_STAGES = ["只看了一页就走", "停留或多看了几页", "看了生成器或定价", "已注册", "已生成", "已付费"] as const;
+
+/** The channel-table row for visitors set aside as probably not people. */
+export const SUSPECTED_LABEL = "疑似自动或秒退";
+
+/**
+ * Why a visitor is probably not a prospect, or "" when they look real. Never flags anyone who
+ * signed up, opened the generator or looked at pricing. Two patterns seen on aivd.ai:
+ * desktop Linux Chrome opening one or two pages (agents, SEO checkers, headless renderers: real
+ * Linux desktops are a few percent of people, here they were every "Google" visitor), and direct
+ * visits that open one page and leave within 15 seconds (an evening burst of ~100 such visits).
+ */
+export function suspectedReason(visitor: Pick<VisitorInput, "source" | "medium" | "device" | "os" | "paths" | "stayed" | "openedGenerator" | "sawPricing" | "registered">) {
+  if (visitor.registered || visitor.openedGenerator || visitor.sawPricing) return "";
+  if (visitor.os === "Linux" && visitor.device === "桌面" && visitor.paths.length <= 2) return "Linux 桌面浏览器只看一两页";
+  if (channelOf(visitor.source, visitor.medium) === "直接访问" && visitor.paths.length === 1 && !visitor.stayed) return "直接访问只看一页、不到 15 秒";
+  return "";
+}
 
 export function summarizeVisitor(visitor: VisitorInput) {
   const distinct = [...new Set(visitor.paths)];
@@ -138,6 +155,7 @@ export function summarizeVisitor(visitor: VisitorInput) {
     siteLanguage: siteLanguage(visitor.landing),
     actions: VISITOR_ACTIONS.filter(([event]) => seen.has(event)).map(([, label]) => label),
     browser: visitor.browser || "", os: visitor.os || "", language: visitor.language || "",
+    suspected: suspectedReason(visitor),
   };
 }
 export type VisitorRecord = ReturnType<typeof summarizeVisitor>;
@@ -156,7 +174,14 @@ export function channelFunnel(visitors: VisitorRecord[]) {
       topSources: [...sources].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, total]) => `${name} ${total}`).join("、"),
     };
   };
-  return [...CHANNELS.map(channel => row(CHANNEL_LABELS[channel], visitors.filter(v => v.channel === channel))), row("合计", visitors)];
+  // Probable bots and instant bounces get their own row, so the channels and the total count people.
+  const real = visitors.filter(v => !v.suspected);
+  const suspected = visitors.filter(v => v.suspected);
+  return [
+    ...CHANNELS.map(channel => row(CHANNEL_LABELS[channel], real.filter(v => v.channel === channel))),
+    ...(suspected.length ? [row(SUSPECTED_LABEL, suspected)] : []),
+    row("合计", real),
+  ];
 }
 
 /** Every outside source (anything but a direct visit): what the backlinks, posts and search results actually sent. */
@@ -429,11 +454,11 @@ export async function getGrowthData(days: number) {
     .map(r => ({ productId: r.productId, clicks: r.clicks, visitors: r.visitors.size }))
     .sort((a, b) => b.clicks - a.clicks);
   const channelRows = channelFunnel(visitorRecords);
-  const dropOff = dropOffFunnel(visitorRecords);
+  const dropOff = dropOffFunnel(visitorRecords.filter(v => !v.suspected));
   return {
     days, since, userGrowth, insights: growthInsights({ channelFunnel: channelRows, dropOff, days, userGrowth, pricingFunnel }),
     pricingFunnel, conversionFunnel, pricingClicksByProduct,
-    channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords),
+    channelFunnel: channelRows, dropOff, referrals: referralSources(visitorRecords.filter(v => !v.suspected)),
     recentVisitors: [...visitorRecords].sort((a, b) => b.lastSeen - a.lastSeen).slice(0, RECENT_VISITOR_LIMIT), daily: sortedDaily, internalExcluded: { browsers: internal.browsers.length, users: internal.users.length },
     totals: { visitors: sortedDaily.reduce((n,r) => n+r.visitors,0), signups: users.length,
       previews: sortedDaily.reduce((n,r) => n+r.previews,0), checkouts: sortedDaily.reduce((n,r) => n+r.checkouts,0),

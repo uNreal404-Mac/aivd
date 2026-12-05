@@ -59,7 +59,9 @@ describe("Higgsfield vs Runway", () => {
     const html = renderToStaticMarkup(createElement(PlatformComparePageView, { page, lang: "en" }));
     expect(html).toContain("<h1");
     expect(html).toContain(page.h1);
-    expect((html.match(/<tr>/g) ?? []).length).toBe(page.rows.length + 1);
+    // The platform table (rows + head), then the aivd.ai fact table (head + 6 facts).
+    expect((html.match(/<tr>/g) ?? []).length).toBe(page.rows.length + 1 + 7);
+    expect(html).toContain("Last verified");
     expect(html).toContain("https://runway.com/pricing");
     expect(html).toContain("/alternatives/higgsfield");
   });

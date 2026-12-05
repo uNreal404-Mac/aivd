@@ -229,3 +229,36 @@ export function platformComparePage(slug: string, zh: boolean): PlatformCompareP
   if (slug === "higgsfield-vs-runway") return higgsfieldVsRunway(zh);
   return null;
 }
+
+export type PublishedPrices = {
+  name: string;
+  rows: { label: string; value: string }[];
+  source: { label: string; href: string };
+  /** ISO date the source was read. */
+  checked: string;
+};
+
+/**
+ * A competitor's own published prices, for its alternative page, with the
+ * page they were copied from and the date. Only competitors whose pricing
+ * page has been read and recorded above have them.
+ */
+export function publishedPrices(slug: string, zh: boolean): PublishedPrices | null {
+  const source = slug === "higgsfield" ? HIGGSFIELD : slug === "runway" ? RUNWAY : null;
+  if (!source) return null;
+  const t = (value: Bi) => (zh ? value.zh : value.en);
+  return {
+    name: source.name,
+    rows: [
+      { label: zh ? "免费额度" : "Free credits", value: t(source.free) },
+      { label: zh ? "入门档" : "Entry", value: t(source.entry) },
+      { label: zh ? "中间档" : "Middle", value: t(source.mid) },
+      { label: zh ? "最高档" : "Top", value: t(source.top) },
+      { label: zh ? "没用完的积分" : "Unused credits", value: t(source.rollover) },
+      { label: zh ? "视频模型" : "Video models", value: t(source.models) },
+      { label: zh ? "单条价格举例" : "Example cost", value: t(source.example) },
+    ],
+    source: { label: zh ? `${source.name} 官方价格页` : `${source.name} pricing page`, href: source.pricingUrl },
+    checked: PLATFORM_FACTS_CHECKED,
+  };
+}

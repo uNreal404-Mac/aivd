@@ -30,6 +30,7 @@ import {
   STUDIO_MODELS,
   applyResultStatus,
   bestAffordableModel,
+  cheapestAffordableClip,
   canGenerate,
   defaultSettings,
   buildGenerateRequest,
@@ -469,6 +470,21 @@ function AiVideoStudioForm({
     );
     return bestAffordableModel(modelOptions(settings, usable, referenceCount), catalogModelId, available);
   }, [shortBy, available, availableModelIds, referenceCount, settings, catalogModelId, videoInput, keyframeMode]);
+  // Nothing fits at this length and quality (new free credits against a 5 s
+  // 720p clip): offer the shortest, lightest clip the balance does cover, so
+  // a new account can still make its first video.
+  const starter = useMemo(() => {
+    if (affordable || !shortBy || available === null || videoInput || keyframeMode) return undefined;
+    const usable = availableModelIds.filter(
+      (id) => referenceCount <= maxVideoReferences(id) && !(getMarketModel(id)?.options.requiresImage && referenceCount === 0),
+    );
+    return cheapestAffordableClip(settings, usable, available, referenceCount);
+  }, [affordable, shortBy, available, availableModelIds, referenceCount, settings, videoInput, keyframeMode]);
+  function pickStarterClip() {
+    if (!starter) return;
+    switchModel(starter.id);
+    setSettings((previous) => ({ ...previous, duration: starter.duration, resolution: starter.resolution, audio: false }));
+  }
   const num = (value: number) => value.toLocaleString(isChinese ? "zh-CN" : "en-US");
 
   const check = canGenerate(settings, canUseGeneration);
@@ -1501,6 +1517,12 @@ function AiVideoStudioForm({
                     {affordable ? (
                       <button type="button" className="cu-get cu-get-alt" onClick={() => switchModel(affordable.id)}>
                         {isChinese ? `换成 ${affordable.name}（${num(affordable.credits)} 积分）` : `Switch to ${affordable.name} (${num(affordable.credits)} credits)`}
+                      </button>
+                    ) : starter ? (
+                      <button type="button" className="cu-get cu-get-alt" onClick={pickStarterClip}>
+                        {isChinese
+                          ? `用现有积分先做一条：${starter.name} · ${starter.duration} 秒 · ${starter.resolution}（${num(starter.credits)} 积分）`
+                          : `Make one with your credits: ${starter.name} · ${starter.duration}s · ${starter.resolution} (${num(starter.credits)} credits)`}
                       </button>
                     ) : null}
                     {creditsShortfall.action(notice)}

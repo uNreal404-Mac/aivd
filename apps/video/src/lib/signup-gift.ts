@@ -6,9 +6,19 @@ import { NAV_VIDEO_MODELS } from "@/lib/nav-models";
 export type CheapestVideoClip = { modelId: string; name: string; duration?: number; resolution?: string; credits: number };
 
 /**
- * The cheapest clip a user can actually generate: every video model in the
- * menus, every length and resolution it offers, sound off where it can be
- * turned off. Priced the same way the server freezes credits.
+ * Shortest clip the gift copy may count. A one- or two-second clip is cheaper
+ * (PixVerse V6 goes down to 1 s) but is not what "one video" means to a
+ * visitor, so the gift is sized and described against clips of 3 s or more.
+ */
+export const MIN_GIFT_CLIP_SECONDS = 3;
+
+const longEnough = (duration: number | undefined) => duration === undefined || duration >= MIN_GIFT_CLIP_SECONDS;
+
+/**
+ * The cheapest clip of at least MIN_GIFT_CLIP_SECONDS a user can actually
+ * generate: every video model in the menus, every length and resolution it
+ * offers, sound off where it can be turned off. Priced the same way the server
+ * freezes credits.
  */
 export function cheapestVideoClip(): CheapestVideoClip | null {
   let best: CheapestVideoClip | null = null;
@@ -20,7 +30,7 @@ export function cheapestVideoClip(): CheapestVideoClip | null {
     const market = getMarketModel(nav.id);
     if (market && market.kind === "video" && !market.tool) {
       const { durations, resolutions, audioToggle, requiresImage } = market.options;
-      for (const duration of durations?.length ? durations : [undefined]) {
+      for (const duration of (durations?.length ? durations : [undefined]).filter(longEnough)) {
         for (const resolution of resolutions?.length ? resolutions : [undefined]) {
           consider({
             modelId: nav.id,
@@ -35,7 +45,7 @@ export function cheapestVideoClip(): CheapestVideoClip | null {
     }
     const studio = STUDIO_MODELS.find((item) => item.id === nav.id && item.available);
     if (!studio) continue;
-    for (const duration of studio.durations) {
+    for (const duration of studio.durations.filter(longEnough)) {
       for (const resolution of studio.resolutions) {
         consider({ modelId: studio.id, name: studio.name, duration, resolution, credits: estimateCredits({ modelId: studio.id, duration, resolution }) });
       }
@@ -46,6 +56,38 @@ export function cheapestVideoClip(): CheapestVideoClip | null {
 
 const clipSpec = (clip: CheapestVideoClip, zh: boolean) =>
   [clip.duration ? (zh ? `${clip.duration} 秒` : `${clip.duration}s`) : "", clip.resolution ?? ""].filter(Boolean).join(" · ");
+
+/**
+ * The cheapest clip of at least MIN_GIFT_CLIP_SECONDS that starts from an
+ * uploaded image (image to video), priced with one image attached, the way
+ * the server freezes credits.
+ */
+export function cheapestImageToVideoClip(): CheapestVideoClip | null {
+  let best: CheapestVideoClip | null = null;
+  for (const nav of NAV_VIDEO_MODELS) {
+    if (!isMarketModelAvailable(nav.id)) continue;
+    const market = getMarketModel(nav.id);
+    if (!market || market.kind !== "video" || market.tool || !(market.options.maxImages && market.options.maxImages >= 1)) continue;
+    const { durations, resolutions, audioToggle } = market.options;
+    for (const duration of (durations?.length ? durations : [undefined]).filter(longEnough)) {
+      for (const resolution of resolutions?.length ? resolutions : [undefined]) {
+        const credits = marketCredits(market, { prompt: "", duration, resolution, audio: audioToggle ? false : undefined, imageUrls: ["start-frame"] });
+        if (credits > 0 && (!best || credits < best.credits)) best = { modelId: nav.id, name: market.name, duration, resolution, credits };
+      }
+    }
+  }
+  return best;
+}
+
+/** The image to video clip the Google sign-up gift pays for, or null. */
+export function googleGiftImageClip(): CheapestVideoClip | null {
+  const clip = cheapestImageToVideoClip();
+  return NEW_USER_GIFT.enabled && clip && clip.credits <= GOOGLE_SIGNUP_GIFT_CREDITS ? clip : null;
+}
+
+export function giftClipSpec(clip: CheapestVideoClip, zh: boolean): string {
+  return clipSpec(clip, zh);
+}
 
 /** The video the Google sign-up gift pays for, or null when it no longer covers one. */
 export function googleGiftClip(): CheapestVideoClip | null {

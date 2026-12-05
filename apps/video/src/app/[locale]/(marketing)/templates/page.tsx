@@ -35,6 +35,8 @@ function templatesSeoContent(zh: boolean): SectionSeoContent {
           },
         ],
         links: [
+          { href: "/prompts", label: "AI 视频提示词库" },
+          { href: "/use-cases", label: "按用途找做法" },
           { href: "/models", label: "全部在线模型总览" },
           { href: "/compare", label: "AI 视频模型对比" },
           { href: "/text-to-video", label: "AI 文生视频" },
@@ -69,6 +71,8 @@ function templatesSeoContent(zh: boolean): SectionSeoContent {
           },
         ],
         links: [
+          { href: "/prompts", label: "AI video prompt library" },
+          { href: "/use-cases", label: "AI video use cases" },
           { href: "/models", label: "All live AI models" },
           { href: "/compare", label: "Model comparisons" },
           { href: "/text-to-video", label: "Text to video AI" },

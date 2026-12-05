@@ -5,7 +5,7 @@ import {
   SUBSCRIPTION_PRODUCTS,
   planTierOfName,
 } from "@/config/pricing-user";
-import { PRICING_UNITS } from "@/lib/pricing-units";
+import { PRICING_UNITS, cheapestUnit } from "@/lib/pricing-units";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export type PaidTier = "basic" | "pro" | "ultimate";
@@ -72,6 +72,12 @@ export function creditPriceUsd(offer: PlanOffer, period: "month" | "year"): numb
   return period === "year" ? offer.yearlyPriceUsd / offer.creditsPerYear : offer.monthlyPriceUsd / offer.creditsPerMonth;
 }
 
+/** How many images the sign-up credits pay for at the cheapest image price. */
+export function giftImageCount(giftCredits: number): number {
+  const unit = cheapestUnit("image");
+  return unit ? generationsFor(giftCredits, unit.credits) : 0;
+}
+
 /** Whole generations a credit balance pays for. */
 export function generationsFor(credits: number, creditsEach: number): number {
   return creditsEach > 0 ? Math.floor(credits / creditsEach) : 0;
@@ -103,15 +109,6 @@ export function giftVideoUnit(giftCredits: number) {
   const preferred = pricingUnit(FREE_VIDEO_UNIT_ID);
   if (preferred.credits > 0 && preferred.credits <= giftCredits) return preferred;
   return PRICING_UNITS.find((unit) => unit.kind === "video" && unit.credits > 0 && unit.credits <= giftCredits) ?? null;
-}
-
-/**
- * How many images the free sign-up credits make on the cheapest image model,
- * so copy about the free credits never promises more than they buy.
- */
-export function giftImageCount(giftCredits: number): number {
-  const cheapest = Math.min(...PRICING_UNITS.filter((unit) => unit.kind === "image" && unit.credits > 0).map((unit) => unit.credits));
-  return Number.isFinite(cheapest) ? Math.floor(giftCredits / cheapest) : 0;
 }
 
 /** "US$9.9", "US$0.65", "US$24": as many decimals as the amount needs, at most two. */

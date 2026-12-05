@@ -74,6 +74,17 @@ describe("admin channel and drop-off funnels", () => {
     expect(rows.at(-1)).toMatchObject({ label: "合计", visitors: 4, engaged: 3, interested: 2, registered: 1 });
   });
 
+  it("sets probable bots and instant bounces apart from the channels", () => {
+    const linux = summarizeVisitor({ ...base, id: "e", source: "google", medium: "organic", paths: ["/models/x"], stayed: true, os: "Linux" });
+    const bounce = summarizeVisitor({ ...base, id: "f", source: "直接访问", paths: ["/"] });
+    const linuxSignup = summarizeVisitor({ ...base, id: "g", source: "google", medium: "organic", paths: ["/"], os: "Linux", registered: true });
+    expect([linux.suspected !== "", bounce.suspected !== "", linuxSignup.suspected, visitors.map(v => v.suspected)]).toEqual([true, true, "", ["", "", "", ""]]);
+    const rows = channelFunnel([...visitors, linux, bounce, linuxSignup]);
+    expect(rows.find(r => r.label === "疑似自动或秒退")).toMatchObject({ visitors: 2 });
+    expect(rows.find(r => r.label === "搜索（SEO）")).toMatchObject({ visitors: 2, registered: 1 });
+    expect(rows.at(-1)).toMatchObject({ label: "合计", visitors: 5 });
+  });
+
   it("shows how many were lost at each step", () => {
     expect(dropOffFunnel(visitors).map(s => [s.count, s.lost])).toEqual([[4, 0], [3, 1], [2, 1], [1, 1], [1, 0], [1, 0]]);
   });

@@ -80,14 +80,11 @@ export interface PublicRoute {
 }
 
 /**
- * Languages whose pages the sitemap lists. The first batch is English only
- * (about 68 URLs instead of 136): a new site offers a small set first and adds
- * more once search engines index it. Chinese pages stay live and indexable,
- * and every page still carries hreflang links to both languages, so they are
- * found through the English pages. Add "zh" here once the English pages are
- * indexed.
+ * Languages whose pages the sitemap lists. The first batch was English only;
+ * Chinese joined once its pages were reviewed. Each entry carries hreflang
+ * alternates for both languages plus x-default (English).
  */
-export const SITEMAP_LOCALES: readonly (typeof i18n.locales)[number][] = ["en"];
+export const SITEMAP_LOCALES: readonly (typeof i18n.locales)[number][] = ["en", "zh"];
 
 /**
  * Finished public pages offered in the sitemap. Model pages are added from
@@ -107,8 +104,16 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { path: "/audio", changeFrequency: "weekly", priority: 0.7 },
   { path: "/models", changeFrequency: "weekly", priority: 0.8 },
   { path: "/compare", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/guides", changeFrequency: "weekly", priority: 0.8 },
   { path: "/alternatives", changeFrequency: "weekly", priority: 0.8 },
   { path: "/templates", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/prompts", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases", changeFrequency: "weekly", priority: 0.7 },
+  // One per entry in lib/use-case-pages.ts (a test keeps the two in step).
+  { path: "/use-cases/product-ads", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases/ugc-ads", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases/anime-video", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/use-cases/ai-avatar-video", changeFrequency: "weekly", priority: 0.7 },
   { path: "/creative-space", changeFrequency: "weekly", priority: 0.7 },
   { path: "/about", changeFrequency: "monthly", priority: 0.4 },
   { path: "/contact", changeFrequency: "monthly", priority: 0.3 },
