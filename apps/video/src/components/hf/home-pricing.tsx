@@ -151,6 +151,12 @@ export function HomePricing({
         } as Record<PaidTier, string>,
         popularTag: "最受欢迎",
         included: "套餐已包含",
+        refundTitle: "生成失败自动退积分",
+        refundSub: "失败的生成任务不计费，积分当场退回",
+        freeGenTitle: "免费生成",
+        freeGenCredits: (n: number) => `新用户免绑卡送 ${n} 积分`,
+        freeGenVeo: (count: number, name: string) => `${count} 条 ${name}`,
+        freeGenImages: (count: number) => `${count} 张图片`,
         proCrown: "最受欢迎 · 创作者首选",
         ultimateBadge: "团队优选",
         pctOff: (n: number) => `省 ${n}%`,
@@ -251,6 +257,12 @@ export function HomePricing({
         } as Record<PaidTier, string>,
         popularTag: "Most popular",
         included: "Included in this plan",
+        refundTitle: "Credits back if a run fails",
+        refundSub: "Failed generations are not charged and credits return instantly",
+        freeGenTitle: "Free generations",
+        freeGenCredits: (n: number) => `${n} free credits for new users, no card`,
+        freeGenVeo: (count: number, name: string) => `${count} ${name}`,
+        freeGenImages: (count: number) => `${count} images`,
         proCrown: "Most Popular · Best for Creators",
         ultimateBadge: "BEST VALUE",
         pctOff: (n: number) => `${n}% OFF`,
@@ -493,6 +505,8 @@ export function HomePricing({
             period === "year" || firstMonth !== null ? plan.monthlyPriceUsd : null;
 
           const veoCount = generationsFor(plan.creditsPerMonth, freeVideo.credits).toLocaleString();
+          const freeVeoCount = generationsFor(NEW_USER_GIFT.credits, freeVideo.credits);
+          const freeImageCount = generationsFor(NEW_USER_GIFT.credits, pricingUnit(CARD_IMAGE_UNIT_ID).credits);
           const seedCount = generationsFor(plan.creditsPerMonth, seedanceUnit.credits).toLocaleString();
           const klingCount = generationsFor(plan.creditsPerMonth, klingUnit.credits).toLocaleString();
 
@@ -565,6 +579,24 @@ export function HomePricing({
                       : copy.rateStandard(usd(perCredit * 1000, 2))}
                   </span>
                 </div>
+              </section>
+
+              {/* Guarantee banner (reference card banner slot, AIVD promise) */}
+              <section className="hp-tier-sec">
+                <div className="hp-banner">
+                  <p className="hp-banner-title">{copy.refundTitle}</p>
+                  <p className="hp-banner-sub">{copy.refundSub}</p>
+                </div>
+              </section>
+
+              {/* Free generations */}
+              <section className="hp-tier-sec">
+                <p className="hp-sec-head">{copy.freeGenTitle}</p>
+                <ul className="hp-output-list">
+                  <li>{copy.freeGenCredits(NEW_USER_GIFT.credits)}</li>
+                  <li>{copy.freeGenVeo(freeVeoCount, freeVideo.name)}</li>
+                  <li>{copy.freeGenImages(freeImageCount)}</li>
+                </ul>
               </section>
 
               {/* Included features section */}

@@ -514,6 +514,29 @@
   border-top: 1px solid var(--du-card-divider);
 }
 
+.hp-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--ds-r-xl);
+  background: color-mix(in srgb, var(--du-lime) 8%, var(--du-card-head));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-lime) 26%, transparent);
+}
+
+.hp-banner-title {
+  color: var(--du-lime);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.hp-banner-sub {
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-xs);
+  line-height: 1.4;
+}
+
 .hp-sec-head {
   color: var(--du-text-dim);
   font-size: var(--ds-fs-sm);
