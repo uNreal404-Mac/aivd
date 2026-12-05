@@ -1,0 +1,143 @@
+{
+  "generatedAt": "2026-12-05T03:28:56.649Z",
+  "sourceFiles": [
+    "apps/video/src/config/pricing-user.ts",
+    "apps/video/src/lib/model-landing.ts",
+    "apps/video/src/lib/model-seo.ts",
+    "apps/video/src/lib/nav-models.ts"
+  ],
+  "brand": {
+    "name": "aivd.ai",
+    "site": "https://aivd.ai",
+    "generatorPaths": [
+      "/text-to-video",
+      "/image-to-video",
+      "/pricing",
+      "/models"
+    ]
+  },
+  "credits": {
+    "googleSignupCredits": 30,
+    "emailSignupCredits": 20,
+    "giftValidDays": 7,
+    "note": "Google sign-up gift is 30 credits for 7 days. Email/magic-link gift is lower (see NEW_USER_GIFT). Packs start at US$4.90."
+  },
+  "creditPackages": [
+    {
+      "name": "Trial Pack",
+      "priceUsd": 4.9,
+      "credits": 375
+    },
+    {
+      "name": "Starter Pack",
+      "priceUsd": 9.9,
+      "credits": 800
+    },
+    {
+      "name": "Standard Pack",
+      "priceUsd": 29.9,
+      "credits": 2600
+    },
+    {
+      "name": "Pro Pack",
+      "priceUsd": 99.9,
+      "credits": 9000
+    }
+  ],
+  "subscriptions": [
+    {
+      "name": "Basic Plan",
+      "priceUsd": 9.9,
+      "credits": 1000,
+      "period": "month"
+    },
+    {
+      "name": "Pro Plan",
+      "priceUsd": 29.9,
+      "credits": 3300,
+      "period": "month"
+    },
+    {
+      "name": "Ultimate Plan",
+      "priceUsd": 79.9,
+      "credits": 9200,
+      "period": "month"
+    },
+    {
+      "name": "Basic Plan (Yearly)",
+      "priceUsd": 94.9,
+      "credits": 12000,
+      "period": "year"
+    },
+    {
+      "name": "Pro Plan (Yearly)",
+      "priceUsd": 298.9,
+      "credits": 39600,
+      "period": "year"
+    },
+    {
+      "name": "Ultimate Plan (Yearly)",
+      "priceUsd": 796.9,
+      "credits": 110400,
+      "period": "year"
+    }
+  ],
+  "modelSlugs": [
+    "seedance-1-5-pro",
+    "wan-2-6",
+    "veo-3-1",
+    "sora-2",
+    "seedance-2-5",
+    "seedance-2-5-flash",
+    "kling-4-0",
+    "kling-4-0-flash",
+    "gemini-omni-flash-1-2",
+    "minimax-h3",
+    "magi-2",
+    "pixverse-v6",
+    "wan-3-0",
+    "grok-imagine",
+    "grok-imagine-1-5",
+    "happyhorse-1-1",
+    "seedream-5-5",
+    "gpt-image-2-6-sunburst",
+    "gpt-image-2-6-flare",
+    "gpt-image-2",
+    "midjourney-v8-1",
+    "nano-banana-2-1",
+    "kling-image-4-0",
+    "minimax-h3-image",
+    "nano-banana-pro",
+    "flux-3-image",
+    "grok-imagine-2-0",
+    "eleven-v3",
+    "eleven-multilingual-v2",
+    "eleven-turbo-2-5",
+    "gemini-3-8-flash-tts",
+    "suno-v6",
+    "suno-sounds",
+    "suno-speech"
+  ],
+  "officialPolicyLinks": [
+    {
+      "label": "OpenAI Usage Policies",
+      "url": "https://openai.com/policies/usage-policies/"
+    },
+    {
+      "label": "Google Generative AI Prohibited Use",
+      "url": "https://policies.google.com/terms/generative-ai/use-policy"
+    },
+    {
+      "label": "xAI Terms",
+      "url": "https://x.ai/legal/terms-of-service"
+    },
+    {
+      "label": "aivd Terms",
+      "url": "https://aivd.ai/terms"
+    },
+    {
+      "label": "aivd Privacy",
+      "url": "https://aivd.ai/privacy"
+    }
+  ]
+}

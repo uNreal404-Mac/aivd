@@ -10,8 +10,9 @@
   // this worker with `wrangler secret put <NAME> --config wrangler.prod.jsonc`
   // (BETTER_AUTH_SECRET, DEEPSEEK_API_KEY, KIE_API_KEY, FAL_KEY,
   // STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY, CALLBACK_HMAC_SECRET,
-  // STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET; for sign-in also GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM). Never commit them here.
+  // STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, BLOG_PUBLISH_TOKEN, INDEXNOW_KEY;
+  // for sign-in also GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY,
+  // RESEND_FROM). Never commit them here.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "REPLACE_production_worker_name",
   "keep_vars": true,
