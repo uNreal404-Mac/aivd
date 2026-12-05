@@ -18,7 +18,7 @@
 }
 
 .hp-page {
-  padding-top: 32px;
+  padding-top: 40px;
   padding-bottom: 48px;
 }
 
@@ -35,6 +35,12 @@
 /* =========================================================
    1. Hero (copy left, billing pill right)
    ========================================================= */
+
+.hp-banner-wrap {
+  max-width: 1128px;
+  margin: 0 auto;
+  padding: 24px 20px 0;
+}
 
 .hp-top-banner {
   display: flex;
@@ -132,6 +138,7 @@
 /* Billing pill: month label, switch, year label, lime "up to X% off". */
 .hp-billing {
   display: inline-flex;
+  min-width: 204px;
   min-height: 40px;
   flex-wrap: wrap;
   align-items: center;
@@ -236,6 +243,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
+  margin-top: -42px;
   padding-top: 40px;
 }
 
@@ -618,6 +626,10 @@
   font-size: var(--ds-fs-md);
   font-weight: 600;
   letter-spacing: 0;
+}
+
+.hp-models-list li:nth-child(n+6) {
+  display: none;
 }
 
 .hp-output-list {
@@ -1548,6 +1560,36 @@
 
   .hp-tier:not([data-expanded]) .hp-tier-sec-extra {
     display: none;
+  }
+
+  .hp-tier-sec {
+    margin-top: 16px;
+  }
+
+  .hp-models-list li:nth-child(n+6) {
+    display: block;
+  }
+
+  .hp-rate-row,
+  .hp-output-upfront {
+    display: none;
+  }
+
+  /* reference mobile block heights */
+  .hp-sec-credits {
+    min-height: 108px;
+  }
+
+  .hp-sec-models {
+    min-height: 254px;
+  }
+
+  .hp-sec-freegen {
+    min-height: 106px;
+  }
+
+  .hp-sec-freegen .hp-output-list {
+    gap: 0;
   }
 
   .hp-show-more {

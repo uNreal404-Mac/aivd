@@ -429,25 +429,23 @@ export function HomePricing({
         : "hp-cta hp-cta-white";
 
   return (
-    <section className={asPage ? "hp hp-page" : "hp hp-home"} aria-labelledby="hp-title">
-      <ScrollReveal />
-
-      {/* Promo strip above the hero (reference page has one) */}
+    <>
+      {/* Promo strip sits above the pricing content root, like the reference */}
       {asPage ? (
-        <p className="hp-top-banner">
-          <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>{copy.topBanner}</span>
-        </p>
+        <div className="hp-banner-wrap">
+          <p className="hp-top-banner">
+            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <span>{copy.topBanner}</span>
+          </p>
+        </div>
       ) : null}
 
-      {/* 1. Left-aligned hero + billing pill (matches the reference anatomy) */}
+      <section className={asPage ? "hp hp-page" : "hp hp-home"} aria-labelledby="hp-title">
+        <ScrollReveal />
+
+        {/* 1. Left-aligned hero + billing pill (matches the reference anatomy) */}
       <header className="hp-hero">
         <div className="hp-hero-copy">
-          <p className="hp-eyebrow">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{copy.eyebrow}</span>
-          </p>
-
           {asPage ? (
             <h1 id="hp-title" className="hp-title">
               {copy.title}
@@ -459,6 +457,11 @@ export function HomePricing({
           )}
 
           <p className="hp-sub">{copy.sub}</p>
+          <p className="hp-eyebrow">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{copy.eyebrow}</span>
+          </p>
+
         </div>
 
         <div className="hp-hero-side">
@@ -582,7 +585,7 @@ export function HomePricing({
               </div>
 
               {/* Credits + output section */}
-              <section className="hp-tier-sec">
+              <section className="hp-tier-sec hp-sec-credits">
                 <div className="hp-credits-row">
                   <span className="hp-credits">
                     <Coins className="h-4 w-4" aria-hidden="true" />
@@ -593,7 +596,9 @@ export function HomePricing({
                 <ul className="hp-output-list">
                   <li>{copy.veoOutput(veoCount, freeVideo.name)}</li>
                   <li>{copy.proOutput(seedCount, seedanceUnit.name, klingCount, klingUnit.name)}</li>
-                  {period === "year" ? <li>{copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}</li> : null}
+                  {period === "year" ? (
+                    <li className="hp-output-upfront">{copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}</li>
+                  ) : null}
                 </ul>
                 <div className="hp-rate-row">
                   <span className="hp-rate-label">{copy.rateLabel}</span>
@@ -606,16 +611,34 @@ export function HomePricing({
               </section>
 
               {/* Model coverage block (maps the reference "unlimited models" slot) */}
-              <section className="hp-tier-sec">
+              <section className="hp-tier-sec hp-sec-models">
                 <p className="hp-sec-head">{copy.modelsTitle}</p>
-                <ul className="hp-output-list">
-                  {UNITS.filter((item) => item.kind === "video").slice(0, 5).map((item) => (
+                <ul className="hp-output-list hp-models-list">
+                  {UNITS.filter((item) => item.kind === "video").slice(0, 9).map((item) => (
                     <li key={item.id}>
                       {item.name} · {item.spec[zh ? "zh" : "en"]}
                     </li>
                   ))}
                 </ul>
                 <p className="hp-sec-note">{copy.modelsNote}</p>
+              </section>
+
+              {/* Guarantee banner (reference card banner slot, AIVD promise) */}
+              <section className="hp-tier-sec hp-tier-sec-extra">
+                <div className="hp-banner">
+                  <p className="hp-banner-title">{copy.refundTitle}</p>
+                  <p className="hp-banner-sub">{copy.refundSub}</p>
+                </div>
+              </section>
+
+              {/* Free generations */}
+              <section className="hp-tier-sec hp-sec-freegen">
+                <p className="hp-sec-head">{copy.freeGenTitle}</p>
+                <ul className="hp-output-list">
+                  <li>{copy.freeGenCredits(NEW_USER_GIFT.credits)}</li>
+                  <li>{copy.freeGenVeo(freeVeoCount, freeVideo.name)}</li>
+                  <li>{copy.freeGenImages(freeImageCount)}</li>
+                </ul>
               </section>
 
               <button
@@ -627,24 +650,6 @@ export function HomePricing({
                 <span>{mobileExpanded ? copy.showLessCard : copy.showMoreCard}</span>
                 <ChevronDown className={mobileExpanded ? "h-4 w-4 rotate-180" : "h-4 w-4"} aria-hidden="true" />
               </button>
-
-              {/* Guarantee banner (reference card banner slot, AIVD promise) */}
-              <section className="hp-tier-sec hp-tier-sec-extra">
-                <div className="hp-banner">
-                  <p className="hp-banner-title">{copy.refundTitle}</p>
-                  <p className="hp-banner-sub">{copy.refundSub}</p>
-                </div>
-              </section>
-
-              {/* Free generations */}
-              <section className="hp-tier-sec">
-                <p className="hp-sec-head">{copy.freeGenTitle}</p>
-                <ul className="hp-output-list">
-                  <li>{copy.freeGenCredits(NEW_USER_GIFT.credits)}</li>
-                  <li>{copy.freeGenVeo(freeVeoCount, freeVideo.name)}</li>
-                  <li>{copy.freeGenImages(freeImageCount)}</li>
-                </ul>
-              </section>
 
               {/* Included features section */}
               <section className="hp-tier-sec hp-tier-sec-extra">
@@ -996,7 +1001,8 @@ export function HomePricing({
           </div>
         </section>
       ) : null}
-    </section>
+      </section>
+    </>
   );
 }
 
