@@ -20,7 +20,7 @@ export const CLIENT_EVENTS = [
   "team_marked",
 ] as const;
 export type ClientEvent = typeof CLIENT_EVENTS[number];
-export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent" | "sign_up" | "generation_started" | "generation_succeeded" | "generation_failed" | "purchase_completed";
+export type AnalyticsEvent = ClientEvent | "checkout_started" | "signup_followup_sent" | "sign_up" | "generation_started" | "generation_succeeded" | "generation_failed" | "purchase_completed" | "referral_rewarded";
 const ALLOWED_PROPERTIES = ["path", "media_type", "model", "product_id", "provider", "credits", "value", "currency", "reason", "source", "utm_source", "utm_medium", "utm_campaign", "country", "device", "browser", "os", "lang"] as const;
 
 declare global { var __D1_TEST_ANALYTICS_DB__: CloudflareEnv["DB"] | undefined; }

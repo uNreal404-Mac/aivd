@@ -23,6 +23,7 @@ import type { LegalLocale, LegalSection } from "@/lib/legal-content";
 import { LANDING_MODELS } from "@/lib/model-landing";
 import { FREE_VIDEO_UNIT_ID, generationsFor, giftVideoUnit, packOffers, planCostRange, planOffers, pricingUnit, usd } from "@/lib/pricing-offers";
 import { PRICING_UNITS } from "@/lib/pricing-units";
+import { signupGiftSentence } from "@/lib/signup-gift";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
 
 export const HELP_SLUGS = [
@@ -268,6 +269,10 @@ function enCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
             heading: "What a clip costs in dollars",
             paragraphs: ["One credit costs less on bigger plans, so the dollar cost of the same clip depends on how you bought your credits:"],
             bullets: f.videoUnits.map((unit) => `${unit.name}, ${unit.spec.en}: ${unit.credits} credits, about ${planCostRange(unit.credits)}`),
+          },
+          {
+            heading: "What the free sign-up credits make",
+            paragraphs: [signupGiftSentence(false) || "There are no free sign-up credits at the moment."],
           },
           {
             heading: "Where to see every price",
@@ -552,6 +557,10 @@ function zhCopy(slug: HelpSlug, f: ReturnType<typeof facts>): Copy {
             bullets: f.videoUnits.map((unit) => `${unit.name}，${unit.spec.zh}：${unit.credits} 积分，约合 ${planCostRange(unit.credits)}`),
           },
           {
+            heading: "注册送的积分能先做什么",
+            paragraphs: [signupGiftSentence(true) || "目前没有注册赠送积分。"],
+          },
+          {
             heading: "在哪看全部价格",
             paragraphs: ["每个模型的介绍页列出了所有时长和画质对应的积分，定价页有完整的价格表。"],
           },
@@ -713,6 +722,7 @@ const PAGES = {
   videoStudio: { path: "/ai/video", en: "AI video studio", zh: "AI 视频创作" },
   imageStudio: { path: "/ai/image", en: "AI image studio", zh: "AI 图片创作" },
   canvas: { path: "/creative-space", en: "Creative space and canvas", zh: "创作空间和画布" },
+  seedance: { path: "/models/seedance-2-5/pricing", en: "Seedance 2.5 price by length and quality", zh: "Seedance 2.5 各时长和画质的价格" },
 } as const;
 
 const LINKS: Record<HelpSlug, (keyof typeof PAGES)[]> = {
@@ -720,7 +730,7 @@ const LINKS: Record<HelpSlug, (keyof typeof PAGES)[]> = {
   "failed-generation-credits": ["generator", "contact"],
   "pay-as-you-go-credits": ["pricing"],
   "free-credits": ["generator", "pricing"],
-  "credits-per-video": ["pricing", "generator"],
+  "credits-per-video": ["pricing", "seedance", "generator"],
   "credit-expiry": ["pricing", "terms"],
   "refund-policy": ["refund", "contact"],
   "cancel-subscription": ["account", "refund"],

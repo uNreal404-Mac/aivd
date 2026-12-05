@@ -21,7 +21,8 @@ import { useSigninModal } from "@/hooks/use-signin-modal";
 import { useSession } from "@/lib/auth/client";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { errorMessage } from "@/lib/media-studio";
-import { useCreditsShortfall } from "@/components/upgrade/credits-shortfall";
+import { CreditsGapNote, useCreditsShortfall } from "@/components/upgrade/credits-shortfall";
+import { creditsGap, signedOutCredits } from "@/lib/signup-gift";
 import { useCreditsStore } from "@/stores/credits-store";
 import { Coins, Loader2 } from "lucide-react";
 import {
@@ -484,6 +485,24 @@ function AiVideoStudioForm({
     if (!starter) return;
     switchModel(starter.id);
     setSettings((previous) => ({ ...previous, duration: starter.duration, resolution: starter.resolution, audio: false }));
+  }
+  // Said as soon as the model is picked, before Generate: its cheapest clip
+  // costs more than the balance (signed out: the sign-up gift).
+  const gapCredits = signedOut ? signedOutCredits() : available;
+  const gap = useMemo(() => {
+    if (gapCredits === null || !selectedModelConnected || videoInput || keyframeMode) return null;
+    return creditsGap(catalogModelId, gapCredits, availableModelIds);
+  }, [gapCredits, selectedModelConnected, videoInput, keyframeMode, catalogModelId, availableModelIds]);
+  function tryGapFallback() {
+    const clip = gap?.fallback;
+    if (!clip) return;
+    switchModel(clip.modelId);
+    setSettings((previous) => ({
+      ...previous,
+      ...(clip.duration ? { duration: clip.duration } : {}),
+      ...(clip.resolution ? { resolution: clip.resolution } : {}),
+      audio: false,
+    }));
   }
   const num = (value: number) => value.toLocaleString(isChinese ? "zh-CN" : "en-US");
 
@@ -1509,6 +1528,9 @@ function AiVideoStudioForm({
                 </span>
               </output>
             )}
+            {gap && !creditsShortfall.isShortfall(notice) ? (
+              <CreditsGapNote gap={gap} zh={isChinese} signedIn={!signedOut} onTry={tryGapFallback} />
+            ) : null}
             {notice ? (
               <output key={notice} data-presence="fade" aria-live="polite" className="vst-notice">
                 {notice}

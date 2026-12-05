@@ -12,11 +12,19 @@ const ratio = (part, whole) => `${part}/${whole}`;
  * visitors   collectVisitors for the period (7 days in the daily report)
  * backlinks  backlinkProgress(...) or [] when the list is not configured
  */
-export function growthInsights({ visitors = [], backlinks = [], days = 7 }) {
+export function growthInsights({ visitors: everyone = [], backlinks = [], days = 7 }) {
   const out = [];
   const add = (level, text, basis, action) => out.push({ level, text, basis, action });
+  // Count people, as the admin dashboard does: probable bots and instant bounces
+  // (collectVisitors marks them `suspected`) stay out of every number below.
+  const visitors = everyone.filter((v) => !v.suspected);
+  const setAside = everyone.length - visitors.length;
   const total = visitors.length;
   const period = `近 ${days} 天`;
+  if (setAside > 0) {
+    add("info", `另有 ${setAside} 个疑似自动或秒退的访客没算进来`, `${period}共 ${everyone.length} 个访客记录，真人 ${total} 个`,
+      "规则和后台增长看板一样：没注册、没在页面上做任何操作，且是 Linux 桌面浏览器只看一两页，或直接访问只看一页、不到 15 秒。");
+  }
 
   const submitted = backlinks.filter((b) => b.progress === "已收录" || b.progress === "已提交待审核");
   const waitingOwner = backlinks.filter((b) => b.progress === "等本人操作");

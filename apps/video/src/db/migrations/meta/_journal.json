@@ -85,6 +85,13 @@
       "when": 1796402000000,
       "tag": "0011_model_launch_signups",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796431655444,
+      "tag": "0012_referrals",
+      "breakpoints": true
     }
   ]
 }

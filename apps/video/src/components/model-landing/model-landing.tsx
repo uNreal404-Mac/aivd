@@ -6,6 +6,7 @@ import { WallCard } from "@/components/hf/wall-card";
 import { InViewVideo } from "@/components/hf/in-view-video";
 import { VideoPlayToggle } from "@/components/hf/video-play-toggle";
 import { ModelPrompt } from "@/components/model-landing/model-prompt";
+import { ModelCreditsGap } from "@/components/upgrade/credits-shortfall";
 import { localizedHref } from "@/lib/du-home";
 import { SAMPLE_PROMPTS, withPrompt } from "@/lib/home-showcase";
 import {
@@ -237,6 +238,8 @@ export function ModelLanding({ model, lang }: { model: LandingModel; lang: strin
                 ? `${model.name} 还没有开放生成。现在可以先用 ${target?.name ?? "其他模型"} 创作。`
                 : `${model.name} is not open yet. You can create with ${target?.name ?? "another model"} today.`}
           </p>
+          {/* Before the click: the cheapest clip costs more than the visitor's credits (or the sign-up gift). */}
+          {model.live && model.kind === "video" ? <ModelCreditsGap modelId={model.id} lang={lang} /> : null}
         </div>
         {model.kind === "audio" ? null : <span className="ml-hero-caption">{zh ? "示例画面" : "Sample"}</span>}
         {model.kind !== "audio" && media.hero.video ? <VideoPlayToggle zh={zh} className="ml-hero-play" /> : null}

@@ -40,6 +40,35 @@ export function channelOf({ source, utmMedium } = {}) {
   return "外链";
 }
 
+/** The channel-table row for visitors set aside as probably not people (same label as the admin dashboard). */
+export const SUSPECTED_LABEL = "疑似自动或秒退";
+
+/**
+ * Events a page sends by itself as it loads (or after sitting open), so a script that only opens
+ * the page sends them too. Anything else needs a person. Mirrors PASSIVE_EVENTS in
+ * apps/video/src/lib/admin/growth.ts; keep the two in step.
+ */
+export const PASSIVE_EVENTS = ["page_view", "stayed_15s", "generator_opened", "pricing_viewed"];
+/** Events that are never a visitor's own action (left out of every visitor query here). */
+const NOT_VISITOR_EVENTS = ["bot_crawl", "admin_opened", "generation_diagnostic"];
+/** SQL: 1 when the visitor sent any event beyond the passive ones, i.e. did something on a page. */
+export const ACTED_SQL = `max(event_name NOT IN (${[...PASSIVE_EVENTS, ...NOT_VISITOR_EVENTS].map((name) => `'${name}'`).join(",")}))`;
+
+/**
+ * Why a visitor is probably not a person, or "" when they look real: the same rules as
+ * suspectedReason in apps/video/src/lib/admin/growth.ts, so the Feishu reports count the
+ * people the dashboard counts. Never flags anyone who signed in or did something on a page.
+ *   channel        channelOf(...) of the visitor's first page view
+ *   os, device     from page_view properties ("Linux", "桌面")
+ *   pageViews      page views in the period; distinctPaths: distinct paths among them
+ */
+export function suspectedReason({ channel, os, device, pageViews, distinctPaths, stayed, registered, acted }) {
+  if (registered || acted) return "";
+  if (os === "Linux" && device === "桌面" && Number(pageViews) <= 2) return "Linux 桌面浏览器只看一两页";
+  if (channel === "直接访问" && Number(distinctPaths) === 1 && !stayed) return "直接访问只看一页、不到 15 秒";
+  return "";
+}
+
 /** "/zh/pricing" → "中文"; the site has en (no prefix) and zh. */
 export function languageOf(path) {
   const m = String(path ?? "").match(/^\/(zh|en|ja|ko|es|fr|de|pt|ru)(?:\/|$)/i);
@@ -120,14 +149,38 @@ export async function collectGrowthStats(query, from, to, audience = NO_AUDIENCE
     FROM ranked WHERE r=1`, p);
   const available = firsts.ok;
 
-  const pageViews = Number((await tryQuery(query, `SELECT count(*) total FROM analytics_events
+  // What each visitor did that day, to set probable bots and instant bounces aside as the
+  // admin dashboard does (suspectedReason): the visitor numbers below count people.
+  const activity = new Map((await tryQuery(query, `
+    SELECT coalesce(anonymous_id, 'u:' || user_id) v,
+      sum(event_name='page_view') pageViews,
+      count(DISTINCT CASE WHEN event_name='page_view' THEN json_extract(properties,'$.path') END) distinctPaths,
+      max(event_name='stayed_15s') stayed,
+      ${ACTED_SQL} acted,
+      max(CASE WHEN event_name='page_view' THEN json_extract(properties,'$.os') END) os,
+      max(user_id IS NOT NULL) signedIn
+    FROM analytics_events
+    WHERE occurred_at>=? AND occurred_at<? AND ${PUBLIC_EVENT}
+    GROUP BY v`, p)).rows.map((row) => [row.v, row]));
+  // A browser that was ever signed in belongs to an account: a person.
+  const accountBrowsers = new Set();
+  const anonIds = [...activity.keys()].filter((v) => !v.startsWith("u:"));
+  for (let i = 0; i < anonIds.length; i += 500) {
+    const rows = (await tryQuery(query, `SELECT DISTINCT anonymous_id a FROM analytics_events
+      WHERE user_id IS NOT NULL AND anonymous_id IN (SELECT value FROM json_each(?))`, [JSON.stringify(anonIds.slice(i, i + 500))])).rows;
+    for (const row of rows) accountBrowsers.add(row.a);
+  }
+  const suspected = new Set();
+  const people = (ids) => ids.filter((id) => !suspected.has(id));
+
+  const pageViewsAll = Number((await tryQuery(query, `SELECT count(*) total FROM analytics_events
     WHERE event_name='page_view' AND occurred_at>=? AND occurred_at<? AND ${PUBLIC_EVENT}`, p)).rows[0]?.total ?? 0);
-  const newVisitors = Number((await tryQuery(query, `SELECT count(*) total FROM (
+  const newVisitorIds = (await tryQuery(query, `SELECT v FROM (
       SELECT coalesce(anonymous_id, 'u:' || user_id) v, min(occurred_at) m FROM analytics_events
       WHERE event_name='page_view' AND ${PUBLIC_EVENT}
-      GROUP BY v) WHERE m>=? AND m<?`, [...audienceParams(audience), from, to])).rows[0]?.total ?? 0);
-  const engaged = Number((await tryQuery(query, `SELECT count(DISTINCT coalesce(anonymous_id, 'u:' || user_id)) total FROM analytics_events
-    WHERE event_name='stayed_15s' AND occurred_at>=? AND occurred_at<? AND ${PUBLIC_EVENT}`, p)).rows[0]?.total ?? 0);
+      GROUP BY v) WHERE m>=? AND m<?`, [...audienceParams(audience), from, to])).rows.map((row) => row.v);
+  const engagedIds = (await tryQuery(query, `SELECT DISTINCT coalesce(anonymous_id, 'u:' || user_id) v FROM analytics_events
+    WHERE event_name='stayed_15s' AND occurred_at>=? AND occurred_at<? AND ${PUBLIC_EVENT}`, p)).rows.map((row) => row.v);
   const crawls = (await collectCrawls(query, from, to)).bots;
 
   // The source is the one on a visitor's first page view ever. A returning visitor's later
@@ -144,7 +197,7 @@ export async function collectGrowthStats(query, from, to, audience = NO_AUDIENCE
     for (const r of first.rows) origins.set(r.v, r);
   }
 
-  const visits = firsts.rows.map((row) => ({ ...row, ...(origins.get(row.visitor) ?? {}) })).map((r) => ({
+  const allVisits = firsts.rows.map((row) => ({ ...row, ...(origins.get(row.visitor) ?? {}) })).map((r) => ({
     visitor: r.visitor,
     channel: channelOf({ source: r.source || r.utmSource, utmMedium: r.utmMedium }),
     source: sourceLabel(r.utmSource || r.source),
@@ -153,6 +206,21 @@ export async function collectGrowthStats(query, from, to, audience = NO_AUDIENCE
     country: countryOf(r.country),
     device: r.device || "未知",
   }));
+  for (const visit of allVisits) {
+    const did = activity.get(visit.visitor);
+    if (!did) continue;
+    const reason = suspectedReason({
+      channel: visit.channel, os: did.os || "", device: visit.device,
+      pageViews: did.pageViews, distinctPaths: did.distinctPaths, stayed: Boolean(did.stayed), acted: Boolean(did.acted),
+      registered: visit.visitor.startsWith("u:") || Boolean(did.signedIn) || accountBrowsers.has(visit.visitor),
+    });
+    if (reason) suspected.add(visit.visitor);
+  }
+  const visits = allVisits.filter((visit) => !suspected.has(visit.visitor));
+  const suspectedPageViews = [...suspected].reduce((n, id) => n + Number(activity.get(id)?.pageViews ?? 0), 0);
+  const pageViews = Math.max(0, pageViewsAll - suspectedPageViews);
+  const newVisitors = people(newVisitorIds).length;
+  const engaged = people(engagedIds).length;
 
   // Sign-ups (team accounts left out), attributed to the first page view ever of a browser they used.
   let signupRows = await tryQuery(query, `SELECT u.id, u.registrationCountry AS country,
@@ -211,6 +279,8 @@ export async function collectGrowthStats(query, from, to, audience = NO_AUDIENCE
   return {
     available,
     visitors: visits.length,
+    /** Probable bots and instant bounces, left out of every visitor number here (as on the dashboard). */
+    suspectedVisitors: suspected.size,
     newVisitors,
     pageViews,
     engaged,
@@ -243,7 +313,7 @@ export function growthHighlights(day, prev) {
   };
   const lines = [];
   if (day.available) {
-    lines.push(`访客 **${day.visitors}** ${change(day.visitors, prev?.visitors)} · 新访客 ${day.newVisitors} · 浏览 ${day.pageViews} · 停留超 15 秒 ${day.engaged}`);
+    lines.push(`访客 **${day.visitors}** ${change(day.visitors, prev?.visitors)} · 新访客 ${day.newVisitors} · 浏览 ${day.pageViews} · 停留超 15 秒 ${day.engaged}${day.suspectedVisitors ? ` · 另有${SUSPECTED_LABEL} ${day.suspectedVisitors}（不计入）` : ""}`);
     const mix = day.channels.filter((c) => c.visitors).map((c) => `${c.label} ${c.visitors}（${pctOf(c.visitors, day.visitors)}%）`).join(" · ");
     if (mix) lines.push(`渠道：${mix}`);
     const prevChannel = new Map((prev?.channels ?? []).map((c) => [c.label, c.visitors]));

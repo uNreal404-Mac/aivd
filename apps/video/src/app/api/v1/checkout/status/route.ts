@@ -11,6 +11,7 @@ import {
   orderNoForSession,
   toCheckoutStatus,
 } from "@/lib/checkout-status";
+import { REFERRAL_REWARD_CREDITS, referralRewardedForOrder } from "@/lib/growth/referral";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,18 @@ export async function GET(request: NextRequest) {
       )
       .limit(1);
 
-    return apiSuccess(toCheckoutStatus(rows[0], rows[0] ? await purchaseValue(sessionId, user.id) : null));
+    const orderNo = orderNoForSession(sessionId);
+    const referral =
+      rows[0] && (await referralRewardedForOrder(user.id, orderNo))
+        ? { rewarded: true, credits: REFERRAL_REWARD_CREDITS }
+        : null;
+    return apiSuccess(
+      toCheckoutStatus(
+        rows[0],
+        rows[0] ? await purchaseValue(sessionId, user.id) : null,
+        referral
+      )
+    );
   } catch (error) {
     return handleApiError(error);
   }
