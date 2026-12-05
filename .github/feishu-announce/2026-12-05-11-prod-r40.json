@@ -1,0 +1,10 @@
+{
+  "title": "aivd.ai 正式站更新 · r40 · 12-05 10:02",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r40（Cloudflare 版本 95445324），北京时间 12-05 10:02 上线。",
+    "**新增**\n圣诞视频专题页 /use-cases/christmas-video（中文 /zh/use-cases/christmas-video）：圣诞老人说话视频（带孩子名字）、乖孩子名单、雪景贺卡、产品放进节日场景四个一键提示词，附步骤、技巧和常见问题，已进 sitemap（PR 139）。",
+    "**说明**\n只挑了 PR 139 一个提交，没合入 main 上的其他改动。无数据库变更、无新密钥；全量测试 1580 个通过；10 个页面 200，年付按月发积分正常（installments 401）；定价页与 r39 相同。回退点是 r39（Cloudflare 版本 d4c2c440）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · PR #139 · 部署分支 codex/featured-prod-20261204 · 提交 ba2805f8 · 部署 CharlesHarry7"
+}
