@@ -126,6 +126,8 @@ function seed() {
   tx.run("u1aaaaaa", "VIDEO_CONSUME", -75, 925, ago(60 * 30 - 3));
   const ev = db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,user_id,properties,occurred_at) VALUES (?,?,?,?,?)");
   ev.run("page_view", "a1", null, JSON.stringify({ path: "/", source: "直接访问", country: "CN", device: "桌面" }), ago(10));
+  // Stays: a one-page direct visit that leaves within 15 s is set aside as probably not a person.
+  ev.run("stayed_15s", "a1", null, "{}", ago(9));
   ev.run("page_view", "a2", null, JSON.stringify({ path: "/zh/video", source: "www.google.com", country: "US", device: "手机" }), ago(40));
   ev.run("page_view", "a2", "u2bbbbbb", JSON.stringify({ path: "/zh/pricing", source: "www.google.com", country: "US", device: "手机" }), ago(28));
   ev.run("stayed_15s", "a2", null, JSON.stringify({ path: "/zh/video" }), ago(39));

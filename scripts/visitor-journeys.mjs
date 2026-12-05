@@ -6,7 +6,7 @@
  * Feeds the 访客明细 and 渠道汇总 sheets (scripts/feishu-table-sync.mjs).
  */
 import { NO_AUDIENCE, PUBLIC_EVENT, audienceParams } from "./internal-audience.mjs";
-import { CHANNELS, MEDIUM_LABELS, channelOf, isDirectoryHost, countryOf, landingOf, languageOf } from "./growth-stats.mjs";
+import { ACTED_SQL, CHANNELS, MEDIUM_LABELS, SUSPECTED_LABEL, channelOf, countryOf, isDirectoryHost, landingOf, languageOf, suspectedReason } from "./growth-stats.mjs";
 
 const DAY = 24 * 3600;
 const BEIJING = 8 * 3600;
@@ -56,6 +56,9 @@ export async function collectVisitors(query, from, to, audience = NO_AUDIENCE) {
       max(event_name='checkout_abandoned') AS abandonedCheckout,
       sum(event_name='checkout_error') AS checkoutErrors,
       group_concat(DISTINCT CASE WHEN event_name='page_view' THEN json_extract(properties,'$.path') END) AS paths,
+      count(DISTINCT CASE WHEN event_name='page_view' THEN json_extract(properties,'$.path') END) AS distinctPaths,
+      max(CASE WHEN event_name='page_view' THEN json_extract(properties,'$.os') END) AS os,
+      ${ACTED_SQL} AS acted,
       group_concat(DISTINCT cast((occurred_at + ${BEIJING}) / ${DAY} AS INTEGER)) AS days,
       max(user_id) AS userId
     FROM analytics_events
@@ -134,6 +137,12 @@ export async function collectVisitors(query, from, to, audience = NO_AUDIENCE) {
       startedCheckout: Number(user?.checkouts ?? 0) > 0,
       paid: Number(user?.payments ?? 0) > 0,
     };
+    // Probable bots and instant bounces, by the admin dashboard's rules (see suspectedReason).
+    visitor.suspected = suspectedReason({
+      channel: visitor.channel, os: r.os || "", device: visitor.device, pageViews: visitor.pageViews,
+      distinctPaths: Number(r.distinctPaths ?? visitor.paths.length), stayed: visitor.stayed, acted: Boolean(r.acted),
+      registered: Boolean(r.v.startsWith("u:") || account.has(r.v) || r.userId),
+    });
     return { ...visitor, stage: stageOf(visitor) };
   });
 }
@@ -144,7 +153,11 @@ const top = (list, key, n = 3) => {
   return [...counts].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]))).slice(0, n).map(([label, total]) => `${label} ${total}`).join("；");
 };
 
-/** One row per channel (every channel, also the empty ones) plus a 合计 row. */
+/**
+ * One row per channel (every channel, also the empty ones), a row for visitors set aside as
+ * probably not people, and a 合计 row: as on the admin dashboard, the channels and the total
+ * count people only.
+ */
 export function channelSummary(visitors) {
   const row = (label, list) => ({
     channel: label,
@@ -158,7 +171,12 @@ export function channelSummary(visitors) {
     landings: top(list, "landing"),
     countries: top(list, "country"),
   });
-  return [...CHANNELS.map((c) => row(channelLabel(c), visitors.filter((v) => v.channel === c))), row("合计", visitors)];
+  const real = visitors.filter((v) => !v.suspected);
+  return [
+    ...CHANNELS.map((c) => row(channelLabel(c), real.filter((v) => v.channel === c))),
+    row(SUSPECTED_LABEL, visitors.filter((v) => v.suspected)),
+    row("合计", real),
+  ];
 }
 
 /** 今天 / 昨天 / 近 7 天 / 近 30 天, by the Beijing days a visitor was active on. */
