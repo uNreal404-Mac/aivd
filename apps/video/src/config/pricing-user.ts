@@ -132,8 +132,8 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_jsRIeZmqn3L9NN2fiFIn6", // 从 Creem 后台复制 Basic Monthly Product ID
     name: "Basic Plan",
-    priceUsd: 9.9,
-    credits: 1000,
+    priceUsd: 12.9, // 2026-12-05 用户定：9.9→12.9，拉开和 Pro、Ultimate 的单价差
+    credits: 1200, // 每积分要比所有积分包便宜（Max 包 1.11 美分），1200 积分是 1.075 美分
     period: "month" as const,
     popular: false,
     enabled: true,
@@ -164,8 +164,8 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z10", // 从 Creem 后台复制 Basic Yearly Product ID
     name: "Basic Plan (Yearly)",
-    priceUsd: 94.9, // 折合 US$7.9/月，省 20%；最贵模型满载毛利约 31%
-    credits: 12000, // 1000 × 12
+    priceUsd: 125.9, // 折合 US$10.5/月，省 19%（12.9×12×0.8 取不到 .9 结尾且整月价对得上的数）
+    credits: 14400, // 1200 × 12
     period: "year" as const,
     popular: false,
     enabled: true,
@@ -174,7 +174,7 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z55", // 从 Creem 后台复制 Pro Yearly Product ID
     name: "Pro Plan (Yearly)",
-    priceUsd: 298.9, // 折合 US$24.9/月，省 17%；最贵模型满载毛利约 28%
+    priceUsd: 286.9, // 折合 US$23.9/月，省 20%（2026-12-05 用户定三档统一省 20%）；最贵模型满载毛利约 25%
     credits: 39600, // 3300 × 12
     period: "year" as const,
     popular: true,
@@ -184,7 +184,7 @@ export const SUBSCRIPTION_PRODUCTS = [
   {
     id: "prod_3tlZPSRNHZSaNq22zX2Z21", // 从 Creem 后台复制 Ultimate Yearly Product ID
     name: "Ultimate Plan (Yearly)",
-    priceUsd: 796.9, // 折合 US$66.4/月，省 17%；最贵模型满载毛利约 25%
+    priceUsd: 766.9, // 折合 US$63.9/月，省 20%（2026-12-05 用户定三档统一省 20%）；最贵模型满载毛利约 22%
     credits: 110400, // 9200 × 12
     period: "year" as const,
     popular: false,
@@ -302,7 +302,7 @@ export function isLaunchOfferActive(now: Date = new Date()): boolean {
  * 页面上会同时写出首月价和续费价。
  */
 export const FIRST_MONTH_OFFER = {
-  enabled: true,
+  enabled: false, // 2026-12-05 用户定关闭：首月 23.9 和年付折合 23.9 一样，年付显得不划算
   tier: "pro" as const,
   /**
    * 首月实付（美元）。结账时按"原价减去这个数"生成一次性折扣。

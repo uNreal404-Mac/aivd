@@ -94,6 +94,13 @@ const clipPrice = (credits: number, offer: PlanOffer) => usd(credits * creditPri
 const n = (value: number) => value.toLocaleString("en-US");
 const packs = packOffers();
 const smallestPack = packs[0];
+// Price of 100 credits, cheapest to dearest, for packs and for plans.
+const per100Range = (values: number[]) =>
+  `${usd(Math.min(...values) * 100, 2)}–${usd(Math.max(...values) * 100, 2)}`;
+const packPer100 = per100Range(packs.map((pack) => pack.priceUsd / pack.credits));
+const planPer100 = per100Range(
+  offers.flatMap((offer) => [creditPriceUsd(offer, "month"), creditPriceUsd(offer, "year")]),
+);
 
 export const FAQ_ITEMS: FaqItem[] = [
   {
@@ -106,11 +113,29 @@ export const FAQ_ITEMS: FaqItem[] = [
     question: "What is the difference between the plans?",
     answer: `All three plans use every model, export without a watermark and include commercial use. They differ in how many credits you get and how many videos run at once: Basic has ${n(basicOffer.creditsPerMonth)} credits a month and runs ${basicOffer.concurrency} video at a time; Pro has ${n(proOffer.creditsPerMonth)} credits and runs ${proOffer.concurrency} at once; Ultimate has ${n(ultimateOffer.creditsPerMonth)} credits and runs ${ultimateOffer.concurrency} at once. Bigger plans also pay less per credit.`,
   },
-  {
-    id: "offers",
-    question: LAUNCH_OFFER.endsAt ? "What are the first-month and launch offers?" : "Is there a first-month offer?",
-    answer: `If your account has never paid before, your first month of Pro on monthly billing is ${usd(FIRST_MONTH_OFFER.priceUsd)}; it then renews at ${usd(proOffer.monthlyPriceUsd)} a month.${LAUNCH_OFFER.endsAt ? ` During the launch offer, a first purchase of a credit pack or a yearly plan also gets ${LAUNCH_OFFER.bonusPercent}% extra credits; on a yearly plan the extra is ${LAUNCH_OFFER.bonusPercent}% of one month's credits. Monthly plans are not part of it, and the launch offer ends on the date shown at the top of this page.` : ""}`,
-  },
+  // Only while an offer runs: a question about a first-month price that no longer exists would mislead.
+  ...(FIRST_MONTH_OFFER.enabled || LAUNCH_OFFER.endsAt
+    ? [
+        {
+          id: "offers",
+          question: FIRST_MONTH_OFFER.enabled
+            ? LAUNCH_OFFER.endsAt
+              ? "What are the first-month and launch offers?"
+              : "Is there a first-month offer?"
+            : "Is there a launch offer?",
+          answer: [
+            FIRST_MONTH_OFFER.enabled
+              ? `If your account has never paid before, your first month of Pro on monthly billing is ${usd(FIRST_MONTH_OFFER.priceUsd)}; it then renews at ${usd(proOffer.monthlyPriceUsd)} a month.`
+              : "",
+            LAUNCH_OFFER.endsAt
+              ? `During the launch offer, a first purchase of a credit pack or a yearly plan also gets ${LAUNCH_OFFER.bonusPercent}% extra credits; on a yearly plan the extra is ${LAUNCH_OFFER.bonusPercent}% of one month's credits. Monthly plans are not part of it, and the launch offer ends on the date shown at the top of this page.`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        },
+      ]
+    : []),
   {
     id: "expiry",
     question: "Do my credits expire?",
@@ -121,6 +146,11 @@ export const FAQ_ITEMS: FaqItem[] = [
     id: "packs",
     question: "Can I buy credits without subscribing?",
     answer: `Yes. Credit packs are one-time purchases that anyone can buy, starting at ${usd(smallestPack.priceUsd)} for ${n(smallestPack.credits)} credits. Pack credits cost more each than plan credits and last a year. They are also the way to top up when a plan runs low.`,
+  },
+  {
+    id: "choose",
+    question: "Credit pack or plan: which should I pick?",
+    answer: `Start with a pack if you are trying aivd.ai out or make videos now and then: you pay once, nothing renews and the credits last a year. Move to a plan once you make videos every week: plan credits cost ${planPer100} per 100 against ${packPer100} for packs, and Pro and Ultimate run ${proOffer.concurrency} to ${ultimateOffer.concurrency} videos at once. Pack and plan credits share one balance and work with every model; the credits closest to expiry are used first.`,
   },
   {
     id: "refunds",
@@ -152,11 +182,22 @@ export const FAQ_ITEMS_ZH: FaqItem[] = [
     question: "三个套餐有什么区别？",
     answer: `三档都能用全部模型，成片无水印、可商用。区别在积分数量和能同时生成几个视频：Basic 每月 ${n(basicOffer.creditsPerMonth)} 积分，同时生成 ${basicOffer.concurrency} 个视频；Pro 每月 ${n(proOffer.creditsPerMonth)} 积分，同时 ${proOffer.concurrency} 个；Ultimate 每月 ${n(ultimateOffer.creditsPerMonth)} 积分，同时 ${ultimateOffer.concurrency} 个。套餐越大，每积分也越便宜。`,
   },
-  {
-    id: "offers",
-    question: LAUNCH_OFFER.endsAt ? "首月优惠和开业优惠是什么？" : "有首月优惠吗？",
-    answer: `从未付过款的账号第一次按月订阅 Pro，首月 ${usd(FIRST_MONTH_OFFER.priceUsd)}，之后按 ${usd(proOffer.monthlyPriceUsd)}/月续费。${LAUNCH_OFFER.endsAt ? `开业优惠期间，首次购买积分包或年付套餐还会多送 ${LAUNCH_OFFER.bonusPercent}% 积分；年付按一个月积分的 ${LAUNCH_OFFER.bonusPercent}% 赠送。月付套餐不参加，开业优惠的截止日期写在本页顶部。` : ""}`,
-  },
+  ...(FIRST_MONTH_OFFER.enabled || LAUNCH_OFFER.endsAt
+    ? [
+        {
+          id: "offers",
+          question: FIRST_MONTH_OFFER.enabled ? (LAUNCH_OFFER.endsAt ? "首月优惠和开业优惠是什么？" : "有首月优惠吗？") : "有开业优惠吗？",
+          answer: [
+            FIRST_MONTH_OFFER.enabled
+              ? `从未付过款的账号第一次按月订阅 Pro，首月 ${usd(FIRST_MONTH_OFFER.priceUsd)}，之后按 ${usd(proOffer.monthlyPriceUsd)}/月续费。`
+              : "",
+            LAUNCH_OFFER.endsAt
+              ? `开业优惠期间，首次购买积分包或年付套餐还会多送 ${LAUNCH_OFFER.bonusPercent}% 积分；年付按一个月积分的 ${LAUNCH_OFFER.bonusPercent}% 赠送。月付套餐不参加，开业优惠的截止日期写在本页顶部。`
+              : "",
+          ].join(""),
+        },
+      ]
+    : []),
   {
     id: "expiry",
     question: "我的积分会过期吗？",
@@ -167,6 +208,11 @@ export const FAQ_ITEMS_ZH: FaqItem[] = [
     id: "packs",
     question: "不订阅能买积分吗？",
     answer: `能。积分包是一次性购买，所有人都可以买，最小的一档是 ${usd(smallestPack.priceUsd)} 买 ${n(smallestPack.credits)} 积分。积分包的单价比订阅贵，1 年内有效。订阅积分不够用时也可以用它加购。`,
+  },
+  {
+    id: "choose",
+    question: "积分包和订阅怎么选？",
+    answer: `第一次用、或者偶尔做几条，先买积分包：一次付款、不续费，积分 1 年内有效。每周都在出片再换订阅：订阅每 100 积分 ${planPer100}，积分包是 ${packPer100}；Pro 和 Ultimate 还能同时生成 ${proOffer.concurrency}–${ultimateOffer.concurrency} 个视频。积分包和订阅的积分在同一个余额里，全部模型通用，先扣快到期的。`,
   },
   {
     id: "refunds",

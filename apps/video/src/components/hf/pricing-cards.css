@@ -165,6 +165,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pc-each {
+  display: block;
+  margin-top: 2px;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 500;
+  text-align: right;
+}
+
 .pc-perks {
   display: flex;
   flex-direction: column;
@@ -249,4 +258,286 @@
   .pc-btn {
     transition: none;
   }
+}
+
+/* ===== 2026-12 visual pass: lifted cards, gradient ring on the pick, value panel ===== */
+
+.pc-grid {
+  /* Second accent for the recommended tier's gradient ring and the headline. */
+  --hp-violet: var(--du-violet);
+}
+
+.pc-card {
+  position: relative;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--ds-text-1) 3.5%, transparent), transparent 38%),
+    var(--du-bg-elev);
+  transition:
+    transform var(--m-fast, 180ms) var(--m-ease-out, ease-out),
+    box-shadow var(--m-fast, 180ms) var(--m-ease-out, ease-out);
+}
+
+.pc-card:hover {
+  transform: translateY(-3px);
+  box-shadow:
+    inset 0 0 0 1px var(--ds-line-3),
+    0 28px 60px -36px color-mix(in srgb, var(--ds-text-1) 30%, transparent);
+}
+
+.pc-card[data-popular] {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--du-accent) 12%, var(--du-surface)), var(--du-surface) 46%) padding-box,
+    linear-gradient(150deg, var(--du-accent), color-mix(in srgb, var(--du-accent) 30%, var(--hp-violet)) 55%, var(--hp-violet)) border-box;
+  box-shadow:
+    0 30px 80px -36px color-mix(in srgb, var(--du-accent) 60%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--du-accent) 10%, transparent);
+}
+
+.pc-card[data-popular]:hover {
+  box-shadow: 0 34px 90px -36px color-mix(in srgb, var(--du-accent) 70%, transparent);
+}
+
+@media (min-width: 861px) {
+  .pc-grid-plans .pc-card[data-popular] {
+    transform: translateY(-10px);
+  }
+
+  .pc-grid-plans .pc-card[data-popular]:hover {
+    transform: translateY(-13px);
+  }
+}
+
+.pc-card[data-popular] .pc-flag {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  padding: 5px 14px;
+  border-radius: var(--ds-r-full);
+  background: linear-gradient(90deg, var(--du-accent), color-mix(in srgb, var(--du-accent) 45%, var(--hp-violet)));
+  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--du-accent) 70%, transparent);
+  color: var(--du-on-accent);
+  font-size: var(--ds-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.pc-card[data-popular] .pc-name {
+  color: var(--du-accent-text);
+}
+
+.pc-price strong {
+  font-size: clamp(var(--ds-fs-3xl), 3.4vw, 3.25rem);
+}
+
+.pc-credits {
+  align-self: flex-start;
+  padding: 8px 14px;
+  border-radius: var(--ds-r-full);
+  background: var(--ds-fill-1, color-mix(in srgb, var(--ds-text-1) 5%, transparent));
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+}
+
+.pc-credits strong {
+  font-size: var(--ds-fs-lg, 1.25rem);
+}
+
+.pc-credits-lead {
+  align-self: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pc-credits-lead strong {
+  font-size: clamp(var(--ds-fs-3xl), 3vw, 3rem);
+}
+
+.pc-makes {
+  margin-top: var(--ds-space-5);
+  padding: 4px 14px;
+  border-radius: var(--ds-r-xl);
+  background: color-mix(in srgb, var(--du-bg) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+}
+
+.pc-makes li:last-child {
+  box-shadow: none;
+}
+
+.pc-make-name {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.pc-make-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--ds-text-3);
+}
+
+.pc-card[data-popular] .pc-make-icon {
+  color: var(--du-accent-text);
+}
+
+.pc-btn {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--ds-line-3);
+}
+
+.pc-btn:hover:not(:disabled) {
+  background: var(--ds-fill-2);
+}
+
+.pc-btn-accent {
+  background: linear-gradient(90deg, var(--du-accent), color-mix(in srgb, var(--du-accent) 70%, var(--hp-violet)));
+  box-shadow: 0 12px 30px -14px color-mix(in srgb, var(--du-accent) 80%, transparent);
+}
+
+.pc-btn-accent:hover:not(:disabled) {
+  background: linear-gradient(90deg, var(--du-accent), color-mix(in srgb, var(--du-accent) 70%, var(--hp-violet)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-card,
+  .pc-card:hover,
+  .pc-grid-plans .pc-card[data-popular]:hover {
+    transition: none;
+  }
+}
+
+/* ===== Google One-style composition: centred cards, "推荐" band across the
+   top of the pick, the buy button right under the price and what you get
+   listed below it. Order is set here so the markup stays as it is. ===== */
+
+.pc-card {
+  align-items: stretch;
+  padding-top: 56px;
+  text-align: center;
+}
+
+.pc-head {
+  justify-content: center;
+}
+
+.pc-card > * {
+  order: 2;
+}
+
+.pc-grid-plans .pc-card > :nth-child(-n + 4),
+.pc-grid-packs .pc-card > :nth-child(-n + 5) {
+  order: 0;
+}
+
+.pc-card > .pc-btn {
+  order: 1;
+  margin-top: var(--ds-space-5);
+  margin-bottom: 0;
+}
+
+.pc-card > :nth-last-child(2) {
+  margin-bottom: 0;
+}
+
+.pc-price,
+.pc-credits {
+  justify-content: center;
+}
+
+.pc-credits {
+  align-self: center;
+}
+
+.pc-makes {
+  margin-top: var(--ds-space-5);
+  text-align: left;
+}
+
+.pc-perks {
+  align-items: center;
+}
+
+.pc-bonus {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.pc-card[data-popular] {
+  overflow: hidden;
+}
+
+@media (min-width: 861px) {
+  .pc-grid-plans .pc-card[data-popular],
+  .pc-grid-plans .pc-card[data-popular]:hover {
+    transform: none;
+  }
+}
+
+.pc-card[data-popular] .pc-flag {
+  top: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  height: 38px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: var(--ds-fs-sm);
+  letter-spacing: 0.04em;
+  transform: none;
+}
+
+.pc-btn {
+  min-height: 46px;
+  border-radius: var(--ds-r-full);
+}
+
+/* Full model list on every card: compact rows, the per-clip price beside the count. */
+.pc-makes li {
+  padding: 7px 0;
+}
+
+.pc-makes .pc-makes-head {
+  display: block;
+  padding: 9px 0 5px;
+  box-shadow: none;
+  color: var(--ds-text-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 500;
+}
+
+.pc-makes strong {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.pc-makes .pc-each {
+  display: inline;
+  margin-top: 0;
+}
+
+.pc-makes .pc-makes-all {
+  display: block;
+  padding: 9px 0 7px;
+  box-shadow: none;
+  font-size: var(--ds-fs-xs);
+}
+
+.pc-makes-all a {
+  color: var(--du-accent-text);
+  text-decoration: none;
+}
+
+.pc-makes-all a:hover {
+  text-decoration: underline;
 }

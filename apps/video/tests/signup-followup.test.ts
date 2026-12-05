@@ -20,7 +20,7 @@ describe("24h unpaid signup follow-up", () => {
   it("skips quietly when RESEND_API_KEY or RESEND_FROM is unset", async () => {
     const result = await runSignupFollowups({
       db: mockDb([{ id: "u1", email: "user@example.com", name: "Alex", createdAt: 1000 }]),
-      env: { RESEND_FROM: "noreply@aivd.ai" },
+      env: { RESEND_FROM: "noreply@aivd.ai", SIGNUP_FOLLOWUP_ENABLED: "true" },
     });
     expect(result).toEqual({
       skipped: true,
@@ -29,6 +29,17 @@ describe("24h unpaid signup follow-up", () => {
       sent: 0,
       failed: 0,
     });
+  });
+
+  it("stays off until SIGNUP_FOLLOWUP_ENABLED is true, even with Resend configured", async () => {
+    const sendEmail = vi.fn(async () => ({ ok: true as const }));
+    const result = await runSignupFollowups({
+      db: mockDb([{ id: "u1", email: "user@example.com", name: "Alex", createdAt: 1000 }]),
+      env: { RESEND_API_KEY: "re_test_123", RESEND_FROM: "noreply@aivd.ai" },
+      sendEmail,
+    });
+    expect(result).toEqual({ skipped: true, reason: "followup_disabled", checked: 0, sent: 0, failed: 0 });
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("builds a clean email with UTM-tracked pricing and calculator links", () => {
@@ -52,6 +63,7 @@ describe("24h unpaid signup follow-up", () => {
         RESEND_API_KEY: "re_test_123",
         RESEND_FROM: "aivd.ai <hello@aivd.ai>",
         APP_URL: "https://aivd.ai",
+        SIGNUP_FOLLOWUP_ENABLED: "true",
       },
       sendEmail: async (payload) => {
         sentTo.push(payload.to);

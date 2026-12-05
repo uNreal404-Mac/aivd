@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { CREDIT_PACKAGES, FIRST_MONTH_OFFER, PLAN_PERKS, SUBSCRIPTION_PRODUCTS, planTierOfName } from "../src/config/pricing-user";
-import { PRICING_UNITS } from "../src/lib/pricing-units";
+import { marketModelsOf } from "../src/ai/kie-market";
+import { ALL_PRICING_UNITS, PRICING_UNITS } from "../src/lib/pricing-units";
 import {
   checkoutErrorMessage,
   creditsNeededLine,
@@ -20,7 +21,7 @@ describe("upgrade dialog rows", () => {
   it("yearly rows: the price over 12 months to one decimal, the monthly price struck, the real charge kept", () => {
     const rows = upgradeOptions("year");
     expect(rows.map((row) => row.tier)).toEqual(["basic", "pro", "ultimate"]);
-    expect(rows.map((row) => row.perMonthUsd)).toEqual([7.9, 24.9, 66.4]);
+    expect(rows.map((row) => row.perMonthUsd)).toEqual([10.5, 23.9, 63.9]);
     for (const row of rows) {
       const yearly = product(row.tier!, "year");
       const monthly = product(row.tier!, "month");
@@ -35,21 +36,22 @@ describe("upgrade dialog rows", () => {
   });
 
   it("yearly saving: about two months free on every tier, and the tab badge quotes the largest", () => {
-    expect(upgradeOptions("year").map((row) => row.savingPercent)).toEqual([20, 17, 17]);
+    expect(upgradeOptions("year").map((row) => row.savingPercent)).toEqual([19, 20, 20]);
     expect(maxYearlySavingPercent()).toBe(20);
     expect(upgradeOptions("month").every((row) => row.savingPercent === 0 && row.wasPerMonthUsd === null)).toBe(true);
   });
 
   it("monthly rows charge the monthly price, and only the offer's plan carries a first-month price", () => {
     const rows = upgradeOptions("month");
-    expect(rows.map((row) => row.perMonthUsd)).toEqual([9.9, 29.9, 79.9]);
+    expect(rows.map((row) => row.perMonthUsd)).toEqual([12.9, 29.9, 79.9]);
     for (const row of rows) {
       const monthly = product(row.tier!, "month");
       expect(row.id).toBe(monthly.id);
       expect(row.chargedTodayUsd).toBe(monthly.priceUsd);
       expect(row.firstMonthUsd).toBe(FIRST_MONTH_OFFER.enabled && row.tier === FIRST_MONTH_OFFER.tier ? FIRST_MONTH_OFFER.priceUsd : null);
     }
-    expect(rows.find((row) => row.tier === "pro")!.firstMonthUsd).toBe(23.9);
+    // Switched off 2026-12-05: a first month at 23.9 matched the yearly per-month price.
+    expect(rows.find((row) => row.tier === "pro")!.firstMonthUsd).toBeNull();
   });
 
   it("plan rows carry the tier's perks and Pro is the popular one", () => {
@@ -152,10 +154,39 @@ describe("upgrade dialog copy", () => {
 });
 
 describe("first-month price by account", () => {
+  const wasEnabled = FIRST_MONTH_OFFER.enabled;
+  beforeAll(() => {
+    FIRST_MONTH_OFFER.enabled = true;
+  });
+  afterAll(() => {
+    FIRST_MONTH_OFFER.enabled = wasEnabled;
+  });
+
   it("shows it to new accounts and hides it from accounts that have paid", () => {
     const pro = (first: boolean) => upgradeOptions("month", first).find((row) => row.tier === "pro");
     expect(pro(true)?.firstMonthUsd).not.toBeNull();
     expect(pro(false)?.firstMonthUsd).toBeNull();
     expect(pro(false)?.chargedTodayUsd).toBe(pro(true)?.chargedTodayUsd);
+  });
+});
+
+describe("full price list on the pricing page", () => {
+  it("lists every model a user can run, each with a price", () => {
+    const ids = new Set(ALL_PRICING_UNITS.map((unit) => unit.id));
+    const names = new Set(ALL_PRICING_UNITS.map((unit) => unit.name.toLowerCase()));
+    for (const kind of ["video", "image", "audio"] as const) {
+      for (const model of marketModelsOf(kind)) {
+        const listed = ids.has(model.id) || names.has(model.name.toLowerCase());
+        // A model without a price yet cannot be sold, so it is the only one allowed to be missing.
+        if (!listed) expect.soft(model.costUsd({ prompt: "x".repeat(1000), duration: 5 })).toBeLessThanOrEqual(0);
+      }
+    }
+    for (const unit of ALL_PRICING_UNITS) expect(unit.credits).toBeGreaterThan(0);
+  });
+
+  it("keeps the hand-picked models first, in their order, and lists no model twice", () => {
+    const priced = PRICING_UNITS.filter((unit) => unit.credits > 0);
+    expect(ALL_PRICING_UNITS.slice(0, priced.length).map((unit) => unit.id)).toEqual(priced.map((unit) => unit.id));
+    expect(new Set(ALL_PRICING_UNITS.map((unit) => unit.id)).size).toBe(ALL_PRICING_UNITS.length);
   });
 });

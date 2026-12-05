@@ -1,18 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AudioLines, Image as ImageIcon, Video } from "lucide-react";
 
 import {
-  CARD_IMAGE_UNIT_ID,
-  CARD_VIDEO_UNIT_IDS,
-  FREE_VIDEO_UNIT_ID,
   type PaidTier,
   type PlanOffer,
+  creditPriceUsd,
   generationsFor,
   type packOffers,
-  pricingUnit,
   usd,
 } from "@/lib/pricing-offers";
+import { ALL_PRICING_UNITS, PRICING_UNITS } from "@/lib/pricing-units";
 import "./pricing-cards.css";
 
 type Pack = ReturnType<typeof packOffers>[number];
@@ -20,28 +19,77 @@ type Action = (options: { productId: string; label: string; className: string })
 
 const count = (value: number) => value.toLocaleString("en-US");
 
-/** What a credit balance makes: the default video model, the dearest one, and images. */
-function MakesList({ credits, zh }: { credits: number; zh: boolean }) {
-  const rows = [FREE_VIDEO_UNIT_ID, CARD_VIDEO_UNIT_IDS[0], CARD_IMAGE_UNIT_ID].map((id) => pricingUnit(id));
+/** Lowest and highest of a list, as "a–b" (or just "a" when they match). */
+function span(values: number[]): string {
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  return low === high ? count(low) : `${count(low)}–${count(high)}`;
+}
+
+/**
+ * What a credit balance makes, one model at a time: every video model on its own row
+ * (with the per-clip price at this card's credit price), then images and voice as ranges
+ * across their models. All figures come from PRICING_UNITS, so the cards and the full
+ * price table never disagree.
+ */
+function MakesList({ credits, zh, perCreditUsd }: { credits: number; zh: boolean; perCreditUsd?: number }) {
+  const videos = PRICING_UNITS.filter((unit) => unit.kind === "video" && unit.credits > 0);
+  const images = PRICING_UNITS.filter((unit) => unit.kind === "image" && unit.credits > 0);
+  const voices = PRICING_UNITS.filter((unit) => unit.kind === "audio" && unit.credits > 0);
   return (
-    <ul className="pc-makes">
-      {rows.map((unit, index) => {
+    <ul className="pc-makes" aria-label={zh ? "这些积分能做什么（任选其一）" : "What these credits make (any one of)"}>
+      <li className="pc-makes-head">{zh ? "全部用来做其中一种，大约能做" : "Spend it all on one, and you get about"}</li>
+      {videos.map((unit) => {
         const made = generationsFor(credits, unit.credits);
-        const name = unit.kind === "image" ? (zh ? "图片" : "images") : unit.name;
+        const each = perCreditUsd ? usd(unit.credits * perCreditUsd, 2) : null;
         return (
           <li key={unit.id}>
-            <span>
-              {index > 0 ? (zh ? "或 " : "or ") : ""}
-              {name}
+            <span className="pc-make-name">
+              <Video className="pc-make-icon" aria-hidden="true" />
+              <span>{unit.name}</span>
             </span>
             <strong>
-              {count(made)} {unit.kind === "image" ? (zh ? "张" : "") : zh ? "条" : made === 1 ? "clip" : "clips"}
+              {count(made)} {zh ? "条" : made === 1 ? "clip" : "clips"}
+              {each ? <small className="pc-each">{zh ? `${each}/条` : `${each} each`}</small> : null}
             </strong>
           </li>
         );
       })}
+      {images.length ? (
+        <li>
+          <span className="pc-make-name">
+            <ImageIcon className="pc-make-icon" aria-hidden="true" />
+            <span>{zh ? `图片 · 常用 ${images.length} 个` : `Images · top ${images.length}`}</span>
+          </span>
+          <strong>
+            {span(images.map((unit) => generationsFor(credits, unit.credits)))} {zh ? "张" : ""}
+          </strong>
+        </li>
+      ) : null}
+      {voices.length ? (
+        <li>
+          <span className="pc-make-name">
+            <AudioLines className="pc-make-icon" aria-hidden="true" />
+            <span>{zh ? `配音 · ${voices.length} 个模型` : `Voice · ${voices.length} models`}</span>
+          </span>
+          <strong>
+            {span(voices.map((unit) => generationsFor(credits, unit.credits)))} {zh ? "千字" : "k chars"}
+          </strong>
+        </li>
+      ) : null}
+      <li className="pc-makes-all">
+        <a href={zh ? "/zh/pricing#rates" : "/pricing#rates"}>
+          {zh
+            ? `全部 ${kindCount("video")} 个视频、${kindCount("image")} 个图片、${kindCount("audio")} 个配音模型都能用 · 看完整价目表`
+            : `All ${kindCount("video")} video, ${kindCount("image")} image and ${kindCount("audio")} voice models included · Full price list`}
+        </a>
+      </li>
     </ul>
   );
+}
+
+function kindCount(kind: "video" | "image" | "audio"): number {
+  return ALL_PRICING_UNITS.filter((unit) => unit.kind === kind).length;
 }
 
 /** Whole percent more credits per dollar than the smallest pack gives. */
@@ -121,7 +169,7 @@ export function PlanCards({
             </p>
             <p className="pc-note">{grant}</p>
 
-            <MakesList credits={plan.creditsPerMonth} zh={zh} />
+            <MakesList credits={plan.creditsPerMonth} zh={zh} perCreditUsd={creditPriceUsd(plan, period)} />
 
             <ul className="pc-perks">
               <li>
@@ -146,11 +194,11 @@ export function PlanCards({
   );
 }
 
-const PACK_NAMES: Record<string, { zh: string; en: string }> = {
-  "Trial Pack": { zh: "体验包", en: "Trial" },
-  "Starter Pack": { zh: "入门包", en: "Starter" },
-  "Standard Pack": { zh: "标准包", en: "Standard" },
-  "Pro Pack": { zh: "大额包", en: "Pro" },
+const PACK_NAMES: Record<string, { zh: string; en: string; forZh: string; forEn: string }> = {
+  "Trial Pack": { zh: "体验包", en: "Trial", forZh: "先做两条看看效果", forEn: "Try a couple of clips first" },
+  "Starter Pack": { zh: "入门包", en: "Starter", forZh: "做完一支短视频的量", forEn: "Enough for one short video" },
+  "Standard Pack": { zh: "标准包", en: "Standard", forZh: "每周都在出片", forEn: "For creators posting weekly" },
+  "Pro Pack": { zh: "大额包", en: "Max", forZh: "团队、接单和批量出片", forEn: "For teams and client work" },
 };
 
 /** The one-time credit packs, in the same card language as the plans. */
@@ -164,16 +212,26 @@ export function PackCards({ zh, packs, action }: { zh: boolean; packs: Pack[]; a
           <article key={pack.id} className="pc-card pc-card-pack" data-popular={pack.popular || undefined}>
             <header className="pc-head">
               <h3 className="pc-name">{name ? (zh ? name.zh : name.en) : pack.name}</h3>
-              {bonus > 0 ? <span className="pc-bonus">{zh ? `多送 ${bonus}%` : `+${bonus}% credits`}</span> : null}
+              {pack.popular ? (
+                <span className="pc-flag">{zh ? "最多人选" : "Most picked"}</span>
+              ) : bonus > 0 ? (
+                <span className="pc-bonus">{zh ? `多送 ${bonus}%` : `+${bonus}% credits`}</span>
+              ) : null}
             </header>
+            {name ? <p className="pc-blurb">{zh ? name.forZh : name.forEn}</p> : null}
 
             <p className="pc-credits pc-credits-lead">
               <strong>{count(pack.credits)}</strong>
               <span>{zh ? "积分" : "credits"}</span>
             </p>
             <p className="pc-pack-price">{usd(pack.priceUsd)}</p>
+            <p className="pc-note">
+              {zh
+                ? `一次付款，不续费${bonus > 0 && pack.popular ? ` · 多送 ${bonus}%` : ""}`
+                : `Paid once, no renewal${bonus > 0 && pack.popular ? ` · +${bonus}% credits` : ""}`}
+            </p>
 
-            <MakesList credits={pack.credits} zh={zh} />
+            <MakesList credits={pack.credits} zh={zh} perCreditUsd={pack.priceUsd / pack.credits} />
 
             {action({
               productId: pack.id,

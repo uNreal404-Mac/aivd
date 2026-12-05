@@ -1,4 +1,4 @@
-import { getMarketModel, isMarketModelAvailable, marketCredits } from "@/ai/kie-market";
+import { type MarketModel, allowedDuration, getMarketModel, imageResolution, isMarketModelAvailable, marketCredits, marketModelsOf } from "@/ai/kie-market";
 import { calculateModelCredits } from "@/config/credits";
 
 export type PricingKind = "video" | "image" | "audio";
@@ -52,3 +52,44 @@ export const PRICING_UNITS: PricingUnit[] = ([
 export function cheapestUnit(kind: PricingKind): PricingUnit | undefined {
   return PRICING_UNITS.filter((unit) => unit.kind === kind && unit.credits > 0).sort((a, b) => a.credits - b.credits)[0];
 }
+
+const MARKET_KINDS: PricingKind[] = ["video", "image", "audio"];
+
+/** A typical request for a market model: 5 s (or its nearest length) at 720p, one image, 1,000 characters. */
+function typicalUnit(model: MarketModel): PricingUnit | null {
+  if (model.kind === "video") {
+    const duration = allowedDuration(model, 5) ?? 5;
+    const resolutions = model.options.resolutions ?? [];
+    const resolution = resolutions.includes("720p") ? "720p" : resolutions[0];
+    const credits = marketCredits(model, { prompt: "", duration, resolution });
+    const res = resolution ? ` · ${resolution}` : "";
+    return { id: model.id, kind: "video", name: model.name, spec: { zh: `${duration} 秒${res}`, en: `${duration}s${res}` }, credits };
+  }
+  if (model.kind === "image") {
+    const resolution = imageResolution(model);
+    const credits = marketCredits(model, { prompt: "", resolution, count: 1 });
+    const res = resolution ? `${resolution} · ` : "";
+    return { id: model.id, kind: "image", name: model.name, spec: { zh: `${res}每张`, en: `${res}per image` }, credits };
+  }
+  const credits = marketCredits(model, { prompt: "x".repeat(1000) });
+  return { id: model.id, kind: "audio", name: model.name, spec: { zh: "每 1000 字", en: "per 1,000 chars" }, credits };
+}
+
+/**
+ * Every model a user can run today, priced at a typical request. The hand-picked
+ * PRICING_UNITS come first (they carry the most searched models and a few studio-only
+ * ones such as Veo 3.1); every other available market model follows, cheapest last,
+ * so a newly added model shows up on the pricing page without anyone listing it.
+ */
+export const ALL_PRICING_UNITS: PricingUnit[] = (() => {
+  const seen = new Set(PRICING_UNITS.map((unit) => unit.id));
+  const names = new Set(PRICING_UNITS.map((unit) => unit.name.toLowerCase()));
+  const extra = MARKET_KINDS.flatMap((kind) =>
+    marketModelsOf(kind)
+      .filter((model) => !seen.has(model.id) && !names.has(model.name.toLowerCase()))
+      .map(typicalUnit)
+      .filter((unit): unit is PricingUnit => unit !== null && unit.credits > 0)
+      .sort((a, b) => b.credits - a.credits),
+  );
+  return [...PRICING_UNITS.filter((unit) => unit.credits > 0), ...extra];
+})();

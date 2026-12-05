@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
 import { getProductById } from "@/config/credits";
@@ -50,9 +50,9 @@ describe("what the pricing page says about each plan", () => {
 
   it("takes about two months off every yearly tier and keeps bigger plans cheaper per credit", () => {
     const [basic, pro, ultimate] = offers;
-    expect(basic.yearlySavingPercent).toBe(20);
-    expect(pro.yearlySavingPercent).toBe(17);
-    expect(ultimate.yearlySavingPercent).toBe(17);
+    expect(basic.yearlySavingPercent).toBe(19);
+    expect(pro.yearlySavingPercent).toBe(20);
+    expect(ultimate.yearlySavingPercent).toBe(20);
     for (const period of ["month", "year"] as const) {
       expect(creditPriceUsd(pro, period), period).toBeLessThan(creditPriceUsd(basic, period));
       expect(creditPriceUsd(ultimate, period), period).toBeLessThan(creditPriceUsd(pro, period));
@@ -75,6 +75,15 @@ describe("what the pricing page says about each plan", () => {
 });
 
 describe("first-month offer", () => {
+  // The offer is switched off on the live site (2026-12-05); the mechanics stay tested so it can come back.
+  const wasEnabled = FIRST_MONTH_OFFER.enabled;
+  beforeAll(() => {
+    FIRST_MONTH_OFFER.enabled = true;
+  });
+  afterAll(() => {
+    FIRST_MONTH_OFFER.enabled = wasEnabled;
+  });
+
   it("covers the Pro monthly plan only", () => {
     expect(isFirstMonthOfferProduct(product("month", "pro"))).toBe(true);
     expect(isFirstMonthOfferProduct(product("year", "pro"))).toBe(false);

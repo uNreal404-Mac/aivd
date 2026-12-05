@@ -159,6 +159,10 @@ export async function runSignupFollowups({
   sendEmail?: SendEmailFn;
   recordEvent?: typeof recordAnalyticsEvent;
 }): Promise<{ skipped: boolean; reason?: string; checked: number; sent: number; failed: number }> {
+  // Opt-in: the same Resend key also sends sign-in links, so having the key must not start these emails by itself.
+  if (env.SIGNUP_FOLLOWUP_ENABLED?.trim().toLowerCase() !== "true") {
+    return { skipped: true, reason: "followup_disabled", checked: 0, sent: 0, failed: 0 };
+  }
   const apiKey = env.RESEND_API_KEY?.trim();
   const from = env.RESEND_FROM?.trim();
   if (!apiKey || !from) {
