@@ -78,6 +78,14 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
           q: "Can Seedance 2.5 videos be used commercially?",
           a: "Yes. Videos generated on aivd.ai are cleared for commercial use, and anything made with purchased credits exports without a watermark.",
         },
+        {
+          q: "Can I try Seedance 2.5 for free?",
+          a: "The free sign-up credits are enough to test a short clip on a lower-cost model, not a full Seedance 2.5 clip. The smallest one-time credit pack, from US$4.9 with no subscription, covers short Seedance 2.5 clips, and the generate button shows the exact cost before you start.",
+        },
+        {
+          q: "Do I need to install an app or have a ByteDance account to use Seedance 2.5?",
+          a: "No. Seedance 2.5 runs in your browser on aivd.ai. Sign in with Google or email, write a prompt, and download the finished MP4.",
+        },
       ],
       zh: [
         {
@@ -99,6 +107,14 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
         {
           q: "Seedance 2.5 生成的视频可以商用吗？",
           a: "可以。在 aivd.ai 生成的内容均可商用，付费方案导出无水印。",
+        },
+        {
+          q: "能免费试用 Seedance 2.5 吗？",
+          a: "注册赠送的积分够在低价模型上先试一条短视频，但不够生成一条完整的 Seedance 2.5 视频。最小的一次性积分包 US$4.9 起、无需订阅，够做较短的 Seedance 2.5 视频；每次生成前按钮上都会显示准确积分。",
+        },
+        {
+          q: "用 Seedance 2.5 需要下载 App 或注册字节跳动账号吗？",
+          a: "不需要。Seedance 2.5 在 aivd.ai 网页里直接用，用 Google 或邮箱登录，写好提示词就能生成并下载 MP4。",
         },
       ],
     },
