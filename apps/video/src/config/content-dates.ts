@@ -9,7 +9,7 @@
 export const CONTENT_UPDATED = {
   pricing: "2026-12-02",
   models: "2026-12-04",
-  features: "2026-12-02",
+  features: "2026-12-04",
   useCases: "2026-12-04",
   /**
    * The fact tables on the compare, alternative and model pricing pages:

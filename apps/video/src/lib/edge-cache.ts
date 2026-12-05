@@ -9,7 +9,10 @@ const CACHEABLE_EXACT = new Set([
   "/",
   "/pricing",
   "/video-cost-calculator",
+  "/image-to-prompt",
+  "/video-to-prompt",
   "/models",
+
   "/compare",
   "/alternatives",
   "/help",
