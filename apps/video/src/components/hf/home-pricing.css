@@ -1,43 +1,30 @@
-/* High-conversion AI studio pricing page (Mitte × Krea × OpenArt DNA).
-   Seamless dark obsidian canvas, value-first card anatomy (credit box above price),
-   luminous sky-mint Pro crown, champagne-gold Ultimate accent, solid high-contrast
-   CTAs, and attached savings strips.
-   Strictly uses --ds-* scale tokens and --du-* theme variables (no raw px
-   font-size/border-radius, no hardcoded hex/rgba). */
+/* Pricing block aligned to the reference page's measured layout:
+   left hero + billing pill, 1088px content, 3 x 352px cards, 16px gap,
+   32px card corners with an 8px inset, 36px card titles and 44px white
+   CTAs. Colours come from the theme; nothing here is hardcoded. */
 
 .hp {
-  --hp-card: color-mix(in srgb, var(--du-surface-2) 26%, var(--du-bg-elev));
-  --hp-card-hover: color-mix(in srgb, var(--du-surface-2) 38%, var(--du-bg-elev));
-  --hp-muted: var(--ds-text-3);
+  --hp-card: var(--du-card-surface);
+  --hp-card-hover: color-mix(in srgb, var(--du-card-surface) 88%, white);
+  --hp-muted: var(--du-text-dim);
   position: relative;
   display: flex;
-  max-width: 1360px;
+  max-width: 1128px;
   flex-direction: column;
-  gap: 44px;
+  gap: 32px;
   margin: 0 auto;
   padding: 40px 20px 56px;
-  color: var(--ds-text-1);
+  color: var(--du-text);
 }
 
 .hp-page {
-  padding-top: 24px;
+  padding-top: 32px;
   padding-bottom: 48px;
 }
 
-/* Soft studio dome wash on /pricing */
+/* Flat reference background: no studio dome wash on the pricing page. */
 .hp-page::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 520px;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 64% 58% at 50% 0%,
-    color-mix(in srgb, var(--du-tier-pro-from) 14%, transparent),
-    color-mix(in srgb, var(--du-accent) 5%, transparent) 44%,
-    transparent 74%
-  );
-  z-index: 0;
+  content: none;
 }
 
 .hp > * {
@@ -46,59 +33,62 @@
 }
 
 /* =========================================================
-   1. Editorial Hero + Annual-First Toggle
+   1. Hero (copy left, billing pill right)
    ========================================================= */
 
 .hp-hero {
   display: flex;
-  max-width: 760px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 4px;
+  text-align: left;
+}
+
+.hp-hero-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 480px;
   flex-direction: column;
-  align-items: center;
-  margin: 0 auto;
-  text-align: center;
+  gap: 12px;
 }
 
 .hp-eyebrow {
   display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
-  border-radius: var(--ds-r-full);
-  background: color-mix(in srgb, var(--du-tier-pro-from) 12%, var(--du-bg-elev));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-tier-pro-from) 34%, transparent);
-  color: var(--ds-text-2);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--du-lime);
   font-size: var(--ds-fs-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
 }
 
 .hp-eyebrow svg {
-  color: var(--du-accent-text);
-}
-
-.hp-kicker {
-  color: var(--du-accent-text);
-  font-size: var(--ds-fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  color: var(--du-lime);
 }
 
 .hp-title {
-  margin-top: 16px;
-  color: var(--ds-text-1);
-  font-size: clamp(var(--ds-fs-3xl), 4vw, var(--ds-fs-4xl));
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+  margin: 0;
+  color: var(--du-text);
+  font-size: var(--ds-fs-4xl);
+  font-weight: 600;
+  letter-spacing: -1.2px;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
 .hp-sub {
-  max-width: 640px;
-  margin-top: 12px;
-  color: var(--ds-text-2);
+  max-width: 700px;
+  margin: 0;
+  color: var(--du-text-dim);
   font-size: var(--ds-fs-sm);
-  line-height: 1.6;
+  line-height: 1.45;
   text-wrap: balance;
 }
 
@@ -109,128 +99,121 @@
   line-height: 1.55;
 }
 
-.hp-controls {
+.hp-hero-side {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
   gap: 10px;
-  margin-top: 22px;
 }
 
-/* Month/Annual switch + "up to X% off" hint, mirroring the Higgsfield billing toggle */
-.hp-toggle-row {
-  display: flex;
+/* Billing pill: month label, switch, year label, lime "up to X% off". */
+.hp-billing {
+  display: inline-flex;
+  min-height: 40px;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: 8px;
+  padding: 4px 16px;
+  border-radius: var(--ds-r-full);
+  background: var(--du-bg-elev);
+  box-shadow: inset 0 0 0 1px var(--du-border);
+}
+
+.hp-billing-label {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--m-instant) var(--m-ease-out);
+}
+
+.hp-billing-label:hover,
+.hp-billing-label.is-active {
+  color: var(--du-text);
+}
+
+.hp-billing-switch {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ds-r-full);
+  background: var(--du-surface);
+  box-shadow: inset 0 0 0 1px var(--du-border-strong);
+  cursor: pointer;
+}
+
+.hp-billing-switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--ds-r-full);
+  background: var(--du-text-dim);
+  transition: transform var(--m-fast) var(--m-ease-out), background-color var(--m-fast) var(--m-ease-out);
+}
+
+.hp-billing-switch[data-on] span {
+  transform: translateX(14px);
+  background: var(--du-lime);
 }
 
 .hp-save-hint {
-  color: var(--du-save-text);
+  color: var(--du-lime);
   font-size: var(--ds-fs-xs);
-  font-weight: 700;
-}
-
-.hp-toggle {
-  min-width: 0;
-  border: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0;
-  padding: 4px;
-  border-radius: var(--ds-r-full);
-  background: var(--du-bg-elev);
-  box-shadow: inset 0 0 0 1px var(--ds-line-3);
-}
-
-.hp-toggle button {
-  display: inline-flex;
-  height: 38px;
-  align-items: center;
-  gap: 8px;
-  padding: 0 18px;
-  border-radius: var(--ds-r-full);
-  color: var(--ds-text-3);
-  font-size: var(--ds-fs-sm);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color var(--m-instant) var(--m-ease-out), color var(--m-instant) var(--m-ease-out);
-}
-
-.hp-toggle button:hover {
-  color: var(--ds-text-1);
-}
-
-.hp-toggle {
-  --seg-bg: var(--ds-text-1);
-}
-
-.hp-toggle button[aria-pressed="true"] {
-  color: var(--du-bg);
-}
-
-.hp-toggle-save {
-  padding: 2px 9px;
-  border-radius: var(--ds-r-full);
-  background: var(--du-save-bg);
-  color: var(--du-save-text);
-  font-size: var(--ds-fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.hp-toggle button[aria-pressed="true"] .hp-toggle-save {
-  background: color-mix(in srgb, var(--du-tier-pro-from) 22%, var(--du-bg));
-  color: var(--du-accent-text);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .hp-packs-jump {
   display: inline-flex;
-  height: 30px;
+  height: 28px;
   align-items: center;
   gap: 5px;
-  padding: 0 10px;
+  padding: 0 4px;
   border-radius: var(--ds-r-full);
   background: transparent;
-  color: var(--ds-text-3);
+  color: var(--du-text-dim);
   font-size: var(--ds-fs-xs);
   font-weight: 500;
   transition: color var(--m-instant) var(--m-ease-out);
 }
 
 .hp-packs-jump:hover {
-  color: var(--du-accent-text);
+  color: var(--du-text);
 }
 
 .hp-offer {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
-  padding: 12px 18px;
+  padding: 10px 16px;
   border-radius: var(--ds-r-lg);
-  background: color-mix(in srgb, var(--du-accent) 12%, var(--du-bg-elev));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-accent) 35%, transparent);
-  color: var(--du-accent-text);
+  background: color-mix(in srgb, var(--du-lime) 10%, var(--du-bg-elev));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-lime) 30%, transparent);
+  color: var(--du-lime);
   font-size: var(--ds-fs-sm);
   font-weight: 600;
-  text-align: center;
+  text-align: left;
 }
 
 /* =========================================================
-   2. Flagship 3-Tier Cards (Mitte × Krea × OpenArt × Swagga)
+   2. Plan cards (reference anatomy)
    ========================================================= */
 
 .hp-tier-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
   align-items: stretch;
-  padding-top: 34px;
-  margin-top: -12px;
 }
 
 .hp-tier {
@@ -238,123 +221,79 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--ds-r-2xl);
+  padding: 8px;
+  border-radius: var(--ds-r-4xl);
   background: var(--hp-card);
-  box-shadow:
-    inset 0 2px 0 var(--ds-line-3),
-    inset 0 0 0 1px var(--ds-line-2),
-    var(--ds-shadow-1);
-  transition: transform var(--m-fast) var(--m-ease-out), box-shadow var(--m-fast) var(--m-ease-out), background-color var(--m-fast) var(--m-ease-out);
+  box-shadow: inset 0 0 0 1px var(--du-border);
+  transition: box-shadow var(--m-fast) var(--m-ease-out), background-color var(--m-fast) var(--m-ease-out);
 }
 
 .hp-tier:hover {
   background: var(--hp-card-hover);
-  box-shadow:
-    inset 0 2px 0 color-mix(in srgb, white 30%, transparent),
-    inset 0 0 0 1px var(--ds-line-3),
-    var(--ds-shadow-2);
+  box-shadow: inset 0 0 0 1px var(--du-border-strong);
 }
 
-/* Pro: Electric sky-to-mint top crown + rich studio top glow (Krea × Mitte).
-   Negative top margin equals crown height (34px) so Pro's crown rises above
-   Basic/Ultimate while all 3 cards' inner headers, boxes, prices & CTAs align
-   to the exact same horizontal eye-line. */
 .hp-tier-featured {
-  margin-top: -34px;
-  background:
-    radial-gradient(
-      ellipse 100% 52% at 50% 0%,
-      var(--du-tier-pro-glow),
-      transparent 70%
-    ),
-    color-mix(in srgb, var(--du-surface-2) 34%, var(--du-bg-elev));
-  box-shadow:
-    inset 0 0 0 1.5px color-mix(in srgb, var(--du-tier-pro-from) 72%, var(--du-accent)),
-    0 22px 48px -18px color-mix(in srgb, var(--du-tier-pro-from) 32%, transparent);
+  background: color-mix(in srgb, var(--du-lime) 4%, var(--hp-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-lime) 35%, transparent);
 }
 
 .hp-tier-featured:hover {
-  background:
-    radial-gradient(
-      ellipse 100% 56% at 50% 0%,
-      color-mix(in srgb, var(--du-tier-pro-from) 28%, transparent),
-      transparent 72%
-    ),
-    color-mix(in srgb, var(--du-surface-2) 40%, var(--du-bg-elev));
-  box-shadow:
-    inset 0 0 0 1.5px var(--du-accent),
-    0 26px 56px -16px color-mix(in srgb, var(--du-tier-pro-from) 40%, transparent);
+  background: color-mix(in srgb, var(--du-lime) 6%, var(--hp-card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-lime) 55%, transparent);
 }
 
-/* Ultimate: Warm champagne-gold top hairline + subtle luxury sheen (OpenArt × Mitte) */
-.hp-tier-ultimate {
-  background:
-    radial-gradient(
-      ellipse 90% 38% at 50% 0%,
-      color-mix(in srgb, var(--du-tier-ultimate) 11%, transparent),
-      transparent 72%
-    ),
-    var(--hp-card);
-  box-shadow:
-    inset 0 2px 0 color-mix(in srgb, var(--du-tier-ultimate) 75%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--du-tier-ultimate) 28%, var(--ds-line-2)),
-    var(--ds-shadow-1);
-}
-
-.hp-tier-ultimate:hover {
-  box-shadow:
-    inset 0 2px 0 var(--du-tier-ultimate),
-    inset 0 0 0 1px color-mix(in srgb, var(--du-tier-ultimate) 50%, transparent),
-    var(--ds-shadow-2);
-}
-
-/* Pro full-width crown bar (exact 34px matches desktop negative margin) */
-.hp-tier-crown {
-  display: flex;
-  height: 34px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 16px;
-  background: var(--du-gradient);
-  color: var(--du-on-accent);
-  font-size: var(--ds-fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-}
-
+/* Head block: 24px corner, 12/16/16 padding, 216px minimum. */
 .hp-tier-inner {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   flex-direction: column;
-  padding: 24px 24px 22px;
+  min-height: 216px;
+  padding: 12px 16px 16px;
+  border-radius: var(--ds-r-3xl);
+  background: var(--du-card-head);
 }
 
 .hp-tier-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  padding-left: 2px;
 }
 
 .hp-tier-name {
-  font-size: var(--ds-fs-lg);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
+  font-size: var(--ds-fs-36);
+  font-weight: 500;
+  letter-spacing: -1.2px;
+  line-height: 1.1;
 }
 
-.hp-tier-name-basic {
-  color: var(--ds-text-1);
-}
-
-.hp-tier-name-pro {
-  color: var(--du-accent-text);
-}
-
+.hp-tier-name-basic,
+.hp-tier-name-pro,
 .hp-tier-name-ultimate {
-  color: var(--du-tier-ultimate);
+  color: var(--du-text);
+}
+
+.hp-popular-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: var(--ds-r-full);
+  background: color-mix(in srgb, var(--du-lime) 16%, transparent);
+  color: var(--du-lime);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+}
+
+.hp-ultimate-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
+  border-radius: var(--ds-r-full);
+  background: var(--ds-fill-3);
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
 }
 
 .hp-discount-pill {
@@ -364,126 +303,32 @@
   border-radius: var(--ds-r-full);
   font-size: var(--ds-fs-xs);
   font-weight: 700;
-  letter-spacing: 0.02em;
 }
 
 .hp-discount-basic {
   background: var(--ds-fill-3);
-  color: var(--ds-text-1);
+  color: var(--du-text);
 }
 
 .hp-discount-pro {
-  background: var(--du-badge-hot);
-  color: white;
+  background: color-mix(in srgb, var(--du-lime) 16%, transparent);
+  color: var(--du-lime);
 }
 
 .hp-discount-ultimate {
-  background: color-mix(in srgb, var(--du-tier-ultimate) 18%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-tier-ultimate) 50%, transparent);
-  color: var(--du-tier-ultimate);
-}
-
-.hp-ultimate-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 9px;
-  border-radius: var(--ds-r-full);
-  background: color-mix(in srgb, var(--du-tier-ultimate) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-tier-ultimate) 45%, transparent);
-  color: var(--du-tier-ultimate);
-  font-size: var(--ds-fs-2xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  background: var(--ds-fill-3);
+  color: var(--du-text-dim);
 }
 
 .hp-tier-blurb {
-  margin-top: 6px;
-  color: var(--hp-muted);
-  font-size: var(--ds-fs-xs);
-  line-height: 1.45;
-}
-
-/* Inset Credit Box Below Price (credits + output + rate) */
-.hp-value-box {
-  margin-top: 18px;
-  padding: 14px 16px;
-  border-radius: var(--ds-r-xl);
-  background: color-mix(in srgb, var(--du-bg) 62%, transparent);
-  box-shadow: inset 0 0 0 1px var(--ds-line-2);
-}
-
-.hp-tier-featured .hp-value-box {
-  background: color-mix(in srgb, var(--du-bg) 56%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-tier-pro-from) 30%, transparent);
-}
-
-.hp-credits-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.hp-credits {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  color: var(--ds-text-2);
+  min-height: 20px;
+  margin: 4px 0 0;
+  padding-left: 2px;
+  color: var(--du-text-dim);
   font-size: var(--ds-fs-sm);
+  line-height: 1.3;
 }
 
-.hp-credits svg {
-  align-self: center;
-  color: var(--du-accent-text);
-  flex-shrink: 0;
-}
-
-.hp-tier-ultimate .hp-credits svg {
-  color: var(--du-tier-ultimate);
-}
-
-.hp-credits strong {
-  color: var(--ds-text-1);
-  font-size: var(--ds-fs-xl);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.hp-output-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-top: 10px;
-  color: var(--ds-text-2);
-  font-size: var(--ds-fs-xs);
-  line-height: 1.45;
-}
-
-.hp-rate-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 9px;
-  border-top: 1px solid var(--ds-line-1);
-  font-size: var(--ds-fs-xs);
-}
-
-.hp-rate-label {
-  color: var(--ds-text-4);
-}
-
-.hp-rate-val {
-  color: var(--ds-text-2);
-  font-weight: 700;
-}
-
-.hp-rate-val-save {
-  color: var(--du-save-text);
-}
-
-/* Price Block */
 .hp-price-block {
   margin-top: 20px;
 }
@@ -492,27 +337,28 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px;
+  gap: 2px 8px;
   white-space: nowrap;
 }
 
 .hp-price-was {
-  color: var(--ds-text-4);
-  font-size: var(--ds-fs-xl);
-  font-weight: 700;
-  text-decoration-color: var(--ds-text-3);
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-36);
+  font-weight: 500;
+  letter-spacing: -1.2px;
+  text-decoration-color: var(--du-text-dim);
   text-decoration-thickness: 2px;
 }
 
 .hp-price-now {
-  color: var(--ds-text-1);
-  font-size: clamp(var(--ds-fs-3xl), 2.9vw, var(--ds-fs-4xl));
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  color: var(--du-text);
+  font-size: var(--ds-fs-36);
+  font-weight: 500;
+  letter-spacing: -1.2px;
+  line-height: 1.11;
 }
 
-/* Roll the price in when the billing period changes (Higgsfield-style flip feel) */
+/* Roll the price in when the billing period changes. */
 @media (prefers-reduced-motion: no-preference) {
   .hp-price-now {
     animation: hp-price-roll var(--m-fast) var(--m-ease-out);
@@ -531,38 +377,41 @@
 }
 
 .hp-price-unit {
-  color: var(--hp-muted);
+  flex-basis: 100%;
+  color: var(--du-text-dim);
   font-size: var(--ds-fs-sm);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: normal;
 }
 
 .hp-billed-note {
-  min-height: 36px;
+  min-height: 0;
   margin-top: 6px;
-  color: var(--ds-text-3);
+  color: var(--du-text-dim);
   font-size: var(--ds-fs-xs);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
-/* Solid High-Contrast CTAs + Attached Savings Strip (Mitte DNA) */
 .hp-cta-stack {
   display: flex;
   flex-direction: column;
-  margin-top: 14px;
+  margin-top: auto;
+  padding-top: 16px;
 }
 
 .hp-cta {
   display: inline-flex;
-  height: 46px;
+  height: 44px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 20px;
+  padding: 0 16px;
   border-radius: var(--ds-r-lg);
   font-size: var(--ds-fs-sm);
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: transform var(--m-instant) var(--m-ease-out), filter var(--m-instant) var(--m-ease-out), box-shadow var(--m-instant) var(--m-ease-out);
+  transition: filter var(--m-instant) var(--m-ease-out), transform var(--m-instant) var(--m-ease-out);
 }
 
 .hp-cta:disabled {
@@ -570,40 +419,42 @@
   opacity: 0.78;
 }
 
-/* Crisp Pure White Button on Basic (Mitte / OpenArt / Krea) */
-.hp-cta-white {
-  width: 100%;
-  background: var(--ds-text-1);
-  color: var(--du-bg);
-  box-shadow: 0 4px 16px -4px color-mix(in srgb, white 22%, transparent);
-}
-
-.hp-cta-white:hover:not(:disabled) {
-  filter: brightness(0.92);
-}
-
-/* Luminous Logo Cyan-Blue Gradient Button on Pro */
-.hp-cta-pro {
-  width: 100%;
-  background: var(--du-gradient);
-  color: var(--du-on-accent);
-  box-shadow: var(--du-glow);
-}
-
-.hp-cta-pro:hover:not(:disabled) {
-  filter: brightness(1.07);
-}
-
-/* Warm Champagne Gold Button on Ultimate (OpenArt Wonder / Seedance Plus) */
+.hp-cta-white,
+.hp-cta-pro,
 .hp-cta-ultimate {
   width: 100%;
-  background: var(--du-tier-ultimate);
-  color: var(--du-on-accent);
-  box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--du-tier-ultimate) 45%, transparent);
+  background: var(--du-text);
+  color: var(--du-bg);
 }
 
+.hp-cta-white:hover:not(:disabled),
+.hp-cta-pro:hover:not(:disabled),
 .hp-cta-ultimate:hover:not(:disabled) {
-  filter: brightness(1.06);
+  filter: brightness(0.9);
+}
+
+.hp-tier .hp-cta {
+  justify-content: space-between;
+}
+
+.hp-cta-discount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: color-mix(in srgb, var(--du-bg) 62%, transparent);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.hp-cta-discount-pct {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--ds-r-full);
+  background: color-mix(in srgb, var(--du-bg) 10%, transparent);
+  color: var(--du-bg);
+  font-weight: 700;
 }
 
 .hp-cta-block {
@@ -614,7 +465,7 @@
   height: 42px;
   background: var(--ds-fill-2);
   box-shadow: inset 0 0 0 1px var(--ds-line-3);
-  color: var(--ds-text-1);
+  color: var(--du-text);
 }
 
 .hp-cta-ghost:hover {
@@ -628,10 +479,10 @@
   justify-content: center;
   gap: 6px;
   margin-top: 8px;
-  padding: 6px 10px;
+  padding: 0;
   border-radius: var(--ds-r-sm);
-  background: color-mix(in srgb, var(--du-bg) 48%, transparent);
-  color: var(--ds-text-3);
+  background: transparent;
+  color: var(--du-text-dim);
   font-size: var(--ds-fs-xs);
   font-weight: 600;
   text-align: center;
@@ -639,83 +490,143 @@
 }
 
 .hp-save-strip-hi {
-  background: var(--du-save-bg);
-  color: var(--du-save-text);
+  background: transparent;
+  color: var(--du-text-dim);
 }
 
-/* "−X%" pill inside the savings bar, mirroring the Higgsfield discount badge */
 .hp-save-badge {
   display: inline-flex;
   align-items: center;
   padding: 1px 7px;
   border-radius: var(--ds-r-full);
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  background: color-mix(in srgb, var(--du-lime) 16%, transparent);
+  color: var(--du-lime);
+  font-weight: 600;
 }
 
-.hp-save-strip-hi .hp-save-badge {
-  background: var(--du-bg);
-  color: var(--du-save-text);
+/* Body sections, separated by the reference's hairline dividers. */
+.hp-tier-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--du-card-divider);
 }
 
-/* Feature Checklist with Clear Upgrade Contrast */
+.hp-sec-head {
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-sm);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.hp-credits-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hp-credits {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--du-text);
+  font-size: var(--ds-fs-sm);
+}
+
+.hp-credits svg {
+  align-self: center;
+  flex-shrink: 0;
+  color: var(--du-lime);
+}
+
+.hp-credits strong {
+  color: var(--du-text);
+  font-size: var(--ds-fs-md);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.hp-output-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--du-text);
+  font-size: var(--ds-fs-sm);
+  line-height: 1.45;
+}
+
+.hp-rate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--du-card-divider);
+  font-size: var(--ds-fs-xs);
+}
+
+.hp-rate-label {
+  color: var(--du-text-dim);
+}
+
+.hp-rate-val {
+  color: var(--du-text);
+  font-weight: 600;
+}
+
+.hp-rate-val-save {
+  color: var(--du-lime);
+}
+
 .hp-includes {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
   gap: 0;
-  margin-top: 18px;
-  padding-top: 6px;
-  border-top: 1px solid var(--ds-line-1);
-  color: var(--ds-text-2);
-  font-size: var(--ds-fs-xs);
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+  color: var(--du-text);
+  font-size: var(--ds-fs-sm);
 }
 
 .hp-includes li {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--ds-line-1);
+  padding: 5px 0;
+  border-bottom: 0;
   line-height: 1.45;
 }
 
-.hp-includes li:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-
 .hp-includes svg {
-  color: var(--du-accent-text);
   flex-shrink: 0;
-}
-
-.hp-tier-ultimate .hp-includes svg {
-  color: var(--du-tier-ultimate);
+  color: var(--du-text-dim);
 }
 
 .hp-inc-hi {
-  color: var(--ds-text-1);
-  font-weight: 700;
+  color: var(--du-text);
+  font-weight: 500;
 }
 
 .hp-inc-muted {
-  color: var(--ds-text-4);
+  color: var(--du-text-dim);
 }
 
 .hp-inc-muted svg {
-  color: var(--ds-text-4);
+  color: var(--du-text-dim);
 }
 
-/* Trust Bar */
+/* Trust bar */
 .hp-trust {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 12px 28px;
-  margin-top: -20px;
-  color: var(--ds-text-3);
+  justify-content: flex-start;
+  gap: 12px 24px;
+  color: var(--du-text-dim);
   font-size: var(--ds-fs-xs);
 }
 
@@ -726,7 +637,7 @@
 }
 
 .hp-trust svg {
-  color: var(--du-save-text);
+  color: var(--du-lime);
 }
 
 .hp-error {
@@ -734,7 +645,7 @@
   border-radius: var(--ds-r-lg);
   background: var(--ds-fill-2);
   box-shadow: inset 0 0 0 1px var(--ds-line-3);
-  color: var(--ds-text-1);
+  color: var(--du-text);
   font-size: var(--ds-fs-sm);
   text-align: center;
 }
@@ -748,7 +659,7 @@
   padding: 20px 24px;
   border-radius: var(--ds-r-xl);
   background: var(--hp-card);
-  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+  box-shadow: inset 0 0 0 1px var(--du-border);
 }
 
 .hp-home-more .hp-sub-sm {
@@ -766,10 +677,10 @@
 }
 
 .hp-section-kicker {
-  color: var(--du-accent-text);
+  color: var(--du-lime);
   font-size: var(--ds-fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .hp-h3 {
@@ -797,15 +708,15 @@
   padding: 0 16px;
   border-radius: var(--ds-r-full);
   background: var(--ds-fill-2);
-  box-shadow: inset 0 0 0 1px var(--ds-line-3);
-  color: var(--ds-text-1);
+  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+  color: var(--du-text);
   font-size: var(--ds-fs-xs);
-  font-weight: 700;
-  transition: background-color var(--m-instant) var(--m-ease-out), box-shadow var(--m-instant) var(--m-ease-out);
+  font-weight: 600;
+  transition: background-color var(--m-instant) var(--m-ease-out);
 }
 
 .hp-free-link svg:first-child {
-  color: var(--du-accent-text);
+  color: var(--du-lime);
 }
 
 .hp-free-link:hover {
@@ -821,14 +732,14 @@
 .hp-pack {
   display: flex;
   flex-direction: column;
-  padding: 20px;
-  border-radius: var(--ds-r-xl);
-  background: var(--hp-card);
-  box-shadow: inset 0 0 0 1px var(--ds-line-2);
-  color: var(--ds-text-1);
+  padding: 16px;
+  border-radius: var(--ds-r-3xl);
+  background: var(--du-card-surface);
+  box-shadow: inset 0 0 0 1px var(--du-border);
+  color: var(--du-text);
   text-align: left;
   cursor: pointer;
-  transition: transform var(--m-instant) var(--m-ease-out), background-color var(--m-instant) var(--m-ease-out), box-shadow var(--m-instant) var(--m-ease-out);
+  transition: background-color var(--m-instant) var(--m-ease-out), box-shadow var(--m-instant) var(--m-ease-out);
 }
 
 .hp-pack:hover:not(:disabled) {
@@ -841,14 +752,8 @@
 }
 
 .hp-pack-popular {
-  background:
-    radial-gradient(
-      ellipse 90% 45% at 50% 0%,
-      color-mix(in srgb, var(--du-tier-pro-from) 14%, transparent),
-      transparent 74%
-    ),
-    var(--hp-card);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--du-tier-pro-from) 55%, var(--du-accent));
+  background: color-mix(in srgb, var(--du-lime) 4%, var(--du-card-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-lime) 35%, transparent);
 }
 
 .hp-pack-top {
@@ -867,26 +772,26 @@
 .hp-pack-badge {
   padding: 2px 9px;
   border-radius: var(--ds-r-full);
-  background: var(--du-badge-hot);
-  color: white;
+  background: color-mix(in srgb, var(--du-lime) 16%, transparent);
+  color: var(--du-lime);
   font-size: var(--ds-fs-2xs);
   font-weight: 700;
 }
 
 .hp-pack-price {
   margin-top: 14px;
-  color: var(--ds-text-1);
+  color: var(--du-text);
   font-size: var(--ds-fs-2xl);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
 
 .hp-pack-credits {
   margin-top: 8px;
-  color: var(--du-accent-text);
+  color: var(--du-lime);
   font-size: var(--ds-fs-sm);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .hp-pack-makes {
@@ -918,14 +823,14 @@
   gap: 4px;
   padding: 5px 12px;
   border-radius: var(--ds-r-full);
-  background: var(--ds-text-1);
+  background: var(--du-text);
   color: var(--du-bg);
   font-size: var(--ds-fs-xs);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .hp-pack-popular .hp-pack-cta {
-  background: linear-gradient(95deg, var(--du-tier-pro-from), var(--du-tier-pro-to));
+  background: var(--du-lime);
   color: var(--du-on-accent);
 }
 
@@ -938,10 +843,10 @@
    ========================================================= */
 
 .hp-compare {
-  padding: 28px;
-  border-radius: var(--ds-r-2xl);
-  background: var(--hp-card);
-  box-shadow: inset 0 0 0 1px var(--ds-line-2);
+  padding: 24px;
+  border-radius: var(--ds-r-4xl);
+  background: var(--du-card-surface);
+  box-shadow: inset 0 0 0 1px var(--du-border);
 }
 
 .hp-compare-head {
@@ -1499,8 +1404,16 @@
   }
 
   .hp-title {
-    font-size: var(--ds-fs-2xl);
+    font-size: var(--ds-fs-3xl);
     line-height: 1.15;
+  }
+
+  .hp-hero {
+    gap: 16px;
+  }
+
+  .hp-hero-side {
+    align-items: flex-start;
   }
 
   .hp-toggle button {

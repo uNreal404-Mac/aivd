@@ -17,6 +17,8 @@
   --ds-fs-xl: 24px;
   --ds-fs-2xl: 28px;
   --ds-fs-3xl: 34px;
+  /* Pricing card titles use the reference page's 36px step. */
+  --ds-fs-36: 36px;
   --ds-fs-4xl: 40px;
   /* Oversized decorative numerals (step numbers). */
   --ds-fs-display: 84px;
@@ -30,6 +32,8 @@
   --ds-r-xl: 16px;
   --ds-r-2xl: 20px;
   --ds-r-3xl: 24px;
+  /* Pricing cards use the reference page's 32px outer corner. */
+  --ds-r-4xl: 32px;
   --ds-r-full: 999px;
 
   /* Surfaces, from the page up: panel, card, raised. */

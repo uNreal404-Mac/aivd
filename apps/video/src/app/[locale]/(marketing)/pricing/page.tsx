@@ -75,7 +75,7 @@ export default async function PricingPage({
   // Same pricing block as the homepage, buying in place, then FAQ, then closing banner.
   const checkout = { enabled: isPaymentsConfigured() };
   return (
-    <div className="bg-[var(--du-bg)]">
+    <div className="bg-[var(--du-bg-pricing)]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(structuredData) }} />
       <HomePricing lang={locale} asPage checkout={checkout} />
       <PricingFaq locale={locale} />

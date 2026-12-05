@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { useSegmentIndicator } from "@/hooks/use-segment-indicator";
+import { type ReactNode, useMemo, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -11,7 +10,6 @@ import {
   ChevronDown,
   Coins,
   Crown,
-  Flame,
   Gift,
   Image as ImageIcon,
   Layers,
@@ -93,7 +91,6 @@ export function HomePricing({
   // Annual by default: matches 8/8 top-converting AI video & model-keyword sites,
   // surfacing discounted monthly-equivalent prices and upfront savings on first view.
   const [period, setPeriod] = useState<Period>("year");
-  const periodRef = useSegmentIndicator<HTMLFieldSetElement>(period);
   const [tableFilter, setTableFilter] = useState<TableFilter>("all");
   const [showAll, setShowAll] = useState(false);
 
@@ -145,13 +142,15 @@ export function HomePricing({
         saveBadge: (n: number) => `立省 ${n}%`,
         saveHint: (n: number) => `最高省 ${n}%`,
         packsJump: (price: string) => `免订阅积分包 ${price} 起`,
-        names: { basic: "BASIC", pro: "PRO", ultimate: "ULTIMATE" } as Record<PaidTier, string>,
+        names: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         ctaNames: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         blurbs: {
           basic: "适合初次尝试与轻度探索",
           pro: "适合稳定周更的创作者",
           ultimate: "适合高频产出与商业团队",
         } as Record<PaidTier, string>,
+        popularTag: "最受欢迎",
+        included: "套餐已包含",
         proCrown: "最受欢迎 · 创作者首选",
         ultimateBadge: "团队优选",
         pctOff: (n: number) => `省 ${n}%`,
@@ -243,13 +242,15 @@ export function HomePricing({
         saveBadge: (n: number) => `SAVE ${n}%`,
         saveHint: (n: number) => `Up to ${n}% off`,
         packsJump: (price: string) => `Credit packs from ${price}`,
-        names: { basic: "BASIC", pro: "PRO", ultimate: "ULTIMATE" } as Record<PaidTier, string>,
+        names: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         ctaNames: { basic: "Basic", pro: "Pro", ultimate: "Ultimate" } as Record<PaidTier, string>,
         blurbs: {
           basic: "For first clips and light creative testing",
           pro: "For creators publishing videos every week",
           ultimate: "For heavy output, agencies & client teams",
         } as Record<PaidTier, string>,
+        popularTag: "Most popular",
+        included: "Included in this plan",
         proCrown: "Most Popular · Best for Creators",
         ultimateBadge: "BEST VALUE",
         pctOff: (n: number) => `${n}% OFF`,
@@ -356,10 +357,12 @@ export function HomePricing({
     productId,
     label,
     className,
+    trailing,
   }: {
     productId: string;
     label: string;
     className: string;
+    trailing?: ReactNode;
   }) =>
     checkout ? (
       <button
@@ -368,11 +371,13 @@ export function HomePricing({
         disabled={!checkout.enabled || pendingId !== null}
         onClick={() => void buy(productId)}
       >
-        {!checkout.enabled ? copy.comingSoon : pendingId === productId ? copy.redirecting : label}
+        <span>{!checkout.enabled ? copy.comingSoon : pendingId === productId ? copy.redirecting : label}</span>
+        {trailing}
       </button>
     ) : (
       <Link href={href("/pricing")} className={className}>
-        {label}
+        <span>{label}</span>
+        {trailing}
       </Link>
     );
 
@@ -400,36 +405,56 @@ export function HomePricing({
     <section className={asPage ? "hp hp-page" : "hp hp-home"} aria-labelledby="hp-title">
       <ScrollReveal />
 
-      {/* 1. Centered Editorial Hero + Switch-Style Annual Toggle */}
+      {/* 1. Left-aligned hero + billing pill (matches the reference anatomy) */}
       <header className="hp-hero">
-        <p className="hp-eyebrow">
-          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{copy.eyebrow}</span>
-        </p>
+        <div className="hp-hero-copy">
+          <p className="hp-eyebrow">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{copy.eyebrow}</span>
+          </p>
 
-        {asPage ? (
-          <h1 id="hp-title" className="hp-title">
-            {copy.title}
-          </h1>
-        ) : (
-          <h2 id="hp-title" className="hp-title">
-            {copy.homeTitle}
-          </h2>
-        )}
+          {asPage ? (
+            <h1 id="hp-title" className="hp-title">
+              {copy.title}
+            </h1>
+          ) : (
+            <h2 id="hp-title" className="hp-title">
+              {copy.homeTitle}
+            </h2>
+          )}
 
-        <p className="hp-sub">{copy.sub}</p>
+          <p className="hp-sub">{copy.sub}</p>
+        </div>
 
-        <div className="hp-controls">
-          <div className="hp-toggle-row">
-            <fieldset ref={periodRef} className="hp-toggle du-seg">
-              <legend className="sr-only">{zh ? "计费周期" : "Billing period"}</legend>
-              <button type="button" aria-pressed={period === "month"} onClick={() => setPeriod("month")}>
-                {copy.monthly}
-              </button>
-              <button type="button" aria-pressed={period === "year"} onClick={() => setPeriod("year")}>
-                {copy.yearly}
-              </button>
-            </fieldset>
+        <div className="hp-hero-side">
+          <div className="hp-billing">
+            <button
+              type="button"
+              className={period === "month" ? "hp-billing-label is-active" : "hp-billing-label"}
+              aria-pressed={period === "month"}
+              onClick={() => setPeriod("month")}
+            >
+              {copy.monthly}
+            </button>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={period === "year"}
+              aria-label={zh ? "切换计费周期" : "Toggle billing period"}
+              className="hp-billing-switch"
+              data-on={period === "year" || undefined}
+              onClick={() => setPeriod(period === "year" ? "month" : "year")}
+            >
+              <span />
+            </button>
+            <button
+              type="button"
+              className={period === "year" ? "hp-billing-label is-active" : "hp-billing-label"}
+              aria-pressed={period === "year"}
+              onClick={() => setPeriod("year")}
+            >
+              {copy.yearly}
+            </button>
             <span className="hp-save-hint">{copy.saveHint(maxSaving)}</span>
           </div>
 
@@ -474,96 +499,77 @@ export function HomePricing({
           return (
             <article
               key={plan.tier}
-              className={`hp-tier hp-tier-${plan.tier}${plan.popular ? " hp-tier-featured hp-plan-popular" : ""}`}
+              className={`hp-tier hp-tier-${plan.tier}${plan.popular ? " hp-tier-featured" : ""}`}
             >
-              {/* Pro gets an integrated full-width luminous top crown (Krea DNA) */}
-              {plan.popular ? (
-                <div className="hp-tier-crown">
-                  <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{copy.proCrown}</span>
-                </div>
-              ) : null}
-
               <div className="hp-tier-inner">
-                {/* Tier Header — single clean badge policy (Annual toggle already carries Save 30%) */}
+                {/* Plan name + single badge, then description (reference anatomy) */}
                 <div className="hp-tier-head">
                   <h3 className={`hp-tier-name hp-tier-name-${plan.tier}`}>{copy.names[plan.tier]}</h3>
-                  {firstMonth !== null ? (
-                    <span className="hp-discount-pill hp-discount-pro">{copy.firstMonthBadge}</span>
+                  {plan.popular ? (
+                    <span className="hp-popular-tag">{copy.popularTag}</span>
                   ) : plan.tier === "ultimate" ? (
                     <span className="hp-ultimate-tag">{copy.ultimateBadge}</span>
                   ) : null}
                 </div>
                 <p className="hp-tier-blurb">{copy.blurbs[plan.tier]}</p>
 
-                {/* Big Confident Price Block (Higgsfield-aligned: price above the credit box) */}
+                {/* Price row: struck monthly anchor, discounted price, billed caption */}
                 <div className="hp-price-block">
                   <div className="hp-price">
                     {struckPrice !== null ? <s className="hp-price-was">{usd(struckPrice)}</s> : null}
                     <span key={period} className="hp-price-now">{usd(displayPrice)}</span>
                     <span className="hp-price-unit">{period === "year" ? copy.perMonthBilledYearly : copy.perMonth}</span>
                   </div>
-                  <p className="hp-billed-note">
-                    {period === "year"
-                      ? `${copy.billedYearly(usd(plan.yearlyPriceUsd))} · ${copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}`
-                      : copy.billedMonthly}
-                  </p>
                 </div>
 
-                {/* High-Contrast Solid CTA + Discount Badge (Higgsfield: −X% + Save US$X) */}
+                {/* Solid CTA + discount badge underneath */}
                 <div className="hp-cta-stack">
                   {action({
                     productId: idFor(plan),
                     label: copy.cta(copy.ctaNames[plan.tier]),
                     className: ctaClass(plan.tier),
+                    trailing:
+                      period === "year" ? (
+                        <span className="hp-cta-discount">
+                          <span className="hp-cta-discount-pct">{copy.discountBadge(plan.yearlySavingPercent)}</span>
+                          <span className="hp-cta-discount-save">{copy.saveAmount(usd(plan.yearlySavingUsd))}</span>
+                        </span>
+                      ) : firstMonth !== null ? (
+                        <span className="hp-cta-discount">
+                          <span className="hp-cta-discount-pct">{copy.firstMonthBadge}</span>
+                        </span>
+                      ) : null,
                   })}
-                  <p
-                    className={
-                      period === "year" || firstMonth !== null
-                        ? "hp-save-strip hp-save-strip-hi"
-                        : "hp-save-strip"
-                    }
-                  >
-                    {period === "year" ? (
-                      <>
-                        <span className="hp-save-badge">{copy.discountBadge(plan.yearlySavingPercent)}</span>
-                        <span>{copy.saveAmount(usd(plan.yearlySavingUsd))}</span>
-                      </>
-                    ) : firstMonth !== null ? (
-                      <>
-                        <span className="hp-save-badge">{copy.firstMonthBadge}</span>
-                        <span>{copy.saveStripFirstMonth(usd(firstMonth), usd(plan.monthlyPriceUsd))}</span>
-                      </>
-                    ) : (
-                      <span>{copy.saveStripMonthly}</span>
-                    )}
-                  </p>
                 </div>
+              </div>
 
-                {/* Inset Credit Box Below Price (credits + output + rate) */}
-                <div className="hp-value-box">
-                  <div className="hp-credits-row">
-                    <span className="hp-credits">
-                      <Coins className="h-4 w-4" aria-hidden="true" />
-                      <strong>{plan.creditsPerMonth.toLocaleString()}</strong>
-                      <span>{copy.creditsPerMonth}</span>
-                    </span>
-                  </div>
-                  <ul className="hp-output-list">
-                    <li>{copy.veoOutput(veoCount, freeVideo.name)}</li>
-                    <li>{copy.proOutput(seedCount, seedanceUnit.name, klingCount, klingUnit.name)}</li>
-                  </ul>
-                  <div className="hp-rate-row">
-                    <span className="hp-rate-label">{copy.rateLabel}</span>
-                    <span className={rateDiscountPct > 0 ? "hp-rate-val hp-rate-val-save" : "hp-rate-val"}>
-                      {rateDiscountPct > 0
-                        ? copy.rateSave(usd(perCredit * 1000, 2), rateDiscountPct)
-                        : copy.rateStandard(usd(perCredit * 1000, 2))}
-                    </span>
-                  </div>
+              {/* Credits + output section */}
+              <section className="hp-tier-sec">
+                <div className="hp-credits-row">
+                  <span className="hp-credits">
+                    <Coins className="h-4 w-4" aria-hidden="true" />
+                    <strong>{plan.creditsPerMonth.toLocaleString()}</strong>
+                    <span>{copy.creditsPerMonth}</span>
+                  </span>
                 </div>
+                <ul className="hp-output-list">
+                  <li>{copy.veoOutput(veoCount, freeVideo.name)}</li>
+                  <li>{copy.proOutput(seedCount, seedanceUnit.name, klingCount, klingUnit.name)}</li>
+                  {period === "year" ? <li>{copy.creditsUpFront(plan.creditsPerYear.toLocaleString())}</li> : null}
+                </ul>
+                <div className="hp-rate-row">
+                  <span className="hp-rate-label">{copy.rateLabel}</span>
+                  <span className={rateDiscountPct > 0 ? "hp-rate-val hp-rate-val-save" : "hp-rate-val"}>
+                    {rateDiscountPct > 0
+                      ? copy.rateSave(usd(perCredit * 1000, 2), rateDiscountPct)
+                      : copy.rateStandard(usd(perCredit * 1000, 2))}
+                  </span>
+                </div>
+              </section>
 
-                {/* Structured Hairline Checklist with Clear Upgrade Contrast */}
+              {/* Included features section */}
+              <section className="hp-tier-sec">
+                <p className="hp-sec-head">{copy.included}</p>
                 <ul className="hp-includes">
                   <li className={plan.tier !== "basic" ? "hp-inc-hi" : undefined}>
                     <Layers className="h-4 w-4" aria-hidden="true" />
@@ -588,7 +594,7 @@ export function HomePricing({
                     </li>
                   ) : null}
                 </ul>
-              </div>
+              </section>
             </article>
           );
         })}
