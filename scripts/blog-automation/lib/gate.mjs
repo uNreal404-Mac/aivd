@@ -53,6 +53,115 @@ export function factErrors(text, registry, models = []) {
   return [...errors];
 }
 
+// ---------------------------------------------------------------- repetition
+
+export const MAX_REPEATS = 2;
+export const MAX_PARAGRAPH_OVERLAP = 0.5;
+
+/** Figures a reader would notice being told again. */
+const FIGURES = [
+  ["credits", /(\d[\d,]*(?:\.\d+)?)[\s-]*(?:free[\s-]+)?credits?\b/gi],
+  ["usd", /\$\s?(\d[\d,]*(?:\.\d+)?)/g],
+  ["resolution", /\b(\d{3,4}p|[1248]k)\b/gi],
+  ["seconds", /\b(\d+)(?:[\s-]*(?:seconds?|secs?)|s)\b/gi],
+  ["images", /\b(\d+)\s+(?:(?:reference|input|start)\s+)?(?:images?|photos?)\b/gi],
+];
+
+const plain = (text) => String(text).toLowerCase().replace(/[^a-z0-9$.]+/g, " ").replace(/\.(?!\d)/g, "").trim();
+
+const trigrams = (text) => {
+  const w = plain(text).split(" ");
+  return new Set(w.slice(2).map((_, i) => w.slice(i, i + 3).join(" ")));
+};
+
+const alike = (a, b) => {
+  const shared = [...a].filter((t) => b.has(t)).length;
+  return shared / (a.size + b.size - shared) >= MAX_PARAGRAPH_OVERLAP;
+};
+
+/**
+ * One page must not tell the reader the same thing over and over: no figure or
+ * sentence more than twice, no two near-identical paragraphs. Tables, quoted
+ * prompts, their settings lines, headings and link lists are data.
+ */
+export function repeatErrors(markdown) {
+  const blocks = String(markdown)
+    .split(/\n{2,}/)
+    .map((block) => block.split("\n").filter((line) => !/^\s*(#|\||>|- \[|Settings on aivd\.ai)/.test(line)).join("\n").trim())
+    .filter(Boolean);
+  const errors = [];
+  const text = blocks.join("\n");
+
+  for (const [kind, pattern] of FIGURES) {
+    const seen = new Map();
+    for (const m of text.matchAll(pattern)) {
+      const value = m[1].replace(/,/g, "").toLowerCase();
+      seen.set(value, (seen.get(value) ?? 0) + 1);
+    }
+    for (const [value, n] of seen) if (n > MAX_REPEATS) errors.push(`repeated_fact:${kind}=${value} appears ${n} times`);
+  }
+
+  const sentences = new Map();
+  for (const sentence of text.split(/(?<=[.!?])\s+|\n+/)) {
+    const key = plain(sentence);
+    if (key.split(" ").length >= 5) sentences.set(key, (sentences.get(key) ?? 0) + 1);
+  }
+  for (const [sentence, n] of sentences) if (n > MAX_REPEATS) errors.push(`repeated_sentence:"${sentence.slice(0, 60)}" appears ${n} times`);
+
+  const paragraphs = blocks.filter((b) => plain(b).split(" ").length >= 12).map(trigrams);
+  if (paragraphs.some((a, i) => paragraphs.slice(i + 1).some((b) => alike(a, b)))) errors.push("near_duplicate_paragraphs");
+  return errors;
+}
+
+const figuresIn = (text) => FIGURES.flatMap(([kind, pattern]) => [...text.matchAll(pattern)].map((m) => `${kind}=${m[1].replace(/,/g, "").toLowerCase()}`));
+
+/**
+ * The rewrite half of the gate: drop the LLM's sentences that would tell a
+ * figure a third time or say a sentence again, and paragraphs that restate an
+ * earlier one. `template` is the text the page already states around the prose.
+ */
+export function dedupeProse(prose, template = "") {
+  const figures = new Map();
+  for (const f of figuresIn(template)) figures.set(f, (figures.get(f) ?? 0) + 1);
+  const sentences = new Set();
+  const paragraphs = [];
+  const keepLine = (line) => {
+    if (/^\s*#/.test(line)) return line;
+    const marker = line.match(/^\s*(?:[-*]|\d+\.)\s+/)?.[0] ?? "";
+    const kept = line.slice(marker.length).split(/(?<=[.!?])\s+/).filter((sentence) => {
+      const key = plain(sentence);
+      const long = key.split(" ").length >= 5;
+      const found = figuresIn(sentence);
+      const told = new Map(figures);
+      for (const f of found) told.set(f, (told.get(f) ?? 0) + 1);
+      if ((long && sentences.has(key)) || found.some((f) => told.get(f) > MAX_REPEATS)) return false;
+      if (long) sentences.add(key);
+      for (const f of found) figures.set(f, told.get(f));
+      return true;
+    });
+    return kept.length ? marker + kept.join(" ") : "";
+  };
+  const blocks = String(prose)
+    .replace(/^(#{2,}.*)\n(?!\n)/gm, "$1\n\n")
+    .split(/\n{2,}/)
+    .map((block) => block.split("\n").map(keepLine).filter(Boolean).join("\n").trim())
+    .filter((block) => {
+      if (!block) return false;
+      if (block.startsWith("#") || plain(block).split(" ").length < 12) return true;
+      const shingles = trigrams(block);
+      if (paragraphs.some((other) => alike(shingles, other))) return false;
+      paragraphs.push(shingles);
+      return true;
+    });
+  // A heading whose text was all dropped goes too.
+  const level = (block) => block?.match(/^#+(?=\s)/)?.[0].length ?? 0;
+  for (let i = blocks.length - 1; i >= 0; i -= 1) {
+    const own = level(blocks[i]);
+    if (own && !blocks[i].includes("\n") && (i === blocks.length - 1 || (level(blocks[i + 1]) && level(blocks[i + 1]) <= own))) blocks.splice(i, 1);
+  }
+  return blocks.join("\n\n");
+}
+
 // ---------------------------------------------------------------- corpus
 
 /** Paragraphs of written prose: tables, quoted prompts, headings and link lists are data. */
@@ -60,7 +169,7 @@ export function proseParagraphs(markdown) {
   return String(markdown)
     .split(/\n{2,}/)
     .map((block) => block.trim())
-    .filter((block) => block && !/^(#|\||>|- \[|Settings on aivd\.ai|These come from|\*\*Short answer)/.test(block));
+    .filter((block) => block && !/^(#|\||>|- \[|Settings on aivd\.ai|These come from|Google sign-up gives|\*\*Short answer)/.test(block));
 }
 
 function hash(text) {

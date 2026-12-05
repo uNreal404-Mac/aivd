@@ -50,6 +50,13 @@ export function limits(model) {
   return lines;
 }
 
+export function limitsTable(models) {
+  const rows = models.map((m) => new Map(limits(m).map((line) => line.split(": "))));
+  const labels = [...new Set(rows.flatMap((row) => [...row.keys()]))];
+  const line = (cells) => `| ${cells.join(" | ")} |`;
+  return [line(["Limit", ...models.map((m) => m.name)]), line(["---", ...models.map(() => "---")]), ...labels.map((label) => line([label, ...rows.map((row) => row.get(label) ?? "not offered")]))].join("\n");
+}
+
 /** 5 to 10 real prompts, the closest matches first. */
 export function examplePrompts(registry, { model, useCase }) {
   const kind = modelBySlug(registry, model)?.kind ?? "video";
@@ -75,12 +82,12 @@ function promptBlocks(registry, prompts) {
  */
 export function freeCredits(registry, models) {
   const { google, email, validDays } = registry.gift;
-  const verdicts = models.map((m) => {
-    const low = cheapest(m);
-    return low.credits <= google
-      ? `A ${m.name} run starts at ${low.credits} credits, so the Google gift covers one at that setting.`
-      : `A ${m.name} run starts at ${low.credits} credits, more than the free credits cover.`;
-  });
+  // Names only: the figures are in the tables, and saying them again repeats them.
+  const verdicts = models.map((m) =>
+    cheapest(m).credits <= google
+      ? `The Google gift covers one ${m.name} run at its cheapest setting.`
+      : `Even the cheapest ${m.name} run costs more than the free credits cover.`,
+  );
   return `## What the free credits cover\n\nGoogle sign-up gives ${google} credits and email sign-up ${email}, valid ${validDays} days. ${verdicts.join(" ")}`;
 }
 
@@ -96,17 +103,28 @@ export function missingVersion(registry, keyword) {
   return null;
 }
 
+/** What the LLM is told. No figures: it repeats whatever it is given, and the tables carry them. */
 function factSheet(registry, models) {
-  const sheet = models.map((m) => `- ${m.name} (${m.kind}): ${limits(m).join("; ")}; cheapest run ${cheapest(m).credits} credits (${spec(cheapest(m))})`);
-  return [
-    `One-off credit packs start at US$${Math.min(...registry.packs.map((p) => p.priceUsd))}.`,
-    ...sheet,
-  ].join("\n");
+  return models
+    .map((m) => {
+      const traits = m.kind === "video" ? [m.sound ? "can generate sound" : "no sound option", m.requiresImage ? "needs a start image" : "start image optional"] : [m.references ? "accepts input images" : "text prompt only"];
+      return `- ${m.name} (${m.kind}): ${traits.join("; ")}`;
+    })
+    .join("\n") + "\n- Paid use is by credits; one-off credit packs are sold. The page shows prices, clip lengths and resolutions in a table.";
+}
+
+/** Limits plus the cheapest run, straight from the registry. */
+function modelTable(models) {
+  const cheapestRow = `| Cheapest run | ${models.map((m) => `${cheapest(m).credits} credits (${spec(cheapest(m))}), ${cheapest(m).usd}`).join(" | ")} |`;
+  return `## Models on aivd.ai at a glance\n\n${limitsTable(models)}\n${cheapestRow}`;
 }
 
 const RULES = `Rules (an automatic checker rejects the draft if one is broken):
-- Use only the facts listed above for any number, price, resolution, length, sound or image limit. If a fact is not listed, do not state it.
+- Write no figures at all: no prices, credit amounts, resolutions, clip lengths or image counts. Say "see the table" instead.
+- Use only the facts listed above for sound and start images. If a fact is not listed, do not state it.
 - Do not mention free credits, free trials, sign-up gifts or trying anything for free: the page has its own section about that, written from the price list.
+- Say each point once. Never restate a sentence or a paragraph, including in the FAQ.
+- Do not say what a start image, a prompt or an edit does to the credit cost.
 - Do no arithmetic: no totals, multiplications or examples that add up credits.
 - State no statistics, rankings, dates, benchmarks or user counts. State no other company's prices or limits.
 - Do not claim aivd.ai is unlimited, uncensored or watermark-free.
@@ -125,7 +143,7 @@ export function articlePrompt(registry, item, models) {
 Facts about aivd.ai (a multi-model AI video and image studio):
 ${factSheet(registry, models)}
 
-Structure: one short paragraph that answers the search directly, then 4 to 6 "## " sections, then "## FAQ" with 3 or 4 "### " questions. Length: 900 to 1200 words.
+Structure: one short paragraph that answers the search directly, then 4 to 6 "## " sections, then "## FAQ" with 3 or 4 "### " questions. Length: 1000 to 1300 words.
 ${RULES}`;
 }
 
@@ -182,7 +200,7 @@ export function titleFor(registry, item) {
   const keyword = titleCase(item.keyword);
   if (item.angle === "policy") return `${keyword}: What Platforms Actually Allow (${year()})`;
   if (item.angle === "alternative") return `${keyword}: Alternatives and an Honest Comparison (${year()})`;
-  return item.suggestedTitle && !/A Practical Guide/.test(item.suggestedTitle) ? titleCase(item.suggestedTitle) : `${keyword}: A Practical Guide (${year()})`;
+  return item.suggestedTitle && !/A Practical Guide|tested|ranked|review|we tried/i.test(item.suggestedTitle) ? titleCase(item.suggestedTitle) : `${keyword}: A Practical Guide (${year()})`;
 }
 
 export function descriptionFor(registry, item) {
@@ -210,7 +228,14 @@ export function composeArticle(registry, item, prose, models) {
   const missing = missingVersion(registry, item.keyword);
   const answer = missing ? `**Short answer:** ${missing}` : "";
   const gift = item.adult ? "" : freeCredits(registry, models.slice(0, 3));
-  return [`# ${titleFor(registry, item)}`, answer, intro, gift, sections, related(registry, models, item.adult), faq].filter(Boolean).join("\n\n");
+  return [`# ${titleFor(registry, item)}`, answer, intro, modelTable(models.slice(0, 3)), gift, sections, related(registry, models, item.adult), faq].filter(Boolean).join("\n\n");
+}
+
+/** The figures a data page states outside its tables, before the LLM says anything. */
+export function shortAnswer(registry, item) {
+  const model = modelBySlug(registry, item.model);
+  const low = cheapest(model);
+  return `**Short answer:** on aivd.ai one ${model.name} run starts at ${low.credits} credits (${spec(low)}), about ${low.usd}.`;
 }
 
 export function composeData(registry, item, prose) {
@@ -218,11 +243,10 @@ export function composeData(registry, item, prose) {
   const other = item.other ? modelBySlug(registry, item.other) : null;
   const models = other ? [model, other] : [model];
   const { intro, sections, faq } = splitProse(prose);
-  const low = cheapest(model);
-  const answer = `**Short answer:** on aivd.ai one ${model.name} run starts at ${low.credits} credits (${spec(low)}), about ${low.usd}.`;
+  const answer = shortAnswer(registry, item);
   const data = [
     `## Credit cost table\n\n${models.map(priceTable).join("\n\n")}`,
-    `## Limits on aivd.ai\n\n${models.map((m) => `**${m.name}**\n\n${limits(m).map((l) => `- ${l}`).join("\n")}`).join("\n\n")}`,
+    `## Limits on aivd.ai\n\n${limitsTable(models)}`,
   ];
   const prompts = `## Example prompts with their settings\n\nThese come from the aivd.ai prompt library; each lists the model and settings it was written for.\n\n${promptBlocks(registry, examplePrompts(registry, item))}`;
   const gift = freeCredits(registry, models);
