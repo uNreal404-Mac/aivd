@@ -113,11 +113,29 @@ export const FAQ_ITEMS: FaqItem[] = [
     question: "What is the difference between the plans?",
     answer: `All three plans use every model, export without a watermark and include commercial use. They differ in how many credits you get and how many videos run at once: Basic has ${n(basicOffer.creditsPerMonth)} credits a month and runs ${basicOffer.concurrency} video at a time; Pro has ${n(proOffer.creditsPerMonth)} credits and runs ${proOffer.concurrency} at once; Ultimate has ${n(ultimateOffer.creditsPerMonth)} credits and runs ${ultimateOffer.concurrency} at once. Bigger plans also pay less per credit.`,
   },
-  {
-    id: "offers",
-    question: LAUNCH_OFFER.endsAt ? "What are the first-month and launch offers?" : "Is there a first-month offer?",
-    answer: `If your account has never paid before, your first month of Pro on monthly billing is ${usd(FIRST_MONTH_OFFER.priceUsd)}; it then renews at ${usd(proOffer.monthlyPriceUsd)} a month.${LAUNCH_OFFER.endsAt ? ` During the launch offer, a first purchase of a credit pack or a yearly plan also gets ${LAUNCH_OFFER.bonusPercent}% extra credits; on a yearly plan the extra is ${LAUNCH_OFFER.bonusPercent}% of one month's credits. Monthly plans are not part of it, and the launch offer ends on the date shown at the top of this page.` : ""}`,
-  },
+  // Only while an offer runs: a question about a first-month price that no longer exists would mislead.
+  ...(FIRST_MONTH_OFFER.enabled || LAUNCH_OFFER.endsAt
+    ? [
+        {
+          id: "offers",
+          question: FIRST_MONTH_OFFER.enabled
+            ? LAUNCH_OFFER.endsAt
+              ? "What are the first-month and launch offers?"
+              : "Is there a first-month offer?"
+            : "Is there a launch offer?",
+          answer: [
+            FIRST_MONTH_OFFER.enabled
+              ? `If your account has never paid before, your first month of Pro on monthly billing is ${usd(FIRST_MONTH_OFFER.priceUsd)}; it then renews at ${usd(proOffer.monthlyPriceUsd)} a month.`
+              : "",
+            LAUNCH_OFFER.endsAt
+              ? `During the launch offer, a first purchase of a credit pack or a yearly plan also gets ${LAUNCH_OFFER.bonusPercent}% extra credits; on a yearly plan the extra is ${LAUNCH_OFFER.bonusPercent}% of one month's credits. Monthly plans are not part of it, and the launch offer ends on the date shown at the top of this page.`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        },
+      ]
+    : []),
   {
     id: "expiry",
     question: "Do my credits expire?",
@@ -164,11 +182,22 @@ export const FAQ_ITEMS_ZH: FaqItem[] = [
     question: "三个套餐有什么区别？",
     answer: `三档都能用全部模型，成片无水印、可商用。区别在积分数量和能同时生成几个视频：Basic 每月 ${n(basicOffer.creditsPerMonth)} 积分，同时生成 ${basicOffer.concurrency} 个视频；Pro 每月 ${n(proOffer.creditsPerMonth)} 积分，同时 ${proOffer.concurrency} 个；Ultimate 每月 ${n(ultimateOffer.creditsPerMonth)} 积分，同时 ${ultimateOffer.concurrency} 个。套餐越大，每积分也越便宜。`,
   },
-  {
-    id: "offers",
-    question: LAUNCH_OFFER.endsAt ? "首月优惠和开业优惠是什么？" : "有首月优惠吗？",
-    answer: `从未付过款的账号第一次按月订阅 Pro，首月 ${usd(FIRST_MONTH_OFFER.priceUsd)}，之后按 ${usd(proOffer.monthlyPriceUsd)}/月续费。${LAUNCH_OFFER.endsAt ? `开业优惠期间，首次购买积分包或年付套餐还会多送 ${LAUNCH_OFFER.bonusPercent}% 积分；年付按一个月积分的 ${LAUNCH_OFFER.bonusPercent}% 赠送。月付套餐不参加，开业优惠的截止日期写在本页顶部。` : ""}`,
-  },
+  ...(FIRST_MONTH_OFFER.enabled || LAUNCH_OFFER.endsAt
+    ? [
+        {
+          id: "offers",
+          question: FIRST_MONTH_OFFER.enabled ? (LAUNCH_OFFER.endsAt ? "首月优惠和开业优惠是什么？" : "有首月优惠吗？") : "有开业优惠吗？",
+          answer: [
+            FIRST_MONTH_OFFER.enabled
+              ? `从未付过款的账号第一次按月订阅 Pro，首月 ${usd(FIRST_MONTH_OFFER.priceUsd)}，之后按 ${usd(proOffer.monthlyPriceUsd)}/月续费。`
+              : "",
+            LAUNCH_OFFER.endsAt
+              ? `开业优惠期间，首次购买积分包或年付套餐还会多送 ${LAUNCH_OFFER.bonusPercent}% 积分；年付按一个月积分的 ${LAUNCH_OFFER.bonusPercent}% 赠送。月付套餐不参加，开业优惠的截止日期写在本页顶部。`
+              : "",
+          ].join(""),
+        },
+      ]
+    : []),
   {
     id: "expiry",
     question: "我的积分会过期吗？",
