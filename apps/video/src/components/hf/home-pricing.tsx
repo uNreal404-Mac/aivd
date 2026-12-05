@@ -5,11 +5,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSegmentIndicator } from "@/hooks/use-segment-indicator";
 import {
   ArrowRight,
-  Calculator,
   Check,
   ChevronDown,
   Coins,
-  Crown,
   Flame,
   Gift,
   Image as ImageIcon,
@@ -243,11 +241,12 @@ export function HomePricing({
   const [tableFilter, setTableFilter] = useState<TableFilter>("all");
   const [showAll, setShowAll] = useState(false);
 
-  // Estimator state (folded by default)
-  const [videoModel, setVideoModel] = useState("veo-3.1");
+  // "30 seconds to a plan": the chosen use case seeds the volume sliders.
+  const [useCase, setUseCase] = useState("weekly");
+  const [videoModel, setVideoModel] = useState<string>(CARD_VIDEO_UNIT_IDS[1]);
   const [imageModel, setImageModel] = useState(CARD_IMAGE_UNIT_ID);
-  const [videos, setVideos] = useState(15);
-  const [images, setImages] = useState(40);
+  const [videos, setVideos] = useState(12);
+  const [images, setImages] = useState(20);
   const [retakes, setRetakes] = useState(true);
 
   // Packs-only mode (production launch): no plan cards, toggle or plan table.
@@ -414,15 +413,11 @@ export function HomePricing({
         showMore: (n: number) => `展开全部 ${n} 个模型`,
         showLess: "收起模型列表",
         kinds: { video: "视频模型", image: "图像模型", audio: "音频模型" } as Record<Kind, string>,
-        estimatorToggle: "不确定选哪档？按你的月产量算一算",
-        estimatorTitle: "按月产量估算积分",
-        estimatorSub: "拖动滑块，实时算出最省钱的套餐档位。",
         videosLabel: "每月视频",
         imagesLabel: "每月图片",
         perVideo: "积分/条",
         perImage: "积分/张",
         retakes: `预留 ${Math.round(RETAKE_BUFFER * 100)}% 抽卡重拍余量`,
-        needLabel: "预计每月需要",
         fits: (name: string) => `建议选择 ${name}`,
         overflow: (n: number) => `超出 ${n.toLocaleString()} 积分，可叠加积分包`,
         viewPricing: "查看完整定价与模型费率",
@@ -552,15 +547,11 @@ export function HomePricing({
         showMore: (n: number) => `Show all ${n} models`,
         showLess: "Show fewer models",
         kinds: { video: "Video models", image: "Image models", audio: "Audio models" } as Record<Kind, string>,
-        estimatorToggle: "Not sure which tier? Estimate from your monthly volume",
-        estimatorTitle: "Monthly credit estimator",
-        estimatorSub: "Slide your target output to find the best-value plan.",
         videosLabel: "Videos / mo",
         imagesLabel: "Images / mo",
         perVideo: "cr each",
         perImage: "cr each",
         retakes: `Include ${Math.round(RETAKE_BUFFER * 100)}% buffer for retakes`,
-        needLabel: "Estimated need",
         fits: (name: string) => `Best fit: ${name}`,
         overflow: (n: number) => `${n.toLocaleString()} credits over — add a credit pack`,
         viewPricing: "See full pricing & model rates",
@@ -568,6 +559,54 @@ export function HomePricing({
         redirecting: "Redirecting…",
         checkoutError: "We could not open checkout. Please try again.",
       };
+
+  // Use cases seed step 1 of the chooser with a typical model and volume, so
+  // the recommended plan changes with the kind of work, not just a raw count.
+  const useCases = [
+    {
+      key: "social",
+      label: zh ? "短视频 / 社交" : "Short social clips",
+      note: zh ? "每周 2–3 条" : "2–3 a week",
+      videoModel: CARD_VIDEO_UNIT_IDS[0] as string,
+      videos: 8,
+      images: 10,
+    },
+    {
+      key: "weekly",
+      label: zh ? "每周持续更新" : "Weekly publishing",
+      note: zh ? "稳定周更" : "One a week, steady",
+      videoModel: CARD_VIDEO_UNIT_IDS[1] as string,
+      videos: 12,
+      images: 20,
+    },
+    {
+      key: "ads",
+      label: zh ? "广告 / 电商素材" : "Ads & product",
+      note: zh ? "多版本测试" : "Test many versions",
+      videoModel: FREE_VIDEO_UNIT_ID,
+      videos: 30,
+      images: 40,
+    },
+    {
+      key: "team",
+      label: zh ? "团队 / 批量出片" : "Teams & batches",
+      note: zh ? "多条并行" : "Many in parallel",
+      videoModel: CARD_VIDEO_UNIT_IDS[0] as string,
+      videos: 80,
+      images: 200,
+    },
+  ];
+  const applyUseCase = (item: (typeof useCases)[number]) => {
+    setUseCase(item.key);
+    setVideoModel(item.videoModel);
+    setVideos(item.videos);
+    setImages(item.images);
+  };
+  const modelKinds = {
+    video: UNITS.filter((item) => item.kind === "video").length,
+    image: UNITS.filter((item) => item.kind === "image").length,
+    audio: UNITS.filter((item) => item.kind === "audio").length,
+  };
 
   const href = (path: string) => localizedHref(lang, path);
   const idFor = (plan: PlanOffer) => (period === "year" ? plan.yearlyId : plan.monthlyId);
@@ -682,10 +721,9 @@ export function HomePricing({
   };
 
   const dots = 32;
-  const filled = Math.min(
-    dots,
-    Math.round((need / (plans.find((plan) => plan.tier === recommended)?.creditsPerMonth ?? 1)) * dots),
-  );
+  const recommendedPlan = plans.find((plan) => plan.tier === recommended) ?? plans[0];
+  const fillBase = showPacks ? packFit.credits : recommendedPlan.creditsPerMonth;
+  const filled = Math.min(dots, Math.round((need / fillBase) * dots));
 
   const ctaClass = (tier: PaidTier) =>
     tier === "pro"
@@ -848,6 +886,202 @@ export function HomePricing({
       </ul>
       )}
 
+      {asPage && plansOn ? (
+        <section className="hp-section hp-plans-compare" aria-labelledby="hp-plans-compare-title">
+          <div className="hp-plans-compare-head">
+            <p className="hp-section-kicker">{zh ? "对比功能" : "COMPARE"}</p>
+            <h2 id="hp-plans-compare-title" className="hp-h3">
+              {zh ? "三个套餐差在哪" : "What each plan includes"}
+            </h2>
+            <p className="hp-sub-sm">
+              {zh
+                ? "价格、积分和权益逐项列清；数字跟着上面的月付 / 年付切换实时计算。"
+                : "Prices, credits and perks side by side, recalculated with the billing switch above."}
+            </p>
+          </div>
+
+          <div className="hp-cp-scroll">
+            <table className="hp-cp-table">
+              <thead>
+                <tr>
+                  <th scope="col" className="hp-cp-corner">
+                    {zh ? "权益" : "Included"}
+                  </th>
+                  {plans.map((plan) => (
+                    <th key={plan.tier} scope="col" className={plan.popular ? "hp-cp-pick" : undefined}>
+                      <span className="hp-cp-name">{copy.ctaNames[plan.tier]}</span>
+                      <span className="hp-cp-price">
+                        {usd(period === "year" ? plan.yearlyPerMonthUsd : plan.monthlyPriceUsd)}
+                        <small>{period === "year" ? copy.perMonthYearly : copy.perMonth}</small>
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr className="hp-cp-group">
+                  <th scope="rowgroup" colSpan={1 + plans.length}>
+                    {zh ? "适合谁" : "Best for"}
+                  </th>
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "创作节奏" : "Creative pace"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {copy.blurbs[plan.tier]}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+
+              <tbody>
+                <tr className="hp-cp-group">
+                  <th scope="rowgroup" colSpan={1 + plans.length}>
+                    {zh ? "套餐与积分" : "Plan & credits"}
+                  </th>
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "每月积分" : "Credits / month"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {plan.creditsPerMonth.toLocaleString("en-US")}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "年付全年积分" : "Credits / year on annual"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {plan.creditsPerYear.toLocaleString("en-US")}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "年付立省" : "Yearly saving"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {plan.yearlySavingPercent}%
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "每 100 积分" : "Per 100 credits"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {usd(creditPriceUsd(plan, period) * 100, 2)}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "同时生成" : "At the same time"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {zh ? `${plan.concurrency} 个视频` : `${plan.concurrency} video${plan.concurrency === 1 ? "" : "s"}`}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "每批积分有效期" : "Each credit batch valid"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {zh ? `${CREDIT_EXPIRATION.subscriptionDays} 天` : `${CREDIT_EXPIRATION.subscriptionDays} days`}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+
+              <tbody>
+                <tr className="hp-cp-group">
+                  <th scope="rowgroup" colSpan={1 + plans.length}>
+                    {zh ? "模型与创作" : "Models & creation"}
+                  </th>
+                </tr>
+                <tr>
+                  <th scope="row">
+                    {zh
+                      ? `可用模型（${modelKinds.video} 视频 / ${modelKinds.image} 图片 / ${modelKinds.audio} 配音）`
+                      : `Models (${modelKinds.video} video / ${modelKinds.image} image / ${modelKinds.audio} voice)`}
+                  </th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      <Check className="hp-cp-check" aria-hidden="true" />
+                      <span className="sr-only">{zh ? "包含" : "Included"}</span>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "成片无水印" : "No watermark"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      <Check className="hp-cp-check" aria-hidden="true" />
+                      <span className="sr-only">{zh ? "包含" : "Included"}</span>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "完整商业使用权" : "Full commercial rights"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      <Check className="hp-cp-check" aria-hidden="true" />
+                      <span className="sr-only">{zh ? "包含" : "Included"}</span>
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+
+              <tbody>
+                <tr className="hp-cp-group">
+                  <th scope="rowgroup" colSpan={1 + plans.length}>
+                    {zh ? "保障与支付" : "Guarantees & payment"}
+                  </th>
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "生成失败自动退积分" : "Credits back on failed runs"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      <Check className="hp-cp-check" aria-hidden="true" />
+                      <span className="sr-only">{zh ? "包含" : "Included"}</span>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "首次购买可退" : "First-purchase refund"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {zh ? `${REFUND_POLICY.days} 天内未用` : `${REFUND_POLICY.days} days, unused`}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "随时取消" : "Cancel anytime"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      <Check className="hp-cp-check" aria-hidden="true" />
+                      <span className="sr-only">{zh ? "包含" : "Included"}</span>
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row">{zh ? "安全支付" : "Secure checkout"}</th>
+                  {plans.map((plan) => (
+                    <td key={plan.tier} className={plan.popular ? "hp-cp-pick" : undefined}>
+                      {zh ? "Stripe · 卡 / Apple Pay / Google Pay" : "Stripe · Card / Apple Pay / Google Pay"}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p className="hp-cp-note">
+            {zh
+              ? "三个套餐用同一套模型和同一份积分余额，区别只在每月积分、单价和并发任务数。"
+              : "All three plans unlock the same models and share one credit balance; they differ in monthly credits, unit price and concurrent jobs."}
+          </p>
+        </section>
+      ) : null}
+
       {checkoutError ? (
         <output className="hp-error" aria-live="polite">
           {checkoutError}
@@ -940,7 +1174,187 @@ export function HomePricing({
         </section>
       ) : null}
 
-      {/* 3. Transparent Model Credit Matrix + Collapsible Estimator (per-plan rates) */}
+      {asPage && plansOn ? (
+        <section className="hp-section hp-chooser-section" aria-labelledby="hp-chooser-title">
+          <div className="hp-chooser-head">
+            <p className="hp-section-kicker">{zh ? "30 秒选套餐" : "30-SECOND PLAN FINDER"}</p>
+            <h2 id="hp-chooser-title" className="hp-h3">
+              {zh ? "按你的月产量，算最省的一档" : "Match a plan to what you actually make"}
+            </h2>
+            <p className="hp-sub-sm">
+              {zh
+                ? "选一个最接近的用途，再拖动数量；右边会实时告诉你哪一档够用、多少钱。"
+                : "Pick the closest use case, then drag the volume; the right side updates the plan and price live."}
+            </p>
+          </div>
+
+          <div className="hp-chooser">
+            <div className="hp-chooser-steps">
+              <div className="hp-step">
+                <p className="hp-step-label">
+                  <span>1</span>
+                  {zh ? "你想做什么？" : "What are you making?"}
+                </p>
+                <div className="hp-usecases">
+                  {useCases.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className="hp-usecase"
+                      data-on={useCase === item.key || undefined}
+                      aria-pressed={useCase === item.key}
+                      onClick={() => applyUseCase(item)}
+                    >
+                      <strong>{item.label}</strong>
+                      <span>{item.note}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="hp-step">
+                <p className="hp-step-label">
+                  <span>2</span>
+                  {zh ? "每月做多少？" : "How much each month?"}
+                </p>
+                <div className="hp-slider">
+                  <div className="hp-slider-head">
+                    <span className="hp-slider-label">
+                      <Video className="h-4 w-4" aria-hidden="true" />
+                      {copy.videosLabel}
+                      <select
+                        value={videoModel}
+                        onChange={(event) => setVideoModel(event.target.value)}
+                        aria-label={zh ? "视频模型" : "Video model"}
+                      >
+                        {UNITS.filter((item) => item.kind === "video").map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </span>
+                    <span className="hp-slider-value">
+                      {videos} · {(videos * unit(videoModel).credits).toLocaleString()} {credits}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={200}
+                    step={5}
+                    value={videos}
+                    onChange={(event) => setVideos(Number(event.target.value))}
+                    aria-label={copy.videosLabel}
+                  />
+                  <span className="hp-slider-note">
+                    {unit(videoModel).spec[zh ? "zh" : "en"]} · {unit(videoModel).credits} {copy.perVideo}
+                  </span>
+                </div>
+                <div className="hp-slider">
+                  <div className="hp-slider-head">
+                    <span className="hp-slider-label">
+                      <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                      {copy.imagesLabel}
+                      <select
+                        value={imageModel}
+                        onChange={(event) => setImageModel(event.target.value)}
+                        aria-label={zh ? "图片模型" : "Image model"}
+                      >
+                        {UNITS.filter((item) => item.kind === "image").map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                    </span>
+                    <span className="hp-slider-value">
+                      {images} · {(images * unit(imageModel).credits).toLocaleString()} {credits}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1000}
+                    step={10}
+                    value={images}
+                    onChange={(event) => setImages(Number(event.target.value))}
+                    aria-label={copy.imagesLabel}
+                  />
+                  <span className="hp-slider-note">
+                    {unit(imageModel).spec[zh ? "zh" : "en"]} · {unit(imageModel).credits} {copy.perImage}
+                  </span>
+                </div>
+                <label className="hp-retakes">
+                  <input type="checkbox" checked={retakes} onChange={(event) => setRetakes(event.target.checked)} />
+                  <span>{copy.retakes}</span>
+                </label>
+              </div>
+            </div>
+
+            <aside className="hp-pick" aria-live="polite">
+              <p className="hp-pick-kicker">{zh ? "推荐" : "RECOMMENDED"}</p>
+              <p className="hp-pick-name">
+                {showPacks
+                  ? (copy.packNames[packFit.name] ?? packFit.name)
+                  : copy.ctaNames[recommended]}
+              </p>
+              <p className="hp-pick-credits">
+                {showPacks
+                  ? `${packFit.credits.toLocaleString("en-US")} ${credits}`
+                  : `${recommendedPlan.creditsPerMonth.toLocaleString("en-US")} ${copy.creditsPerMonth}`}
+              </p>
+              <p className="hp-pick-need">
+                {zh ? "按这个用量，每月约需" : "Your volume needs about"}{" "}
+                <strong>{need.toLocaleString("en-US")}</strong> {zh ? "积分" : "credits"}
+              </p>
+              <div className="hp-dots" aria-hidden="true">
+                {Array.from({ length: dots }, (_, index) => (
+                  <span key={index} data-on={index < filled || undefined} />
+                ))}
+              </div>
+              <p className="hp-pick-price">
+                {showPacks
+                  ? `${usd(packFit.priceUsd)} ${zh ? "一次付款" : "one-time"}`
+                  : `${usd(period === "year" ? recommendedPlan.yearlyPerMonthUsd : recommendedPlan.monthlyPriceUsd)}${
+                      period === "year" ? copy.perMonthYearly : copy.perMonth
+                    }`}
+              </p>
+              {showPacks ? (
+                packOverflow > 0 ? (
+                  <p className="hp-overflow">{copy.overflowPack(packOverflow)}</p>
+                ) : null
+              ) : overflow > 0 ? (
+                <p className="hp-overflow">{copy.overflow(overflow)}</p>
+              ) : null}
+              {showPacks
+                ? action({
+                    productId: packFit.id,
+                    label: `${copy.packBuy} · ${usd(packFit.priceUsd)}`,
+                    className: "hp-cta hp-cta-pro hp-cta-block",
+                  })
+                : action({
+                    productId: idFor(recommendedPlan),
+                    label: copy.cta(copy.ctaNames[recommended]),
+                    className: `${ctaClass(recommended)} hp-cta-block`,
+                  })}
+              <p className="hp-pick-alt">
+                {showPacks ? (
+                  <button type="button" onClick={() => chooseAndScroll(false)}>
+                    {zh ? "也可以按月订阅，单价更低" : "Or subscribe for a lower unit price"}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => chooseAndScroll(true)}>
+                    {zh ? "也可以买积分包，不订阅" : "Or buy a pack without subscribing"}
+                  </button>
+                )}
+              </p>
+            </aside>
+          </div>
+        </section>
+      ) : null}
+
+      {/* 3. Transparent Model Credit Matrix (per-plan rates) */}
       {asPage && plansOn ? (
         <section className="hp-section hp-compare" id="rates" aria-labelledby="hp-compare-title">
           <div className="hp-compare-head">
@@ -1039,129 +1453,6 @@ export function HomePricing({
             </button>
           ) : null}
 
-          <details className="hp-est-fold">
-            <summary>
-              <Calculator className="h-4 w-4" aria-hidden="true" />
-              <span>{copy.estimatorToggle}</span>
-              <ChevronDown className="hp-est-chevron h-4 w-4" aria-hidden="true" />
-            </summary>
-            <div className="hp-estimator" id="estimator">
-              <div className="hp-est-left">
-                <h3 className="hp-est-title">{copy.estimatorTitle}</h3>
-                <p className="hp-sub-sm">{copy.estimatorSub}</p>
-                <div className="hp-slider">
-                  <div className="hp-slider-head">
-                    <span className="hp-slider-label">
-                      <Video className="h-4 w-4" aria-hidden="true" />
-                      {copy.videosLabel}
-                      <select
-                        value={videoModel}
-                        onChange={(event) => setVideoModel(event.target.value)}
-                        aria-label={zh ? "视频模型" : "Video model"}
-                      >
-                        {UNITS.filter((item) => item.kind === "video").map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                    <span className="hp-slider-value">
-                      {videos} · {(videos * unit(videoModel).credits).toLocaleString()} {credits}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={200}
-                    step={5}
-                    value={videos}
-                    onChange={(event) => setVideos(Number(event.target.value))}
-                    aria-label={copy.videosLabel}
-                  />
-                  <span className="hp-slider-note">
-                    {unit(videoModel).spec[zh ? "zh" : "en"]} · {unit(videoModel).credits} {copy.perVideo}
-                  </span>
-                </div>
-                <div className="hp-slider">
-                  <div className="hp-slider-head">
-                    <span className="hp-slider-label">
-                      <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                      {copy.imagesLabel}
-                      <select
-                        value={imageModel}
-                        onChange={(event) => setImageModel(event.target.value)}
-                        aria-label={zh ? "图片模型" : "Image model"}
-                      >
-                        {UNITS.filter((item) => item.kind === "image").map((item) => (
-                          <option key={item.id} value={item.id}>
-                            {item.name}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                    <span className="hp-slider-value">
-                      {images} · {(images * unit(imageModel).credits).toLocaleString()} {credits}
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1000}
-                    step={10}
-                    value={images}
-                    onChange={(event) => setImages(Number(event.target.value))}
-                    aria-label={copy.imagesLabel}
-                  />
-                  <span className="hp-slider-note">
-                    {unit(imageModel).spec[zh ? "zh" : "en"]} · {unit(imageModel).credits} {copy.perImage}
-                  </span>
-                </div>
-                <label className="hp-retakes">
-                  <input type="checkbox" checked={retakes} onChange={(event) => setRetakes(event.target.checked)} />
-                  <span>{copy.retakes}</span>
-                </label>
-              </div>
-              <div className="hp-est-right">
-                <p className="hp-need-label">{copy.needLabel}</p>
-                <p className="hp-need">
-                  {need.toLocaleString()} <span>{zh ? "积分/月" : "credits/mo"}</span>
-                </p>
-                <div className="hp-dots" aria-hidden="true">
-                  {Array.from({ length: dots }, (_, index) => (
-                    <span key={index} data-on={index < filled || undefined} />
-                  ))}
-                </div>
-                <p className="hp-fit">
-                  <Crown className="h-4 w-4" aria-hidden="true" />
-                  <span>
-                    {showPacks
-                      ? copy.fitsPack(copy.packNames[packFit.name] ?? packFit.name)
-                      : copy.fits(copy.ctaNames[recommended])}
-                  </span>
-                </p>
-                {showPacks ? (
-                  packOverflow > 0 ? <p className="hp-overflow">{copy.overflowPack(packOverflow)}</p> : null
-                ) : overflow > 0 ? (
-                  <p className="hp-overflow">{copy.overflow(overflow)}</p>
-                ) : null}
-                {showPacks
-                  ? action({
-                      productId: packFit.id,
-                      label: `${copy.packBuy} · ${usd(packFit.priceUsd)}`,
-                      className: "hp-cta hp-cta-pro hp-cta-block",
-                    })
-                  : (() => {
-                      const pick = plans.find((plan) => plan.tier === recommended) ?? plans[0];
-                      return action({
-                        productId: idFor(pick),
-                        label: copy.cta(copy.ctaNames[recommended]),
-                        className: `${ctaClass(recommended)} hp-cta-block`,
-                      });
-                    })()}
-              </div>
-            </div>
-          </details>
         </section>
       ) : null}
 

@@ -1,8 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AudioLines, Image as ImageIcon, Video } from "lucide-react";
+import { AudioLines, Check, ChevronDown, Image as ImageIcon, Video } from "lucide-react";
 
+import { CREDIT_EXPIRATION, REFUND_POLICY } from "@/config/pricing-user";
 import {
   type PaidTier,
   type PlanOffer,
@@ -182,6 +183,74 @@ export function PlanCards({
               </li>
               <li>{zh ? "全部模型 · 无水印 · 可商用" : "Every model · No watermark · Commercial use"}</li>
             </ul>
+
+            {/* What the price buys, in full, without a modal or a second page. */}
+            <details className="pc-details">
+              <summary>
+                <span>{zh ? "查看全部权益" : "See everything included"}</span>
+                <ChevronDown className="pc-details-chevron" aria-hidden="true" />
+              </summary>
+              <ul className="pc-details-list">
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? `每月 ${count(plan.creditsPerMonth)} 积分，${CREDIT_EXPIRATION.subscriptionDays} 天内有效`
+                      : `${count(plan.creditsPerMonth)} credits a month, valid ${CREDIT_EXPIRATION.subscriptionDays} days`}
+                  </span>
+                </li>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? `年付全年 ${count(plan.creditsPerYear)} 积分，每月到账 ${count(plan.creditsPerMonth)}`
+                      : `${count(plan.creditsPerYear)} credits a year on annual billing, ${count(plan.creditsPerMonth)} released each month`}
+                  </span>
+                </li>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? `当前周期每 100 积分 ${usd(creditPriceUsd(plan, period) * 100, 2)}`
+                      : `${usd(creditPriceUsd(plan, period) * 100, 2)} per 100 credits on this billing period`}
+                  </span>
+                </li>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? `同时生成 ${plan.concurrency} 个视频任务`
+                      : plan.concurrency === 1
+                        ? "1 video job at a time"
+                        : `${plan.concurrency} video jobs at a time`}
+                  </span>
+                </li>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? `全部 ${kindCount("video")} 个视频、${kindCount("image")} 个图片、${kindCount("audio")} 个配音模型`
+                      : `All ${kindCount("video")} video, ${kindCount("image")} image and ${kindCount("audio")} voice models`}
+                  </span>
+                </li>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>{zh ? "成片无水印 · 完整商业使用权" : "No watermark · Full commercial rights"}</span>
+                </li>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>
+                    {zh
+                      ? `生成失败自动退积分；首次购买 ${REFUND_POLICY.days} 天内未用可退`
+                      : `Credits back on failed runs; ${REFUND_POLICY.days}-day refund on an unused first purchase`}
+                  </span>
+                </li>
+                <li>
+                  <Check aria-hidden="true" />
+                  <span>{zh ? "Stripe 安全支付 · 账户页随时取消" : "Secure Stripe checkout · Cancel anytime in Account"}</span>
+                </li>
+              </ul>
+            </details>
 
             {action({
               productId: period === "year" ? plan.yearlyId : plan.monthlyId,
