@@ -281,6 +281,10 @@
   background: var(--du-card-head);
 }
 
+.hp-head-banner {
+  display: none;
+}
+
 .hp-tier-head {
   display: flex;
   align-items: center;
@@ -1537,13 +1541,14 @@
     padding: 12px 16px 16px;
   }
 
-  /* reference: cards go edge-to-edge at mobile */
+  /* reference: cards go edge-to-edge at mobile, 48px between cards */
   .hp-tier-grid {
     width: auto;
     max-width: none;
     margin-left: -16px;
     margin-right: -16px;
     padding-top: 32px;
+    row-gap: 48px;
   }
 
   .hp-price-block {
@@ -1576,6 +1581,20 @@
   }
 
   /* reference mobile block heights */
+  .hp-head-banner {
+    display: flex;
+    height: 40px;
+    flex-shrink: 0;
+    align-items: center;
+    margin: 0 0 7px;
+    padding: 0 12px;
+    border-radius: var(--ds-r-lg);
+    background: color-mix(in srgb, var(--du-lime) 10%, transparent);
+    color: var(--du-lime);
+    font-size: var(--ds-fs-xs);
+    font-weight: 600;
+  }
+
   .hp-sec-credits {
     min-height: 108px;
   }

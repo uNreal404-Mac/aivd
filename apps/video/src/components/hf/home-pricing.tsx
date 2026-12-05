@@ -542,6 +542,9 @@ export function HomePricing({
               className={`hp-tier hp-tier-${plan.tier}${plan.popular ? " hp-tier-featured" : ""}`}
               data-expanded={mobileExpanded || undefined}
             >
+              {/* Slim head banner on the upper tiers (reference cashback-banner slot) */}
+              {plan.tier !== "basic" ? <p className="hp-head-banner">{copy.refundTitle}</p> : null}
+
               <div className="hp-tier-inner">
                 {/* Plan name + single badge, then description (reference anatomy) */}
                 <div className="hp-tier-head">
