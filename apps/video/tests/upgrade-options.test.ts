@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { CREDIT_PACKAGES, FIRST_MONTH_OFFER, PLAN_PERKS, SUBSCRIPTION_PRODUCTS, planTierOfName } from "../src/config/pricing-user";
 import { PRICING_UNITS } from "../src/lib/pricing-units";
@@ -49,7 +49,8 @@ describe("upgrade dialog rows", () => {
       expect(row.chargedTodayUsd).toBe(monthly.priceUsd);
       expect(row.firstMonthUsd).toBe(FIRST_MONTH_OFFER.enabled && row.tier === FIRST_MONTH_OFFER.tier ? FIRST_MONTH_OFFER.priceUsd : null);
     }
-    expect(rows.find((row) => row.tier === "pro")!.firstMonthUsd).toBe(23.9);
+    // Switched off 2026-12-05: a first month at 23.9 matched the yearly per-month price.
+    expect(rows.find((row) => row.tier === "pro")!.firstMonthUsd).toBeNull();
   });
 
   it("plan rows carry the tier's perks and Pro is the popular one", () => {
@@ -152,6 +153,14 @@ describe("upgrade dialog copy", () => {
 });
 
 describe("first-month price by account", () => {
+  const wasEnabled = FIRST_MONTH_OFFER.enabled;
+  beforeAll(() => {
+    FIRST_MONTH_OFFER.enabled = true;
+  });
+  afterAll(() => {
+    FIRST_MONTH_OFFER.enabled = wasEnabled;
+  });
+
   it("shows it to new accounts and hides it from accounts that have paid", () => {
     const pro = (first: boolean) => upgradeOptions("month", first).find((row) => row.tier === "pro");
     expect(pro(true)?.firstMonthUsd).not.toBeNull();
