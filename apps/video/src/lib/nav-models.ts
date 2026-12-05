@@ -34,7 +34,7 @@ export const ALL_NAV_VIDEO_MODELS: NavModel[] = [
   m("wan2.6", "Wan 2.6", "5–15 秒，720p 与 1080p，性价比高", "5–15s at 720p or 1080p, good value"),
   m("bytedance/seedance-2-5", "Seedance 2.5", "电影级画面和同步声音，最高 1080p", "Cinematic video with synced sound, up to 1080p", "hot", "1080P"),
   m("seedance-2-5-flash", "Seedance 2.5 Flash", "更快更省的 720p 视频，带同步声音", "Faster, cheaper 720p video with synced sound", "new"),
-  m("kling/v4-reference-to-video", "Kling 4.0", "最多 4 张参考图，锁定人物和风格", "Up to 4 references keep characters and style steady"),
+  m("kling/v4-reference-to-video", "Kling 4.0", "最多 10 张参考图，锁定人物和风格", "Up to 10 references keep characters and style steady"),
   m("kling/v4-flash-reference-to-video", "Kling 4.0 Flash", "参考图驱动的快速 720p 视频", "Fast 720p video driven by references", "new"),
   m("gemini-omni-flash-1-2", "Gemini Omni Flash 1.2", "从任意输入生成并编辑视频", "Generate and edit video from any input", "new"),
   m("minimax-h3/text-to-video", "MiniMax H3", "用文本或起始帧生成最高 2K 的视频", "Up to 2K video from text or a start frame"),

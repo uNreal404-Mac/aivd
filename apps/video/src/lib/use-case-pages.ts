@@ -706,8 +706,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
     },
     h1: { en: "AI influencer and avatar video generator", zh: "AI 网红与虚拟人视频生成" },
     answer: {
-      en: "An AI influencer video here is a short clip of an original character you design — not a celebrity lookalike. Build the face and outfit once with an image model or your own art, keep those stills as references, then animate on Kling 4.0 (up to four references), Vidu Q4 (image / multi-reference) or MiniMax H3 (up to nine). For talking clips with synced sound, start the same portrait on Grok Imagine 1.5, Veo 3.1 or Seedance 2.5. Google sign-up gives 30 credits for one short Gemini Omni Flash 1.2 clip; longer or higher-tier models need a credit pack.",
-      zh: "这里的 AI 网红视频，是你原创角色的短片，不是名人仿脸。先用图片模型或自有画稿定好人脸和服装，把静图当作参考，再用 Kling 4.0（最多 4 张参考图）、Vidu Q4（图生 / 多参考）或 MiniMax H3（最多 9 张）做动态。需要口播和同步声音时，用同一张人像走 Grok Imagine 1.5、Veo 3.1 或 Seedance 2.5。Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；更长或更高配的模型需要积分包。",
+      en: "An AI influencer video here is a short clip of an original character you design — not a celebrity lookalike. Build the face and outfit once with an image model or your own art, keep those stills as references, then animate on Kling 4.0 (up to ten references), Vidu Q4 (image / up to 12 references) or MiniMax H3 (up to nine). For talking clips with synced sound, start the same portrait on Grok Imagine 1.5, Veo 3.1 or Seedance 2.5. Google sign-up gives 30 credits for one short Gemini Omni Flash 1.2 clip; longer or higher-tier models need a credit pack.",
+      zh: "这里的 AI 网红视频，是你原创角色的短片，不是名人仿脸。先用图片模型或自有画稿定好人脸和服装，把静图当作参考，再用 Kling 4.0（最多 10 张参考图）、Vidu Q4（图生 / 最多 12 张参考）或 MiniMax H3（最多 9 张）做动态。需要口播和同步声音时，用同一张人像走 Grok Imagine 1.5、Veo 3.1 或 Seedance 2.5。Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；更长或更高配的模型需要积分包。",
     },
     sample: null,
     prompts: [
@@ -807,8 +807,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
       {
         slug: "kling-4-0",
         why: {
-          en: "Up to four reference images; strongest everyday option for keeping one influencer look across lifestyle shots.",
-          zh: "最多 4 张参考图，日常做同一网红外形的生活镜头最稳。",
+          en: "Up to ten reference images; strongest everyday option for keeping one influencer look across lifestyle shots.",
+          zh: "最多 10 张参考图，日常做同一网红外形的生活镜头最稳。",
         },
       },
       {
@@ -838,8 +838,8 @@ export const USE_CASE_PAGES: UseCasePage[] = [
       {
         q: { en: "Which aivd models support reference images for a consistent character?", zh: "哪些模型支持参考图来保持角色一致？" },
         a: {
-          en: "Kling 4.0 (up to four references), Vidu Q4 (image / multi-reference), MiniMax H3 / Hailuo AI (up to nine), and MAGI-2 (up to ten). Grok Imagine 1.5 uses one start image. Pure text models drift more between clips.",
-          zh: "Kling 4.0（最多 4 张）、Vidu Q4（图生 / 多参考）、MiniMax H3 / 海螺（最多 9 张）、MAGI-2（最多 10 张）。Grok Imagine 1.5 使用一张起始图。纯文字模型更容易在镜头间漂移。",
+          en: "Kling 4.0 (up to ten references), Vidu Q4 (image / up to 12 references), MiniMax H3 / Hailuo AI (up to nine), and MAGI-2 (up to ten). Grok Imagine 1.5 uses one start image. Pure text models drift more between clips.",
+          zh: "Kling 4.0（最多 10 张）、Vidu Q4（图生 / 最多 12 张）、MiniMax H3 / 海螺（最多 9 张）、MAGI-2（最多 10 张）。Grok Imagine 1.5 使用一张起始图。纯文字模型更容易在镜头间漂移。",
         },
       },
       {

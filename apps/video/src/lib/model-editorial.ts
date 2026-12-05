@@ -256,8 +256,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "可灵 Kling AI（Kling 4.0）",
     },
     about: {
-      en: "Kling AI is Kuaishou's video model family; on aivd.ai the live generation model is Kling 4.0. Upload up to four reference images to keep the same character, outfit or product steady across shots, then generate silent clips with the credit cost shown before you start. Packs start at US$4.9; Google sign-up credits cover a short Gemini Omni Flash 1.2 clip, not a full Kling 4.0 render.",
-      zh: "可灵 Kling AI 是快手的视频模型系列；在 aivd.ai 上线的是 Kling 4.0。最多上传 4 张参考图，锁定同一人物、服装或商品，生成前显示积分。积分包 US$4.9 起；Google 注册赠送积分够一条 Gemini Omni Flash 1.2 短片，不够一条完整的 Kling 4.0。",
+      en: "Kling AI is Kuaishou's video model family; on aivd.ai the live generation model is Kling 4.0. Upload up to ten reference images to keep the same character, outfit or product steady across shots, then generate silent clips with the credit cost shown before you start. Packs start at US$4.9; Google sign-up credits cover a short Gemini Omni Flash 1.2 clip, not a full Kling 4.0 render.",
+      zh: "可灵 Kling AI 是快手的视频模型系列；在 aivd.ai 上线的是 Kling 4.0。最多上传 10 张参考图，锁定同一人物、服装或商品，生成前显示积分。积分包 US$4.9 起；Google 注册赠送积分够一条 Gemini Omni Flash 1.2 短片，不够一条完整的 Kling 4.0。",
     },
     intro: {
       en: "Kling AI video generation on aivd.ai: Kling 4.0 keeps the same character, outfit, product or style consistent from shot to shot with multiple reference images.",
@@ -712,8 +712,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "Grok Imagine",
     },
     about: {
-      en: "Grok Imagine is xAI's video model. On aivd.ai you can run Grok Imagine for fast text-to-video or image-to-video drafts, and Grok Imagine 1.5 when you want a start-image clip with synced sound. Credit cost shows before every run; packs start at US$4.9. Google sign-up gives 30 free credits for one short Gemini Omni Flash 1.2 clip — check the price table to see whether a Grok Imagine setting fits that gift.",
-      zh: "Grok Imagine 是 xAI 的视频模型。在 aivd.ai 可用 Grok Imagine 做快速文生/图生视频，也可用 Grok Imagine 1.5 做带同步声音的起始帧动画。生成前显示积分，积分包 US$4.9 起。用 Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；Grok Imagine 是否落在赠送额度内，以上方价格表为准。",
+      en: "Grok Imagine is xAI's video model. On aivd.ai you can run Grok Imagine for fast text-to-video or image-to-video drafts, and Grok Imagine 1.5 when you want a start-image clip with synced sound. Credit cost shows before every run; packs start at US$4.9. Google sign-up gives 30 free credits for one short Gemini Omni Flash 1.2 clip — not enough for a Grok Imagine render (from 75 credits at the cheapest settings).",
+      zh: "Grok Imagine 是 xAI 的视频模型。在 aivd.ai 可用 Grok Imagine 做快速文生/图生视频，也可用 Grok Imagine 1.5 做带同步声音的起始帧动画。生成前显示积分，积分包 US$4.9 起。用 Google 注册送 30 积分，够一条 Gemini Omni Flash 1.2 短片；一条 Grok Imagine 最低也要 75 积分，赠送额度不够。",
     },
     intro: {
       en: "Grok Imagine video generator: fast 6–15 second clips from text or an image on aivd.ai, with upfront credits and automatic refunds on failed runs.",
@@ -892,8 +892,8 @@ export const MODEL_EDITORIAL: Record<string, ModelEditorial> = {
       zh: "Vidu AI（Vidu Q4）",
     },
     about: {
-      en: "Vidu AI is Shengshu Technology's video brand; the live model on aivd.ai is Vidu Q4. Start from one image or up to a dozen references to keep a subject steady, optionally with sound, at resolutions up to 4K. Credit cost shows before you run; packs start at US$4.9. Google's 30 free credits cover one short Gemini Omni Flash 1.2 clip, not a typical Vidu Q4 render.",
-      zh: "Vidu AI 是生数科技的视频品牌；在 aivd.ai 上线的是 Vidu Q4。可用一张图或最多十余张参考图锁定主体，可选声音，最高 4K。生成前显示积分，积分包 US$4.9 起。Google 注册送的 30 积分够一条 Gemini Omni Flash 1.2 短片，通常不够一条 Vidu Q4。",
+      en: "Vidu AI is Shengshu Technology's video brand; the live model on aivd.ai is Vidu Q4. Start from one image or up to 12 references to keep a subject steady, optionally with sound, at resolutions up to 4K. Credit cost shows before you run; packs start at US$4.9. Google's 30 free credits cover one short Gemini Omni Flash 1.2 clip, not a Vidu Q4 render (from 45 credits at the cheapest settings).",
+      zh: "Vidu AI 是生数科技的视频品牌；在 aivd.ai 上线的是 Vidu Q4。可用一张图或最多 12 张参考图锁定主体，可选声音，最高 4K。生成前显示积分，积分包 US$4.9 起。Google 注册送的 30 积分够一条 Gemini Omni Flash 1.2 短片；一条 Vidu Q4 最低 45 积分，赠送额度不够。",
     },
     intro: {
       en: "Vidu AI video generator on aivd.ai via Vidu Q4: image and multi-reference video with optional sound and high resolutions.",
