@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { flushIndexNow, queueUrl } from "./indexnow.mjs";
 import * as compose from "./lib/compose.mjs";
-import { factErrors, linkChecker, openCorpus, proseParagraphs, shapeErrors, words } from "./lib/gate.mjs";
+import { dedupeProse, factErrors, linkChecker, openCorpus, proseParagraphs, repeatErrors, shapeErrors, words } from "./lib/gate.mjs";
 import { DAY_CAP_USD, RUN_CAP_USD, SpendCapError, openLedger } from "./lib/ledger.mjs";
 import { DEFAULT_MODEL, generate } from "./lib/llm.mjs";
 import { assertFactsAndStats } from "./lib/qa.mjs";
@@ -53,12 +53,13 @@ export async function draft(item, { registry, corpus, ledger, badLinks, write = 
     const prompt = errors.length ? `${base}\n\nYour previous draft was rejected for: ${errors.join(", ")}. Fix that.` : base;
     const result = await write(prompt, { ledger });
     cost += result.cost;
-    const prose = compose.cleanProse(result.text);
+    const prose = dedupeProse(compose.cleanProse(result.text), item.type === "data" ? compose.shortAnswer(registry, item) : "");
     const markdown = item.type === "data" ? compose.composeData(registry, item, prose) : compose.composeArticle(registry, item, prose, sheet);
     errors = [
       // The title and description quote the keyword, which may itself say "free".
       ...factErrors(prose, registry, named.length ? named : sheet),
       ...shapeErrors(item.type, markdown, prose),
+      ...repeatErrors(markdown),
       ...corpus.errors({ slug: item.slug, title, description, markdown }),
     ];
     if (!errors.length) errors = (await badLinks(markdown)).map((url) => `dead_link:${url}`);
@@ -114,7 +115,7 @@ async function fromDrafts(only, publish, dryRun) {
       console.log(`REJECT ${slug}: ${dead.length ? `dead links ${dead.join(" ")}` : "missing title or description"}`);
       continue;
     }
-    const factual = assertFactsAndStats(body, facts);
+    const factual = [...assertFactsAndStats(body, facts), ...repeatErrors(body)];
     if (factual.length) {
       console.log(`REJECT ${slug}: ${factual.join(", ")}`);
       continue;
