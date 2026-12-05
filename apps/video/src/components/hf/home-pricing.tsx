@@ -227,6 +227,11 @@ export function HomePricing({
         kinds: { video: "视频模型", image: "图像模型", audio: "音频模型" } as Record<Kind, string>,
         estimatorToggle: "不确定选哪档？按你的月产量算一算",
         wizardKicker: "30 秒选好套餐",
+        wizardStep1: "你想创作什么？",
+        wizardStep1Note: "可以选择多个选项",
+        wizardOptions: ["电商产品视频", "电影感短片", "UGC 口播", "病毒内容", "个人使用"],
+        wizardStep3: "功能和能力",
+        wizardFeatures: ["4K 输出", "无水印", "商用授权", "优先队列"],
         topBanner: "新用户免绑卡送 75 积分 · 生成失败自动退积分 · Stripe 安全支付",
         estimatorTitle: "按月产量估算积分",
         estimatorSub: "拖动滑块，实时算出最省钱的套餐档位。",
@@ -341,6 +346,11 @@ export function HomePricing({
         kinds: { video: "Video models", image: "Image models", audio: "Audio models" } as Record<Kind, string>,
         estimatorToggle: "Not sure which tier? Estimate from your monthly volume",
         wizardKicker: "Pick a plan in 30 seconds",
+        wizardStep1: "What do you want to create?",
+        wizardStep1Note: "Pick as many as you like",
+        wizardOptions: ["Product videos", "Cinematic clips", "UGC talking heads", "Viral content", "Personal use"],
+        wizardStep3: "Features & capabilities",
+        wizardFeatures: ["4K output", "No watermark", "Commercial rights", "Priority queue"],
         topBanner: "75 free credits for new users · credits back on failed runs · secure Stripe checkout",
         estimatorTitle: "Monthly credit estimator",
         estimatorSub: "Slide your target output to find the best-value plan.",
@@ -718,26 +728,42 @@ export function HomePricing({
         </div>
       )}
 
-      {/* 2. Plan picker (reference "30 秒选好套餐" slot) */}
+      {/* 2. Plan picker wizard (reference "30 秒选好套餐" slot) */}
       {asPage ? (
         <section className="hp-section hp-wizard" aria-labelledby="hp-wizard-title">
-          <div className="hp-wizard-card">
-            <div className="hp-wizard-head">
-              <div>
-                <p className="hp-section-kicker">{copy.wizardKicker}</p>
-                <h2 id="hp-wizard-title" className="hp-h3">
-                  {copy.estimatorTitle}
-                </h2>
-                <p className="hp-sub-sm">{copy.estimatorSub}</p>
+          <div className="hp-wizard-head">
+            <p className="hp-section-kicker">{copy.wizardKicker}</p>
+            <h2 id="hp-wizard-title" className="hp-h3">
+              {copy.estimatorTitle}
+            </h2>
+            <p className="hp-sub-sm">{copy.estimatorSub}</p>
+          </div>
+
+          <div className="hp-wizard-card" id="estimator">
+            <div className="hp-wizard-left">
+              <div className="hp-step">
+                <span className="hp-step-num">1</span>
+                <div className="hp-step-body">
+                  <p className="hp-step-title">{copy.wizardStep1}</p>
+                  <p className="hp-step-note">{copy.wizardStep1Note}</p>
+                  <div className="hp-option-grid">
+                    {copy.wizardOptions.map((option, index) => (
+                      <label key={option} className="hp-option">
+                        <input type="checkbox" defaultChecked={index === 0} />
+                        <span>{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
-            <div className="hp-estimator" id="estimator">
-              <div className="hp-est-left">
-                <div className="hp-slider">
+
+              <div className="hp-step">
+                <span className="hp-step-num">2</span>
+                <div className="hp-step-body">
+                  <p className="hp-step-title">{copy.imagesLabel}</p>
                   <div className="hp-slider-head">
                     <span className="hp-slider-label">
                       <Video className="h-4 w-4" aria-hidden="true" />
-                      {copy.videosLabel}
                       <select
                         value={videoModel}
                         onChange={(event) => setVideoModel(event.target.value)}
@@ -766,12 +792,9 @@ export function HomePricing({
                   <span className="hp-slider-note">
                     {unit(videoModel).spec[zh ? "zh" : "en"]} · {unit(videoModel).credits} {copy.perVideo}
                   </span>
-                </div>
-                <div className="hp-slider">
                   <div className="hp-slider-head">
                     <span className="hp-slider-label">
                       <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                      {copy.imagesLabel}
                       <select
                         value={imageModel}
                         onChange={(event) => setImageModel(event.target.value)}
@@ -801,12 +824,65 @@ export function HomePricing({
                     {unit(imageModel).spec[zh ? "zh" : "en"]} · {unit(imageModel).credits} {copy.perImage}
                   </span>
                 </div>
-                <label className="hp-retakes">
-                  <input type="checkbox" checked={retakes} onChange={(event) => setRetakes(event.target.checked)} />
-                  <span>{copy.retakes}</span>
-                </label>
               </div>
-              <div className="hp-est-right">
+
+              <div className="hp-step">
+                <span className="hp-step-num">3</span>
+                <div className="hp-step-body">
+                  <p className="hp-step-title">{copy.wizardStep3}</p>
+                  <div className="hp-chip-row">
+                    {copy.wizardFeatures.map((feature) => (
+                      <span key={feature} className="hp-chip">{feature}</span>
+                    ))}
+                  </div>
+                  <label className="hp-retakes">
+                    <input type="checkbox" checked={retakes} onChange={(event) => setRetakes(event.target.checked)} />
+                    <span>{copy.retakes}</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div className="hp-wizard-right">
+              <div className="hp-billing">
+                <button
+                  type="button"
+                  className={period === "month" ? "hp-billing-label is-active" : "hp-billing-label"}
+                  aria-pressed={period === "month"}
+                  onClick={() => setPeriod("month")}
+                >
+                  {copy.monthly}
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={period === "year"}
+                  aria-label={zh ? "切换计费周期" : "Toggle billing period"}
+                  className="hp-billing-switch"
+                  data-on={period === "year" || undefined}
+                  onClick={() => setPeriod(period === "year" ? "month" : "year")}
+                >
+                  <span />
+                </button>
+                <button
+                  type="button"
+                  className={period === "year" ? "hp-billing-label is-active" : "hp-billing-label"}
+                  aria-pressed={period === "year"}
+                  onClick={() => setPeriod("year")}
+                >
+                  {copy.yearly}
+                </button>
+                <span className="hp-save-hint">{copy.saveHint(maxSaving)}</span>
+              </div>
+
+              <article className="hp-mini-card">
+                <div className="hp-mini-head">
+                  <p className="hp-mini-name">{copy.ctaNames[recommended]}</p>
+                  <span className="hp-mini-price">
+                    {usd(period === "year" ? plans.find((p) => p.tier === recommended)?.yearlyPerMonthUsd ?? 0 : plans.find((p) => p.tier === recommended)?.monthlyPriceUsd ?? 0)}
+                    {copy.perMonth}
+                  </span>
+                </div>
                 <p className="hp-need-label">{copy.needLabel}</p>
                 <p className="hp-need">
                   {need.toLocaleString()} <span>{zh ? "积分/月" : "credits/mo"}</span>
@@ -829,7 +905,7 @@ export function HomePricing({
                     className: `${ctaClass(recommended)} hp-cta-block`,
                   });
                 })()}
-              </div>
+              </article>
             </div>
           </div>
         </section>
