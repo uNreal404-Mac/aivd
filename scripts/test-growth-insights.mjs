@@ -45,3 +45,16 @@ test("flags checkout errors, unclicked pricing pages, and auth-gate drops in Fei
   assert.ok(out.some((i) => i.level === "yellow" && /登录弹窗流失/.test(i.text)));
   assert.ok(out.some((i) => i.level === "yellow" && /取消返回/.test(i.text)));
 });
+
+test("probable bots and instant bounces are left out, and the report says how many", () => {
+  const people = [...Array(10)].map(() => v({ channel: "搜索", source: "google", stayed: true }));
+  const bots = [...Array(30)].map(() => v({ suspected: "直接访问只看一页、不到 15 秒" }));
+  const out = growthInsights({ visitors: [...people, ...bots], backlinks: [] });
+  // 30 direct bounces would otherwise make most visitors "direct".
+  assert.ok(!out.some((i) => /直接打开网址/.test(i.text)));
+  assert.ok(out.some((i) => /流量太少/.test(i.text) && /10 人/.test(i.basis)));
+  const note = out.find((i) => /疑似自动或秒退/.test(i.text));
+  assert.equal(note.level, "info");
+  assert.match(note.text, /30 个/);
+  assert.match(note.basis, /真人 10 个/);
+});

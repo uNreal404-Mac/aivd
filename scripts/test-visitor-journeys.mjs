@@ -71,12 +71,12 @@ test("one record per visitor with source, journey and how far they got; team lef
   assert.equal(row.看过的页面, "/pricing → /ai/video");
 
   const summary = channelSummary(visitors);
-  assert.equal(summary.length, 7);
+  assert.equal(summary.length, 8, "six channels, 疑似自动或秒退, 合计");
   assert.deepEqual(summary.find((c) => c.channel === "外链和导航站"), { channel: "外链和导航站", visitors: 1, stayed: 1, interested: 1, signups: 1, generated: 1, paid: 1, sources: "futuretools 1", landings: "/pricing 1", countries: "美国 1" });
   assert.equal(summary.at(-1).visitors, 3);
 
   const rows = channelRows(visitors, now);
-  assert.equal(rows.length, 28);
+  assert.equal(rows.length, 32);
   assert.equal(rows.find((r) => r.键 === "今天|合计").访客, 2);
   assert.equal(rows.find((r) => r.键 === "昨天|搜索（SEO）").访客, 1);
   assert.equal(rows.find((r) => r.键 === "近7天|合计").访客, 3);
@@ -87,4 +87,32 @@ test("stages read in funnel order", () => {
   assert.equal(stageOf({ pageViews: 3 }), "2 停留或多看了几页");
   assert.equal(stageOf({ pageViews: 1, sawPricing: true }), "3 看了生成器或定价");
   assert.equal(stageOf({ pageViews: 1, userId: "u" }), "4 已注册");
+});
+
+test("visitors the dashboard sets aside are marked, and the channel table counts people", async () => {
+  const local = new DatabaseSync(":memory:");
+  local.exec(`
+    CREATE TABLE analytics_events (id INTEGER PRIMARY KEY, event_name TEXT, anonymous_id TEXT, user_id TEXT, properties TEXT, occurred_at INTEGER);
+    CREATE TABLE user (id TEXT, createdAt INTEGER, email TEXT, isAdmin INTEGER, isSuperAccount INTEGER);
+    CREATE TABLE videos (id INTEGER PRIMARY KEY, user_id TEXT, created_at INTEGER);
+    CREATE TABLE credit_transactions (id INTEGER PRIMARY KEY, user_id TEXT, trans_type TEXT, created_at INTEGER);
+  `);
+  const add = local.prepare("INSERT INTO analytics_events (event_name, anonymous_id, user_id, properties, occurred_at) VALUES (?,?,?,?,?)");
+  const view = (anon, at, props) => add.run("page_view", anon, null, JSON.stringify({ device: "桌面", ...props }), at);
+  view("linux", now - 500, { path: "/models/x", source: "www.google.com", os: "Linux" });
+  view("burst", now - 400, { path: "/pricing", source: "直接访问" });
+  add.run("pricing_viewed", "burst", null, "{}", now - 400);
+  view("person", now - 300, { path: "/pricing", source: "直接访问" });
+  add.run("pricing_plan_clicked", "person", null, "{}", now - 290);
+  view("reader", now - 200, { path: "/", source: "www.google.com", os: "Linux" });
+  view("reader", now - 150, { path: "/guides/a", os: "Linux" });
+  view("reader", now - 100, { path: "/guides/b", os: "Linux" });
+  const q = async (sql, params = []) => local.prepare(sql).all(...params);
+  const visitors = await collectVisitors(q, now - 86400, now, await loadInternalAudience(q, {}));
+  const flagged = Object.fromEntries(visitors.map((v) => [v.id, v.suspected !== ""]));
+  assert.deepEqual(flagged, { linux: true, burst: true, person: false, reader: false });
+  const summary = channelSummary(visitors);
+  assert.deepEqual(summary.slice(-2).map((c) => [c.channel, c.visitors]), [["疑似自动或秒退", 2], ["合计", 2]]);
+  assert.equal(summary.find((c) => c.channel === "直接访问").visitors, 1);
+  assert.equal(summary.find((c) => c.channel === "搜索（SEO）").visitors, 1);
 });

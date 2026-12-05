@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { collectTrend, dailyInsights, insightLines } from "./daily-insights.mjs";
-import { channelOf, collectGrowthStats } from "./growth-stats.mjs";
+import { channelOf, collectGrowthStats, growthHighlights, suspectedReason } from "./growth-stats.mjs";
 import { NO_AUDIENCE, collectCrawls, isProbePath, loadInternalAudience, resolveInternalAudience } from "./internal-audience.mjs";
 import { buildDailyCard } from "./site-ops-cards.mjs";
 import { collectDailyStats } from "./site-ops-report.mjs";
@@ -110,8 +110,56 @@ test("next day, a visitor whose cookie was written after signing in is still dir
   const db = seed();
   db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,user_id,properties,occurred_at) VALUES (?,?,?,?,?)")
     .run("page_view", "s2", null, JSON.stringify({ path: "/zh", source: "google", utm_source: "google", utm_medium: "organic" }), at(30));
+  // Stays, so the one-page direct visit is a person (see suspectedReason).
+  db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,user_id,properties,occurred_at) VALUES (?,?,?,?,?)").run("stayed_15s", "s2", null, "{}", at(30, 1));
   const growth = await collectGrowthStats(queryOf(db), START + DAY, START + 2 * DAY, NO_AUDIENCE);
   assert.deepEqual(growth.channels.filter((c) => c.visitors).map((c) => c.label), ["直接访问"]);
+});
+
+test("suspectedReason follows the admin dashboard's rules", () => {
+  // Same cases as "sets probable bots…" / "does not take a page that sends its own events…"
+  // in apps/video/tests/admin-user-growth.test.ts.
+  const base = { channel: "直接访问", os: "", device: "桌面", pageViews: 1, distinctPaths: 1, stayed: false, registered: false, acted: false };
+  const flagged = (over) => suspectedReason({ ...base, ...over }) !== "";
+  assert.equal(flagged({ channel: "搜索", os: "Linux", stayed: true }), true, "Linux desktop, one page, even after 15 s");
+  assert.equal(flagged({}), true, "direct, one page, under 15 s");
+  assert.equal(flagged({ pageViews: 2, distinctPaths: 1 }), true, "a reload of the same page is still one page");
+  assert.equal(flagged({ channel: "搜索", os: "Linux", registered: true }), false, "signed up");
+  assert.equal(flagged({ acted: true }), false, "did something on the page");
+  assert.equal(flagged({ stayed: true }), false, "direct but stayed");
+  assert.equal(flagged({ pageViews: 2, distinctPaths: 2 }), false, "direct, went on to another page");
+  assert.equal(flagged({ channel: "搜索" }), false, "one quick page from search is not flagged");
+  assert.equal(flagged({ channel: "搜索", os: "Linux", device: "手机" }), false, "Linux, but not a desktop");
+  assert.equal(flagged({ channel: "搜索", os: "Linux", pageViews: 3, distinctPaths: 3 }), false, "Linux desktop reading three pages");
+});
+
+test("the daily numbers leave probable bots and instant bounces out, as the dashboard does", async () => {
+  const db = seed();
+  const before = await collectGrowthStats(queryOf(db), START, START + DAY, NO_AUDIENCE);
+  const ev = db.prepare("INSERT INTO analytics_events (event_name,anonymous_id,user_id,properties,occurred_at) VALUES (?,?,?,?,?)");
+  const pv = (anon, props, time) => ev.run("page_view", anon, null, JSON.stringify({ device: "桌面", ...props }), time);
+  // Set aside: a Linux desktop "Google" visitor on one page; a direct one-pager on the generator
+  // (the page sends generator_opened by itself on load).
+  pv("bot-linux", { path: "/models/veo-3-1", source: "www.google.com", os: "Linux" }, at(9));
+  ev.run("stayed_15s", "bot-linux", null, "{}", at(9, 1));
+  pv("bot-burst", { path: "/ai/video", source: "直接访问" }, at(10));
+  ev.run("generator_opened", "bot-burst", null, "{}", at(10));
+  // People: a direct one-pager who picked a model; a Linux desktop visitor who signed in.
+  pv("p-picked", { path: "/ai/video", source: "直接访问" }, at(11));
+  ev.run("model_selected", "p-picked", null, "{}", at(11, 1));
+  pv("p-linux", { path: "/pricing", source: "www.google.com", os: "Linux" }, at(12));
+  ev.run("checkout_started", "p-linux", "stranger", "{}", at(12, 1));
+  const after = await collectGrowthStats(queryOf(db), START, START + DAY, NO_AUDIENCE);
+  assert.equal(after.visitors - before.visitors, 2);
+  assert.equal(after.suspectedVisitors - before.suspectedVisitors, 2);
+  assert.equal(after.newVisitors - before.newVisitors, 2);
+  assert.equal(after.engaged, before.engaged, "the Linux bot's stayed_15s is not counted");
+  assert.equal(after.pageViews - before.pageViews, 2);
+  const channel = (stats, label) => stats.channels.find((c) => c.label === label)?.visitors ?? 0;
+  assert.equal(channel(after, "直接访问") - channel(before, "直接访问"), 1);
+  assert.equal(channel(after, "搜索") - channel(before, "搜索"), 1);
+  assert.equal(after.landings.find((l) => l.label === "/models/veo-3-1"), undefined);
+  assert.match(growthHighlights(after).join("\n"), new RegExp(`另有疑似自动或秒退 ${after.suspectedVisitors}（不计入）`));
 });
 
 test("probes and rows marked fake are not crawler visits", async () => {
