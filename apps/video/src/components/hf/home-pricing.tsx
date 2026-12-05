@@ -235,6 +235,8 @@ export function HomePricing({
         wizardStep3: "功能和能力",
         wizardFeatures: ["4K 输出", "无水印", "商用授权", "优先队列", "多任务并行", "随时取消", "失败退积分", "1080p"],
         topBanner: "新用户免绑卡送 75 积分 · 生成失败自动退积分 · Stripe 安全支付",
+        topBannerTitle: "新用户免绑卡送 75 积分",
+        topBannerSub: "生成失败自动退积分 · Stripe 安全支付 · 随时一键取消",
         estimatorTitle: "按月产量估算积分",
         estimatorSub: "拖动滑块，实时算出最省钱的套餐档位。",
         videosLabel: "每月视频",
@@ -356,6 +358,8 @@ export function HomePricing({
         wizardStep3: "Features & capabilities",
         wizardFeatures: ["4K output", "No watermark", "Commercial rights", "Priority queue", "Parallel tasks", "Cancel anytime", "Refund on failure", "1080p"],
         topBanner: "75 free credits for new users · credits back on failed runs · secure Stripe checkout",
+        topBannerTitle: "75 free credits, no card needed",
+        topBannerSub: "Credits back on failed runs · Secure Stripe checkout · Cancel anytime",
         estimatorTitle: "Monthly credit estimator",
         estimatorSub: "Slide your target output to find the best-value plan.",
         videosLabel: "Videos / mo",
@@ -447,10 +451,10 @@ export function HomePricing({
       {/* Promo strip sits above the pricing content root, like the reference */}
       {asPage ? (
         <div className="hp-banner-wrap">
-          <p className="hp-top-banner">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>{copy.topBanner}</span>
-          </p>
+          <div className="hp-top-banner">
+            <p className="hp-top-banner-title">{copy.topBannerTitle}</p>
+            <p className="hp-top-banner-sub">{copy.topBannerSub}</p>
+          </div>
         </div>
       ) : null}
 
