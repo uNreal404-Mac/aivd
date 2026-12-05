@@ -151,12 +151,15 @@ export function HomePricing({
         } as Record<PaidTier, string>,
         popularTag: "最受欢迎",
         included: "套餐已包含",
+        cancelAnytime: "账户页随时一键取消",
         refundTitle: "生成失败自动退积分",
         refundSub: "失败的生成任务不计费，积分当场退回",
         freeGenTitle: "免费生成",
         freeGenCredits: (n: number) => `新用户免绑卡送 ${n} 积分`,
         freeGenVeo: (count: number, name: string) => `${count} 条 ${name}`,
         freeGenImages: (count: number) => `${count} 张图片`,
+        modelsTitle: "全部模型",
+        modelsNote: "视频、图片、音频模型通用积分",
         proCrown: "最受欢迎 · 创作者首选",
         ultimateBadge: "团队优选",
         pctOff: (n: number) => `省 ${n}%`,
@@ -259,12 +262,15 @@ export function HomePricing({
         } as Record<PaidTier, string>,
         popularTag: "Most popular",
         included: "Included in this plan",
+        cancelAnytime: "Cancel anytime in Account",
         refundTitle: "Credits back if a run fails",
         refundSub: "Failed generations are not charged and credits return instantly",
         freeGenTitle: "Free generations",
         freeGenCredits: (n: number) => `${n} free credits for new users, no card`,
         freeGenVeo: (count: number, name: string) => `${count} ${name}`,
         freeGenImages: (count: number) => `${count} images`,
+        modelsTitle: "All models",
+        modelsNote: "One credit balance for video, image and audio models",
         proCrown: "Most Popular · Best for Creators",
         ultimateBadge: "BEST VALUE",
         pctOff: (n: number) => `${n}% OFF`,
@@ -593,6 +599,19 @@ export function HomePricing({
                 </div>
               </section>
 
+              {/* Model coverage block (maps the reference "unlimited models" slot) */}
+              <section className="hp-tier-sec">
+                <p className="hp-sec-head">{copy.modelsTitle}</p>
+                <ul className="hp-output-list">
+                  {UNITS.filter((item) => item.kind === "video").slice(0, 5).map((item) => (
+                    <li key={item.id}>
+                      {item.name} · {item.spec[zh ? "zh" : "en"]}
+                    </li>
+                  ))}
+                </ul>
+                <p className="hp-sec-note">{copy.modelsNote}</p>
+              </section>
+
               {/* Guarantee banner (reference card banner slot, AIVD promise) */}
               <section className="hp-tier-sec">
                 <div className="hp-banner">
@@ -631,6 +650,10 @@ export function HomePricing({
                       <span>{item}</span>
                     </li>
                   ))}
+                  <li>
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <span>{copy.cancelAnytime}</span>
+                  </li>
                   {plan.tier === "basic" ? (
                     <li className="hp-inc-muted">
                       <X className="h-4 w-4" aria-hidden="true" />

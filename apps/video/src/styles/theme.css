@@ -27,9 +27,10 @@
   /* Pricing page accent + card surface, measured from the reference page
      so the pricing block matches its layout, type scale and palette. */
   --du-lime: #d1fe17;
-  --du-card-surface: #14171a;
-  --du-card-head: #171b1f;
+  --du-card-surface: #0e0f11;
+  --du-card-head: #1f2122;
   --du-card-divider: rgba(255, 255, 255, 0.06);
+  --du-on-light: #1a1a1a;
   --du-bg-pricing: #0f1113;
 
   /* Frosted Obsidian Glass (Specular Rim + Deep Ambient Shadow) */

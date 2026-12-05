@@ -94,7 +94,10 @@
 
 .hp-title {
   margin: 0;
-  color: var(--du-text);
+  background: linear-gradient(var(--du-text), color-mix(in srgb, var(--du-text) 70%, transparent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   font-size: var(--ds-fs-4xl);
   font-weight: 600;
   letter-spacing: -1.2px;
@@ -233,6 +236,7 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
+  padding-top: 40px;
 }
 
 .hp-tier {
@@ -242,24 +246,20 @@
   overflow: hidden;
   padding: 8px;
   border-radius: var(--ds-r-4xl);
-  background: var(--hp-card);
-  box-shadow: inset 0 0 0 1px var(--du-border);
-  transition: box-shadow var(--m-fast) var(--m-ease-out), background-color var(--m-fast) var(--m-ease-out);
+  background: transparent;
+  transition: background-color var(--m-fast) var(--m-ease-out);
 }
 
 .hp-tier:hover {
-  background: var(--hp-card-hover);
-  box-shadow: inset 0 0 0 1px var(--du-border-strong);
+  background: transparent;
 }
 
 .hp-tier-featured {
-  background: color-mix(in srgb, var(--du-lime) 4%, var(--hp-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-lime) 35%, transparent);
+  background: transparent;
 }
 
 .hp-tier-featured:hover {
-  background: color-mix(in srgb, var(--du-lime) 6%, var(--hp-card));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--du-lime) 55%, transparent);
+  background: transparent;
 }
 
 /* Head block: 24px corner, 12/16/16 padding, 216px minimum. */
@@ -277,14 +277,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-left: 2px;
 }
 
 .hp-tier-name {
   font-size: var(--ds-fs-36);
   font-weight: 500;
   letter-spacing: -1.2px;
-  line-height: 1.1;
+  line-height: 40px;
 }
 
 .hp-tier-name-basic,
@@ -342,21 +341,20 @@
 .hp-tier-blurb {
   min-height: 20px;
   margin: 4px 0 0;
-  padding-left: 2px;
   color: var(--du-text-dim);
   font-size: var(--ds-fs-sm);
   line-height: 1.3;
 }
 
 .hp-price-block {
-  margin-top: 20px;
+  margin-top: 32px;
 }
 
 .hp-price {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 8px;
+  gap: 0 8px;
   white-space: nowrap;
 }
 
@@ -365,6 +363,7 @@
   font-size: var(--ds-fs-36);
   font-weight: 500;
   letter-spacing: -1.2px;
+  line-height: 40px;
   text-decoration-color: var(--du-text-dim);
   text-decoration-thickness: 2px;
 }
@@ -374,7 +373,7 @@
   font-size: var(--ds-fs-36);
   font-weight: 500;
   letter-spacing: -1.2px;
-  line-height: 1.11;
+  line-height: 40px;
 }
 
 /* Roll the price in when the billing period changes. */
@@ -400,7 +399,8 @@
   color: var(--du-text-dim);
   font-size: var(--ds-fs-sm);
   font-weight: 500;
-  line-height: 1.2;
+  letter-spacing: 0.1px;
+  line-height: 20px;
   white-space: normal;
 }
 
@@ -416,7 +416,7 @@
   display: flex;
   flex-direction: column;
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 14px;
 }
 
 .hp-cta {
@@ -425,10 +425,11 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 0 16px;
+  padding: 12px 16px;
   border-radius: var(--ds-r-lg);
   font-size: var(--ds-fs-sm);
   font-weight: 600;
+  line-height: 16px;
   cursor: pointer;
   transition: filter var(--m-instant) var(--m-ease-out), transform var(--m-instant) var(--m-ease-out);
 }
@@ -443,7 +444,7 @@
 .hp-cta-ultimate {
   width: 100%;
   background: var(--du-text);
-  color: var(--du-bg);
+  color: var(--du-on-light);
 }
 
 .hp-cta-white:hover:not(:disabled),
@@ -453,14 +454,14 @@
 }
 
 .hp-tier .hp-cta {
-  justify-content: space-between;
+  justify-content: center;
 }
 
 .hp-cta-discount {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: color-mix(in srgb, var(--du-bg) 62%, transparent);
+  color: color-mix(in srgb, var(--du-on-light) 62%, transparent);
   font-size: var(--ds-fs-xs);
   font-weight: 600;
   white-space: nowrap;
@@ -469,11 +470,14 @@
 .hp-cta-discount-pct {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
+  height: 16px;
+  padding: 0 4px;
   border-radius: var(--ds-r-full);
-  background: color-mix(in srgb, var(--du-bg) 10%, transparent);
-  color: var(--du-bg);
-  font-weight: 700;
+  background: color-mix(in srgb, var(--du-on-light) 15%, transparent);
+  color: var(--du-on-light);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+  line-height: 16px;
 }
 
 .hp-cta-block {
@@ -524,11 +528,15 @@
 }
 
 /* Body sections, separated by the reference's hairline dividers. */
+.hp-tier-sec:last-of-type {
+  padding-bottom: 13px;
+}
+
 .hp-tier-sec {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 4px;
   padding: 8px 16px;
   border-top: 1px solid var(--du-card-divider);
 }
@@ -560,6 +568,12 @@
   color: var(--du-text-dim);
   font-size: var(--ds-fs-sm);
   font-weight: 400;
+  line-height: 1.4;
+}
+
+.hp-sec-note {
+  color: var(--du-text-dim);
+  font-size: var(--ds-fs-xs);
   line-height: 1.4;
 }
 
@@ -1485,7 +1499,28 @@
   }
 
   .hp-tier-inner {
-    padding: 20px 18px;
+    padding: 12px 16px 16px;
+  }
+
+  /* reference: cards go edge-to-edge at mobile */
+  .hp-tier-grid {
+    width: auto;
+    max-width: none;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-top: 32px;
+  }
+
+  .hp-price-block {
+    margin-top: 16px;
+  }
+
+  .hp-cta-stack {
+    padding-top: 6px;
+  }
+
+  .hp-tier-blurb {
+    margin-top: 2px;
   }
 
   .hp-trust {
