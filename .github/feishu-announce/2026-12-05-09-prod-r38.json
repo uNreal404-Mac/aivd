@@ -1,0 +1,11 @@
+{
+  "title": "aivd.ai 正式站更新 · r37、r38 · 12-05 08:42",
+  "template": "green",
+  "sections": [
+    "**版本**：正式站 r38（Cloudflare 版本 2ca8cdab），北京时间 12-05 08:42 上线。此前 08:08 还有一版 r37（Cloudflare 版本 12fbea23），一并登记。",
+    "**r38 更新**\n1. 关闭 Pro 月付首月优惠：之前首月 US$23.9 和年付折合价一样，年付显得不划算。现在 Pro 月付直接显示 US$29.9，年付折合 US$23.9。\n2. 定价卡列出 7 个视频模型（Seedance 2.5、Kling 4.0、Veo 3.1、Seedance 2.5 Flash、Kling 4.0 Flash、Wan 2.6、Grok Imagine）和每条价格，图片、配音按模型范围显示。",
+    "**r37 内容**\n由本机 Orca 工作区把 main 合进正式分支后部署，新带上 PR 108、119、120、121、122、130、131（指南页、模型预告页和上线预约、公开作品页 /v/、用例页和提示词库、中文文案修正、事实表和模型价格页、MAGI-2 和 PixVerse V6 模型页），并在正式库跑了迁移 0010、0011。",
+    "**说明**\nr38 无新迁移、无新密钥；全量测试 1576 个通过；10 个页面 200，年付按月发积分正常（installments 401）。已知遗留：定价页常见问题里「有首月优惠吗？」仍写首月 US$23.9，结账已不打折，修法待定。回退点是 r37（Cloudflare 版本 12fbea23）。"
+  ],
+  "note": "仓库 uNreal404-Mac/aivd · 部署分支 codex/featured-prod-20261204 · 提交 3b24fc8a · 定价分支 claude/project-thread-bhu2h2 363c6aa9 · 部署 CharlesHarry7"
+}
