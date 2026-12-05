@@ -96,7 +96,10 @@ export const PUBLIC_ROUTES: PublicRoute[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
   { path: "/pricing", changeFrequency: "weekly", priority: 0.9 },
   { path: "/video-cost-calculator", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/image-to-prompt", changeFrequency: "weekly", priority: 0.8 },
+  { path: "/video-to-prompt", changeFrequency: "weekly", priority: 0.8 },
   { path: "/video", changeFrequency: "weekly", priority: 0.8 },
+
   { path: "/image", changeFrequency: "weekly", priority: 0.8 },
   { path: "/text-to-video", changeFrequency: "weekly", priority: 0.8 },
   { path: "/image-to-video", changeFrequency: "weekly", priority: 0.8 },

@@ -6,6 +6,7 @@ import { db, stripeWebhookEvents } from "@/db";
 import { bonusOrderNo, hasPaidBefore, launchBonusCredits } from "@/payment/offers";
 import { CreditTransType, creditService } from "@/services/credit";
 import { recordAnalyticsEvent } from "@/lib/analytics-events";
+import { maybeGrantReferralRewards } from "@/lib/growth/referral";
 
 import type {
   FindOrderNoForPaymentIntent,
@@ -73,6 +74,11 @@ export const grantCreditsOnce: GrantCreditsOnce = async ({
         ...(typeof amountTotal === "number" ? { value: (amountTotal / 100).toFixed(2), currency: (currency ?? "usd").toUpperCase() } : {}),
       },
     }).catch(() => undefined);
+
+    // First paid purchase can unlock the referral bonus for both sides.
+    await maybeGrantReferralRewards({ inviteeUserId: userId, orderNo }).catch((error) => {
+      console.error("[stripe] referral reward failed", error instanceof Error ? error.message : error);
+    });
   }
   return result.created ? "granted" : "duplicate";
 };

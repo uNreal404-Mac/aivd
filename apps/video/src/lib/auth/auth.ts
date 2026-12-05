@@ -22,6 +22,7 @@ import { eq } from "drizzle-orm";
 import { requestCountry } from "@/lib/visitor-country";
 import { recordAnalyticsEvent } from "@/lib/analytics-events";
 import { SIGNUP_COOKIE } from "@/lib/ga4";
+import { bindReferralAtSignup, ensureReferralCode } from "@/lib/growth/referral";
 
 const toLogString = (value: unknown) => {
   if (value === null || value === undefined) return String(value);
@@ -337,6 +338,12 @@ export const auth = betterAuth({
             } catch (error) {
               console.error("[Auth] Failed to record registration country:", error);
             }
+          }
+          try {
+            await ensureReferralCode(user.id);
+            await bindReferralAtSignup(user.id, ctx?.request);
+          } catch (error) {
+            console.error("[Auth] Failed to bind referral at signup:", error);
           }
           // 送积分时会带上注册方式和赠送数量记 sign_up（见下方 hooks）；赠送关闭时在这里记。
           if (!CREDITS_CONFIG.registerGift.enabled) {

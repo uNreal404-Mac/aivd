@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { VideoStudioPage } from "@/components/hf/video-studio-page";
 import type { Locale } from "@/config/i18n-config";
+import { studioCanonicalPath } from "@/lib/model-landing";
 import { buildAlternates } from "@/lib/seo";
 
 type PageParams = {
@@ -9,10 +10,12 @@ type PageParams = {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<PageParams>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
-  const { locale } = await params;
+  const [{ locale }, sp] = await Promise.all([params, searchParams]);
   const isChinese = locale.toLowerCase().startsWith("zh");
 
   return {
@@ -21,8 +24,8 @@ export async function generateMetadata({
       ? "通过提示词或起始帧创作 AI 短视频，并选择模型、时长、比例与声音。"
       : "Create short AI videos from a prompt or a start frame. Choose a model, length, ratio and sound.",
     // Same studio as /text-to-video, which is the address offered to search
-    // engines; this one points its canonical there.
-    alternates: buildAlternates("/text-to-video", locale),
+    // engines; this one points its canonical there, or at the model's page.
+    alternates: buildAlternates(studioCanonicalPath(sp.model), locale),
   };
 }
 

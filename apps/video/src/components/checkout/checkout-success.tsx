@@ -108,9 +108,21 @@ function parseStatus(body: unknown): CheckoutStatus | null {
     return { status: "pending" };
   }
   if (payload.status === "paid" && typeof payload.credits === "number") {
-    return typeof payload.value === "number"
-      ? { status: "paid", credits: payload.credits, value: payload.value, currency: typeof payload.currency === "string" ? payload.currency : "USD" }
-      : { status: "paid", credits: payload.credits };
+    const referralRewarded = payload.referralRewarded === true;
+    const referralCredits =
+      typeof payload.referralCredits === "number" ? payload.referralCredits : undefined;
+    const base =
+      typeof payload.value === "number"
+        ? {
+            status: "paid" as const,
+            credits: payload.credits,
+            value: payload.value,
+            currency: typeof payload.currency === "string" ? payload.currency : "USD",
+          }
+        : { status: "paid" as const, credits: payload.credits };
+    return referralRewarded
+      ? { ...base, referralRewarded: true, referralCredits }
+      : base;
   }
   return null;
 }
@@ -179,6 +191,12 @@ export default function CheckoutSuccess({
               currency: (status.currency ?? "USD").toUpperCase(),
               credits: status.credits,
             });
+            if (status.referralRewarded) {
+              sendGa4EventOnceWhenReady("referral_rewarded", `referral_rewarded:${id}`, {
+                credits: status.referralCredits,
+                source: "invitee",
+              });
+            }
           }
           setView({ kind: "paid", credits: status.credits });
           return;
