@@ -95,16 +95,16 @@ npx --prefix apps/video wrangler d1 execute aivd-prod --remote --json \
 
 Apply `0011_model_launch_signups.sql` to the production D1 before (or with)
 the deploy that contains this feature, or the sign-up endpoint returns 500.
-`main` also carries `0010_featured_creations.sql` (PR #120), which must be
-applied first. The production deploy branches carry their own
-`0009_credit_installments.sql`, which is not on `main`; that is why `main`
-skips 0009. D1 tracks applied migrations by file name, so all three apply
+`main` also carries `0010_featured_creations.sql` (PR #120) and
+`0012_referrals.sql` (referral program). The production deploy branches carry
+their own `0009_credit_installments.sql`, which is not on `main`; that is why
+`main` skips 0009. D1 tracks applied migrations by file name, so each applies
 independently. When merging into a production branch, keep every
-`_journal.json` entry (0009, 0010, 0011).
+`_journal.json` entry (0009, 0010, 0011, 0012).
 
 ```bash
 # from apps/video, on the production branch, with a logged-in wrangler
-npx wrangler d1 migrations list aivd-prod --remote --config wrangler.prod.jsonc   # should list 0010 and 0011 as pending
+npx wrangler d1 migrations list aivd-prod --remote --config wrangler.prod.jsonc   # should list 0010–0012 as pending when not yet applied
 npx wrangler d1 migrations apply aivd-prod --remote --config wrangler.prod.jsonc
 ```
 

@@ -18,6 +18,14 @@ pnpm db:migrate
 Wrangler records applied files in D1's `d1_migrations` table, so an already
 applied migration is not run again.
 
+## Production branch journal
+
+`main` numbers product migrations 0000–0008, then 0010, 0011, 0012 (it skips
+0009). Production deploy branches also carry `0009_credit_installments.sql`.
+D1 tracks migrations by file name, so every entry applies independently.
+When merging into a production branch, keep every `_journal.json` entry
+(0009, 0010, 0011, 0012).
+
 ## Grant a Super Account role
 
 Run this only for a user who has already registered, replacing the email:

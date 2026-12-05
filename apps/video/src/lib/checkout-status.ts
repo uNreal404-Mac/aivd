@@ -32,7 +32,15 @@ export function orderNoForSession(sessionId: string): string {
 }
 
 export type CheckoutStatus =
-  | { status: "paid"; credits: number; value?: number; currency?: string }
+  | {
+      status: "paid";
+      credits: number;
+      value?: number;
+      currency?: string;
+      /** Invitee bonus from the referral program on this first paid order. */
+      referralRewarded?: boolean;
+      referralCredits?: number;
+    }
   | { status: "pending" };
 
 /**
@@ -41,12 +49,18 @@ export type CheckoutStatus =
  */
 export function toCheckoutStatus(
   row: { initialCredits: number } | undefined | null,
-  purchase?: { value: number; currency: string } | null
+  purchase?: { value: number; currency: string } | null,
+  referral?: { rewarded: boolean; credits: number } | null
 ): CheckoutStatus {
   if (row && typeof row.initialCredits === "number") {
-    return purchase && Number.isFinite(purchase.value)
-      ? { status: "paid", credits: row.initialCredits, value: purchase.value, currency: purchase.currency }
-      : { status: "paid", credits: row.initialCredits };
+    const base =
+      purchase && Number.isFinite(purchase.value)
+        ? { status: "paid" as const, credits: row.initialCredits, value: purchase.value, currency: purchase.currency }
+        : { status: "paid" as const, credits: row.initialCredits };
+    if (referral?.rewarded) {
+      return { ...base, referralRewarded: true, referralCredits: referral.credits };
+    }
+    return base;
   }
   return { status: "pending" };
 }

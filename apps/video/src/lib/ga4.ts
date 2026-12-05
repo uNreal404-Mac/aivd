@@ -3,7 +3,7 @@
  * Every call is a no-op until the gtag tag (components/google-analytics.tsx)
  * has loaded, so pages without GA configured behave exactly as before.
  */
-export const GA4_FUNNEL_EVENTS = ["sign_up", "generation_started", "generation_succeeded", "purchase_completed", "auth_failed"] as const;
+export const GA4_FUNNEL_EVENTS = ["sign_up", "generation_started", "generation_succeeded", "purchase_completed", "auth_failed", "referral_rewarded"] as const;
 export type Ga4FunnelEvent = (typeof GA4_FUNNEL_EVENTS)[number];
 type Ga4Params = Record<string, string | number | undefined>;
 
