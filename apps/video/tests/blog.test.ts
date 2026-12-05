@@ -88,7 +88,7 @@ describe("blog robots policy", () => {
 
   it("does not put /blog into the main sitemap source", () => {
     expect(read("src/app/sitemap.ts")).not.toContain("/blog");
-    expect(read("src/app/blog-sitemap.xml/route.ts")).toContain("listPublishedBlogUrls");
+    expect(read("src/app/blog-sitemaps/[file]/route.ts")).toContain("listPublishedBlogUrls");
   });
 });
 
