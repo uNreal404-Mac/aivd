@@ -54,7 +54,7 @@ import {
 } from "@/lib/pricing-offers";
 import { marketModelsOf } from "@/ai/kie-market";
 import { PackCards, PlanCards } from "@/components/hf/pricing-cards";
-import { PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
+import { ALL_PRICING_UNITS as UNITS, type PricingKind as Kind } from "@/lib/pricing-units";
 import { trackClientEvent } from "@/lib/analytics-client";
 import { startStripeCheckout } from "@/lib/stripe-checkout-client";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -411,7 +411,7 @@ export function HomePricing({
         model: "模型与规格",
         perUse: "积分/次",
         free: `Google 注册免费 (${GOOGLE_SIGNUP_GIFT_CREDITS})`,
-        showMore: "展开全部模型",
+        showMore: (n: number) => `展开全部 ${n} 个模型`,
         showLess: "收起模型列表",
         kinds: { video: "视频模型", image: "图像模型", audio: "音频模型" } as Record<Kind, string>,
         estimatorToggle: "不确定选哪档？按你的月产量算一算",
@@ -549,7 +549,7 @@ export function HomePricing({
         model: "Model & spec",
         perUse: "cr / run",
         free: `Free with Google (${GOOGLE_SIGNUP_GIFT_CREDITS})`,
-        showMore: "Show all models",
+        showMore: (n: number) => `Show all ${n} models`,
         showLess: "Show fewer models",
         kinds: { video: "Video models", image: "Image models", audio: "Audio models" } as Record<Kind, string>,
         estimatorToggle: "Not sure which tier? Estimate from your monthly volume",
@@ -942,7 +942,7 @@ export function HomePricing({
 
       {/* 3. Transparent Model Credit Matrix + Collapsible Estimator (per-plan rates) */}
       {asPage && plansOn ? (
-        <section className="hp-section hp-compare" aria-labelledby="hp-compare-title">
+        <section className="hp-section hp-compare" id="rates" aria-labelledby="hp-compare-title">
           <div className="hp-compare-head">
             <div>
               <p className="hp-section-kicker">{copy.compareKicker}</p>
@@ -1034,7 +1034,7 @@ export function HomePricing({
               onClick={() => setShowAll((value) => !value)}
               aria-expanded={showAll}
             >
-              <span>{showAll ? copy.showLess : copy.showMore}</span>
+              <span>{showAll ? copy.showLess : copy.showMore(UNITS.length)}</span>
               <ChevronDown className={showAll ? "h-4 w-4 rotate-180" : "h-4 w-4"} aria-hidden="true" />
             </button>
           ) : null}

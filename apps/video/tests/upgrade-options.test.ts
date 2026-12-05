@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { CREDIT_PACKAGES, FIRST_MONTH_OFFER, PLAN_PERKS, SUBSCRIPTION_PRODUCTS, planTierOfName } from "../src/config/pricing-user";
-import { PRICING_UNITS } from "../src/lib/pricing-units";
+import { marketModelsOf } from "../src/ai/kie-market";
+import { ALL_PRICING_UNITS, PRICING_UNITS } from "../src/lib/pricing-units";
 import {
   checkoutErrorMessage,
   creditsNeededLine,
@@ -166,5 +167,26 @@ describe("first-month price by account", () => {
     expect(pro(true)?.firstMonthUsd).not.toBeNull();
     expect(pro(false)?.firstMonthUsd).toBeNull();
     expect(pro(false)?.chargedTodayUsd).toBe(pro(true)?.chargedTodayUsd);
+  });
+});
+
+describe("full price list on the pricing page", () => {
+  it("lists every model a user can run, each with a price", () => {
+    const ids = new Set(ALL_PRICING_UNITS.map((unit) => unit.id));
+    const names = new Set(ALL_PRICING_UNITS.map((unit) => unit.name.toLowerCase()));
+    for (const kind of ["video", "image", "audio"] as const) {
+      for (const model of marketModelsOf(kind)) {
+        const listed = ids.has(model.id) || names.has(model.name.toLowerCase());
+        // A model without a price yet cannot be sold, so it is the only one allowed to be missing.
+        if (!listed) expect.soft(model.costUsd({ prompt: "x".repeat(1000), duration: 5 })).toBeLessThanOrEqual(0);
+      }
+    }
+    for (const unit of ALL_PRICING_UNITS) expect(unit.credits).toBeGreaterThan(0);
+  });
+
+  it("keeps the hand-picked models first, in their order, and lists no model twice", () => {
+    const priced = PRICING_UNITS.filter((unit) => unit.credits > 0);
+    expect(ALL_PRICING_UNITS.slice(0, priced.length).map((unit) => unit.id)).toEqual(priced.map((unit) => unit.id));
+    expect(new Set(ALL_PRICING_UNITS.map((unit) => unit.id)).size).toBe(ALL_PRICING_UNITS.length);
   });
 });

@@ -11,7 +11,7 @@ import {
   type packOffers,
   usd,
 } from "@/lib/pricing-offers";
-import { PRICING_UNITS } from "@/lib/pricing-units";
+import { ALL_PRICING_UNITS, PRICING_UNITS } from "@/lib/pricing-units";
 import "./pricing-cards.css";
 
 type Pack = ReturnType<typeof packOffers>[number];
@@ -59,7 +59,7 @@ function MakesList({ credits, zh, perCreditUsd }: { credits: number; zh: boolean
         <li>
           <span className="pc-make-name">
             <ImageIcon className="pc-make-icon" aria-hidden="true" />
-            <span>{zh ? `图片 · ${images.length} 个模型` : `Images · ${images.length} models`}</span>
+            <span>{zh ? `图片 · 常用 ${images.length} 个` : `Images · top ${images.length}`}</span>
           </span>
           <strong>
             {span(images.map((unit) => generationsFor(credits, unit.credits)))} {zh ? "张" : ""}
@@ -77,8 +77,19 @@ function MakesList({ credits, zh, perCreditUsd }: { credits: number; zh: boolean
           </strong>
         </li>
       ) : null}
+      <li className="pc-makes-all">
+        <a href={zh ? "/zh/pricing#rates" : "/pricing#rates"}>
+          {zh
+            ? `全部 ${kindCount("video")} 个视频、${kindCount("image")} 个图片、${kindCount("audio")} 个配音模型都能用 · 看完整价目表`
+            : `All ${kindCount("video")} video, ${kindCount("image")} image and ${kindCount("audio")} voice models included · Full price list`}
+        </a>
+      </li>
     </ul>
   );
+}
+
+function kindCount(kind: "video" | "image" | "audio"): number {
+  return ALL_PRICING_UNITS.filter((unit) => unit.kind === kind).length;
 }
 
 /** Whole percent more credits per dollar than the smallest pack gives. */
