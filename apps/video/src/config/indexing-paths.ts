@@ -95,6 +95,7 @@ export const SITEMAP_LOCALES: readonly (typeof i18n.locales)[number][] = ["en", 
 export const PUBLIC_ROUTES: PublicRoute[] = [
   { path: "/", changeFrequency: "daily", priority: 1 },
   { path: "/pricing", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/ai-video-pricing", changeFrequency: "weekly", priority: 0.8 },
   { path: "/video-cost-calculator", changeFrequency: "weekly", priority: 0.8 },
   { path: "/image-to-prompt", changeFrequency: "weekly", priority: 0.8 },
   { path: "/video-to-prompt", changeFrequency: "weekly", priority: 0.8 },

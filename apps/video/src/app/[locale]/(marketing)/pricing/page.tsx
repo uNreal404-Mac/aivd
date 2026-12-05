@@ -1,3 +1,4 @@
+import Link from "next/link";
 import "@/styles/pricing-tokens.css";
 import { HomePricing, PricingClosingBanner } from "@/components/hf/home-pricing";
 import { PricingFaq } from "@/components/pricing/pricing-page";
@@ -7,6 +8,7 @@ import { isPaymentsConfigured } from "@/lib/payments";
 import type { Locale } from "@/config/i18n-config";
 import { siteConfig } from "@/config/site";
 import { CONTENT_UPDATED, formatUpdated } from "@/config/content-dates";
+import { localizedHref } from "@/lib/locale-path";
 import { buildAlternates, openGraphLocale, resolveOgImage } from "@/lib/seo";
 import { packOffers, planOffers, usd } from "@/lib/pricing-offers";
 import { subscriptionsEnabled } from "@/lib/subscriptions";
@@ -91,6 +93,11 @@ export default async function PricingPage({
       <HomePricing lang={locale} asPage checkout={checkout} />
       <PricingFaq locale={locale} />
       <PricingClosingBanner lang={locale} checkout={checkout} />
+      <p className="mx-auto max-w-3xl px-6 pb-4 text-center text-[13px] text-[var(--ds-text-3)]">
+        <Link href={localizedHref(locale, "/ai-video-pricing")} className="underline underline-offset-4">
+          {locale === "zh" ? "查看 AI 视频价格索引（每种时长与分辨率） →" : "See the AI Video Pricing Index by duration and resolution →"}
+        </Link>
+      </p>
       <p className="mx-auto max-w-3xl px-6 pb-16 text-center text-[13px] text-[var(--ds-text-3)]">
         {locale === "zh" ? "价格更新于 " : "Prices last updated "}
         <time dateTime={CONTENT_UPDATED.pricing}>{formatUpdated(CONTENT_UPDATED.pricing, locale === "zh")}</time>

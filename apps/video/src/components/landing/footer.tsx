@@ -109,6 +109,7 @@ export function LandingFooter() {
             { title: zh ? "定价" : "Pricing", href: "/pricing" },
             { title: zh ? "AI 视频成本计算器" : "AI Video Cost Calculator", href: "/video-cost-calculator" },
             { title: zh ? "AI 视频每秒价格" : "AI Video Cost per Second", href: "/pricing/ai-video-cost-per-second" },
+            { title: zh ? "AI 视频价格索引" : "AI Video Pricing Index", href: "/ai-video-pricing" },
             { title: zh ? "帮助中心" : "Help center", href: "/help" },
             { title: zh ? "模型使用指南" : "Model guides", href: "/guides" },
           ],
