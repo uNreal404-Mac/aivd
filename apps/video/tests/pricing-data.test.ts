@@ -9,11 +9,13 @@ import {
   displayPlanName,
   faqItemsFor,
   monthlyEquivalentCents,
+  offersFaq,
   plansForPeriod,
   pricingCopy,
   type PricingCopy,
   type PricingProduct,
 } from "../src/components/pricing/pricing-data";
+import { FIRST_MONTH_OFFER, LAUNCH_OFFER } from "../src/config/pricing-user";
 
 const monthly: PricingProduct = {
   id: "pro-monthly",
@@ -203,5 +205,54 @@ describe("faqItemsFor while only credit packs are sold", () => {
   it("keeps the plan FAQ while plans are on sale", () => {
     expect(faqItemsFor("en", true)).toBe(FAQ_ITEMS);
     expect(faqItemsFor("zh", true)).toBe(FAQ_ITEMS_ZH);
+  });
+});
+
+describe("offers FAQ follows the offer switches", () => {
+  const firstMonth = /first-month|first month|首月/i;
+  const withOffers = (first: boolean, endsAt: string | null, run: () => void) => {
+    const saved = { enabled: FIRST_MONTH_OFFER.enabled, endsAt: LAUNCH_OFFER.endsAt };
+    FIRST_MONTH_OFFER.enabled = first;
+    LAUNCH_OFFER.endsAt = endsAt;
+    try {
+      run();
+    } finally {
+      FIRST_MONTH_OFFER.enabled = saved.enabled;
+      LAUNCH_OFFER.endsAt = saved.endsAt;
+    }
+  };
+
+  it("the live FAQ only promises a first-month price while that offer is on", () => {
+    for (const items of [FAQ_ITEMS, FAQ_ITEMS_ZH]) {
+      const text = items.map((item) => `${item.question} ${item.answer}`).join(" ");
+      if (FIRST_MONTH_OFFER.enabled) expect(text).toMatch(firstMonth);
+      else expect(text).not.toMatch(firstMonth);
+    }
+  });
+
+  it("has no offers question when neither offer is on", () => {
+    withOffers(false, null, () => {
+      expect(offersFaq(false)).toEqual([]);
+      expect(offersFaq(true)).toEqual([]);
+    });
+  });
+
+  it("describes only the launch offer when the first-month offer is off", () => {
+    withOffers(false, "2099-01-01T00:00:00Z", () => {
+      for (const zh of [false, true]) {
+        const [item] = offersFaq(zh);
+        expect(item.id).toBe("offers");
+        expect(`${item.question} ${item.answer}`).not.toMatch(firstMonth);
+        expect(item.answer).toContain(`${LAUNCH_OFFER.bonusPercent}%`);
+      }
+    });
+  });
+
+  it("describes the first-month price when that offer is on", () => {
+    withOffers(true, null, () => {
+      expect(offersFaq(false)[0].question).toBe("Is there a first-month offer?");
+      expect(offersFaq(true)[0].question).toBe("有首月优惠吗？");
+      expect(offersFaq(true)[0].answer).toContain("首月");
+    });
   });
 });
