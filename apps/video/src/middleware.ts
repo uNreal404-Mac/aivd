@@ -3,6 +3,7 @@ import { routing } from "./i18n/routing";
 import { NextRequest, NextResponse } from "next/server";
 import { isNoIndexEnvironment } from "@/lib/indexing";
 import { isPrivatePath } from "@/config/indexing-paths";
+import { BLOG_GOOGLEBOT_NOINDEX, isBlogPath } from "@/lib/blog-robots";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -82,6 +83,9 @@ export default function middleware(request: NextRequest) {
   // Prevent indexing in no-index environments and on private routes
   if (isNoIndexEnvironment() || isPrivatePath(pathname)) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
+  } else if (isBlogPath(pathname)) {
+    // Google only: noindex. Bingbot and others keep default index,follow.
+    response.headers.set("X-Robots-Tag", BLOG_GOOGLEBOT_NOINDEX);
   }
   // Basic CSP to start with (adjust as needed for scripts/styles)
   // response.headers.set("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https:;")

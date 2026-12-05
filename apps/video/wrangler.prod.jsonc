@@ -9,12 +9,13 @@
   // this worker with `wrangler secret put <NAME> --config wrangler.prod.jsonc`
   // (BETTER_AUTH_SECRET, SANDBASE_API_KEY, RECONCILE_SECRET, DEEPSEEK_API_KEY,
   // KIE_API_KEY, FAL_KEY, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY,
-  // CALLBACK_HMAC_SECRET, INDEXNOW_KEY; for sign-in also GOOGLE_CLIENT_ID,
-  // GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM; for payments the live
-  // STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET of the webhook endpoint
-  // https://aivd.ai/api/webhooks/stripe). Never commit them here.
+  // CALLBACK_HMAC_SECRET, INDEXNOW_KEY, BLOG_PUBLISH_TOKEN; for sign-in also
+  // GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY, RESEND_FROM; for
+  // payments the live STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET of the webhook
+  // endpoint https://aivd.ai/api/webhooks/stripe). Never commit them here.
   // RECONCILE_SECRET drives the 10-minute cron that refunds stuck generations
   // and resubmits queued ones; without it they stay stuck.
+  // BLOG_PUBLISH_TOKEN authenticates POST /api/v1/blog/posts (never reuse INDEXNOW_KEY).
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aivd-prod",
   "keep_vars": true,

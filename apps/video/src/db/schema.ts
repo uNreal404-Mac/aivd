@@ -444,6 +444,33 @@ export const videoRatings = sqliteTable(
   ]
 );
 
+/** SEO blog posts published via the authenticated /api/v1/blog/posts endpoint. */
+export const blogPosts = sqliteTable(
+  "blog_posts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    slug: text("slug").notNull(),
+    locale: text("locale").notNull().default("en"),
+    title: text("title").notNull(),
+    seoTitle: text("seo_title"),
+    description: text("description").notNull(),
+    bodyMarkdown: text("body_markdown").notNull(),
+    tags: text("tags", { mode: "json" }).$type<string[]>().default([]).notNull(),
+    primaryKeyword: text("primary_keyword"),
+    status: text("status", { enum: ["draft", "published"] })
+      .default("draft")
+      .notNull(),
+    publishedAt: timestamp("published_at"),
+    updatedAt: timestamp("updated_at").default(sql`(unixepoch())`).notNull(),
+    createdAt: timestamp("created_at").default(sql`(unixepoch())`).notNull(),
+  },
+  (table) => [
+    uniqueIndex("blog_posts_slug_unique").on(table.slug),
+    index("blog_posts_status_published_idx").on(table.status, table.publishedAt),
+    index("blog_posts_locale_status_idx").on(table.locale, table.status),
+  ]
+);
+
 export type Customer = typeof customers.$inferSelect;
 export type BetterAuthUser = typeof users.$inferSelect;
 export type CreditPackage = typeof creditPackages.$inferSelect;
@@ -451,6 +478,7 @@ export type CreditHold = typeof creditHolds.$inferSelect;
 export type CreditTransaction = typeof creditTransactions.$inferSelect;
 export type StripeWebhookEvent = typeof stripeWebhookEvents.$inferSelect;
 export type Video = typeof videos.$inferSelect;
+export type BlogPost = typeof blogPosts.$inferSelect;
 
 export const SubscriptionPlan = {
   FREE: "FREE",
