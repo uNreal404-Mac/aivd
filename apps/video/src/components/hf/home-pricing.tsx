@@ -667,15 +667,15 @@ export function HomePricing({
         })}
       </div>
 
-      {/* Quiet Trust Bar */}
-      <ul className="hp-trust">
+      {/* Quiet Trust Bar (homepage only; the reference pricing page has none here) */}
+      {asPage ? null : <ul className="hp-trust">
         {copy.trust.map((item) => (
           <li key={item}>
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>{item}</span>
           </li>
         ))}
-      </ul>
+      </ul>}
 
       {checkoutError ? (
         <output className="hp-error" aria-live="polite">

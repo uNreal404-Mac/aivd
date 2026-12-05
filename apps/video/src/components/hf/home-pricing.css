@@ -147,7 +147,7 @@
   border: 0;
   background: transparent;
   color: var(--du-text-dim);
-  font-size: var(--ds-fs-sm);
+  font-size: var(--ds-fs-xs);
   font-weight: 600;
   cursor: pointer;
   transition: color var(--m-instant) var(--m-ease-out);
@@ -173,10 +173,10 @@
 
 .hp-billing-switch span {
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 12px;
-  height: 12px;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
   border-radius: var(--ds-r-full);
   background: var(--du-text-dim);
   transition: transform var(--m-fast) var(--m-ease-out), background-color var(--m-fast) var(--m-ease-out);
@@ -471,7 +471,7 @@
   display: inline-flex;
   align-items: center;
   height: 16px;
-  padding: 0 4px;
+  padding: 0 2px;
   border-radius: var(--ds-r-full);
   background: color-mix(in srgb, var(--du-on-light) 15%, transparent);
   color: var(--du-on-light);
@@ -897,6 +897,14 @@
 /* =========================================================
    4. Transparent Model Credit Matrix & Folded Estimator
    ========================================================= */
+
+.hp-wizard {
+  margin-top: 144px;
+}
+
+.hp-compare {
+  margin-top: 68px;
+}
 
 .hp-wizard-card {
   padding: 24px;
