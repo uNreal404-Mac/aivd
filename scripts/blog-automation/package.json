@@ -1,0 +1,14 @@
+{
+  "name": "aivd-blog-automation",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "facts": "node ./generate-facts.mjs",
+    "drafts": "node ./generate-drafts.mjs",
+    "run": "node ./run.mjs",
+    "dry-run": "node ./run.mjs --dry-run --limit=2"
+  }
+}
